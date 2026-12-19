@@ -1,0 +1,4 @@
+interface:
+  display_name: "Helmline App Testing"
+  short_description: "Test web and desktop in Helmline's Browser panel"
+  default_prompt: "Use $test-t3-app to verify the affected web or desktop flow through Helmline's Browser panel."

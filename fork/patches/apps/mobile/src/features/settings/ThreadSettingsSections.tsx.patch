@@ -1,0 +1,24 @@
+diff --git a/apps/mobile/src/features/settings/ThreadSettingsSections.tsx b/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
+index ae222324645465ccda10a2b5fe188a7b903b976f..344c890d7d7b8a055e8c4f211e4f77e734b2a5fb 100644
+--- a/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
++++ b/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
+@@ -25,6 +25,7 @@ import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/prefer
+ import { serverEnvironment } from "../../state/server";
+ import { useAtomCommand } from "../../state/use-atom-command";
+ import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoiceRow";
++import { UsageLimitSettingsExtras } from "../../fork/compose";
+ import { SettingsSection } from "./components/SettingsSection";
+ import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
+ import { SettingsScreen } from "./components/SettingsScreen";
+@@ -237,6 +238,11 @@ export function AutoSettleSettingsRows(props: {
+     <View className="gap-6">
+       {!projectSelected ? (
+         <SettingsSection title={gt`Usage limits`}>
++          <UsageLimitSettingsExtras
++            valueOf={(key) => uniformMobileSetting(displayTargets, key)}
++            isDisabled={disabledFor}
++            write={props.write}
++          />
+           <SettingsSwitchRow
+             icon="clock"
+             label={gt`Resume after usage limits`}

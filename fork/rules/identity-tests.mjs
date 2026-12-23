@@ -34,8 +34,8 @@ export const edits = (n) => [
   anchored(
     "test-speech-hint",
     "packages/shared/src/speech.test.ts",
-    `"  T3   Code "`,
-    `"  ${n.name} "`,
+    /"  T3   Code "(.*)"t3 code"/,
+    `"  ${n.name} "$1"${n.cli}"`,
   ),
   anchored(
     "test-speech-words",

@@ -139,11 +139,11 @@ const command = (n) => [
     to: `$1"${n.cli}"`,
     min: 6,
   },
-  { id: "cli-joined", find: /(, )"t3"(?=\))/g, to: `$1"${n.cli}"`, min: 40 },
+  { id: "cli-joined", find: /(?<!thread\("env-\d")(, )"t3"(?=\))/g, to: `$1"${n.cli}"`, min: 40 },
   {
     id: "cli-path",
-    // `/env-2/t3` is a made-up thread in a link.
-    find: /(?<!node_modules|\/|env-\d)\/t3(?=["'`\s;,)$\\]|$)/gm,
+    // `/env-2/t3` is a made-up thread in a link, as in `thread("env-2", "t3")` above.
+    find: /(?<!node_modules|\/|env-\d)\/t3(?=["'`\s;,)$]|\\[n"]|$)/gm,
     to: `/${n.cli}`,
     min: 100,
   },

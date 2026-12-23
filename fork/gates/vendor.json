@@ -328,6 +328,11 @@
       "why": "the rule that takes it out"
     },
     {
+      "rule": "vendor-env",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
       "rule": "vendor-bundle",
       "path": "fork/rules/identity.mjs",
       "why": "the rule that takes it out"

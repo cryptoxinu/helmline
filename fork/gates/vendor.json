@@ -346,6 +346,26 @@
       "rule": "brand-name",
       "path": "fork/rules/identity-tests.mjs",
       "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-domain",
+      "path": "fork/rules/links.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-domain",
+      "path": "fork/rules/privacy.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-env",
+      "path": "fork/rules/privacy.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "brand-name",
+      "path": "docs/fork/PRIVACY.md",
+      "why": "attribution"
     }
   ]
 }

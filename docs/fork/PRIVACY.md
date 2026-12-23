@@ -1,0 +1,32 @@
+# What Helmline sends, and to whom
+
+Helmline has no servers and collects nothing. Your threads, settings and logins stay on your computer. The app talks to other people's servers only for the things in this table.
+
+| What for                             | Who is asked                                                                      | When                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Your agents                          | The company behind each agent, through its own command-line tool                  | When an agent works                                      |
+| Account limits                       | The same companies, with the login of that agent                                  | While the app is open and that agent is signed in        |
+| Agent updates                        | Where each agent publishes its versions, such as npm                              | Regularly. Off: Settings → Providers → check for updates |
+| Issues, pull requests, CI            | GitHub or the host of your repository, with your own login                        | When a project uses it                                   |
+| App updates                          | The releases page of this project on GitHub                                       | Only in a released build                                 |
+| Cost estimates                       | A public price list on GitHub                                                     | When you open Usage                                      |
+| Pictures and link icons in a message | The website the link names                                                        | When the message is shown                                |
+| Voice input                          | Hugging Face, once, for the speech model; ElevenLabs or OpenAI only with your key | When you turn voice on                                   |
+| Your phone                           | Your own computer, over your network or Tailscale                                 | While the phone app is used                              |
+
+## What was taken out of upstream
+
+Helmline is made from T3 Code, which does more. The rules that change it are in `fork/rules/`; an update from upstream stops when one of them no longer fits.
+
+| In upstream                                          | Here                                                                               | Rule                                                                      |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Product usage data is sent, on by default            | Off, no address, no key, and without a key nothing is sent whatever a setting says | `telemetry-off`, `telemetry-key`, `telemetry-host`, `telemetry-needs-key` |
+| Phone crash reports and connection traces            | No address                                                                         | `phone-traces`                                                            |
+| Phone code updates over the air                      | Off, no address                                                                    | `phone-updates-off`, `phone-updates-url`                                  |
+| A hosted relay and sign-in                           | No relay address and no sign-in key, so those screens stay hidden                  | `env-relay`, `env-sign-in-key`, `nitro-sign-in-key`                       |
+| The model list is fetched from upstream's repository | The list that comes with the app                                                   | `model-list-bundled`                                                      |
+| Google is asked for the icon of every linked site    | The site itself is asked                                                           | `link-icon`                                                               |
+| New versions are looked up on npm                    | Not looked up; nobody of ours publishes there                                      | `no-npm-lookup`, `no-npm-advice`                                          |
+| Install, download and legal links lead to upstream   | They lead to this project                                                          | `links.mjs`                                                               |
+
+If you set `HELMLINE_OTLP_*` or the standard `OTEL_*` variables, the app sends its own traces to the address you gave. That is for people who debug it.

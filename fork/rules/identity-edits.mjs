@@ -163,4 +163,20 @@ const lintFits = (n) => [
   ),
 ];
 
-export const edits = (n) => [...wordmarks(n), ...commandEdits(n), ...lintFits(n)];
+/** The release goes by the plain name; development and nightly builds keep their label. */
+const plainName = [
+  anchored(
+    "plain-name-desktop",
+    "apps/desktop/src/app/DesktopEnvironment.ts",
+    "displayName: `${APP_BASE_NAME} (${stageLabel})`,",
+    'displayName: stageLabel === "Beta" ? APP_BASE_NAME : `${APP_BASE_NAME} (${stageLabel})`,',
+  ),
+  anchored(
+    "plain-name-web",
+    "apps/web/src/branding.logic.ts",
+    'if (input.stageLabel.trim().toLowerCase() === "latest") {',
+    'if (["latest", "beta"].includes(input.stageLabel.trim().toLowerCase())) {',
+  ),
+];
+
+export const edits = (n) => [...plainName, ...wordmarks(n), ...commandEdits(n), ...lintFits(n)];

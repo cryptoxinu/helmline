@@ -12,6 +12,7 @@ import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
 import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
+import { mac } from "./mac.mjs";
 import * as pii from "./pii.mjs";
 import { runIsolated } from "./run.mjs";
 import * as testing from "./tests/commands.mjs";
@@ -248,6 +249,16 @@ const COMMANDS = {
       const count = Object.keys(refused).length;
       console.log(`egress: ${count} hosts that are not listed`);
       return count === 0 ? 0 : 1;
+    },
+  },
+
+  mac: {
+    help: "--out <folder>   build the unsigned Mac app and start it once",
+    run(argv) {
+      const { values } = parse(argv, ["out"]);
+      if (!values.out) throw new Error("mac needs --out <folder>");
+      const { cli, defaultPort: port } = readIdentity();
+      return mac({ repo: REPO, port, cli, out: path.resolve(values.out) });
     },
   },
 

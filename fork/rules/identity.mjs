@@ -7,6 +7,8 @@ const re = (source) => new RegExp(source, "g");
 
 /** What people read. */
 const displayed = (n) => [
+  // The release is just the name; `plain-name` in identity-edits.mjs does the same at run time.
+  { id: "name-release", find: /T3 Code \(Beta\)/g, to: n.name, min: 6 },
   { id: "name", find: /T3 Code/g, to: n.name, min: 4000 },
   { id: "name-in-url", find: /T3(?:\+|%20)Code/g, to: encodeURIComponent(n.name), min: 3 },
   // Codex writes the first letter of a tool server's name as a capital.

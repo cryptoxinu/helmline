@@ -37,10 +37,6 @@ export function notesOf(patchText) {
     .join("");
 }
 
-/** Whether a file is a patch the tool wrote, so that removing it loses nothing. */
-export const isCaptured = (file, text) =>
-  file.endsWith(".patch") && text.slice(notesOf(text).length).startsWith("diff --git a/");
-
 /** Paths of upstream's that differ between a base and a tree: `{ edited, problems }`. */
 export function compareWithBase({ base, tree, classify }) {
   const problems = [];

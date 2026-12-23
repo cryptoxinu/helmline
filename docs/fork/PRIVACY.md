@@ -2,17 +2,18 @@
 
 Helmline has no servers and collects nothing. Your threads, settings and logins stay on your computer. The app talks to other people's servers only for the things in this table.
 
-| What for                             | Who is asked                                                                      | When                                                     |
-| ------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Your agents                          | The company behind each agent, through its own command-line tool                  | When an agent works                                      |
-| Account limits                       | The same companies, with the login of that agent                                  | While the app is open and that agent is signed in        |
-| Agent updates                        | Where each agent publishes its versions, such as npm                              | Regularly. Off: Settings → Providers → check for updates |
-| Issues, pull requests, CI            | GitHub or the host of your repository, with your own login                        | When a project uses it                                   |
-| App updates                          | The releases page of this project on GitHub                                       | Only in a released build                                 |
-| Cost estimates                       | A public price list on GitHub                                                     | When you open Usage                                      |
-| Pictures and link icons in a message | The website the link names                                                        | When the message is shown                                |
-| Voice input                          | Hugging Face, once, for the speech model; ElevenLabs or OpenAI only with your key | When you turn voice on                                   |
-| Your phone                           | Your own computer, over your network or Tailscale                                 | While the phone app is used                              |
+| What for                             | Who is asked                                                                                          | When                                                             |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Your agents                          | The company behind each agent, through its own command-line tool                                      | When an agent works                                              |
+| Account limits                       | The same companies, with the login of that agent                                                      | While the app is open and that agent is signed in                |
+| Agent updates                        | Where each agent publishes its versions, such as npm                                                  | Regularly. Off: Settings → Providers → check for updates         |
+| Issues, pull requests, CI            | GitHub or the host of your repository, with your own login                                            | When a project uses it                                           |
+| App updates                          | The releases page of this project on GitHub                                                           | Only in a released build                                         |
+| Cost estimates                       | A public price list on GitHub                                                                         | When you open Usage                                              |
+| Pictures and link icons in a message | The website the link names                                                                            | When the message is shown                                        |
+| Voice input                          | Hugging Face, once, for the speech model; ElevenLabs or OpenAI only with your key                     | When you turn voice on                                           |
+| Messages on your phone               | Apple, with your own key: the thread's name and a few fixed words, never a command, code or a message | When a thread needs you, fails or finishes. Without a key: never |
+| Your phone                           | Your own computer, over your network or Tailscale                                                     | While the phone app is used                                      |
 
 ## What was taken out of upstream
 

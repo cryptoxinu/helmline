@@ -2,12 +2,14 @@
 
 Everything runs on GitHub's free runners for public repositories. No workflow uses a secret of ours.
 
-| Workflow        | Starts                                      | What it does                                                                                                                                                                                        |
-| --------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fork-check`    | every push to `main` and every pull request | The tree is exactly what the rules make; no personal details or keys; format, lint, types and texts; every test suite, judged against upstream's own results                                        |
-| `fork-sync`     | every morning, or by hand with a tag        | Looks for a new stable upstream release. For one, builds `candidate/<tag>`, opens a pull request and starts `fork-baseline` on it. When a rule no longer fits, opens an issue with the list instead |
-| `fork-baseline` | from `fork-sync`, or by hand                | Runs upstream's own tests at the pinned release, commits the record to `fork/reports/` and starts `fork-check`                                                                                      |
-| `fork-mac`      | by hand, or for a `v*` tag                  | Builds the unsigned Mac app and keeps it as a download for two weeks                                                                                                                                |
+| Workflow        | Starts                                                         | What it does                                                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fork-check`    | every push to `main` and every pull request                    | The tree is exactly what the rules make; no personal details or keys; format, lint, types and texts; every test suite, judged against upstream's own results                                        |
+| `fork-sync`     | every morning, or by hand with a tag                           | Looks for a new stable upstream release. For one, builds `candidate/<tag>`, opens a pull request and starts `fork-baseline` on it. When a rule no longer fits, opens an issue with the list instead |
+| `fork-baseline` | from `fork-sync`, or by hand                                   | Runs upstream's own tests at the pinned release, commits the record to `fork/reports/` and starts `fork-check`                                                                                      |
+| `fork-mac`      | by hand, or for a `v*` tag                                     | Builds the unsigned Mac app and keeps it as a download for two weeks                                                                                                                                |
+| `fork-ios`      | every Monday, by hand, and when its own parts change on `main` | Builds the iPhone app without signing it, to show that it still compiles                                                                                                                            |
+| `fork-radar`    | every Monday, or by hand                                       | Lists what other tools released that week in one issue and closes last week's                                                                                                                       |
 
 ## Taking an upstream release
 
@@ -16,4 +18,4 @@ Everything runs on GitHub's free runners for public repositories. No workflow us
 3. An issue "needs a rule repair" instead: each line names the rule and the text it no longer finds. Repair the rule on `main` as DEVELOPING.md describes, then run `fork-sync` again with the tag.
 4. `fork-check` shows a test that fails here and passes upstream: fix the rule or the patch on the candidate's branch.
 
-`fork/tool/test/workflows.test.mjs` holds the safety rules: actions pinned to a commit, read-only by default, write access only for `fork-sync` and `fork-baseline`, no secrets, and no outside text inside a script.
+`fork/tool/test/workflows.test.mjs` holds the safety rules: actions pinned to a commit, read-only by default, write access only for `fork-sync`, `fork-baseline` and `fork-radar`, no secrets, and no outside text inside a script.

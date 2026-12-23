@@ -25,6 +25,16 @@ When an account runs out in the middle of a thread, the thread goes on with anot
 
 The phone reaches the Mac over your own Tailscale network. No server of ours or of anyone else is in between. Pair it from Settings, Connections on the Mac.
 
+### Messages when a thread needs you
+
+This needs a paid Apple Developer membership, because Apple delivers the messages.
+
+1. On developer.apple.com, under Certificates, Identifiers & Profiles, Keys, make a key with the Apple Push Notifications service switched on and download it. It is a file named `AuthKey_XXXXXXXXXX.p8`.
+2. Put it on the Mac in `~/.helmline/push/<your team id>/`, with the name it came with, and start the Mac app again.
+3. On the phone: Settings, Notifications, switch on what you want to hear about.
+
+The key stays on the Mac. It is never in this repository, on the phone or on GitHub.
+
 ## What leaves the Mac
 
 [PRIVACY.md](PRIVACY.md).

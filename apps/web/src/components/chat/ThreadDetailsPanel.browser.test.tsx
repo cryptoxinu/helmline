@@ -226,6 +226,8 @@ function setup(input: {
           scratchWorkspaceRoot: SCRATCH_ROOT,
           environment: { capabilities: { pullRequests: true } },
           settings: {},
+          providers: [],
+          usageLimitSources: [],
         }
       : undefined,
   );

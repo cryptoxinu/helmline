@@ -13,7 +13,7 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "Helmline (Dev)" : "Helmline (Beta)";
+const APP_DISPLAY_NAME = isDevelopment ? "Helmline (Dev)" : "Helmline";
 const APP_BUNDLE_ID = isDevelopment
   ? `com.example.helmline.dev.${devBundleIdSuffix || "local"}`
   : "com.example.helmline";

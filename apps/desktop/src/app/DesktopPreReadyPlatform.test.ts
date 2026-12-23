@@ -133,7 +133,7 @@ describe("DesktopPreReadyPlatform", () => {
         );
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "HELMLINE_HOME='/home/alice/.t3-desktop'");
-        assert.include(identity.desktopEntry ?? "", "Name=Helmline (Beta)");
+        assert.include(identity.desktopEntry ?? "", "Name=Helmline");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/helmline;");
         assert.include(
           identity.desktopEntry ?? "",

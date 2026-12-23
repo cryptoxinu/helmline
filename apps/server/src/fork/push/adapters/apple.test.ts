@@ -40,13 +40,13 @@ const apple = (status: number, reason: string) =>
     ({ server }) => Effect.promise(() => new Promise((done) => server.close(done))),
   );
 
-const message = (host: string) => ({
+const message = {
   phone: PHONE,
   token: "signed",
   body: payload(NOTE, "mac"),
   now: 1000,
-  host,
-});
+};
+const only = (host: string) => ({ live: host, sandbox: host });
 
 it("signs with the key so that Apple can check it", () => {
   const { privateKey, publicKey } = NodeCrypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -70,7 +70,7 @@ it("signs with the key so that Apple can check it", () => {
 it.live("one message goes to one phone and opens its thread", () =>
   Effect.gen(function* () {
     const { seen, host } = yield* apple(200, "");
-    assert.strictEqual(yield* Effect.promise(() => send(message(host))), "sent");
+    assert.strictEqual(yield* Effect.promise(() => send(message, only(host))), "sent");
     const [{ headers, body } = { headers: {}, body: "{}" }] = seen;
     assert.strictEqual(headers[":path"], "/3/device/aabb");
     assert.strictEqual(headers["apns-topic"], PHONE.app);
@@ -81,12 +81,22 @@ it.live("one message goes to one phone and opens its thread", () =>
   }).pipe(Effect.scoped),
 );
 
+it.live("a phone that one address does not know is tried at the other", () =>
+  Effect.gen(function* () {
+    const unknown = yield* apple(400, "BadDeviceToken");
+    const known = yield* apple(200, "");
+    const hosts = { live: unknown.host, sandbox: known.host };
+    assert.strictEqual(yield* Effect.promise(() => send(message, hosts)), "sent");
+    assert.strictEqual(yield* Effect.promise(() => send(message, only(unknown.host))), "gone");
+  }).pipe(Effect.scoped),
+);
+
 it.live("a phone without the app is gone, and any other refusal is an error", () =>
   Effect.gen(function* () {
     const gone = yield* apple(410, "Unregistered");
-    assert.strictEqual(yield* Effect.promise(() => send(message(gone.host))), "gone");
+    assert.strictEqual(yield* Effect.promise(() => send(message, only(gone.host))), "gone");
     const refused = yield* apple(403, "InvalidProviderToken");
-    const error = yield* Effect.promise(() => send(message(refused.host)).catch(String));
+    const error = yield* Effect.promise(() => send(message, only(refused.host)).catch(String));
     assert.include(error, "403");
   }).pipe(Effect.scoped),
 );

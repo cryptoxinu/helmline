@@ -69,8 +69,9 @@ it.effect("what was there at the start stays quiet, also when a phone joins late
     yield* see(moment("permission", "old"));
     mac.phones = [phone()];
     yield* see(moment("permission", "old"));
-    yield* see(moment("permission", "old"));
     assert.lengthOf(mac.said, 0);
+    yield* see(moment("permission", "old"), moment("question", "new"));
+    assert.lengthOf(mac.said, 1);
   }),
 );
 

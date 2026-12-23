@@ -1,7 +1,8 @@
 // iOS's say on notifications, and this phone's entry in the settings of every connected Mac.
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { withPhone, type TellPhone } from "@t3tools/fork-core/phones";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { AsyncResult, type Atom } from "effect/reactivity";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { useEffect } from "react";
@@ -59,8 +60,32 @@ function useWantsResults(): boolean {
   );
 }
 
-/** What each Mac was last told. One that does not keep it, or takes it out, is not told again. */
+/** What each Mac was told and has not shown yet. One that loses it later is told again. */
 const sent = new Map<string, string>();
+
+type Macs = Atom.Type<typeof environmentServerConfigsAtom>;
+
+function tellMacs(
+  configs: Macs,
+  mine: TellPhone | { readonly id: string },
+  save: (
+    environmentId: EnvironmentId,
+    phones: ReadonlyArray<TellPhone>,
+  ) => Promise<AsyncResult.AsyncResult<unknown, unknown>>,
+): void {
+  const entry = JSON.stringify(mine);
+  for (const [environmentId, { settings }] of configs) {
+    const phones = withPhone(settings.phones, mine);
+    if (phones === null) sent.delete(environmentId);
+    if (phones === null || sent.get(environmentId) === entry) continue;
+    if (!appAtomRegistry.get(serverEnvironment.updateSettings.permissionAtom(environmentId)))
+      continue;
+    sent.set(environmentId, entry);
+    void save(environmentId, phones).then((answer) => {
+      if (!AsyncResult.isSuccess(answer)) sent.delete(environmentId);
+    });
+  }
+}
 
 /** Keeps every connected Mac's entry for this phone right. Mounted once, with the first tab. */
 export function useKeepMacsInformed(): void {
@@ -80,15 +105,9 @@ export function useKeepMacsInformed(): void {
         permission.is === "on" && permission.address !== null
           ? { ...permission.address, results }
           : { id };
-      for (const [environmentId, { settings }] of configs) {
-        const phones = withPhone(settings.phones, mine);
-        const entry = JSON.stringify(mine);
-        if (phones === null || sent.get(environmentId) === entry) continue;
-        if (!appAtomRegistry.get(serverEnvironment.updateSettings.permissionAtom(environmentId)))
-          continue;
-        sent.set(environmentId, entry);
-        void update({ environmentId, input: { patch: { phones: [...phones] } } });
-      }
+      tellMacs(configs, mine, (environmentId, phones) =>
+        update({ environmentId, input: { patch: { phones: [...phones] } } }),
+      );
     });
   }, [permission, results, configs, update]);
 }

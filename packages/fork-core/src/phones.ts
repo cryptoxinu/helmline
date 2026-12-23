@@ -25,8 +25,12 @@ export function withPhone(
   mine: TellPhone | { readonly id: string },
 ): ReadonlyArray<TellPhone> | null {
   const [entry, ...copies] = phones.filter(({ id }) => id === mine.id);
-  const others = phones.filter(({ id }) => id !== mine.id);
+  // A reinstalled app may have another id and the same place at Apple.
+  const others = phones.filter(
+    ({ id, token }) => id !== mine.id && !("token" in mine && token === mine.token),
+  );
   if (!("token" in mine)) return entry === undefined ? null : others;
-  if (entry !== undefined && copies.length === 0 && isSame(entry, mine)) return null;
+  const isAlone = copies.length === 0 && others.length === phones.length - 1;
+  if (entry !== undefined && isAlone && isSame(entry, mine)) return null;
   return [...others, mine];
 }

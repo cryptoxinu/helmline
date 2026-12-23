@@ -21,6 +21,8 @@ const TIMEOUT_MS = 10_000;
 /** A phone that is off gets the message when it is back within the hour, or not at all. */
 const KEEP_FOR_SECONDS = 3600;
 const GONE = 410;
+/** What Apple says of a phone that belongs to its other address. */
+const ELSEWHERE = "BadDeviceToken";
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
@@ -32,6 +34,15 @@ export function signedToken({ teamId, keyId, pem }: AppleKey, seconds: number): 
     dsaEncoding: "ieee-p1363",
   });
   return `${text}.${signature.toString("base64url")}`;
+}
+
+/** Whether the file holds a key that Apple's kind of signature can be made with. */
+export function isUsable(pem: string): boolean {
+  try {
+    return NodeCrypto.createPrivateKey(pem).asymmetricKeyDetails?.namedCurve === "prime256v1";
+  } catch {
+    return false;
+  }
 }
 
 /** The app opens `deepLink` when the message is tapped. */
@@ -55,12 +66,27 @@ interface Message {
   readonly body: object;
   /** In epoch seconds. */
   readonly now: number;
-  readonly host?: string;
 }
 
-export function send({ phone, token, body, now, host }: Message): Promise<"sent" | "gone"> {
+/** Both addresses in turn: which one knows the phone depends on how its app was signed. */
+export async function send(
+  message: Message,
+  hosts: { readonly live: string; readonly sandbox: string } = HOSTS,
+): Promise<"sent" | "gone"> {
+  const { live, sandbox } = hosts;
+  for (const host of message.phone.sandbox ? [sandbox, live] : [live, sandbox]) {
+    const answer = await sendTo(host, message);
+    if (answer !== "elsewhere") return answer;
+  }
+  return "gone";
+}
+
+function sendTo(
+  host: string,
+  { phone, token, body, now }: Message,
+): Promise<"sent" | "gone" | "elsewhere"> {
   return new Promise((resolve, reject) => {
-    const session = NodeHttp2.connect(host ?? (phone.sandbox ? HOSTS.sandbox : HOSTS.live));
+    const session = NodeHttp2.connect(host);
     const fail = (error: Error) => {
       session.destroy();
       reject(error);
@@ -85,7 +111,8 @@ export function send({ phone, token, body, now, host }: Message): Promise<"sent"
     request.on("end", () => {
       session.close();
       if (status === 200) resolve("sent");
-      else if (status === GONE || answer.includes("BadDeviceToken")) resolve("gone");
+      else if (status === GONE) resolve("gone");
+      else if (answer.includes(ELSEWHERE)) resolve("elsewhere");
       else reject(new Error(`Apple answered ${status} ${answer.slice(0, 200)}`));
     });
     request.end(JSON.stringify(body));

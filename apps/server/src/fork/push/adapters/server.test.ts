@@ -1,3 +1,5 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's Crypto cannot make a key file.
+import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
@@ -83,6 +85,10 @@ it("a subagent speaks through the thread that started it", () => {
   assert.strictEqual(moment?.kind, "permission");
 });
 
+it("a subagent of a thread that was put off stays quiet", () => {
+  assert.lengthOf(Push.toMoments([thread({ snoozedUntil: later }), child], NOW), 0);
+});
+
 const PHONE = {
   id: "p1",
   name: "Phone",
@@ -128,7 +134,11 @@ it.live("phones can be told once the Apple key is in its folder", () =>
       assert.lengthOf(yield* port.phones, 0);
       const folder = path.join(baseDir, "push", "TEAM000000");
       yield* files.makeDirectory(folder, { recursive: true });
-      yield* files.writeFileString(path.join(folder, "AuthKey_KEY0000000.p8"), "key");
+      yield* files.writeFileString(path.join(folder, "AuthKey_KEY0000000.p8"), "no key");
+      assert.lengthOf(yield* port.phones, 0);
+      const { privateKey } = NodeCrypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+      const pem = privateKey.export({ type: "pkcs8", format: "pem" }) as string;
+      yield* files.writeFileString(path.join(folder, "AuthKey_KEY0000000.p8"), pem);
       assert.deepStrictEqual(yield* port.phones, [PHONE]);
       assert.isTrue((yield* settings.getSettings).canTellPhones);
       yield* port.forget(PHONE);

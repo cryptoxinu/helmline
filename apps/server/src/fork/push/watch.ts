@@ -17,12 +17,8 @@ export function makeWatch(port: PushPort) {
   return Effect.fnUntraced(function* () {
     const hasChanged = yield* port.takeChange;
     if (!hasChanged && fresh.size === 0) return;
+    // Also with no phone yet: the first question after one joins has to be news.
     const phones = yield* port.phones;
-    if (phones.length === 0) {
-      told = null;
-      fresh = new Set();
-      return;
-    }
     const moments = yield* port.moments;
     const known = told;
     if (known === null) {

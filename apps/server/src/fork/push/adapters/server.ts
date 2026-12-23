@@ -18,7 +18,7 @@ import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import type { Kind, Moment, Note, Phone } from "../contract.ts";
 import { PushError, type PushPort } from "../port.ts";
-import { type AppleKey, payload, send, signedToken } from "./apple.ts";
+import { type AppleKey, isUsable, payload, send, signedToken } from "./apple.ts";
 
 /** What can start or end a question or a run. Text and tool output cannot. */
 const TELLING: ReadonlySet<OrchestrationV2DomainEvent["type"]> = new Set([
@@ -49,12 +49,15 @@ export function toMoments(
   now: DateTime.Utc,
 ): ReadonlyArray<Moment> {
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
+  const isQuiet = ({ archivedAt, snoozedUntil }: AgentAwarenessThread) =>
+    archivedAt !== null || (snoozedUntil != null && DateTime.isGreaterThan(snoozedUntil, now));
   return threads.flatMap((thread): ReadonlyArray<Moment> => {
-    if (thread.archivedAt !== null) return [];
-    if (thread.snoozedUntil != null && DateTime.isGreaterThan(thread.snoozedUntil, now)) return [];
+    if (isQuiet(thread)) return [];
     const wait = subagentUserWait(thread);
     if (wait !== null) {
-      const { id, title } = byId.get(thread.lineage.parentThreadId ?? thread.id) ?? thread;
+      const speaker = byId.get(thread.lineage.parentThreadId ?? thread.id) ?? thread;
+      if (isQuiet(speaker)) return [];
+      const { id, title } = speaker;
       const kind = wait.waitsForInput ? "question" : "permission";
       return [{ id: `${thread.id} ${wait.id}`, kind, threadId: id, title }];
     }
@@ -85,7 +88,8 @@ const makeReadKey = Effect.gen(function* () {
         const keyId = KEY_FILE.exec(name)?.[1];
         if (keyId === undefined) continue;
         const pem = yield* files.readFileString(path.join(folder, teamId, name));
-        return { teamId, keyId, pem } satisfies AppleKey;
+        if (isUsable(pem)) return { teamId, keyId, pem } satisfies AppleKey;
+        yield* Effect.logWarning("not a key for Apple's push service", { file: name });
       }
     }
     return null;

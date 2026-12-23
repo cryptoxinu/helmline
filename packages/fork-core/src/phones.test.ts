@@ -10,7 +10,7 @@ const phone = (more: Partial<TellPhone> = {}): TellPhone => ({
   results: true,
   ...more,
 });
-const other = phone({ id: "other" });
+const other = phone({ id: "other", token: "cc" });
 
 it("a phone adds itself once and changes only its own entry", () => {
   expect(withPhone([other], phone())).toEqual([other, phone()]);
@@ -19,6 +19,12 @@ it("a phone adds itself once and changes only its own entry", () => {
     other,
     phone({ token: "bb" }),
   ]);
+});
+
+it("an app installed again replaces the entry it had under another id", () => {
+  const before = phone({ id: "before" });
+  expect(withPhone([before], phone())).toEqual([phone()]);
+  expect(withPhone([before, phone()], phone())).toEqual([phone()]);
 });
 
 it("a phone that wants no messages takes itself out", () => {

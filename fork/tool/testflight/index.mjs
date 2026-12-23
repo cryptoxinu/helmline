@@ -15,6 +15,8 @@ const KEY_FILE = /^AuthKey_([A-Z0-9]+)\.p8$/;
 const TEAM = /^[A-Z0-9]{10}$/;
 /** The exit code of a command that Ctrl-C ended. */
 const STOPPED = 130;
+/** Ctrl-C, a stopped process, a closed terminal. */
+const STOPS = ["SIGINT", "SIGTERM", "SIGHUP"];
 /** For a rehearsal: nothing leaves this Mac, so any will do. */
 const REHEARSAL = { team: "REHEARSAL0", build: 1 };
 
@@ -91,9 +93,12 @@ export async function testflight({ identity, values }) {
   const { name, bundleId, repo, cli, defaultPort: port } = identity;
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "fork-release-"));
   const clean = () => fs.rmSync(folder, { recursive: true, force: true });
-  // Ctrl-C while Apple looks through the app. During the upload `./fk run` passes it on and waits.
+  // For the time that Apple looks through the app. During the upload `./fk run` passes it on and waits.
   const stop = () => process.exit(STOPPED);
-  process.once("exit", clean).once("SIGINT", stop);
+  const listen = () => STOPS.forEach((signal) => process.on(signal, stop));
+  const ignore = () => STOPS.forEach((signal) => process.off(signal, stop));
+  process.once("exit", clean);
+  listen();
   const fetchArchive = () => {
     if (!values.archive) return download(repo, folder);
     // A copy, so that the same archive can be used again.
@@ -115,16 +120,17 @@ export async function testflight({ identity, values }) {
     const build = await apple.nextBuild(app);
     const archive = fetchArchive();
     const version = prepare(archive, { bundleId, team, build });
-    process.off("SIGINT", stop);
+    ignore();
     const code = await upload({ archive, folder, team, key, port, cli });
-    process.once("SIGINT", stop);
+    listen();
     if (code !== 0) return code;
     console.log(`sent ${version} (${build}); Apple looks through it, which takes some minutes`);
     await apple.untilReady(app, build);
     console.log(`TestFlight has ${version} (${build})`);
     return 0;
   } finally {
-    process.off("exit", clean).off("SIGINT", stop);
+    process.off("exit", clean);
+    ignore();
     clean();
   }
 }

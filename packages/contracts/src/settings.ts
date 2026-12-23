@@ -1605,7 +1605,7 @@ export const ServerSettings = Schema.Struct({
   autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   switchAccountsAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  phones: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
+  phonesToTell: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   canTellPhones: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   snoozePresets: SnoozePresetSettings.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
@@ -2404,7 +2404,7 @@ export const ServerSettingsPatch = Schema.Struct({
   autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
   switchAccountsAtLimit: Schema.optionalKey(Schema.Boolean),
   switchProvidersAtLimit: Schema.optionalKey(Schema.Boolean),
-  phones: Schema.optionalKey(PhonesToTell),
+  phonesToTell: Schema.optionalKey(PhonesToTell),
   canTellPhones: Schema.optionalKey(Schema.Boolean),
   snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
   snoozePresets: Schema.optionalKey(SnoozePresetSettings),

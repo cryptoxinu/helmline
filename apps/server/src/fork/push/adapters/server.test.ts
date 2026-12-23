@@ -3,7 +3,6 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
-  CommandId,
   EnvironmentId,
   ProjectId,
   ProviderInstanceId,
@@ -115,22 +114,14 @@ it("the card says who waits, who works, and what ended", () => {
   assert.deepStrictEqual(rows(thread(), child), [`${ID} waiting_for_approval`]);
 });
 
-it("a thread without its own name yet does not tell the person's message", () => {
-  const titleRegeneration = { requestId: CommandId.make("command:1"), startedAt: NOW };
-  const unnamed = thread({ title: "rm -rf build", titleRegeneration, status: "completed" });
-  const [row] = Push.toCardThreads([unnamed], EnvironmentId.make("mac"), NOW);
-  assert.strictEqual(row?.title, "New thread");
-  assert.strictEqual(Push.toMoments([unnamed], NOW)[0]?.title, "New thread");
-});
-
 it.effect("two phones that change at the same time both stay", () =>
   Effect.gen(function* () {
     const settings = yield* ServerSettings.ServerSettingsService;
     const change = (id: string, card: string) =>
-      settings.updateSettings({ phones: { [id]: { ...ENTRY, card } } });
+      settings.updateSettings({ phonesToTell: { [id]: { ...ENTRY, card } } });
     yield* Effect.all([change("one", "c1"), change("two", "c2")], { concurrency: 2 });
-    const { phones } = yield* settings.updateSettings({ phones: { one: ENTRY } });
-    assert.deepStrictEqual(phones, { one: ENTRY, two: { ...ENTRY, card: "c2" } });
+    const { phonesToTell } = yield* settings.updateSettings({ phonesToTell: { one: ENTRY } });
+    assert.deepStrictEqual(phonesToTell, { one: ENTRY, two: { ...ENTRY, card: "c2" } });
   }).pipe(Effect.provide(ServerSettings.layerTest())),
 );
 
@@ -149,11 +140,13 @@ const withPort = <A, E, R>(use: (port: PushPort) => Effect.Effect<A, E, R>) => {
   }).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        ServerSettings.layerTest({ phones: { [ID_OF_PHONE]: ENTRY } }),
+        ServerSettings.layerTest({ phonesToTell: { [ID_OF_PHONE]: ENTRY } }),
         ServerConfig.layerTest(process.cwd(), { prefix: "push-" }),
         Layer.succeed(ThreadManagement.ThreadManagementService, {
           streamDomainEvents: Stream.empty,
           getAgentAwarenessSnapshot: () => Effect.succeed({ threads: [thread()] }),
+          getThreadRecords: () =>
+            Effect.succeed({ thread: {}, messages: [{ text: "Fix the login" }] }),
         } as never),
         Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
           getEnvironmentId: Effect.succeed(EnvironmentId.make("mac")),
@@ -188,6 +181,18 @@ it.live("phones can be told once the Apple key is in its folder", () =>
       assert.lengthOf(yield* port.phones, 1);
       yield* port.forget(PHONE);
       assert.lengthOf(yield* port.phones, 0);
+    }),
+  ),
+);
+
+it.effect("neither the card nor a message calls a thread after what the person wrote", () =>
+  withPort((port) =>
+    Effect.gen(function* () {
+      const card = yield* port.card;
+      assert.deepStrictEqual(
+        card.activities.map(({ threadTitle }) => threadTitle),
+        ["New thread"],
+      );
     }),
   ),
 );

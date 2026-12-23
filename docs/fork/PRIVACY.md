@@ -15,7 +15,7 @@ Helmline has no servers and collects nothing. Your threads, settings and logins 
 | Messages and the card on your phone  | Apple, with your own key: the names and ids of threads and a few fixed words, never a command, code or a message | When a thread needs you, fails or finishes, and while the Lock Screen shows a card. Without a key: never |
 | Your phone                           | Your own computer, over your network or Tailscale                                                                | While the phone app is used                                                                              |
 
-A new thread is called "New thread" outside the app until its agent has given it a name. If that fails, or you turned it off, its name is the beginning of your first message, and Apple gets that.
+Apple gets a thread's name only when the agent or you gave it. Until then the app calls a thread after the beginning of your message, and Apple gets "New thread".
 
 ## What was taken out of upstream
 

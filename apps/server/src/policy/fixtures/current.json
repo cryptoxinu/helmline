@@ -471,8 +471,8 @@
       "value": false,
       "locked": true
     },
-    "phones": {
-      "value": [],
+    "phonesToTell": {
+      "value": {},
       "locked": true
     },
     "canTellPhones": {

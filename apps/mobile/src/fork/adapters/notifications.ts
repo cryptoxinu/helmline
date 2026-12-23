@@ -91,7 +91,7 @@ function tellMacs(
   for (const [environmentId, { settings }] of configs) {
     const mine = mineOn(environmentId);
     const entry = JSON.stringify(mine);
-    const phones = phoneChange(settings.phones, id, mine);
+    const phones = phoneChange(settings.phonesToTell, id, mine);
     if (phones === null || sent.get(environmentId) === entry) continue;
     if (!appAtomRegistry.get(serverEnvironment.updateSettings.permissionAtom(environmentId)))
       continue;
@@ -122,7 +122,7 @@ export function useKeepMacsInformed(): void {
         return { ...permission.address, results, card: cards.get(environmentId) ?? null };
       };
       tellMacs(configs, id, mineOn, (environmentId, phones) =>
-        update({ environmentId, input: { patch: { phones } } }),
+        update({ environmentId, input: { patch: { phonesToTell: phones } } }),
       );
     });
   }, [permission, results, configs, cards, update]);

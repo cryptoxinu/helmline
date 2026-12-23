@@ -150,7 +150,13 @@ export function useShowOutside(macs: ReadonlySet<EnvironmentId>): void {
       const isOver = row.phase === "completed" || row.phase === "failed";
       // Until a thread has its own name, it is called after the person's message.
       const title = thread.titleRegeneration == null ? row.title : "New thread";
-      return [{ ...row, title, work: isOver ? null : `${thread.id} ${facts.startedAt}` }];
+      return [
+        {
+          ...row,
+          title,
+          work: isOver ? null : `${thread.id} ${thread.latestRun?.runId ?? facts.startedAt}`,
+        },
+      ];
     });
     fillWidget(rows);
     const alive = new Set(getAgentLiveActivities().map((one) => one.getId()));

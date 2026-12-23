@@ -16,6 +16,7 @@ import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import type { Kind, Moment, Note, Phone } from "../contract.ts";
 import { PushError, type PushPort } from "../port.ts";
+import { makeNamed } from "./names.ts";
 import { type AppleKey, cardPayload, isUsable, payload, send, signedToken } from "./apple.ts";
 
 /** What can start or end a question or a run. Text and tool output cannot. */
@@ -41,10 +42,6 @@ const KINDS: Readonly<Record<string, Kind>> = {
 
 const inOurWords = Effect.mapError((cause: unknown) => new PushError({ cause }));
 
-/** Until a thread has its own name, it is called after the person's message, which stays here. */
-const nameOf = ({ title, titleRegeneration }: AgentAwarenessThread) =>
-  titleRegeneration == null ? title : "New thread";
-
 const isQuiet = ({ archivedAt, snoozedUntil }: AgentAwarenessThread, now: DateTime.Utc) =>
   archivedAt !== null || (snoozedUntil != null && DateTime.isGreaterThan(snoozedUntil, now));
 
@@ -62,7 +59,7 @@ export function toMoments(
       if (isQuiet(speaker, now)) return [];
       const kind = wait.waitsForInput ? "question" : "permission";
       const { id: threadId } = speaker;
-      return [{ id: `${thread.id} ${wait.id}`, kind, threadId, title: nameOf(speaker) }];
+      return [{ id: `${thread.id} ${wait.id}`, kind, threadId, title: speaker.title }];
     }
     const state = projectThreadAwarenessV2({
       environmentId: "" as never,
@@ -73,7 +70,7 @@ export function toMoments(
     if (kind === undefined) return [];
     const about = thread.pendingRuntimeRequest?.id ?? thread.latestRunId ?? "";
     return [
-      { id: `${thread.id} ${kind} ${about}`, kind, threadId: thread.id, title: nameOf(thread) },
+      { id: `${thread.id} ${kind} ${about}`, kind, threadId: thread.id, title: thread.title },
     ];
   });
 }
@@ -119,7 +116,7 @@ export function toCardThreads(
     const { id: threadId } = thread;
     // A thread at work changes all the time; its row says only that it works.
     const at = phase === "running" ? 0 : Date.parse(state.updatedAt);
-    return [{ environmentId, threadId, title: nameOf(thread), project: null, phase, at }];
+    return [{ environmentId, threadId, title: thread.title, project: null, phase, at }];
   });
 }
 
@@ -180,13 +177,14 @@ const makePort = Effect.gen(function* () {
   const environment = yield* ServerEnvironment.ServerEnvironmentIdentity;
   const readKey = yield* makeReadKey;
   const tokenFor = makeTokens();
+  const named = makeNamed(threads);
   const makeTakeChange = yield* makeCounter(threads.streamDomainEvents);
 
   const recentThreads = Effect.gen(function* () {
     const now = yield* DateTime.now;
     const completedAfter = DateTime.formatIso(DateTime.subtract(now, RECENT));
     const snapshot = yield* threads.getAgentAwarenessSnapshot(undefined, { completedAfter });
-    return { list: snapshot.threads, now };
+    return { list: yield* Effect.forEach(snapshot.threads, named), now };
   });
 
   const deliver = Effect.fnUntraced(function* (
@@ -208,12 +206,12 @@ const makePort = Effect.gen(function* () {
   return {
     makeTakeChange,
     phones: Effect.gen(function* () {
-      const { phones, canTellPhones } = yield* settings.getSettings;
+      const { phonesToTell, canTellPhones } = yield* settings.getSettings;
       const hasKey = (yield* readKey) !== null;
       // The phone shows whether this Mac can reach it.
       if (hasKey !== canTellPhones) yield* settings.updateSettings({ canTellPhones: hasKey });
       if (!hasKey) return [];
-      return Object.entries(phones).flatMap(([id, phone]) =>
+      return Object.entries(phonesToTell).flatMap(([id, phone]) =>
         phone === null ? [] : [{ id, ...phone }],
       );
     }).pipe(inOurWords),
@@ -238,9 +236,10 @@ const makePort = Effect.gen(function* () {
         isNews,
       ).pipe(inOurWords),
     forget: Effect.fnUntraced(function* ({ id, token }: Phone) {
-      const { phones } = yield* settings.getSettings;
+      const { phonesToTell } = yield* settings.getSettings;
       // It may have come back with another address by now.
-      if (phones[id]?.token === token) yield* settings.updateSettings({ phones: { [id]: null } });
+      if (phonesToTell[id]?.token !== token) return;
+      yield* settings.updateSettings({ phonesToTell: { [id]: null } });
     }, inOurWords),
   } satisfies PushPort;
 });

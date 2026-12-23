@@ -1,0 +1,88 @@
+{
+  "hooks": 0,
+  "releases": [
+    {
+      "tag": "v0.1.15",
+      "commit": "4a68c84103da3859d8b363a009216590b1b795ed",
+      "filesChanged": 1674,
+      "rulesToRepair": [
+        {
+          "rule": "replace",
+          "reason": "upstream no longer has this file",
+          "files": [
+            "apps/mobile/assets/splash/welcome-dark.png",
+            "apps/mobile/assets/splash/welcome-light.png",
+            "apps/mobile/assets/welcome-motion/horizon.jpg",
+            "apps/mobile/assets/welcome-motion/light.png",
+            "apps/mobile/assets/welcome-motion/light/horizon.jpg",
+            "apps/mobile/assets/welcome-motion/light/light.png",
+            "apps/mobile/assets/welcome-motion/light/mark.png",
+            "apps/mobile/assets/welcome-motion/light/orbits.png",
+            "apps/mobile/assets/welcome-motion/light/spark.png",
+            "apps/mobile/assets/welcome-motion/light/trail.png",
+            "apps/mobile/assets/welcome-motion/mark.png",
+            "apps/mobile/assets/welcome-motion/orbits.png",
+            "apps/mobile/assets/welcome-motion/spark.png",
+            "apps/mobile/assets/welcome-motion/trail.png",
+            "apps/mobile/assets/welcome.jpg"
+          ]
+        },
+        {
+          "rule": "knip infra/state-key",
+          "reason": "expected 1 site(s), found 0",
+          "files": ["knip.jsonc"]
+        },
+        {
+          "rule": "update-feed",
+          "reason": "expected 1 site(s), found 0",
+          "files": ["apps/desktop/src/updates/DesktopUpdates.ts"]
+        },
+        {
+          "rule": "script check",
+          "reason": "upstream's value of scripts.check changed",
+          "files": ["package.json"]
+        }
+      ],
+      "picturesChangedByUpstream": 0
+    },
+    {
+      "tag": "v0.1.16",
+      "commit": "64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff",
+      "filesChanged": 1718,
+      "rulesToRepair": [
+        {
+          "rule": "replace",
+          "reason": "upstream no longer has this file",
+          "files": [
+            "apps/mobile/assets/splash/welcome-dark.png",
+            "apps/mobile/assets/splash/welcome-light.png",
+            "apps/mobile/assets/welcome-motion/light/horizon.jpg",
+            "apps/mobile/assets/welcome-motion/light/light.png",
+            "apps/mobile/assets/welcome-motion/light/mark.png",
+            "apps/mobile/assets/welcome-motion/light/orbits.png",
+            "apps/mobile/assets/welcome-motion/light/spark.png",
+            "apps/mobile/assets/welcome-motion/light/trail.png"
+          ]
+        },
+        {
+          "rule": "knip infra/state-key",
+          "reason": "expected 1 site(s), found 0",
+          "files": ["knip.jsonc"]
+        },
+        {
+          "rule": "update-feed",
+          "reason": "expected 1 site(s), found 0",
+          "files": ["apps/desktop/src/updates/DesktopUpdates.ts"]
+        }
+      ],
+      "picturesChangedByUpstream": 6
+    },
+    {
+      "tag": "v0.1.17",
+      "commit": "7d83e0cad934e53da313b1e4e410695d9706669d",
+      "filesChanged": 1785,
+      "rulesToRepair": [],
+      "picturesChangedByUpstream": 0
+    }
+  ]
+}

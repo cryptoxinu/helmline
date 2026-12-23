@@ -7,6 +7,9 @@ const re = (source) => new RegExp(source, "g");
 /** What people read. */
 const displayed = (n) => [
   { id: "name", find: /T3 Code/g, to: n.name, min: 4000 },
+  // "T3 Tools Inc" stays in copyright lines. Elsewhere it is whoever ships the app: us.
+  { id: "company-owns", find: /T3 Tools’(?!s)/g, to: `${n.name}’s`, min: 1 },
+  { id: "company", find: /T3 Tools(?! Inc)/g, to: n.name, min: 3 },
   { id: "connect-name", find: /T3 Connect/g, to: `${n.name} Connect`, min: 2000 },
   { id: "file-name", find: /(?<![\w.])T3-Code(?=[-.$"*_])/g, to: n.name, min: 40 },
   // "T3 Chat" is another product, "T3 Tools" is the company in copyright and author lines.
@@ -75,13 +78,13 @@ const command = (n) => [
   { id: "cli-npx-tag", find: re(`(\`${n.cli})@latest(?=\`)`), to: "$1", min: 1 },
   {
     id: "cli-text",
-    find: /(?<![\w./@$-]|--filter )t3(?= (?!(?:as|in|of)\b)(?:[a-z<[$-]|CLI\b)|\\?`(?!\w))/g,
+    find: /(?<![\w./@$-]|--filter )t3(?= (?!(?:as|in|of)\b|\S+ t3\/)(?:[a-z<[$-]|CLI\b)|\\?`(?!\w))/g,
     to: n.cli,
     min: 700,
   },
   {
     id: "cli-version",
-    find: /(?<![\w./@-])t3@(?=[\d$<]|nightly|preview)/g,
+    find: /(?<![\w./@-])t3@(?=[\d$<{]|nightly|preview|")/g,
     to: `${n.cli}@`,
     min: 20,
   },

@@ -35,12 +35,10 @@ export function describeFailures(report) {
 }
 
 /**
- * Builds the base in `git` from `upstream`'s commit, with the rules and the transform code that
- * `entries` holds. Moves no ref.
- * @returns `{ base, digest, report }`
+ * Applies the rules and the transform code that `entries` holds to upstream's commit in a scratch
+ * folder, and hands the folder to `use(root, report)`, whose result it returns.
  */
-export async function buildBase({ git, upstream, commit, entries }) {
-  const digest = inputDigest(entries, commit);
+export async function withTransformed({ git, upstream, commit, entries }, use) {
   return withScratchAsync(async (scratch) => {
     const code = path.join(scratch, "code");
     const root = path.join(scratch, "tree");
@@ -50,7 +48,14 @@ export async function buildBase({ git, upstream, commit, entries }) {
     const module = path.join(code, "fork/tool/transform/index.mjs");
     const { transform } = await import(pathToFileURL(module).href);
     const forkDir = path.join(code, "fork");
-    const report = await transform({ root, forkDir, formatter: loadFormatter(forkDir) });
+    return use(root, await transform({ root, forkDir, formatter: loadFormatter(forkDir) }));
+  });
+}
+
+/** Builds the base in `git`. Moves no ref. @returns `{ base, digest, report }` */
+export async function buildBase({ git, upstream, commit, entries }) {
+  const digest = inputDigest(entries, commit);
+  return withTransformed({ git, upstream, commit, entries }, (root, report) => {
     if (!report.ok) {
       throw new Error(`the rules do not fit this upstream commit:\n${describeFailures(report)}`);
     }

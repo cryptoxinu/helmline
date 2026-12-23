@@ -7,6 +7,7 @@ import { readCommit, readWorktree } from "./gate/sources.mjs";
 import * as candidate from "./git/candidate.mjs";
 import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
+import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
 import { runIsolated } from "./run.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
@@ -138,6 +139,23 @@ const COMMANDS = {
       const result = await candidate.rederive(git, { upstream, commit, rules });
       console.log(`pinned  ${result.expected}\nrebuilt ${result.rebuilt}`);
       return result.matches ? 0 : 1;
+    },
+  },
+
+  replay: {
+    help: "<tag> [...] [--report <file>] [--upstream <folder>]   try today's rules on past releases",
+    async run(argv) {
+      const { values, positionals } = parse(argv, ["report", "upstream"]);
+      if (positionals.length === 0) throw new Error("replay needs at least one release tag");
+      const upstream = upstreamFrom(values.upstream);
+      const result = await replay(git, { upstream, tags: positionals });
+      if (values.report) fs.writeFileSync(values.report, `${JSON.stringify(result, null, 2)}\n`);
+      for (const { tag, rulesToRepair, picturesChangedByUpstream } of result.releases) {
+        const pictures = `${picturesChangedByUpstream} replaced pictures changed`;
+        console.log(`${tag}: ${rulesToRepair.length} rules to repair, ${pictures}`);
+        for (const { rule, reason } of rulesToRepair) console.log(`  [${rule}] ${reason}`);
+      }
+      return 0;
     },
   },
 

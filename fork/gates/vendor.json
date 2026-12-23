@@ -83,11 +83,6 @@
       "why": "the pattern itself"
     },
     {
-      "rule": "vendor-mark",
-      "path": "fork/gates/vendor.json",
-      "why": "the pattern itself"
-    },
-    {
       "rule": "vendor-repo",
       "path": "apps/server/src/speech/*.ts",
       "match": "pingdotgg/audio.cpp",
@@ -150,17 +145,7 @@
       "why": "the rule that takes it out"
     },
     {
-      "rule": "vendor-keys",
-      "path": "fork/rules/egress.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
       "rule": "vendor-repo",
-      "path": "fork/rules/egress.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
-      "rule": "vendor-team",
       "path": "fork/rules/egress.mjs",
       "why": "the rule that takes it out"
     },
@@ -176,21 +161,6 @@
     },
     {
       "rule": "vendor-team",
-      "path": "fork/rules/identity.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
-      "rule": "vendor-env",
-      "path": "fork/rules/identity.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
-      "rule": "vendor-domain",
-      "path": "fork/rules/identity.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
-      "rule": "vendor-bundle",
       "path": "fork/rules/identity.mjs",
       "why": "the rule that takes it out"
     },
@@ -211,16 +181,6 @@
     },
     {
       "rule": "vendor-env",
-      "path": "fork/gates/vendor.json",
-      "why": "the pattern itself"
-    },
-    {
-      "rule": "vendor-domain",
-      "path": "fork/gates/vendor.json",
-      "why": "the pattern itself"
-    },
-    {
-      "rule": "vendor-bundle",
       "path": "fork/gates/vendor.json",
       "why": "the pattern itself"
     },

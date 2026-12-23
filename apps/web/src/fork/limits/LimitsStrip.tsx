@@ -3,7 +3,7 @@ import { useLimitedAccounts, useMinute } from "../adapters/accounts";
 import { useOpenUsage } from "../adapters/navigation";
 import { Hint } from "../kit/Hint";
 import { ProviderIcon } from "../kit/ProviderIcon";
-import { type AccountRow, accountRows, until } from "./contract";
+import { type AccountRow, accountRows, type LimitedAccount, until } from "./contract";
 
 const MOST_ROWS = 5;
 
@@ -42,9 +42,15 @@ function Account({ row, now }: { readonly row: AccountRow; readonly now: number 
 }
 
 export function LimitsStrip() {
-  const accounts = useLimitedAccounts();
-  const now = useMinute();
-  const openUsage = useOpenUsage();
+  return <AccountList accounts={useLimitedAccounts()} now={useMinute()} onOpen={useOpenUsage()} />;
+}
+
+export function AccountList(props: {
+  readonly accounts: ReadonlyArray<LimitedAccount>;
+  readonly now: number;
+  readonly onOpen: () => void;
+}) {
+  const { accounts, now, onOpen } = props;
   const rows = accountRows(accounts, now);
   if (rows.length === 0) return null;
   const more = rows.length - MOST_ROWS;
@@ -52,7 +58,7 @@ export function LimitsStrip() {
     <button
       type="button"
       aria-label="Account limits. Open usage"
-      onClick={openUsage}
+      onClick={onOpen}
       className="flex w-full flex-col rounded-md px-2 py-1 text-left text-xs text-muted-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {rows.slice(0, MOST_ROWS).map((row) => (

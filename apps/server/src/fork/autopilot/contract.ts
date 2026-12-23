@@ -28,7 +28,7 @@ export interface Preferences {
 }
 
 /** An account this close to empty would only stop the thread again. */
-export const RESERVE_PERCENT = 5;
+const RESERVE_PERCENT = 5;
 
 /** How long an account is left alone after a limit that names no refill time. */
 const UNKNOWN_REFILL_MS = 60 * 60 * 1000;

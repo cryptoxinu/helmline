@@ -24,6 +24,8 @@ const KEEP_FOR_SECONDS = 3600;
 const GONE = 410;
 /** What Apple says of a phone that belongs to its other address. */
 const ELSEWHERE = "BadDeviceToken";
+/** What Apple says when the key was made for its other address only. */
+const NOT_THIS_KEY = "BadEnvironmentKeyInToken";
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
@@ -96,17 +98,20 @@ export async function send(
   hosts: { readonly live: string; readonly sandbox: string } = HOSTS,
 ): Promise<"sent" | "gone"> {
   const { live, sandbox } = hosts;
+  let isUnknown = false;
   for (const host of message.phone.sandbox ? [sandbox, live] : [live, sandbox]) {
     const answer = await sendTo(host, message);
-    if (answer !== "elsewhere") return answer;
+    if (answer === "sent" || answer === "gone") return answer;
+    isUnknown ||= answer === "elsewhere";
   }
+  if (!isUnknown) throw new Error(`Apple answered ${NOT_THIS_KEY} at both addresses`);
   return "gone";
 }
 
 function sendTo(
   host: string,
   { phone, kind, token, body, isUrgent, now }: Message,
-): Promise<"sent" | "gone" | "elsewhere"> {
+): Promise<"sent" | "gone" | "elsewhere" | "not this key"> {
   return new Promise((resolve, reject) => {
     const session = NodeHttp2.connect(host);
     const fail = (error: Error) => {
@@ -135,6 +140,7 @@ function sendTo(
       if (status === 200) resolve("sent");
       else if (status === GONE) resolve("gone");
       else if (answer.includes(ELSEWHERE)) resolve("elsewhere");
+      else if (answer.includes(NOT_THIS_KEY)) resolve("not this key");
       else reject(new Error(`Apple answered ${status} ${answer.slice(0, 200)}`));
     });
     request.end(JSON.stringify(body));

@@ -37,7 +37,7 @@ To put the app on your iPhone through TestFlight, follow [APPLE-SETUP.md](APPLE-
 
 This needs a paid Apple Developer membership, because Apple delivers the messages.
 
-1. On developer.apple.com, under Certificates, Identifiers & Profiles, Keys, make a key with the Apple Push Notifications service switched on and download it. It is a file named `AuthKey_XXXXXXXXXX.p8`.
+1. On developer.apple.com, under Certificates, Identifiers & Profiles, Keys, make a key with the Apple Push Notifications service switched on. Under Configure choose Production and Topic Specific, and tick only your own Helmline identifier: the key then works for no other app of your account. Download it, which works only once. It is a file named `AuthKey_XXXXXXXXXX.p8`.
 2. Put it on the Mac in `~/.helmline/push/<your team id>/`, with the name it came with, and start the Mac app again.
 3. On the phone: Settings, Notifications, switch on what you want to hear about.
 

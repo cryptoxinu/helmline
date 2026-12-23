@@ -123,6 +123,22 @@ it.live("a phone that one address does not know is tried at the other", () =>
   }).pipe(Effect.scoped),
 );
 
+it.live("a key that is for one address only does not hide what the other says", () =>
+  Effect.gen(function* () {
+    const refused = yield* apple(403, "BadEnvironmentKeyInToken");
+    const known = yield* apple(200, "");
+    const unknown = yield* apple(400, "BadDeviceToken");
+    const sandbox = refused.host;
+    const first = { ...message, phone: { ...PHONE, sandbox: true } };
+    const sent = yield* Effect.promise(() => send(first, { live: known.host, sandbox }));
+    assert.strictEqual(sent, "sent");
+    const gone = yield* Effect.promise(() => send(message, { live: unknown.host, sandbox }));
+    assert.strictEqual(gone, "gone");
+    const error = yield* Effect.promise(() => send(message, only(sandbox)).catch(String));
+    assert.include(error, "BadEnvironmentKeyInToken");
+  }).pipe(Effect.scoped),
+);
+
 it.live("a phone without the app is gone, and any other refusal is an error", () =>
   Effect.gen(function* () {
     const gone = yield* apple(410, "Unregistered");

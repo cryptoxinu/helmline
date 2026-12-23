@@ -1,5 +1,5 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# Helmline
 
-# T3 Code Fork
+A working name for an unofficial, privacy-respecting fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT) with its own iPhone app. It is not affiliated with, endorsed by or maintained by upstream.
 
-Created in [T3 Code](https://t3.codes).
+Nothing here runs yet. The state of the build is in [docs/plan/STATUS.md](docs/plan/STATUS.md).

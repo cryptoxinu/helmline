@@ -1,0 +1,87 @@
+{
+  "$comment": "Upstream's identifiers, all taken from its public source. An allow entry names one file, or a pattern plus the exact text, and always says why.",
+  "rules": [
+    {
+      "id": "vendor-domain",
+      "pattern": "\\bt3\\.codes\\b|\\bt3tools\\.com\\b|\\bt3\\.tools\\b"
+    },
+    {
+      "id": "vendor-repo",
+      "pattern": "\\bpingdotgg\\b"
+    },
+    {
+      "id": "vendor-bundle",
+      "pattern": "com\\.t3tools"
+    },
+    {
+      "id": "vendor-team",
+      "pattern": "ARK85ZXQ4Z|d763fcb8-d37c-41ea-a773-b54a0ab4a454"
+    },
+    {
+      "id": "vendor-keys",
+      "pattern": "\\b(?:phc_[A-Za-z0-9]{20}|pk_(?:live|test)_[A-Za-z0-9]{8}|xaat-[a-z0-9]{8})"
+    },
+    {
+      "id": "third-party-telemetry",
+      "pattern": "api\\.axiom\\.co|posthog\\.com|u\\.expo\\.dev"
+    },
+    {
+      "id": "brand-name",
+      "pattern": "T3 Code|T3 Connect"
+    },
+    {
+      "id": "vendor-scheme",
+      "pattern": "[\"'`]t3(?:code|nitro)(?:-dev|-preview)?:(?://|[\"'`])"
+    },
+    {
+      "id": "vendor-scheme-field",
+      "pattern": "\\b\\w*(?:scheme|SCHEME)\\w*[\\\"']?\\s*(?::|=)[^;\\n]{0,60}[\\\"'`]t3(?:code|nitro)(?:-dev|-preview)?[\\\"'`]"
+    },
+    {
+      "id": "vendor-mark",
+      "pattern": "M33\\.4509 93V47\\.56"
+    },
+    {
+      "id": "vendor-home",
+      "pattern": "(?:homedir\\(\\)|HomeDirectory|\\bhome|homeDirectory), \"\\.t3\"|(?:\\$HOME|~)/\\.t3\\b"
+    }
+  ],
+  "allow": [
+    {
+      "rule": "brand-name",
+      "path": "README.md",
+      "why": "attribution"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "README.md",
+      "why": "attribution: the link to upstream"
+    },
+    {
+      "rule": "brand-name",
+      "path": "docs/plan/*.md",
+      "match": "T3 Code",
+      "why": "the plan names the project it forks"
+    },
+    {
+      "rule": "brand-name",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-team",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-mark",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    }
+  ]
+}

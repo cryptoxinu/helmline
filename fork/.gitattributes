@@ -1,0 +1,2 @@
+# A patch must come back byte for byte, whatever upstream's own attributes say.
+patches/** -text -eol -filter -ident -working-tree-encoding

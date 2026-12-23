@@ -1,0 +1,5 @@
+#!/bin/sh
+# The fork tool. Needs Node 24 or newer; set FK_NODE to choose one.
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "${FK_NODE:-node}" "$root/fork/tool/cli.mjs" "$@"

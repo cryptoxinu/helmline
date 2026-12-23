@@ -1,0 +1,9 @@
+{
+  "name": "fork-toolchain",
+  "private": true,
+  "description": "The formatter and linter ./fk uses. Exact versions; the formatter's is the one upstream resolves at the pin.",
+  "dependencies": {
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0"
+  }
+}

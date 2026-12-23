@@ -1,0 +1,5 @@
+{
+  "$comment": "How much of upstream we may patch by hand (ARCHITECTURE.md section 7). Rules are not counted; seams are.",
+  "maxFiles": 20,
+  "maxLines": 150
+}

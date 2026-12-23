@@ -659,7 +659,7 @@ export default defineConfig({
       },
       {
         // The `helmline` npm launcher is published as plain, dependency-free Node.
-        files: ["scripts/npm-launcher/**"],
+        files: ["scripts/npm-launcher/**", "fork/tool/**"],
         rules: {
           "t3code/no-global-process-runtime": "off",
           "t3code/namespace-node-imports": "off",

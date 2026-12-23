@@ -322,6 +322,7 @@ function GuestLinksRow() {
       settingKeys={["guestSharingEnabled"]}
       // Turning guest links off still works without Helmline Connect.
       managed={settings.guestSharingEnabled ? undefined : connectDenial}
+      // oxlint-disable-next-line t3code/max-settings-description-length -- our name is longer
       description={
         <T>
           Share a thread with a guest who watches it live in a browser and sends messages you

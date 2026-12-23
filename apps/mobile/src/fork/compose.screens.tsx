@@ -6,3 +6,6 @@ export { HomeScreen } from "./home/HomeScreen";
 
 /** The usage tab: what is left on each account. Costs are one page further. */
 export { AccountsScreen } from "./accounts/AccountsScreen";
+
+/** Settings, Notifications: when to be told, and which Macs can. */
+export { NotificationsScreen } from "./notifications/NotificationsScreen";

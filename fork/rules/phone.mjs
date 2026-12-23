@@ -14,7 +14,24 @@ const tabBar = [
   anchored("tab-titles", TAB_BAR, "UITabBarItem(title: nil,", "UITabBarItem(title: label,"),
 ];
 
+const SETTINGS = "apps/mobile/src/features/settings/SettingsRouteScreen.tsx";
+
 export const edits = (n) => [
+  // Upstream lists notifications only for its own cloud. Ours come from the Mac itself.
+  anchored(
+    "settings-notifications",
+    SETTINGS,
+    "connections={[environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length)]}",
+    `connections={[
+        environmentsRow(gt\`Environments\`, Object.keys(savedConnectionsById).length),
+        {
+          id: "SettingsNotifications",
+          icon: "bell.badge",
+          label: gt\`Notifications\`,
+          target: "SettingsNotifications",
+        },
+      ]}`,
+  ),
   ...tabBar,
   // The team that signs is given at build time and never stored here.
   anchored(

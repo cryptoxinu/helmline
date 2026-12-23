@@ -1,12 +1,14 @@
 import { Fragment, useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { useKeepMacsInformed } from "../adapters/notifications";
 import { useHomeScope } from "../adapters/scope";
 import { factsOf, threadKey, useHomeClock, type HomeProps, type Thread } from "../adapters/threads";
 import { Card, CardLine, FoldTitle, Text } from "../kit/Card";
 import { ListScreen } from "../kit/ListScreen";
 import { BucketMark } from "../kit/Marks";
 import { ThreadList } from "../kit/ThreadList";
+import { AskForNotifications } from "../notifications/AskForNotifications";
 import { groupThreads, headline, type Bucket } from "@t3tools/fork-core/threads";
 import { ScopeMenu } from "./ScopeMenu";
 import { ThreadRow } from "./ThreadRow";
@@ -33,6 +35,7 @@ function usesFullList(home: HomeProps): boolean {
 }
 
 export function HomeScreen(home: HomeProps) {
+  useKeepMacsInformed();
   return usesFullList(home) ? <ThreadList {...home} /> : <Buckets {...home} />;
 }
 
@@ -99,6 +102,7 @@ function Buckets(home: HomeProps) {
         </View>
         <ScopeMenu scope={scope} home={home} />
       </View>
+      <AskForNotifications />
       <UnsentTasks home={home} />
       {groups.map(({ bucket, rows }) => {
         const open = FOLDED.has(bucket) === toggled.has(bucket);

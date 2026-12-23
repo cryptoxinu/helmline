@@ -1,0 +1,92 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Apple's side of the test.
+import * as NodeCrypto from "node:crypto";
+import * as NodeHttp2 from "node:http2";
+import type * as NodeNet from "node:net";
+import { assert, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import type { Phone } from "../contract.ts";
+import { payload, send, signedToken } from "./apple.ts";
+
+const PHONE: Phone = {
+  id: "p1",
+  name: "Phone",
+  token: "aabb",
+  app: "com.example.helmline",
+  sandbox: false,
+  results: true,
+};
+const NOTE = { title: "Fix the login", body: "Has a question for you", threadId: "t 1" };
+
+/** Apple, as far as one message can tell: it keeps what it was asked and gives `status`. */
+const apple = (status: number, reason: string) =>
+  Effect.acquireRelease(
+    Effect.promise(async () => {
+      const seen: Array<{ headers: NodeHttp2.IncomingHttpHeaders; body: string }> = [];
+      const server = NodeHttp2.createServer();
+      server.on("stream", (stream, headers) => {
+        let body = "";
+        stream.setEncoding("utf8");
+        stream.on("data", (chunk: string) => (body += chunk));
+        stream.on("end", () => {
+          seen.push({ headers, body });
+          stream.respond({ ":status": status });
+          stream.end(reason === "" ? "" : JSON.stringify({ reason }));
+        });
+      });
+      await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+      const host = `http://127.0.0.1:${(server.address() as NodeNet.AddressInfo).port}`;
+      return { seen, host, server };
+    }),
+    ({ server }) => Effect.promise(() => new Promise((done) => server.close(done))),
+  );
+
+const message = (host: string) => ({
+  phone: PHONE,
+  token: "signed",
+  body: payload(NOTE, "mac"),
+  now: 1000,
+  host,
+});
+
+it("signs with the key so that Apple can check it", () => {
+  const { privateKey, publicKey } = NodeCrypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" }) as string;
+  const [header, claims, signature] = signedToken(
+    { teamId: "TEAM000000", keyId: "KEY0000000", pem },
+    1000,
+  ).split(".");
+  const read = (part = "") => JSON.parse(Buffer.from(part, "base64url").toString());
+  assert.deepStrictEqual(read(header), { alg: "ES256", kid: "KEY0000000" });
+  assert.deepStrictEqual(read(claims), { iss: "TEAM000000", iat: 1000 });
+  const isGenuine = NodeCrypto.verify(
+    "sha256",
+    Buffer.from(`${header}.${claims}`),
+    { key: publicKey, dsaEncoding: "ieee-p1363" },
+    Buffer.from(signature ?? "", "base64url"),
+  );
+  assert.isTrue(isGenuine);
+});
+
+it.live("one message goes to one phone and opens its thread", () =>
+  Effect.gen(function* () {
+    const { seen, host } = yield* apple(200, "");
+    assert.strictEqual(yield* Effect.promise(() => send(message(host))), "sent");
+    const [{ headers, body } = { headers: {}, body: "{}" }] = seen;
+    assert.strictEqual(headers[":path"], "/3/device/aabb");
+    assert.strictEqual(headers["apns-topic"], PHONE.app);
+    assert.strictEqual(headers.authorization, "bearer signed");
+    const { aps, body: data } = JSON.parse(body);
+    assert.deepStrictEqual(aps.alert, { title: NOTE.title, body: NOTE.body });
+    assert.strictEqual(data.deepLink, "/threads/mac/t%201");
+  }).pipe(Effect.scoped),
+);
+
+it.live("a phone without the app is gone, and any other refusal is an error", () =>
+  Effect.gen(function* () {
+    const gone = yield* apple(410, "Unregistered");
+    assert.strictEqual(yield* Effect.promise(() => send(message(gone.host))), "gone");
+    const refused = yield* apple(403, "InvalidProviderToken");
+    const error = yield* Effect.promise(() => send(message(refused.host)).catch(String));
+    assert.include(error, "403");
+  }).pipe(Effect.scoped),
+);

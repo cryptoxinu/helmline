@@ -1,0 +1,20 @@
+diff --git a/apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx
+index 865a10923d80b9282bcef819613d742a313284cd..42f1c405d44b5376839d3a134f558ac9c753058f 100644
+--- a/apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx
++++ b/apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx
+@@ -24,6 +24,7 @@ import { Linking, Platform } from "react-native";
+ import { useSafeAreaInsets } from "react-native-safe-area-context";
+ 
+ import { AppText as Text } from "../../components/ui/AppText";
++import { NotificationsScreen } from "../../fork/compose.screens";
+ import {
+   createEnvironmentCommand,
+   isAtomCommandInterrupted,
+@@ -192,6 +193,7 @@ function useNotificationsReady(): boolean {
+ 
+ export function SettingsNotificationsRouteScreen() {
+   const gt = useGT();
++  if (Platform.OS === "ios" && !hasCloudPublicConfig()) return <NotificationsScreen />;
+   if (!hasCloudPublicConfig()) {
+     return (
+       <SettingsScreen title={gt`Notifications`}>

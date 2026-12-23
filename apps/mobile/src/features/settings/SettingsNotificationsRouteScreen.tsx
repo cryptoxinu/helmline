@@ -24,6 +24,7 @@ import { Linking, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
+import { NotificationsScreen } from "../../fork/compose.screens";
 import {
   createEnvironmentCommand,
   isAtomCommandInterrupted,
@@ -192,6 +193,7 @@ function useNotificationsReady(): boolean {
 
 export function SettingsNotificationsRouteScreen() {
   const gt = useGT();
+  if (Platform.OS === "ios" && !hasCloudPublicConfig()) return <NotificationsScreen />;
   if (!hasCloudPublicConfig()) {
     return (
       <SettingsScreen title={gt`Notifications`}>

@@ -46,7 +46,7 @@ export function accountRows(
   now: number,
 ): ReadonlyArray<AccountRow> {
   return accounts.flatMap(({ windows, ...account }) => {
-    const [tightest] = windows.toSorted((a, b) => left(a, now) - left(b, now));
+    const [tightest] = [...windows].sort((a, b) => left(a, now) - left(b, now));
     if (!tightest) return [];
     const leftPercent = left(tightest, now);
     const state = leftPercent === 0 ? "usedUp" : leftPercent <= LOW_PERCENT ? "low" : "fine";
@@ -82,7 +82,7 @@ const share = (window: AccountWindow, now: number): Share => ({
 function cell(windows: ReadonlyArray<AccountWindow>, kind: AccountWindow["kind"], now: number) {
   const [tightest] = windows
     .filter((window) => window.kind === kind)
-    .toSorted((a, b) => left(a, now) - left(b, now));
+    .sort((a, b) => left(a, now) - left(b, now));
   return tightest ? share(tightest, now) : null;
 }
 
@@ -104,7 +104,7 @@ export function accountTable(
           .map((window) => ({ label: window.label, ...share(window, now) })),
       };
     })
-    .toSorted((a, b) => Number(a.state === "usedUp") - Number(b.state === "usedUp"));
+    .sort((a, b) => Number(a.state === "usedUp") - Number(b.state === "usedUp"));
 }
 
 const MINUTE = 60_000;

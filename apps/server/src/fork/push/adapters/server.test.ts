@@ -1,0 +1,138 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { assert, it } from "@effect/vitest";
+import {
+  EnvironmentId,
+  ProjectId,
+  ProviderInstanceId,
+  RunId,
+  RuntimeRequestId,
+  ThreadId,
+} from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as Stream from "effect/Stream";
+import * as ServerConfig from "../../../config.ts";
+import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
+import type { AgentAwarenessThread } from "../../../orchestration-v2/ProjectionStore.ts";
+import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as Scheduler from "../../../scheduling/Scheduler.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
+import type { PushPort } from "../port.ts";
+import * as Push from "./server.ts";
+
+const NOW = DateTime.makeUnsafe("2026-01-01T12:00:00.000Z");
+const ID = ThreadId.make("thread:1");
+
+const thread = (more: Partial<AgentAwarenessThread> = {}): AgentAwarenessThread => ({
+  id: ID,
+  projectId: ProjectId.make("project:1"),
+  title: "Fix the login",
+  lineage: { rootThreadId: ID, parentThreadId: null, relationshipToParent: null },
+  modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "test" },
+  creationSource: "web",
+  status: "running",
+  settledOverride: null,
+  pendingRuntimeRequest: null,
+  hasActionableProposedPlan: false,
+  activeRunId: null,
+  latestRunId: RunId.make("run:1"),
+  latestRunCompletedAt: null,
+  archivedAt: null,
+  updatedAt: NOW,
+  ...more,
+});
+const request = (kind: "command" | "user_input") => ({
+  id: RuntimeRequestId.make("request:1"),
+  kind,
+  createdAt: NOW,
+});
+const CHILD = ThreadId.make("thread:child");
+const child = thread({
+  id: CHILD,
+  title: "Read the logs",
+  lineage: { rootThreadId: ID, parentThreadId: ID, relationshipToParent: "subagent" },
+  activityRunStatus: "running",
+  pendingRuntimeRequest: request("command"),
+});
+const later = DateTime.add(NOW, { hours: 1 });
+
+it.each([
+  ["work says nothing", [thread()], []],
+  ["a command", [thread({ pendingRuntimeRequest: request("command") })], ["permission"]],
+  ["a question", [thread({ pendingRuntimeRequest: request("user_input") })], ["question"]],
+  ["a result", [thread({ status: "completed" })], ["finished"]],
+  ["an error", [thread({ status: "failed" })], ["failed"]],
+  ["stopped by a person", [thread({ status: "interrupted" })], []],
+  ["put off", [thread({ status: "failed", snoozedUntil: later })], []],
+  ["archived", [thread({ status: "failed", archivedAt: NOW })], []],
+] as const)("%s", (_, threads, kinds) => {
+  assert.deepStrictEqual(
+    Push.toMoments(threads, NOW).map(({ kind }) => kind),
+    [...kinds],
+  );
+});
+
+it("a subagent speaks through the thread that started it", () => {
+  const [moment, ...others] = Push.toMoments([thread(), child], NOW);
+  assert.lengthOf(others, 0);
+  assert.strictEqual(moment?.threadId, ID);
+  assert.strictEqual(moment?.title, "Fix the login");
+  assert.strictEqual(moment?.kind, "permission");
+});
+
+const PHONE = {
+  id: "p1",
+  name: "Phone",
+  token: "aabb",
+  app: "com.example.helmline",
+  sandbox: false,
+  results: true,
+};
+
+/** The port on a made-up Mac with one phone and no key yet. */
+const withPort = <A, E, R>(use: (port: PushPort) => Effect.Effect<A, E, R>) => {
+  const ports: Array<PushPort> = [];
+  const layer = Push.layer((port) => {
+    ports.push(port);
+    return () => Effect.void;
+  }).pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        ServerSettings.layerTest({ phones: [PHONE] }),
+        ServerConfig.layerTest(process.cwd(), { prefix: "push-" }),
+        Layer.succeed(ThreadManagement.ThreadManagementService, {
+          streamDomainEvents: Stream.empty,
+          getAgentAwarenessSnapshot: () => Effect.succeed({ threads: [thread()] }),
+        } as never),
+        Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
+          getEnvironmentId: Effect.succeed(EnvironmentId.make("mac")),
+        }),
+        Layer.succeed(Scheduler.Scheduler, { register: () => Effect.void }),
+      ),
+    ),
+    Layer.provideMerge(NodeServices.layer),
+  );
+  return Effect.suspend(() => use(ports[0]!)).pipe(Effect.provide(layer));
+};
+
+it.live("phones can be told once the Apple key is in its folder", () =>
+  withPort((port) =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const { baseDir } = yield* ServerConfig.ServerConfig;
+      assert.lengthOf(yield* port.phones, 0);
+      const folder = path.join(baseDir, "push", "TEAM000000");
+      yield* files.makeDirectory(folder, { recursive: true });
+      yield* files.writeFileString(path.join(folder, "AuthKey_KEY0000000.p8"), "key");
+      assert.deepStrictEqual(yield* port.phones, [PHONE]);
+      assert.isTrue((yield* settings.getSettings).canTellPhones);
+      yield* port.forget(PHONE);
+      assert.lengthOf(yield* port.phones, 0);
+    }),
+  ),
+);

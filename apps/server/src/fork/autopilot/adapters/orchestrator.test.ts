@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
+  EnvironmentId,
   MessageId,
   ProjectId,
   ProviderDriverKind,
@@ -16,6 +17,7 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/ClaudeAdapter.ts";
+import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import * as EffectWorker from "../../../orchestration-v2/EffectWorker.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
@@ -91,8 +93,11 @@ const makeApp = Effect.fnUntraced(function* (switchAccountsAtLimit: boolean) {
         work.set(name, task.pipe(Effect.provideContext(context), Effect.orDie));
       }),
   });
+  const layerThisMac = Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
+    getEnvironmentId: Effect.succeed(EnvironmentId.make("mac")),
+  });
   const layer = layerWorkers.pipe(
-    Layer.provide(Layer.merge(layerScheduler, layerRegistry)),
+    Layer.provide(Layer.mergeAll(layerScheduler, layerRegistry, layerThisMac)),
     Layer.provideMerge(
       McpToolkitSupport.makeMcpTestBaseLayer({
         prefix: "autopilot-",

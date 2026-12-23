@@ -132,6 +132,24 @@ export const jsonSet = (n) => [
   })),
 ];
 
+const phoneCode = [
+  anchored(
+    "phone-lint",
+    "vite.config.ts",
+    `          "packages/client-runtime/src/**",
+          "packages/contracts/src/**",
+          "packages/shared/src/**",
+        ],
+        excludeFiles`,
+    `          "packages/client-runtime/src/**",
+          "packages/contracts/src/**",
+          "packages/fork-core/src/**",
+          "packages/shared/src/**",
+        ],
+        excludeFiles`,
+  ),
+];
+
 const taskCache = [
   anchored(
     "remote-cache-import",
@@ -241,4 +259,12 @@ const pictures = [
   anchored(`pictures ${file}`, file, /!\[[^\]]*\]\(\.\/images\/[\w.-]+\)\n\n?/, "", sites),
 );
 
-export const edits = [...pictures, ...taskCache, ...workspace, ...ciChanges, ...knip, ...tests];
+export const edits = [
+  ...pictures,
+  ...phoneCode,
+  ...taskCache,
+  ...workspace,
+  ...ciChanges,
+  ...knip,
+  ...tests,
+];

@@ -51,6 +51,17 @@ ${widgetRouting ? WIDGET_ROUTING : ""}${themeRouting ? THEME_ROUTING : ""}- ${
       : `\`t3_theme_set\` also arranges Helmline's own sidebar thread rows. Asked by name to change what they show: use it`
   }, never settings.json, and Helmline's source only when asked to edit it. Any other sidebar is the project's: edit its files.
 - Helmline tools may load late. Try the name once before you call it absent.`,
+  `### Crew
+
+Only when the user asks for a crew, or to plan, build and audit. A model the user names for a step wins.
+
+1. **Plan.** The outcome, the files, and how each part will be checked, in a few lines. Show it with \`send_to_user\` and go on; wait only if asked to.
+2. **Build.** Do the work yourself and run the checks.
+3. **Audit.** One \`delegate_task\`, role review, to the strongest ready model of another company than yours. Give it the user's request in their words, the plan, the change as a commit or patch, and what the checks printed. Never your reasoning. Ask for numbered findings, each with the file, the line and how it goes wrong, and GO or NO-GO on the last line.
+4. **Fix.** Check each finding first. Fix the real ones, each with a test that failed before, and say why you leave the others. Then a new audit with the earlier findings. Stop after three audits.
+5. **Report.** Who audited, the last verdict, what was fixed, and what is still open.
+
+If no other company's model is ready, audit with another model of yours and say so.`,
   `### Visuals and preview
 
 - Answer data with a trend or comparison with a chart and show any visual asked for here: pass an HTML file or inline HTML to \`html_preview\`, then \`html_render\`. A screenshot file or text reply doesn't show it. Never start a server for it. Local images: absolute paths, unresized. Page tools write only on user request. Never use them to show results. An image to post, send or use elsewhere: a \`.png\` file path, never \`html_render\`.

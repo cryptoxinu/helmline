@@ -1,5 +1,5 @@
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index 336b8c02496e09bc2f9242406b039742c663f287..954a909bfde43abff4eb6f286c3ec21fa5d741a3 100644
+index c674dd631519b688b2c95ccf399def58aebfdb7c..3ac806386cc17d8e6f17570120acb028005773ed 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
 @@ -1585,7 +1585,9 @@ export const ServerSettings = Schema.Struct({

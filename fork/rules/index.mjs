@@ -5,6 +5,7 @@ import { edits as identityEdits } from "./identity-edits.mjs";
 import { edits as testEdits } from "./identity-tests.mjs";
 import * as identity from "./identity.mjs";
 import { namesFrom } from "./names.mjs";
+import { edits as phoneEdits } from "./phone.mjs";
 import { drops, edits as privacyEdits } from "./privacy.mjs";
 import * as structure from "./structure.mjs";
 
@@ -17,6 +18,7 @@ export default function rules(values) {
       ...structure.edits,
       ...egress.edits(names),
       ...privacyEdits(names),
+      ...phoneEdits(names),
       ...identityEdits(names),
       ...testEdits(names),
     ],

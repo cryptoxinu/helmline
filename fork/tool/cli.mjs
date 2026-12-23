@@ -12,6 +12,7 @@ import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
 import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
+import { ios } from "./ios.mjs";
 import { mac } from "./mac.mjs";
 import * as pii from "./pii.mjs";
 import { runIsolated } from "./run.mjs";
@@ -261,6 +262,17 @@ const COMMANDS = {
       if (!values.out) throw new Error("mac needs --out <folder>");
       const { cli, defaultPort: port } = readIdentity();
       return mac({ repo: REPO, port, cli, out: path.resolve(values.out) });
+    },
+  },
+
+  ios: {
+    help: "--out <folder> [--simulator]   build the unsigned iPhone app",
+    run(argv) {
+      const { values } = parse(argv, ["out"], ["simulator"]);
+      if (!values.out) throw new Error("ios needs --out <folder>");
+      const { cli, defaultPort: port } = readIdentity();
+      const out = path.resolve(values.out);
+      return ios({ repo: REPO, port, cli, out, isSimulator: values.simulator });
     },
   },
 

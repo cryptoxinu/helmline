@@ -1,0 +1,19 @@
+diff --git a/apps/server/src/orchestration-v2/runtimeLayer.ts b/apps/server/src/orchestration-v2/runtimeLayer.ts
+index b30003569ad5f7041a460348139ce82a87e56590..07db6fd5dd6389811c5fea8eed8345fdc3713c7c 100644
+--- a/apps/server/src/orchestration-v2/runtimeLayer.ts
++++ b/apps/server/src/orchestration-v2/runtimeLayer.ts
+@@ -1,5 +1,6 @@
+ import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
+ import * as GuestShareService from "../guest/GuestShareService.ts";
++import * as ForkServer from "../fork/compose.ts";
+ import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
+ import * as Scheduler from "../scheduling/Scheduler.ts";
+ import * as Layer from "effect/Layer";
+@@ -452,6 +453,7 @@ export const layerProduction = Layer.mergeAll(
+   layerSecretRequestsProvided,
+   layerFeedbackStoreProvided,
+   GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
++  ForkServer.layerWorkers.pipe(Layer.provide(layerThreadManagementProvided)),
+   UsageLimitRecoveryWorker.layer.pipe(
+     Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),
+   ),

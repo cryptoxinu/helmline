@@ -8880,8 +8880,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         (command.creationSource !== "server" && command.creationSource !== "provider") ||
         (dispatchMode.type !== "queue_after_active" &&
           !(
-            command.restartContinuationOfRunId !== undefined &&
-            dispatchMode.type === "start_immediately"
+            (command.restartContinuationOfRunId ?? command.manualContinuationOfRunId) !==
+              undefined && dispatchMode.type === "start_immediately"
           )))
     ) {
       return yield* new OrchestratorDispatchError({
@@ -9039,11 +9039,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const notification =
       command.manualContinuationOfRunId === undefined
         ? command.notification
-        : {
+        : (command.notification ?? {
             source: { kind: "system" as const },
             outcome: "updated" as const,
             summary: "Resumed thread",
-          };
+          });
     const dispatchText =
       command.manualContinuationOfRunId !== undefined
         ? ""

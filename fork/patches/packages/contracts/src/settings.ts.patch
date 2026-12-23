@@ -1,0 +1,24 @@
+diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
+index 336b8c02496e09bc2f9242406b039742c663f287..954a909bfde43abff4eb6f286c3ec21fa5d741a3 100644
+--- a/packages/contracts/src/settings.ts
++++ b/packages/contracts/src/settings.ts
+@@ -1585,7 +1585,9 @@ export const ServerSettings = Schema.Struct({
+   ),
+   idleCompaction: Schema.optionalKey(IdleCompactionMode),
+   snoozeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+-  autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
++  autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
++  switchAccountsAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
++  switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+   snoozePresets: SnoozePresetSettings.pipe(
+     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
+   ),
+@@ -2381,6 +2383,8 @@ export const ServerSettingsPatch = Schema.Struct({
+   sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
+   sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
+   autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
++  switchAccountsAtLimit: Schema.optionalKey(Schema.Boolean),
++  switchProvidersAtLimit: Schema.optionalKey(Schema.Boolean),
+   snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
+   snoozePresets: Schema.optionalKey(SnoozePresetSettings),
+   hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),

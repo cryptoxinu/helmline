@@ -154,6 +154,13 @@ const lintFits = (n) => [
     `files: ["scripts/npm-launcher/**"],`,
     `files: ["scripts/npm-launcher/**", "fork/tool/**"],`,
   ),
+  // Our own screens are in English only.
+  anchored(
+    "copy-lint-ours",
+    "vite.config.ts",
+    `    "apps/mobile/src/features/development/**",\n`,
+    `    "apps/mobile/src/features/development/**",\n    "**/src/fork/**",\n`,
+  ),
   // Its tests run under Node's own runner.
   anchored(
     "tool-tests",

@@ -17,10 +17,10 @@ screens  ->  client state  ->  contract  <-  server module  ->  ports  <-  adapt
 | Port             | The small interface a feature needs from outside, written in our words               | Contracts                              |
 | Adapter          | The only code that touches upstream T3, a CLI, GitHub or Apple                       | Its port, and the outside thing        |
 | Client state     | Caches and selectors shared by phone and Mac                                         | Contracts                              |
-| Screens          | Layout and gestures. No rules, no counting                                           | Client state, the component kit        |
+| Screens          | Layout and gestures. No rules, no counting                                           | Contract, client state, kit, adapters  |
 | Composition root | One file per app (server, web, phone). Binds modules, adapters and screens. No logic | The entries for its own app            |
 
-Only adapter folders may import upstream code (`@t3tools/*` or upstream app paths). **Check:** an import-boundary test over every owned file, and no import cycles.
+Only adapter folders and the component kit may import upstream code (`@t3tools/*` or upstream app paths). The kit gives upstream's controls our names, so a changed control is fixed in one file. **Check:** an import-boundary test over every owned file, and no import cycles.
 
 ## 2. A feature is a folder
 

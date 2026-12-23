@@ -11,6 +11,7 @@ fork/
 docs/plan/
 docs/fork/
 packages/fork-*/**
+apps/server/src/fork/
 apps/web/src/fork/
 apps/web/src/routes/_chat.fork.tsx
 apps/mobile/src/fork/

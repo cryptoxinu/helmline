@@ -1,0 +1,136 @@
+// Autopilot on upstream's orchestrator, provider list, settings and scheduler.
+import { CommandId, MessageId, type ModelSelection, RunId, ThreadId } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as ProjectionStore from "../../../orchestration-v2/ProjectionStore.ts";
+import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
+import * as Scheduler from "../../../scheduling/Scheduler.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
+import type { Account } from "../contract.ts";
+import { AutopilotError, type AutopilotPort, type StoppedThread } from "../port.ts";
+import { selectionOn, toAccounts } from "./accounts.ts";
+
+type Candidate = Effect.Success<
+  ReturnType<ProjectionStore.ProjectionStoreV2["Service"]["getLimitRecoveryCandidates"]>
+>[number];
+
+/** The thread in our words, or nothing when a person set it aside or it waits for an answer. */
+function toStopped(row: Candidate, now: DateTime.Utc): ReadonlyArray<StoppedThread> {
+  const isSnoozed = row.snoozedUntil != null && DateTime.isGreaterThan(row.snoozedUntil, now);
+  if (row.archivedAt !== null || row.settledOverride === "settled" || isSnoozed) return [];
+  if (row.pendingRuntimeRequest !== null || !row.latestRunId || !row.providerInstanceId) return [];
+  return [
+    {
+      threadId: row.id,
+      runId: row.latestRunId,
+      accountId: row.providerInstanceId,
+      model: row.latestRunModel,
+      resetsAt: row.usageLimitResetAt ? Date.parse(row.usageLimitResetAt) : null,
+    },
+  ];
+}
+
+/** What changing the account in the message box and pressing Resume sends. */
+function toCommand(
+  thread: StoppedThread,
+  modelSelection: ModelSelection,
+  names: { readonly from: string; readonly to: string },
+  now: DateTime.Utc,
+) {
+  // A refused command stays refused under its id, so each attempt has its own.
+  const key = `autopilot:${thread.runId}:${DateTime.toEpochMillis(now)}`;
+  return {
+    type: "message.dispatch",
+    commandId: CommandId.make(key),
+    messageId: MessageId.make(key),
+    threadId: ThreadId.make(thread.threadId),
+    manualContinuationOfRunId: RunId.make(thread.runId),
+    modelSelection,
+    notification: {
+      source: { kind: "system" },
+      outcome: "updated",
+      summary: `${names.from} reached its limit. Continuing with ${names.to}.`,
+    },
+    text: "",
+    attachments: [],
+    dispatchMode: { type: "start_immediately" },
+    createdBy: "agent",
+    creationSource: "server",
+  } as const;
+}
+
+const inOurWords = Effect.mapError((cause: unknown) => new AutopilotError({ cause }));
+
+const makePort = Effect.gen(function* () {
+  const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  const registry = yield* ProviderRegistry.ProviderRegistry;
+  const settings = yield* ServerSettings.ServerSettingsService;
+
+  const stoppedThreads = Effect.gen(function* () {
+    const now = yield* DateTime.now;
+    const rows = yield* projections.getLimitRecoveryCandidates({
+      now,
+      activeLimitsOnly: true,
+      autoResume: true,
+      snooze: false,
+    });
+    return rows.flatMap((row) => toStopped(row, now));
+  }).pipe(inOurWords);
+
+  const read = Effect.fnUntraced(function* (thread: StoppedThread) {
+    const shell = yield* projections.getThreadShell(ThreadId.make(thread.threadId));
+    if (shell === null) return yield* Effect.die(new Error(`no thread ${thread.threadId}`));
+    return {
+      shell,
+      providers: yield* registry.getProviders,
+      settings: yield* settings.getSettings,
+    };
+  });
+
+  const carryOn = Effect.fnUntraced(function* (thread: StoppedThread, to: Account, from: Account) {
+    const { shell, providers, settings } = yield* read(thread);
+    const provider = providers.find(({ instanceId }) => instanceId === to.id);
+    const selection =
+      provider && selectionOn(provider, shell.modelSelection, settings.fallbackModelSelection);
+    if (!selection) return;
+    const names = { from: from.label, to: to.label };
+    yield* threads.dispatch(toCommand(thread, selection, names, yield* DateTime.now));
+  });
+
+  return {
+    preferences: settings.getSettings.pipe(
+      Effect.map(({ switchAccountsAtLimit, switchProvidersAtLimit }) => ({
+        sameVendor: switchAccountsAtLimit,
+        otherVendors: switchProvidersAtLimit,
+      })),
+      Effect.orDie,
+    ),
+    stoppedThreads,
+    accountsFor: (thread) =>
+      read(thread).pipe(
+        Effect.map(({ shell, providers, settings }) =>
+          toAccounts({
+            providers,
+            settings,
+            projectId: shell.projectId,
+            thread: shell.modelSelection,
+          }),
+        ),
+        inOurWords,
+      ),
+    carryOn: (thread, to, from) => carryOn(thread, to, from).pipe(inOurWords),
+  } satisfies AutopilotPort;
+});
+
+/** @param start makes the look that the scheduler repeats */
+export const layer = <E>(start: (port: AutopilotPort) => () => Effect.Effect<void, E>) =>
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const scheduler = yield* Scheduler.Scheduler;
+      const look = start(yield* makePort);
+      yield* scheduler.register("autopilot", look());
+    }),
+  );

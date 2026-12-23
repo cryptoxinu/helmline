@@ -56,7 +56,7 @@ const packages = (n) => [
     "apps/server/src/cloud/npmRelease.ts",
     "export const layer = Layer.effect(NpmRelease, make()).pipe(Layer.provide(ProcessRunner.layer));",
     `const notOnNpm = Effect.fail(new ServerNpmReleaseError({ reason: "${n.name} is not on npm." }));
-export const layer = Layer.succeed(NpmRelease, NpmRelease.of({ get: () => notOnNpm }));`,
+export const layer = Layer.succeed(NpmRelease, NpmRelease.of({ get: Effect.fn("NpmRelease.get")(() => notOnNpm) }));`,
   ),
   anchored(
     "no-npm-advice",

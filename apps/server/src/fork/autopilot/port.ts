@@ -1,0 +1,34 @@
+// What autopilot needs from the app, in our words. `adapters/` answers with upstream's services.
+import type * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import type { Account, Preferences } from "./contract.ts";
+
+/** The app refused or could not answer; the next look tries again. */
+export class AutopilotError extends Schema.TaggedError<AutopilotError>()("AutopilotError", {
+  cause: Schema.Defect(),
+}) {}
+
+/** A thread whose last run stopped at a limit that has not refilled yet. */
+export interface StoppedThread {
+  readonly threadId: string;
+  readonly runId: string;
+  readonly accountId: string;
+  readonly model: string;
+  /** When the limit that stopped it refills, in epoch milliseconds; null when unknown. */
+  readonly resetsAt: number | null;
+}
+
+export interface AutopilotPort {
+  readonly preferences: Effect.Effect<Preferences>;
+  readonly stoppedThreads: Effect.Effect<ReadonlyArray<StoppedThread>, AutopilotError>;
+  /** Every account, with the model the thread would run there. */
+  readonly accountsFor: (
+    thread: StoppedThread,
+  ) => Effect.Effect<ReadonlyArray<Account>, AutopilotError>;
+  /** Continues the thread on `account`. A thread that moved on by itself meanwhile is left alone. */
+  readonly carryOn: (
+    thread: StoppedThread,
+    account: Account,
+    from: Account,
+  ) => Effect.Effect<void, AutopilotError>;
+}

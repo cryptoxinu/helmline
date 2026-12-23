@@ -1,0 +1,20 @@
+diff --git a/apps/web/src/components/settings/SettingsPanels.tsx b/apps/web/src/components/settings/SettingsPanels.tsx
+index aef20f7f0d49a9a8e1cd899f9581386fa3675d60..04aa463e962dc772551b6b0d0a8153c36a2d03e4 100644
+--- a/apps/web/src/components/settings/SettingsPanels.tsx
++++ b/apps/web/src/components/settings/SettingsPanels.tsx
+@@ -105,6 +105,7 @@ import { DraftInput } from "../ui/draft-input";
+ import { Input } from "../ui/input";
+ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
+ import { Switch } from "../ui/switch";
++import { UsageLimitSettingsExtras } from "../../fork/compose";
+ import { ScopedSwitch } from "./ScopedSwitch";
+ import { stackedThreadToast, toastManager } from "../ui/toast";
+ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+@@ -2168,6 +2169,7 @@ export function ThreadsSettingsPanel() {
+       ) : null}
+ 
+       <SettingsSection id="usage-limits" title={gt`Usage limits`}>
++        <UsageLimitSettingsExtras />
+         <SettingsRow
+           serverScoped
+           {...setting("auto-resume-limited-threads")}

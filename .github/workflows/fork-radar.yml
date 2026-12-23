@@ -1,0 +1,33 @@
+# Once a week: what other coding tools released, as one issue with links. Last week's is closed.
+name: Radar
+
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  digest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: package.json
+      - run: ./fk radar --days 7 > digest.md
+      - name: Post it
+        run: |
+          if [ ! -s digest.md ]; then echo "nothing new"; exit 0; fi
+          gh label create radar --description "What other tools released" --color ededed --force
+          old=$(gh issue list --label radar --state open --json number --jq '.[].number')
+          gh issue create --label radar --title "Other tools, week of $(date +%F)" --body-file digest.md
+          for number in $old; do gh issue close "$number"; done

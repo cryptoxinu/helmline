@@ -238,9 +238,9 @@ No release merged cleanly even with the small patch. The dangerous case was not 
 
 ## D16. Brand-neutral names for our code
 
-**Decision.** Our folders and packages are `fork/`, `packages/fork-*`, `apps/*/src/fork/`. The brand is written once, in `fork/identity.json`. Upstream's internal names (`@t3tools/*`, `T3CODE_*`, `T3*` modules) stay.
+**Decision.** Our folders and packages are `fork/`, `packages/fork-*`, `apps/*/src/fork/`. The brand is written once, in `fork/identity.json`. Upstream's internal names (`@t3tools/*`, `T3*` modules) stay. Two names are shared with an upstream install on the same Mac and are therefore renamed: the `T3CODE_*` environment prefix and the `t3` command (revised in WP-02).
 
-**Evidence.** The name is a working name. Measured: internal identifiers are numerous and renaming them would turn most of the tree into rule output. Users rarely see them; the audit found one place where a variable name is displayed, and such places get a wording rule.
+**Evidence.** The name is a working name. Measured: internal identifiers are numerous and renaming them would turn most of the tree into rule output. Users rarely see them; the audit found one place where a variable name is displayed, and such places get a wording rule. **Measured in WP-02:** upstream exports `T3CODE_CLI_PATH`, `T3CODE_THREAD_ID` and others into every agent's shell. Our app started from such a shell would use upstream's command and could open upstream's data folder. One literal rule each closes that, at no cost per sync.
 
 **Rejected.** Renaming everything; naming our packages after the brand.
 
@@ -481,9 +481,6 @@ The flagship designs were challenged by an independent auditor before any was bu
 **Consequences.** `ws.ts` is not used as a seam where another exists (no package uses it). Each hook is one import and one call. Autopilot's admission is one call where a run is created; `ProviderTurnStartService.ts` only checks the reservation (D38).
 
 **Changes our mind.** The replay of the real hooks goes over the budgets on two syncs: the seam is redesigned before any new feature.
-
----
-
 
 ## D37. Rulings on the foundation audit
 

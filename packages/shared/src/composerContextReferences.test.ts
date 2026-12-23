@@ -520,7 +520,7 @@ describe("threadLinkContextReferences", () => {
       [
         "https://app.helmline.invalid/threads/env-1/t1",
         "<t3-thread://v2/env-1/t2>",
-        "[Written](https://app.helmline.invalid/threads/env-2/helmline)",
+        "[Written](https://app.helmline.invalid/threads/env-2/t3)",
       ].join(" "),
       [],
       ({ threadId }) => (threadId === "t3" ? undefined : `Title ${threadId}`),

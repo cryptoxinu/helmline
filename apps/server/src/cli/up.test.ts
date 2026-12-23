@@ -191,12 +191,12 @@ it.layer(
     {
       label: "preserves multiline values under keys with punctuation",
       installed: false,
-      env: 'build.profile="local\nT3CODE_LAN=false\n"\napp:mode="dev\nT3CODE_LAN=false\n"\n',
+      env: 'build.profile="local\nHELMLINE_LAN=false\n"\napp:mode="dev\nHELMLINE_LAN=false\n"\n',
       args: ["--lan"],
       installs: 1,
       restarts: 0,
       envAfter:
-        'build.profile="local\nT3CODE_LAN=false\n"\napp:mode="dev\nT3CODE_LAN=false\n"\nT3CODE_LAN=true\n',
+        'build.profile="local\nHELMLINE_LAN=false\n"\napp:mode="dev\nHELMLINE_LAN=false\n"\nHELMLINE_LAN=true\n',
     },
     {
       label: "a failed update keeps service.env matching the old service",
@@ -354,12 +354,12 @@ it("rewrites only the named service.env keys and keeps the user's lines", () => 
   ).toBe(["# my settings", "HELMLINE_PORT=4000", "HELMLINE_LAN=true", ""].join("\n"));
   expect(upsertServiceEnv("", { HELMLINE_LAN: "false" })).toBe("HELMLINE_LAN=false\n");
   expect(
-    upsertServiceEnv('HELMLINE_LAN="a\nb"\nCUSTOM="x\nT3CODE_LAN=y"\nT3CODE_LAN=true\n', {
+    upsertServiceEnv('HELMLINE_LAN="a\nb"\nCUSTOM="x\nHELMLINE_LAN=y"\nHELMLINE_LAN=true\n', {
       HELMLINE_LAN: "false",
     }),
-  ).toBe('HELMLINE_LAN=false\nCUSTOM="x\nT3CODE_LAN=y"\n');
+  ).toBe('HELMLINE_LAN=false\nCUSTOM="x\nHELMLINE_LAN=y"\n');
   expect(
-    upsertServiceEnv('HELMLINE_LAN=\u00a0"unused\nCUSTOM=keep\nEND="\nT3CODE_LAN=true\n', {
+    upsertServiceEnv('HELMLINE_LAN=\u00a0"unused\nCUSTOM=keep\nEND="\nHELMLINE_LAN=true\n', {
       HELMLINE_LAN: "false",
     }),
   ).toBe('HELMLINE_LAN=false\nCUSTOM=keep\nEND="\n');

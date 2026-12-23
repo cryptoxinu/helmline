@@ -269,7 +269,7 @@ describe("DesktopLifecycle", () => {
         Effect.provideService(HostProcess.Arguments, [
           "/opt/Helmline/helmline",
           "--no-sandbox",
-          "T3CODE://pair?token=spent",
+          "HELMLINE://pair?token=spent",
           "helmline://new?prompt=hello",
         ]),
       );

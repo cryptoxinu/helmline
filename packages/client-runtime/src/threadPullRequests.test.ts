@@ -220,7 +220,7 @@ describe("chain selection and badge state", () => {
 describe("threadSearchPullRequests", () => {
   const branchPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "PingDotGG/Helmline",
+    repository: "Example/Helmline",
     number: 42,
     url: "https://github.com/example/helmline/pull/42",
   };

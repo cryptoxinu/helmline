@@ -322,7 +322,7 @@ it.effect.each([false, true])(
                   baseUrl: "https://bitbucket.org",
                 },
                 remoteName: "upstream",
-                remoteUrl: "git@bitbucket.org:PingDotGG/Helmline.git",
+                remoteUrl: "git@bitbucket.org:Example/Helmline.git",
               },
             }
           : {}),

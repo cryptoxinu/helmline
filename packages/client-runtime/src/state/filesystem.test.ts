@@ -63,7 +63,7 @@ describe("filesystem browse model", () => {
     expect(getFilesystemBrowsePath("~/projects/helmline")).toEqual({
       isBrowsing: true,
       directoryPath: "~/projects/",
-      filterQuery: "t3",
+      filterQuery: "helmline",
       parentPath: "~/",
       canBrowseUp: true,
     });
@@ -198,9 +198,9 @@ describe("browse entry filtering", () => {
     filterFilesystemBrowseEntries(entries, query).visibleEntries.map((entry) => entry.name);
 
   it("matches substrings and subsequences, best match first", () => {
-    expect(names("code")).toEqual(["helmline", "Helmline-old", "my-helmline"]);
-    expect(names("t3c")).toEqual(["helmline", "Helmline-old", "my-helmline"]);
-    expect(names("tcd")).toEqual(["helmline", "Helmline-old", "my-helmline"]);
+    expect(names("line")).toEqual(["helmline", "Helmline-old", "my-helmline"]);
+    expect(names("hel")).toEqual(["helmline", "Helmline-old", "my-helmline"]);
+    expect(names("hle")).toEqual(["helmline", "Helmline-old", "my-helmline"]);
     expect(names("xyz")).toEqual([]);
   });
 

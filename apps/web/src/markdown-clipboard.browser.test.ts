@@ -47,10 +47,10 @@ describe("restoring pasted Markdown links", () => {
     {
       case: "bare web addresses that URL normalization rewrites",
       plain:
-        "See https://helmline.invalid, https://de.wikipedia.org/wiki/Straße, https://T3.CODES/docs, https://helmline.invalid:443/docs, http://helmline.invalid:80/docs, https://helmline.invalid?q=1, and https://helmline.invalid#top.",
-      html: '<p>See <a href="https://helmline.invalid/">https://helmline.invalid</a>, <a href="https://de.wikipedia.org/wiki/Stra%C3%9Fe">https://de.wikipedia.org/wiki/Straße</a>, <a href="https://helmline.invalid/docs">https://T3.CODES/docs</a>, <a href="https://helmline.invalid/docs">https://helmline.invalid:443/docs</a>, <a href="http://helmline.invalid/docs">http://helmline.invalid:80/docs</a>, <a href="https://helmline.invalid/?q=1">https://helmline.invalid?q=1</a>, and <a href="https://helmline.invalid/#top">https://helmline.invalid#top</a>.</p>',
+        "See https://helmline.invalid, https://de.wikipedia.org/wiki/Straße, https://HELMLINE.INVALID/docs, https://helmline.invalid:443/docs, http://helmline.invalid:80/docs, https://helmline.invalid?q=1, and https://helmline.invalid#top.",
+      html: '<p>See <a href="https://helmline.invalid/">https://helmline.invalid</a>, <a href="https://de.wikipedia.org/wiki/Stra%C3%9Fe">https://de.wikipedia.org/wiki/Straße</a>, <a href="https://helmline.invalid/docs">https://HELMLINE.INVALID/docs</a>, <a href="https://helmline.invalid/docs">https://helmline.invalid:443/docs</a>, <a href="http://helmline.invalid/docs">http://helmline.invalid:80/docs</a>, <a href="https://helmline.invalid/?q=1">https://helmline.invalid?q=1</a>, and <a href="https://helmline.invalid/#top">https://helmline.invalid#top</a>.</p>',
       expected:
-        "See https://helmline.invalid, https://de.wikipedia.org/wiki/Straße, https://T3.CODES/docs, https://helmline.invalid:443/docs, http://helmline.invalid:80/docs, https://helmline.invalid?q=1, and https://helmline.invalid#top.",
+        "See https://helmline.invalid, https://de.wikipedia.org/wiki/Straße, https://HELMLINE.INVALID/docs, https://helmline.invalid:443/docs, http://helmline.invalid:80/docs, https://helmline.invalid?q=1, and https://helmline.invalid#top.",
     },
     {
       case: "links inside a numbered list whose plain text writes the numbers",

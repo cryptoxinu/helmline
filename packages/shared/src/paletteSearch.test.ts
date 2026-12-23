@@ -269,7 +269,7 @@ describe("scoreThreadSearch", () => {
       [],
     );
     // Words with digits still forgive one.
-    expect(rankTitles("t3coed", [thread("helmline perf audit"), thread("Other")])).toEqual([
+    expect(rankTitles("helmlien", [thread("helmline perf audit"), thread("Other")])).toEqual([
       "helmline perf audit",
     ]);
     expect(rankTitles("oath2", [thread("Fix oauth2 redirect")])).toEqual(["Fix oauth2 redirect"]);

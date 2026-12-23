@@ -357,9 +357,9 @@ setInterval(() => {}, 1_000);
             "HELMLINE_HOME=/bad",
             "helmline_home=/bad",
             "HELMLINE_BOOT_SERVICE_UNIT=bad",
-            "t3_boot_service_unit=bad",
+            "helmline_boot_service_unit=bad",
             "HELMLINE_SERVICE_LAUNCHER_CONTEXT=bad",
-            "t3_service_launcher_context=bad",
+            "helmline_service_launcher_context=bad",
           ].join("\n"),
         );
         assert.deepEqual(yield* Effect.promise(() => readServiceEnvironment(root, inherited)), {

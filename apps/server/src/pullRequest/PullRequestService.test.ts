@@ -873,7 +873,7 @@ it.effect("reads a repository once when several worktrees share it", () =>
           id: "p2",
           title: "helmline worktree",
           workspaceRoot: "/b",
-          repository: "PingDotGG/Helmline",
+          repository: "Example/Helmline",
         }),
       ],
       providers: [

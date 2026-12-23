@@ -221,7 +221,7 @@ describe("findPromptLinkProjects", () => {
         archivedAt: "2026-12-01T00:00:00.000Z",
         repositoryIdentity: identity("github.com/example/helmline"),
       },
-      { id: "recent", repositoryIdentity: identity("github.com/PingDotGG/Helmline") },
+      { id: "recent", repositoryIdentity: identity("github.com/Example/Helmline") },
       { id: "older", repositoryIdentity: identity("github.com/example/helmline") },
     ];
     const ids = (path: string) =>

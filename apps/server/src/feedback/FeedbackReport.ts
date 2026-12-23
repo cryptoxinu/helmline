@@ -137,7 +137,7 @@ export const FEEDBACK_CLI_CLIENT_LABEL = "helmline feedback cli";
 
 /** Listed `helmline` command paths a report may name. */
 const T3_CLI_COMMANDS: ReadonlyArray<string> = [
-  "t3",
+  "helmline",
   "helmline help",
   "helmline serve",
   "helmline app",

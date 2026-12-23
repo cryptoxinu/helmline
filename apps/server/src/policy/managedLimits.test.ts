@@ -329,7 +329,7 @@ it.effect(
             },
           },
           Services: {
-            "svc:t3": {
+            "svc:helmline": {
               Web: { "t3:443": { Handlers: { "/helmline": { Proxy: "http://127.0.0.1:14773" } } } },
             },
           },

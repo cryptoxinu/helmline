@@ -169,12 +169,12 @@ describe("tailscale", () => {
             // Credentials before the host, and IPv6 written out in full, still dial here.
             "/n": { Proxy: "http://user:pass@127.0.0.1:14773" },
             "/o": { Proxy: "http://[0:0:0:0:0:ffff:7f00:1]:14773" },
-            "/p": { Proxy: "http://127.0.0.1:03773" },
+            "/p": { Proxy: "http://127.0.0.1:014773" },
           },
         },
       },
       Services: {
-        "svc:t3": {
+        "svc:helmline": {
           Web: {
             "t3.tailnet.ts.net:443": { Handlers: { "/": { Proxy: "http://127.0.0.1:14773" } } },
           },
@@ -209,7 +209,7 @@ describe("tailscale", () => {
         host: "box.tailnet.ts.net",
         ...(ambiguous === undefined ? {} : { ambiguous }),
       })),
-      { servePort: 443, mount: "/", host: "t3.tailnet.ts.net", owner: "svc:t3" },
+      { servePort: 443, mount: "/", host: "t3.tailnet.ts.net", owner: "svc:helmline" },
       { servePort: 9000, ambiguous: "localhost", owner: "foreground" },
     ]);
     assert.deepEqual(
@@ -240,7 +240,7 @@ describe("tailscale", () => {
         "box.tailnet.ts.net:10002": { Handlers: { "/": { Text: "hi" } } },
       },
       Services: {
-        "svc:t3": {
+        "svc:helmline": {
           Web: { "t3.tailnet.ts.net:10000": { Handlers: { "/": { Proxy: "4003" } } } },
         },
       },

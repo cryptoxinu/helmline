@@ -29,7 +29,7 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   );
   expect(reason).toContain("~/.local/bin/helmline service install");
   expect(reason).toContain("helmline --version");
-  expect(reason).toContain("which -a t3");
+  expect(reason).toContain("which -a helmline");
 });
 
 // regression: #34502 every installed launcher was protocol 3, so protocol 4 blocked every remote update

@@ -82,12 +82,12 @@ describe("readEnvironmentFromLoginShell", () => {
       ) => string
     >(() =>
       [
-        "__T3CODE_ENV_PATH_START__",
+        "__HELMLINE_ENV_PATH_START__",
         "/a:/b",
-        "__T3CODE_ENV_PATH_END__",
-        "__T3CODE_ENV_SSH_AUTH_SOCK_START__",
+        "__HELMLINE_ENV_PATH_END__",
+        "__HELMLINE_ENV_SSH_AUTH_SOCK_START__",
         "/tmp/secretive.sock",
-        "__T3CODE_ENV_SSH_AUTH_SOCK_END__",
+        "__HELMLINE_ENV_SSH_AUTH_SOCK_END__",
       ].join("\n"),
     );
 
@@ -137,7 +137,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         ) => string
       >(
         () =>
-          "__T3CODE_ENV_PATH_START__\nC:\\Users\\testuser\\AppData\\Roaming\\npm\n__T3CODE_ENV_PATH_END__\n",
+          "__HELMLINE_ENV_PATH_START__\nC:\\Users\\testuser\\AppData\\Roaming\\npm\n__HELMLINE_ENV_PATH_END__\n",
       );
 
       expect(
@@ -168,7 +168,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         ) => string
       >(
         () =>
-          "__T3CODE_ENV_FNM_DIR_START__\r\nC:\\Users\\testuser\\AppData\\Roaming\\fnm\r\n__T3CODE_ENV_FNM_DIR_END__\r\n",
+          "__HELMLINE_ENV_FNM_DIR_START__\r\nC:\\Users\\testuser\\AppData\\Roaming\\fnm\r\n__HELMLINE_ENV_FNM_DIR_END__\r\n",
       );
 
       expect(
@@ -208,7 +208,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         if (file === "pwsh.exe") {
           throw new Error("spawn pwsh.exe ENOENT");
         }
-        return "__T3CODE_ENV_PATH_START__\nC:\\Tools\n__T3CODE_ENV_PATH_END__\n";
+        return "__HELMLINE_ENV_PATH_START__\nC:\\Tools\n__HELMLINE_ENV_PATH_END__\n";
       });
 
       expect(
@@ -229,7 +229,7 @@ describe("readEnvironmentFromWindowsShell", () => {
     }),
   );
 
-  const powerShellPath = "__T3CODE_ENV_PATH_START__\nC:\\PowerShell\n__T3CODE_ENV_PATH_END__\n";
+  const powerShellPath = "__HELMLINE_ENV_PATH_START__\nC:\\PowerShell\n__HELMLINE_ENV_PATH_END__\n";
 
   effectIt.effect(
     "expands only expandable registry entries against the inherited Windows environment",

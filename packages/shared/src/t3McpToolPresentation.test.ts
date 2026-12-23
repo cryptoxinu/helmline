@@ -14,7 +14,7 @@ describe("resolveT3McpToolPresentation", () => {
         "mcp__helmline__",
         "mcp__helmline_alias__",
         "mcp__helmline__",
-        "Helmline-code.",
+        "Helmline.",
         "helmline.",
         "helmline-direct.",
         "mcp__helmline_direct__",

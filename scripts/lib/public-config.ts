@@ -59,7 +59,7 @@ export function loadRepoEnv({
     ...(config.relayUrl
       ? {
           HELMLINE_RELAY_URL: config.relayUrl,
-          VITE_T3CODE_RELAY_URL: config.relayUrl,
+          VITE_HELMLINE_RELAY_URL: config.relayUrl,
         }
       : {}),
     ...(config.mobileOtlpTracesUrl
@@ -120,7 +120,7 @@ function resolvePublicConfig(...sources: readonly Environment[]): HelmlinePublic
       "HELMLINE_CLERK_CLI_OAUTH_CLIENT_ID",
       "VITE_CLERK_CLI_OAUTH_CLIENT_ID",
     ),
-    relayUrl: firstNonEmpty(sources, "HELMLINE_RELAY_URL", "VITE_T3CODE_RELAY_URL"),
+    relayUrl: firstNonEmpty(sources, "HELMLINE_RELAY_URL", "VITE_HELMLINE_RELAY_URL"),
     mobileOtlpTracesUrl: firstNonEmpty(
       sources,
       "HELMLINE_MOBILE_OTLP_TRACES_URL",

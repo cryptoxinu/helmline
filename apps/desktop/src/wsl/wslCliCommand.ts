@@ -11,7 +11,7 @@ export interface WslCliCommandReport {
   readonly error: string | null;
 }
 
-const PATH_MARKER = "__T3CODE_LOGIN_PATH__";
+const PATH_MARKER = "__HELMLINE_LOGIN_PATH__";
 
 const shellQuote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 
@@ -73,7 +73,7 @@ export const buildWslCliCommandScript = (action: WslCliCommandAction) =>
     "  set -f",
     "  for entry in $1; do",
     '    if [ -n "$entry" ] && [ -f "$entry/helmline" ] && [ -x "$entry/helmline" ]; then',
-    "      IFS=$saved_ifs; set +f; printf '%s\\n' \"${entry%/}/t3\"; return 0",
+    "      IFS=$saved_ifs; set +f; printf '%s\\n' \"${entry%/}/helmline\"; return 0",
     "    fi",
     "  done",
     "  IFS=$saved_ifs",

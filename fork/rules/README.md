@@ -25,6 +25,7 @@
 | `index.mjs`                         | The order; nothing else                                                           |
 | `names.mjs`                         | Every name a rule writes, derived from `fork/identity.json`                       |
 | `identity.mjs`                      | Names, identifiers, schemes, the command                                          |
+| `identity-edits.mjs`                | The places where our name needs an edit instead of a replacement                  |
 | `egress.mjs`                        | Every address, key and default that sent something to upstream                    |
 | `structure.mjs`                     | What is left out or moved, and the links into it                                  |
 | `artwork.mjs`, `mark.mjs`, `files/` | Pictures. `node fork/tool/artwork/draw.mjs <installed checkout>` draws them again |

@@ -1,4 +1,5 @@
-// Names: ordered literal replacements over the whole tree, then the few places that need an edit.
+// Names: ordered literal replacements over the whole tree. `identity-edits.mjs` has the few places
+// where a replacement is not enough.
 import { MARK } from "./mark.mjs";
 
 const re = (source) => new RegExp(source, "g");
@@ -50,10 +51,29 @@ const identifiers = (n) => [
   // The name of our tools in an agent's list, as in `mcp__t3-code__html_render`.
   {
     id: "tool-server",
-    find: /(?<![A-Za-z0-9])t3-code(?![A-Za-z0-9]|-remote-claude)/g,
+    find: /(?<![A-Za-z0-9])t3-code(?![A-Za-z0-9])/g,
     to: n.cli,
     min: 300,
   },
+  // The same name where a dash is not allowed, or in a pattern that takes any separator. Pi's own
+  // spelling of it was a second name; ours has one spelling, so the second gets a suffix.
+  {
+    id: "tool-server-pattern",
+    find: /t3\[[-_ ]+\]\??code(?!\[-_\]direct)/g,
+    to: `${n.cli}(?:_alias)?`,
+    min: 7,
+  },
+  { id: "tool-server-direct", find: /t3\[-_\]code(?=\[)/g, to: n.cli, min: 1 },
+  {
+    id: "tool-server-alias",
+    find: /(?<![A-Za-z0-9])t3_code(?=__)/g,
+    to: `${n.cli}_alias`,
+    min: 20,
+  },
+  { id: "tool-server-plain", find: /(?<![A-Za-z0-9])t3_code(?!page|__)/g, to: n.cli, min: 100 },
+  { id: "workflow-skill", find: /\bt3-workflows\b/g, to: `${n.cli}-workflows`, min: 4 },
+  { id: "git-refs", find: /\brefs\/t3\//g, to: `refs/${n.cli}/`, min: 50 },
+  { id: "branch-names", find: /(?<![\w@/.-])t3(?=[-/][0-9a-f]{8}\b)/g, to: n.cli, min: 10 },
   { id: "branch-metadata", find: /\bt3-merge-base/g, to: `${n.cli}-merge-base`, min: 25 },
   { id: "capture-helpers", find: /\bt3-(?=(?:kde|hyprland)-snap-shot)/g, to: `${n.cli}-`, min: 2 },
 ];
@@ -87,7 +107,7 @@ const command = (n) => [
     to: `${n.cli}@`,
     min: 20,
   },
-  { id: "cli-windows", find: /\bt3\.(cmd|exe)\b/g, to: `${n.cli}.$1`, min: 60 },
+  { id: "cli-windows", find: /\bt3(\\?\.)(cmd|exe)\b/g, to: `${n.cli}$1$2`, min: 60 },
   {
     id: "cli-choice",
     find: re(`("${n.cli}\\.(?:cmd|exe)"\\]? : \\[?)"t3"`),
@@ -102,6 +122,41 @@ const command = (n) => [
     min: 100,
   },
   { id: "cli-lookup", find: /((?:command -v|Get-Command) )t3\b/g, to: `$1${n.cli}`, min: 2 },
+];
+
+/** Files where a bare `t3` is the command or our branch prefix, never a name in the code. */
+const SHOWN = [
+  "apps/*/src/i18n/translations/*.json",
+  "apps/mobile/src/features/settings/components/BranchNamingSettings.tsx",
+  "apps/mobile/src/features/settings/SettingsThreadRowsRouteScreen.tsx",
+  "apps/mobile-nitro/src/features/settings/ServerSettingsScreen.tsx",
+  "apps/web/src/components/InstallT3Commands.tsx",
+  "apps/web/src/components/onboarding/WelcomePage.tsx",
+  "apps/web/src/components/settings/BranchNamingSettings.tsx",
+  "apps/web/src/components/settings/CliCommandSettingsRow.tsx",
+  "apps/desktop/src/app/DesktopCliCommand.ts",
+  "apps/server/src/cli/install.ts",
+  "apps/server/src/cli/serverCommand.ts",
+  "apps/server/src/cli/uninstall.ts",
+  "apps/server/src/cli/update.ts",
+  "apps/server/src/cloud/pinnedRuntime.ts",
+  "apps/server/src/cloud/servicePreflight.ts",
+  "apps/server/src/serviceLauncher.ts",
+  "packages/client-runtime/src/threadRowPreviewThreads.ts",
+  "packages/ssh/src/tunnel.ts",
+  "scripts/install.ps1",
+  "scripts/install.sh",
+  "docs/user/*.md",
+];
+
+const shown = (n) => [
+  {
+    id: "cli-shown",
+    files: SHOWN,
+    find: /(?<![\w@/.$-])t3(?![\w@:=-]|\.\w|\/(?!add-search|mobile-workflows)\w)/g,
+    to: n.cli,
+    min: 40,
+  },
 ];
 
 const vendor = (n) => [
@@ -124,6 +179,13 @@ const vendor = (n) => [
     to: n.cli,
     min: 6,
   },
+  // Our phone app is on nobody's shelf: these lead to our own page.
+  {
+    id: "app-stores",
+    find: /https:\/\/(?:apps\.apple\.com\/us\/app\/t3-code[\w-]*\/id\d+|play\.google\.com\/store\/apps\/details\?id=com\.t3tools\.t3code)/g,
+    to: `https://github.com/${n.repo}`,
+    min: 6,
+  },
   { id: "domain", find: /\bt3(\\?)\.codes\b/g, to: `${n.domain.replace(".", "$1.")}`, min: 150 },
   { id: "domain-legacy", find: /\bt3tools\.com\b/g, to: n.domain, min: 8 },
   { id: "apple-team", find: /ARK85ZXQ4Z/g, to: n.appleTeam, min: 5 },
@@ -135,6 +197,7 @@ export const literals = (n) => [
   ...identifiers(n),
   ...ports(n),
   ...command(n),
+  ...shown(n),
   ...displayed(n),
 ];
 
@@ -164,131 +227,3 @@ export const scope = {
     "**/NOTICE*",
   ],
 };
-
-const anchored = (id, file, find, to, sites = 1) => ({
-  kind: "anchored",
-  id,
-  file,
-  find,
-  to,
-  sites,
-});
-
-const wordmarks = (n) => [
-  // Upstream's logo is drawn beside the word "Code"; ours is drawn beside our whole name.
-  anchored(
-    "wordmark-sidebar",
-    "apps/web/src/components/sidebar/SidebarChrome.tsx",
-    /\{\/\* oxlint-disable-next-line [^\n]* product wordmark \*\/\}\n\s*\{"Code"\}/,
-    `{"${n.name}"}`,
-  ),
-  anchored(
-    "wordmark-page",
-    "apps/web/src/components/ui/standalone-page.tsx",
-    /\{\/\* oxlint-disable-next-line [^\n]* product wordmark \*\/\}\n\s*([^\n]*)>Code<\/span>/,
-    `$1>${n.name}</span>`,
-  ),
-  anchored(
-    "wordmark-phone",
-    "apps/mobile/src/components/CompactBrandTitle.tsx",
-    `WORDMARK_SUFFIX = "Code"`,
-    `WORDMARK_SUFFIX = "${n.name}"`,
-  ),
-  anchored(
-    "wordmark-nitro",
-    "apps/mobile-nitro/Modules/T3UIKit/ios/HybridNavigationBarItems.swift",
-    `string: "Code"`,
-    `string: "${n.name}"`,
-  ),
-  anchored(
-    "voice-library-text",
-    "packages/audio-cpp/src/runtime.ts",
-    "whose `T3 release` workflow builds",
-    "whose release workflow builds",
-  ),
-  anchored(
-    "wordmark-label",
-    "apps/web/src/components/sidebar/SidebarChrome.tsx",
-    `<T3Wordmark aria-label="T3"`,
-    `<T3Wordmark aria-hidden`,
-  ),
-];
-
-const INVOCATION = "apps/server/src/cli/invocation.ts";
-
-const commandEdits = (n) => [
-  anchored("command-manifest", INVOCATION, "Schema.Struct({ t3: ", `Schema.Struct({ ${n.cli}: `),
-  anchored("command-manifest-bin", INVOCATION, "manifest.bin.t3", `manifest.bin.${n.cli}`),
-  anchored(
-    "command-name",
-    "apps/server/src/binCli.ts",
-    /(commandPath: \[|Command\.make\()"t3"/,
-    `$1"${n.cli}"`,
-    3,
-  ),
-  anchored("command-file", "apps/server/vite.config.ts", `fileName: "t3"`, `fileName: "${n.cli}"`),
-  anchored(
-    "command-found",
-    "apps/server/src/cloud/serviceLauncherClient.ts",
-    `path.basename(launcher) === "t3"`,
-    `path.basename(launcher) === "${n.cli}"`,
-  ),
-  anchored(
-    "command-update",
-    "apps/server/src/cli/update.ts",
-    `["t3", "update"]`,
-    `["${n.cli}", "update"]`,
-  ),
-  anchored(
-    "command-on-path",
-    INVOCATION,
-    `resolveCommandPath("t3")`,
-    `resolveCommandPath("${n.cli}")`,
-  ),
-  anchored(
-    "command-spec",
-    INVOCATION,
-    `channel === undefined ? "t3"`,
-    `channel === undefined ? "${n.cli}"`,
-  ),
-  anchored(
-    "command-pair",
-    "apps/server/src/cli/pair.ts",
-    "`npx t3@${target.descriptor.serverVersion} pair${baseDirArgs}`",
-    `\`${n.cli} pair\${baseDirArgs}\``,
-  ),
-];
-
-const lintFits = (n) => [
-  // The copy lint exempts upstream's names by their text; ours replace them there.
-  anchored(
-    "copy-lint-names",
-    "oxlint-plugin-t3code/rules/no-untranslated-copy.ts",
-    `"T3 Code",\n  "T3 Connect",`,
-    `"${n.name}",\n  "${n.name} Connect",`,
-  ),
-  // With our longer name these lines wrap, so the exemption moves to the line that needs it.
-  anchored(
-    "widget-fallback",
-    "apps/mobile/src/widgets/SubscriptionUsage.android.tsx",
-    /(\/\/ oxlint-disable-next-line [^\n]*)\n\s*(\{ name: "\w+",) (detail: )/g,
-    "$2\n$1\n$3",
-    2,
-  ),
-  // Shortening the text instead would lose its translations.
-  anchored(
-    "guest-links-length",
-    "apps/web/src/components/settings/LabsSettingsPanel.tsx",
-    /description=\{(?=\s*<T>\s*Share a thread with a guest who)/,
-    "// oxlint-disable-next-line t3code/max-settings-description-length -- our name is longer\ndescription={",
-  ),
-  // The fork tool is plain Node without Effect, like the launcher that upstream exempts.
-  anchored(
-    "tool-imports",
-    "vite.config.ts",
-    `files: ["scripts/npm-launcher/**"],`,
-    `files: ["scripts/npm-launcher/**", "fork/tool/**"],`,
-  ),
-];
-
-export const edits = (n) => [...wordmarks(n), ...commandEdits(n), ...lintFits(n)];

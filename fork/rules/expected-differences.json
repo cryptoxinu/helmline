@@ -1,0 +1,4 @@
+{
+  "$comment": "Upstream's tests that may differ on our tree, each with the reason. Read by `./fk compare-baseline`.",
+  "differences": []
+}

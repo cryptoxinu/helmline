@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import * as path from "node:path";
+import { test } from "node:test";
+import { compare } from "../tests/compare.mjs";
+import { readReport } from "../tests/run.mjs";
+import { commandOf, SUITES } from "../tests/suites.mjs";
+
+const ran = (count, ...failed) => ({ ran: count, failed });
+
+test("a failure that upstream has too is no difference, a new one is", () => {
+  const baseline = { "a.test.ts": ran(3, "one"), "b.test.ts": ran(2) };
+  const ours = { "a.test.ts": ran(3, "one", "two"), "b.test.ts": ran(2) };
+  assert.deepEqual(compare(baseline, ours, []).unexplained, [
+    { kind: "failed", file: "a.test.ts", test: "two" },
+  ]);
+});
+
+test("a test that no longer runs is a difference, an added one is not", () => {
+  const baseline = { "a.test.ts": ran(3), "gone.test.ts": ran(2) };
+  const ours = { "a.test.ts": ran(2), "ours.test.ts": ran(9) };
+  assert.deepEqual(compare(baseline, ours, []).unexplained, [
+    { kind: "missing", file: "a.test.ts", count: 1 },
+    { kind: "missing", file: "gone.test.ts", count: 2 },
+  ]);
+});
+
+test("an expected difference covers exactly what it names, and is reported once it is gone", () => {
+  const gone = { kind: "missing", file: "gone.test.ts", count: 2, why: "left out" };
+  const old = { kind: "failed", file: "a.test.ts", test: "one", why: "fixed since" };
+  const { unexplained, unused } = compare({ "gone.test.ts": ran(3) }, {}, [gone, old]);
+  assert.deepEqual(unexplained, [{ kind: "missing", file: "gone.test.ts", count: 3 }]);
+  assert.deepEqual(unused, [gone, old]);
+});
+
+test("a report is read per file, and a file that cannot load counts as a failure", () => {
+  const testResults = [
+    {
+      name: "/tree/apps/web/a.test.ts",
+      status: "failed",
+      assertionResults: [
+        { fullName: "a works", status: "passed" },
+        { fullName: "a breaks", status: "failed" },
+        { fullName: "a waits", status: "pending" },
+      ],
+    },
+    { name: "/tree/b.test.ts", status: "failed", assertionResults: [] },
+  ];
+  assert.deepEqual(readReport(JSON.stringify({ testResults }), "/tree"), {
+    [path.join("apps", "web", "a.test.ts")]: { ran: 2, skipped: 1, failed: ["a breaks"] },
+    "b.test.ts": { ran: 0, skipped: 0, failed: ["(the file itself)"] },
+  });
+});
+
+test("files that run again are not split into parts", () => {
+  const server = SUITES.find((suite) => suite.args.includes("--shard"));
+  const whole = commandOf(server, { vp: "vp", output: "o.json" });
+  const again = commandOf(server, { vp: "vp", output: "o.json", files: ["src/a.test.ts"] });
+  assert.ok(whole.includes("--shard"));
+  assert.ok(!again.some((arg) => arg === "--shard" || arg === "1/4"));
+  assert.equal(again.at(-1), "src/a.test.ts");
+});

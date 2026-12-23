@@ -9,7 +9,7 @@ export const replaceLiterals = (text, literals, onHit = () => {}) =>
     return current.replace(rule.find, rule.to);
   }, text);
 
-/** Rules for one file: a rule with `files` applies to those files alone, never to a catalog. */
+/** Rules for one file: a rule with `files` applies to those files alone. */
 const literalsFor = (literals, file) =>
   literals.filter((rule) => !rule.files || matchesAny(file, rule.files));
 

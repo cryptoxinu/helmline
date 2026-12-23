@@ -61,6 +61,11 @@ export const relocate = (n) => [
     from: `.agents/skills/${skill}/`,
     to: below(".agents/skills/", "docs/upstream/how-to/"),
   })),
+  {
+    id: "workflow-skill",
+    from: "skills/t3-workflows/",
+    to: below("skills/t3-workflows/", `skills/${n.cli}-workflows/`),
+  },
   { id: "upstream-security", from: "SECURITY.md", to: "docs/upstream/security.md" },
   {
     id: "upstream-nitro",

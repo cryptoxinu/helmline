@@ -11,6 +11,7 @@ import { promote } from "./git/promote.mjs";
 import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
 import { runIsolated } from "./run.mjs";
+import * as testing from "./tests/commands.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
 import { transform } from "./transform/index.mjs";
 
@@ -41,6 +42,8 @@ function writeReport(file, value) {
   const [command, ...args] = loadFormatter(FORK).command;
   execFileSync(command, [...args, file], { stdio: "ignore" });
 }
+
+const readIdentity = () => JSON.parse(fs.readFileSync(path.join(FORK, "identity.json"), "utf8"));
 
 const gateHits = (files) => gate(files, { forkDir: FORK, linter: loadLinter(FORK) });
 const gateCommit = (commit) => formatHits(gateHits(readCommit(REPO, commit)).hits);
@@ -197,11 +200,19 @@ const COMMANDS = {
   run: {
     help: "[NAME=value ...] <command>   run with a temporary home and a scrubbed environment",
     run(argv) {
-      const { defaultPort, cli } = JSON.parse(
-        fs.readFileSync(path.join(FORK, "identity.json"), "utf8"),
-      );
+      const { defaultPort, cli } = readIdentity();
       return runIsolated({ argv, port: defaultPort, cli });
     },
+  },
+
+  tests: {
+    help: testing.testsHelp,
+    run: (argv) => testing.tests(argv, { repo: REPO, identity: readIdentity() }),
+  },
+
+  "compare-baseline": {
+    help: testing.compareHelp,
+    run: (argv) => testing.compareBaseline(argv, { repo: REPO }),
   },
 };
 

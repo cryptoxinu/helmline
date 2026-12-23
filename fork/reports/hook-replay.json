@@ -4,7 +4,7 @@
     {
       "tag": "v0.1.15",
       "commit": "4a68c84103da3859d8b363a009216590b1b795ed",
-      "filesChanged": 1943,
+      "filesChanged": 1971,
       "rulesToRepair": [
         {
           "rule": "replace",
@@ -53,7 +53,7 @@
     {
       "tag": "v0.1.16",
       "commit": "64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff",
-      "filesChanged": 1994,
+      "filesChanged": 2021,
       "rulesToRepair": [
         {
           "rule": "replace",
@@ -85,7 +85,7 @@
     {
       "tag": "v0.1.17",
       "commit": "7d83e0cad934e53da313b1e4e410695d9706669d",
-      "filesChanged": 2072,
+      "filesChanged": 2101,
       "rulesToRepair": [],
       "picturesChangedByUpstream": 0
     }

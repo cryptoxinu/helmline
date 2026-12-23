@@ -52,6 +52,10 @@
     {
       "id": "vendor-name",
       "pattern": "(?<!oxlint-plugin-)t3code(?!\\/(?:max|namespace|no|prefer|require)-)"
+    },
+    {
+      "id": "vendor-name-spelled",
+      "pattern": "(?<![A-Za-z0-9])t3[-_]code(?!page|x)|t3\\[[-_ ]+\\]|\\brefs/t3/|\\bt3-workflows\\b|\\]t3(?:\\)|<|\\\\\\.exe)"
     }
   ],
   "allow": [
@@ -159,13 +163,28 @@
       "why": "the rule that takes it out"
     },
     {
+      "rule": "brand-name",
+      "path": "fork/rules/identity-edits.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
       "rule": "vendor-repo",
       "path": "fork/rules/identity.mjs",
       "why": "the rule that takes it out"
     },
     {
+      "rule": "vendor-repo",
+      "path": "fork/rules/identity-edits.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
       "rule": "vendor-team",
       "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-team",
+      "path": "fork/rules/identity-edits.mjs",
       "why": "the rule that takes it out"
     },
     {
@@ -253,6 +272,11 @@
     },
     {
       "rule": "vendor-name",
+      "path": "fork/rules/identity-edits.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-name",
       "path": "fork/rules/egress.mjs",
       "why": "the rule that takes it out"
     },
@@ -282,6 +306,26 @@
       "path": "README.md",
       "match": "pingdotgg/t3code",
       "why": "attribution: the link to upstream"
+    },
+    {
+      "rule": "vendor-name-spelled",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-name-spelled",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-name-spelled",
+      "path": "fork/rules/identity-edits.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-name-spelled",
+      "path": "fork/rules/structure.mjs",
+      "why": "the rule that takes it out"
     }
   ]
 }

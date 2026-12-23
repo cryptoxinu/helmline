@@ -1,0 +1,115 @@
+// `./fk testflight`: takes the archive that GitHub built, gives it the team and the next build
+// number, checks it, and lets Xcode sign it and hand it to Apple. The key stays on this Mac.
+import { execFileSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { ARCHIVE } from "../ios.mjs";
+import { runIsolated } from "../run.mjs";
+import { connect } from "./apple.mjs";
+import * as bundles from "./bundles.mjs";
+import { NO_TEAM, problemsOf } from "./check.mjs";
+
+const WORKFLOW = "fork-ios.yml";
+const ARTIFACT = "iphone-archive";
+const KEY_FILE = /^AuthKey_([A-Z0-9]+)\.p8$/;
+const TEAM = /^[A-Z0-9]{10}$/;
+/** For a rehearsal: nothing leaves this Mac, so any will do. */
+const REHEARSAL = { team: "REHEARSAL0", build: 1 };
+
+const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
+
+/** The newest archive of `main` on GitHub, which made it from exactly that commit. */
+function download(repo, folder) {
+  const only = ["-w", WORKFLOW, "-b", "main", "-s", "success", "-L", "1"];
+  const found = gh("run", "list", "-R", repo, ...only, "--json", "databaseId,headSha");
+  const [run] = JSON.parse(found);
+  if (!run) throw new Error(`GitHub has no finished iPhone build of ${repo}`);
+  gh("run", "download", String(run.databaseId), "-R", repo, "-n", ARTIFACT, "-D", folder);
+  execFileSync("ditto", ["-xk", path.join(folder, "archive.zip"), folder]);
+  console.log(`archive: GitHub's build of ${run.headSha.slice(0, 10)}`);
+  return path.join(folder, ARCHIVE);
+}
+
+/** Gives every part of the archive the team and the build number, and checks the result. */
+export function prepare(archive, { bundleId, team, build }) {
+  const parts = bundles.bundlesIn(archive);
+  for (const bundle of parts) {
+    const rights = bundles.entitlementsOf(bundle).replaceAll(NO_TEAM, team);
+    bundles.setPlistText(path.join(bundle, "Info.plist"), "CFBundleVersion", String(build));
+    bundles.signAdHoc(bundle, rights);
+  }
+  const about = path.join(archive, "Info.plist");
+  bundles.setPlistText(about, "ApplicationProperties.Team", team);
+  bundles.setPlistText(about, "ApplicationProperties.CFBundleVersion", String(build));
+  const problems = problemsOf(parts.map(bundles.describe), { bundleId, team, build });
+  if (problems.length > 0) throw new Error(`the archive is not right:\n  ${problems.join("\n  ")}`);
+  return bundles.describe(parts.at(-1)).version;
+}
+
+const exportOptions = (team) => `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>destination</key><string>upload</string>
+<key>method</key><string>app-store-connect</string>
+<key>signingStyle</key><string>automatic</string>
+<key>teamID</key><string>${team}</string>
+<key>manageAppVersionAndBuildNumber</key><false/>
+<key>testFlightInternalTestingOnly</key><true/>
+<key>uploadSymbols</key><true/>
+</dict></plist>
+`;
+
+/** Apple signs with a certificate that it keeps itself, so none has to be on this Mac. */
+function upload({ archive, folder, team, key, port, cli }) {
+  const options = path.join(folder, "options.plist");
+  fs.writeFileSync(options, exportOptions(team));
+  const what = ["-exportArchive", "-archivePath", archive, "-exportOptionsPlist", options];
+  const login = ["-authenticationKeyPath", key.file, "-authenticationKeyID", key.keyId];
+  const rest = ["-authenticationKeyIssuerID", key.issuer, "-allowProvisioningUpdates"];
+  const argv = ["xcodebuild", ...what, "-exportPath", path.join(folder, "out"), ...login, ...rest];
+  return runIsolated({ argv, port, cli });
+}
+
+function readKey(file, issuer) {
+  const keyId = KEY_FILE.exec(path.basename(file ?? ""))?.[1];
+  if (!keyId || !issuer)
+    throw new Error("testflight needs --key <AuthKey_….p8, as downloaded> and --issuer <id>");
+  return { file: path.resolve(file), keyId, issuer, pem: fs.readFileSync(file, "utf8") };
+}
+
+/** @returns the exit code */
+export async function testflight({ identity, values }) {
+  const { bundleId, repo, cli, defaultPort: port } = identity;
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "fork-release-"));
+  const fetchArchive = () => {
+    if (!values.archive) return download(repo, folder);
+    // A copy, so that the same archive can be used again.
+    const copy = path.join(folder, ARCHIVE);
+    execFileSync("ditto", [path.resolve(values.archive), copy]);
+    return copy;
+  };
+  try {
+    if (values.rehearse) {
+      const version = prepare(fetchArchive(), { bundleId, ...REHEARSAL });
+      console.log(`rehearsal: ${version} is ready to be signed; nothing was sent`);
+      return 0;
+    }
+    const { team } = values;
+    if (!TEAM.test(team ?? "")) throw new Error("testflight needs --team <the ten-letter team id>");
+    const key = readKey(values.key, values.issuer);
+    const apple = connect(key);
+    const app = await apple.appId(bundleId);
+    const build = await apple.nextBuild(app);
+    const archive = fetchArchive();
+    const version = prepare(archive, { bundleId, team, build });
+    const code = await upload({ archive, folder, team, key, port, cli });
+    if (code !== 0) return code;
+    console.log(`sent ${version} (${build}); Apple looks through it, which takes some minutes`);
+    await apple.untilReady(app, build);
+    console.log(`TestFlight has ${version} (${build})`);
+    return 0;
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}

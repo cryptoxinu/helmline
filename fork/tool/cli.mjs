@@ -16,6 +16,7 @@ import { ios } from "./ios.mjs";
 import { mac } from "./mac.mjs";
 import * as pii from "./pii.mjs";
 import { collect, digest } from "./radar.mjs";
+import { testflight } from "./testflight/index.mjs";
 import { runIsolated } from "./run.mjs";
 import * as testing from "./tests/commands.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
@@ -268,7 +269,7 @@ const COMMANDS = {
   },
 
   ios: {
-    help: "--out <folder> [--simulator] [--demo]   build the unsigned iPhone app",
+    help: "--out <folder> [--simulator] [--demo]   build the iPhone app, without a signature",
     run(argv) {
       const { values } = parse(argv, ["out"], ["simulator", "demo"]);
       if (!values.out) throw new Error("ios needs --out <folder>");
@@ -276,6 +277,14 @@ const COMMANDS = {
       const out = path.resolve(values.out);
       const { simulator: isSimulator, demo: isDemo } = values;
       return ios({ repo: REPO, port, cli, out, isSimulator, isDemo });
+    },
+  },
+
+  testflight: {
+    help: "--key <file> --issuer <id> --team <id> [--archive <folder>] | --rehearse   sign and send the iPhone app",
+    run(argv) {
+      const { values } = parse(argv, ["key", "issuer", "team", "archive"], ["rehearse"]);
+      return testflight({ identity: readIdentity(), values });
     },
   },
 

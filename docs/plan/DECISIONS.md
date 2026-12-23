@@ -217,6 +217,8 @@ No release merged cleanly even with the small patch. The dangerous case was not 
 
 ## D14. Three telemetry locks
 
+**Built differently (WP-04a, 2026-12-23).** The owner uses this alone and asked for less caution. Usage data has no address and no key, and without a key nothing is sent whatever a setting says. Trace exporters stay: they send only to an address the owner sets. The details a client adds to the socket address stay: they reach the owner's own Mac and nothing passes them on. The list of what leaves is in [PRIVACY.md](../fork/PRIVACY.md), and `./fk egress` checks it.
+
 **Decision.** Default off, resolver locked off, vendor host unresolvable. Also remove the analytics parameters clients add to the socket URL. Revised after audit: trace, metric and log exporters are forced to no-op where they are constructed, whatever the environment, bootstrap or saved settings say, and the tests use a local sink that must receive nothing.
 
 **Evidence.** Source: analytics are on by default at a minimal tier, are not controlled by build configuration, and a source build still sends them; a changed default does not override a saved choice; every opt-in path flows through one resolver function. Measured: a default-off rule broke once in 8 weeks while the host mapping kept failing closed. Audit, source: exporter endpoints are read from the environment and bootstrap in the server's configuration, outside the analytics resolver. At the stable pin the default is a boolean with a batch sender; the tiers exist only on `main`.
@@ -226,6 +228,8 @@ No release merged cleanly even with the small patch. The dangerous case was not 
 **Changes our mind.** Upstream adds a second sender that bypasses the resolver; the egress capture would show it.
 
 ## D15. Limits from the installed CLI; no token calls
+
+**Built differently (WP-04a, 2026-12-23).** Upstream's readers for account limits stay as they are for every provider, since the owner wants limits always in view and uses only their own logins. WP-10 adds the CLI route where a reader is missing or breaks.
 
 **Decision (revised after audit).** Claude limits come from the installed CLI through the SDK's usage control and rate-limit events, behind our adapter. In the reset-credit file, only the code that reads a login token and calls the vendor API is removed; the account-identity helpers stay. "Use reset" hands over to the official CLI. The same rule applies to every provider: our process does not read a login token to call a vendor API itself. Limits remain first-class on Mac, phone and widget.
 
@@ -377,6 +381,8 @@ No release merged cleanly even with the small patch. The dangerous case was not 
 **Changes our mind.** The seam or an engine breaks in more than one sync in four. Upstream retires the Expo app (PLAN 8.1). The WP-17 spike and its fallback both fail to mount the feed in our frame. Device measurements in WP-35 show lists or sheets cannot meet the budgets.
 
 ## D29. One remote-media policy: nothing outside loads until tapped
+
+**Postponed (2026-12-23).** Pictures in a message load as they do upstream. Icons of links come from the linked site and no longer through Google. Tapping to load can return as a setting.
 
 **Decision.** On web and phone, an image, video, link preview or site icon whose address is outside the Mac is not requested until the person taps it. The rule is applied where the request is made, not in a settings screen. Remembering an origin is later.
 

@@ -324,8 +324,8 @@ private fun HostedPage(controller: HybridViewController?) {
 
 /** Reads, then forgets, the client token the pre-SDK implementation kept in an encrypted preference. */
 private object LegacyClientToken {
-  private const val KEY_ALIAS = "com.example.helmline.nitro.clerk.v1"
-  private const val PREFS_NAME = "com.example.helmline.nitro.clerk"
+  private const val KEY_ALIAS = "com.cryptoxinu.helmline.nitro.clerk.v1"
+  private const val PREFS_NAME = "com.cryptoxinu.helmline.nitro.clerk"
   private const val KEY_CLIENT_TOKEN = "client_token"
   private const val IV_BYTES = 12
 

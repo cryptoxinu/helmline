@@ -1008,7 +1008,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
 
       expect(
         plan.unitPath.endsWith(
-          path.join("Library", "LaunchAgents", "com.example.helmline.service.plist"),
+          path.join("Library", "LaunchAgents", "com.cryptoxinu.helmline.service.plist"),
         ),
       ).toBe(true);
       expect(yield* fs.readFileString(plan.unitPath)).toContain(
@@ -1047,9 +1047,9 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       expect((yield* service.status).installed).toBe(false);
       expect(commands.some((command) => command.startsWith("systemctl "))).toBe(false);
       // launchd can take 90s to bootout; the runner's 60s default could let bootstrap race it.
-      expect(timeouts.get("launchctl bootout --wait gui/501/com.example.helmline.service")).toEqual(
-        Duration.seconds(120),
-      );
+      expect(
+        timeouts.get("launchctl bootout --wait gui/501/com.cryptoxinu.helmline.service"),
+      ).toEqual(Duration.seconds(120));
     }),
   );
 
@@ -1359,7 +1359,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     Effect.gen(function* () {
       const { service, control } = yield* makeHarness("darwin");
       yield* service.install();
-      control.failCommand = "launchctl bootout --wait gui/501/com.example.helmline.service";
+      control.failCommand = "launchctl bootout --wait gui/501/com.cryptoxinu.helmline.service";
 
       yield* service.install();
       expect((yield* service.status).current).toBe(true);

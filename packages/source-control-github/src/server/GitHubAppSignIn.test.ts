@@ -156,7 +156,7 @@ const installedOn = (sent: Sent): Reply =>
     ? {
         body: {
           installations: [
-            { id: 1, repository_selection: "all", account: { login: "example" } },
+            { id: 1, repository_selection: "all", account: { login: "cryptoxinu" } },
             { id: 2, repository_selection: "selected", account: { login: "acme" } },
           ],
         },
@@ -451,7 +451,7 @@ describe("GitHubAppAccess", () => {
     });
     return Effect.gen(function* () {
       const access = yield* GitHubAppAccess.GitHubAppAccess;
-      expect(yield* access.reach("github.com", "example/helmline")).toBe("covered");
+      expect(yield* access.reach("github.com", "cryptoxinu/helmline")).toBe("covered");
       expect(yield* access.reach("github.com", "acme/one")).toBe("covered");
       expect(yield* access.reach("github.com", "acme/two")).toBe("not-covered");
       expect(yield* access.reach("github.com", "https://github.com/Acme/One.git")).toBe("covered");
@@ -494,7 +494,7 @@ describe("GitHubAppAccess", () => {
         access
           .credentialFor("github.com", repository)
           .pipe(Effect.map((held) => Redacted.value(held.token)));
-      expect(yield* tokenFor("example/helmline")).toBe("ghu_current");
+      expect(yield* tokenFor("cryptoxinu/helmline")).toBe("ghu_current");
       expect(yield* tokenFor("someone/else")).toBe("gh-token");
     }).pipe(Effect.provide(layer));
   });

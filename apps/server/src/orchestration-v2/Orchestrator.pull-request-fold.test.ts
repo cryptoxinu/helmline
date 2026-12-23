@@ -31,9 +31,9 @@ const link = (
 });
 
 it("keeps a visible, watched companion duplicate over a dismissed first link", () => {
-  const dismissed = link("example/helmline.private", { source: "stack-dismissed" });
-  const visible = link("example/helmline", { watch });
-  const other = link("example/other");
+  const dismissed = link("cryptoxinu/helmline.private", { source: "stack-dismissed" });
+  const visible = link("cryptoxinu/helmline", { watch });
+  const other = link("cryptoxinu/other");
 
   const folded = foldDuplicatesInto(dismissed, [dismissed, other, visible]);
 
@@ -42,8 +42,8 @@ it("keeps a visible, watched companion duplicate over a dismissed first link", (
 });
 
 it("moves a duplicate's watch onto the first visible link", () => {
-  const first = link("example/helmline.private");
-  const watched = link("example/helmline", { watch });
+  const first = link("cryptoxinu/helmline.private");
+  const watched = link("cryptoxinu/helmline", { watch });
 
   const folded = foldDuplicatesInto(first, [first, watched]);
 

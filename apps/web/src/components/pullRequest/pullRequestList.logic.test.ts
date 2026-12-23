@@ -45,9 +45,9 @@ function entry(
     host: "github.com",
     projectId: "project-1",
     projectTitle: "helmline",
-    repository: "example/helmline",
+    repository: "cryptoxinu/helmline",
     title: "Add the pull requests page",
-    url: `https://github.com/example/helmline/pull/${overrides.number}`,
+    url: `https://github.com/cryptoxinu/helmline/pull/${overrides.number}`,
     author: { login: "octocat", name: null, avatarUrl: null },
     headBranch: `feat/branch-${overrides.number}`,
     baseBranch: "main",
@@ -77,7 +77,7 @@ describe("visible pull request line-count targets", () => {
       {
         environmentId: ENV_1,
         projectId: "project-1",
-        repository: "example/helmline",
+        repository: "cryptoxinu/helmline",
         number: 1,
         additions: 1,
         deletions: 1,
@@ -92,7 +92,7 @@ describe("visible pull request line-count targets", () => {
     );
     expect([...keys]).toEqual([secondKey]);
     expect(pullRequestStatsBatches(entriesByKey, keys)[0]?.input.refs).toEqual([
-      { projectId: "project-1", host: "github.com", repository: "example/helmline", number: 2 },
+      { projectId: "project-1", host: "github.com", repository: "cryptoxinu/helmline", number: 2 },
     ]);
   });
 });
@@ -454,7 +454,7 @@ describe("pull request list overrides", () => {
   const entry = (number: number, state: "open" | "closed" | "merged") =>
     ({
       host: "github.com",
-      repository: "example/helmline",
+      repository: "cryptoxinu/helmline",
       number,
       state,
       isDraft: false,

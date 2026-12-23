@@ -61,12 +61,12 @@ test("Mobile Usage formats costs in German", IOS, async ({ t3, app, screen, devi
   await app.clearState().catch(() => {});
   await t3.open();
   await screen.getByText("demo", { exact: false }).first().waitFor({ timeout: 120_000 });
-  await device.openLink("helmline-dev://settings/language", { app: "com.example.helmline.dev" });
+  await device.openLink("helmline-dev://settings/language", { app: "com.cryptoxinu.helmline.dev" });
   await device.alert("accept").catch(() => {});
   await screen.getByLabel("Deutsch", { exact: true }).tap();
   await screen.getByText("Sprache", { exact: true }).first().waitFor();
   await device.openLink("helmline-dev://settings/usage?tab=usage", {
-    app: "com.example.helmline.dev",
+    app: "com.cryptoxinu.helmline.dev",
   });
   await device.alert("accept").catch(() => {});
   const cost = screen.getByText(/^(?:\$0\.02|0,02\s?\$)\*$/);

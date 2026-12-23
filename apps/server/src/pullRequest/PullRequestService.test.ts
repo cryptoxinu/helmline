@@ -494,7 +494,7 @@ it.effect("reads nothing from a host with no implementation, but reports it", ()
           id: "p1",
           title: "helmline",
           workspaceRoot: "/a",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
         }),
         project({ id: "p2", title: "notes", workspaceRoot: "/b" }),
         project({
@@ -521,7 +521,7 @@ it.effect("reads nothing from a host with no implementation, but reports it", ()
 
     const result = yield* service.list({ state: "open" });
 
-    assert.deepStrictEqual(listed, ["example/helmline"]);
+    assert.deepStrictEqual(listed, ["cryptoxinu/helmline"]);
     assert.strictEqual(result.entries[0]?.provider, "github");
     assert.deepStrictEqual(
       result.providers.map((summary) => ({
@@ -545,7 +545,7 @@ it.effect("says where each repository carries on, and from nothing it has run ou
           id: "p1",
           title: "helmline",
           workspaceRoot: "/a",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
         }),
         project({ id: "p2", title: "web", workspaceRoot: "/b", repository: "acme/web" }),
       ],
@@ -554,7 +554,7 @@ it.effect("says where each repository carries on, and from nothing it has run ou
           listChangeRequests: ({ repository }) =>
             Effect.succeed({
               items: [changeRequest(1, "2026-07-02T00:00:00Z")],
-              truncated: repository === "example/helmline",
+              truncated: repository === "cryptoxinu/helmline",
               continues: true,
             }),
         }),
@@ -564,7 +564,7 @@ it.effect("says where each repository carries on, and from nothing it has run ou
     const result = yield* service.list({ state: "open" });
 
     assert.deepStrictEqual(result.nextCursors, {
-      "github.com example/helmline": "2026-07-02T00:00:00Z|1|1",
+      "github.com cryptoxinu/helmline": "2026-07-02T00:00:00Z|1|1",
     });
   }),
 );
@@ -636,7 +636,7 @@ it.effect("keeps a row already sent at the boundary instant from arriving twice"
           id: "p1",
           title: "helmline",
           workspaceRoot: "/a",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
         }),
       ],
       providers: [
@@ -657,7 +657,7 @@ it.effect("keeps a row already sent at the boundary instant from arriving twice"
 
     const result = yield* service.list({
       state: "open",
-      cursors: { "github.com example/helmline": "2026-07-02T00:00:00Z|1|7" },
+      cursors: { "github.com cryptoxinu/helmline": "2026-07-02T00:00:00Z|1|7" },
     });
 
     assert.deepStrictEqual(
@@ -665,7 +665,7 @@ it.effect("keeps a row already sent at the boundary instant from arriving twice"
       [8, 9],
     );
     assert.deepStrictEqual(result.nextCursors, {
-      "github.com example/helmline": "2026-07-01T00:00:00Z|3|9",
+      "github.com cryptoxinu/helmline": "2026-07-01T00:00:00Z|3|9",
     });
   }),
 );
@@ -818,7 +818,7 @@ it.effect("retains an unavailable host's summary when it is the only queried hos
             id: "p1",
             title: "helmline",
             workspaceRoot: "/a",
-            repository: "example/helmline",
+            repository: "cryptoxinu/helmline",
           }),
         ],
         providers: [
@@ -867,13 +867,13 @@ it.effect("reads a repository once when several worktrees share it", () =>
           id: "p1",
           title: "helmline",
           workspaceRoot: "/a",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
         }),
         project({
           id: "p2",
           title: "helmline worktree",
           workspaceRoot: "/b",
-          repository: "Example/Helmline",
+          repository: "Cryptoxinu/Helmline",
         }),
       ],
       providers: [
@@ -906,14 +906,19 @@ it.effect("keeps healthy repositories when one of them cannot be read", () =>
           id: "p1",
           title: "helmline",
           workspaceRoot: "/a",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
         }),
-        project({ id: "p2", title: "broken", workspaceRoot: "/b", repository: "example/broken" }),
+        project({
+          id: "p2",
+          title: "broken",
+          workspaceRoot: "/b",
+          repository: "cryptoxinu/broken",
+        }),
       ],
       providers: [
         fakePullRequestProvider(SourceControlProviderKind.make("github"), {
           listChangeRequests: (input) =>
-            input.repository === "example/broken"
+            input.repository === "cryptoxinu/broken"
               ? Effect.fail(requestFailed)
               : Effect.succeed({
                   items: [changeRequest(1, "2026-07-02T00:00:00Z")],
@@ -1427,7 +1432,7 @@ it.effect("refuses a repository that does not belong to the requested project", 
           id: "p1",
           title: "helmline",
           workspaceRoot: "/a",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
         }),
       ],
       providers: [fakePullRequestProvider(SourceControlProviderKind.make("github"))],
@@ -1752,7 +1757,7 @@ it.effect("reads a host's repositories in one search, and files the rows back un
           id: "p1",
           title: "helmline",
           workspaceRoot: "/a",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
         }),
         project({ id: "p2", title: "web", workspaceRoot: "/b", repository: "acme/web" }),
         project({
@@ -1774,7 +1779,7 @@ it.effect("reads a host's repositories in one search, and files the rows back un
             return Effect.succeed({
               items: [
                 batchedChangeRequest(1, "acme/web", "2026-07-03T00:00:00Z"),
-                batchedChangeRequest(2, "example/helmline", "2026-07-02T00:00:00Z"),
+                batchedChangeRequest(2, "cryptoxinu/helmline", "2026-07-02T00:00:00Z"),
               ],
               truncated: false,
             });
@@ -1795,7 +1800,7 @@ it.effect("reads a host's repositories in one search, and files the rows back un
 
     const result = yield* service.list({ state: "open" });
 
-    assert.deepStrictEqual(asked, [["example/helmline", "acme/web"]]);
+    assert.deepStrictEqual(asked, [["cryptoxinu/helmline", "acme/web"]]);
     assert.deepStrictEqual(separately, ["group/project"]);
     assert.deepStrictEqual(
       result.entries.map((entry) => [entry.projectId, entry.number]),
@@ -1815,7 +1820,7 @@ it.effect("carries every repository of a slice on from the oldest row in it", ()
           id: "p1",
           title: "helmline",
           workspaceRoot: "/a",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
         }),
         project({ id: "p2", title: "web", workspaceRoot: "/b", repository: "acme/web" }),
         project({ id: "p3", title: "docs", workspaceRoot: "/c", repository: "acme/docs" }),
@@ -1826,7 +1831,7 @@ it.effect("carries every repository of a slice on from the oldest row in it", ()
             Effect.succeed({
               items: [
                 batchedChangeRequest(1, "acme/web", "2026-07-03T00:00:00Z"),
-                batchedChangeRequest(2, "example/helmline", "2026-07-02T00:00:00Z"),
+                batchedChangeRequest(2, "cryptoxinu/helmline", "2026-07-02T00:00:00Z"),
                 batchedChangeRequest(3, "acme/web", "2026-07-02T00:00:00Z"),
               ],
               truncated: true,
@@ -1840,7 +1845,7 @@ it.effect("carries every repository of a slice on from the oldest row in it", ()
 
     assert.isTrue(result.truncated);
     assert.deepStrictEqual(result.nextCursors, {
-      "github.com example/helmline": "2026-07-02T00:00:00Z|1|2",
+      "github.com cryptoxinu/helmline": "2026-07-02T00:00:00Z|1|2",
       "github.com acme/web": "2026-07-02T00:00:00Z|2|3",
     });
   }),
@@ -2920,7 +2925,7 @@ it.effect(
             id: "p1",
             title: "helmline",
             workspaceRoot: "/a",
-            repository: "example/helmline",
+            repository: "cryptoxinu/helmline",
           }),
         ],
         providers: [
@@ -2963,7 +2968,7 @@ it.effect(
           }),
         ],
       });
-      const ref = { projectId: "p1" as ProjectId, repository: "example/helmline", number: 1 };
+      const ref = { projectId: "p1" as ProjectId, repository: "cryptoxinu/helmline", number: 1 };
 
       yield* service.diff(ref);
       yield* service.diff({ ...ref, cursor: "2" });

@@ -14,7 +14,9 @@ test(
     await screen.getByText("Terminal work", { exact: false }).first().waitFor({ timeout: 120_000 });
 
     const openSettings = async (page: string) => {
-      await device.openLink(`helmline-dev://settings/${page}`, { app: "com.example.helmline.dev" });
+      await device.openLink(`helmline-dev://settings/${page}`, {
+        app: "com.cryptoxinu.helmline.dev",
+      });
       await device.alert("accept").catch(() => {});
     };
     await openSettings("language");

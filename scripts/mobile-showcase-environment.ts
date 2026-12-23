@@ -109,7 +109,7 @@ export const SHOWCASE_PROJECTS = [
     id: "helmline",
     title: "Helmline",
     directory: "helmline",
-    repositoryUrl: "https://github.com/example/helmline.git",
+    repositoryUrl: "https://github.com/cryptoxinu/helmline.git",
     favicon: PROJECT_FAVICONS.helmline,
   },
   {
@@ -293,7 +293,7 @@ async function seedHelmlineWorkspace(workspaceRoot: string): Promise<void> {
   );
   await initializeRepository({
     workspaceRoot,
-    repositoryUrl: "https://github.com/example/helmline.git",
+    repositoryUrl: "https://github.com/cryptoxinu/helmline.git",
     commitMessage: "Show connected environments",
   });
   await runGit(workspaceRoot, ["checkout", "-b", "feat/remote-command-center"]);

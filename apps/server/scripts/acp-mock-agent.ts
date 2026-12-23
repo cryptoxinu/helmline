@@ -1388,7 +1388,7 @@ const program = Effect.gen(function* () {
                 sources: [
                   { type: "url", url: "https://helmline.invalid" },
                   { type: "url", url: "https://helmline.invalid" },
-                  { type: "url", url: "https://github.com/example/helmline" },
+                  { type: "url", url: "https://github.com/cryptoxinu/helmline" },
                 ],
               },
               id: "grok-web-search",

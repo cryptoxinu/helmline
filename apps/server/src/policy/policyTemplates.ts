@@ -357,7 +357,7 @@ const nullPath = (
   return undefined;
 };
 
-/** A device configuration profile that installs `document` for `com.example.helmline`. */
+/** A device configuration profile that installs `document` for `com.cryptoxinu.helmline`. */
 export function macosProfile(
   document: ManagedPolicyDocument,
   uuids: { readonly profile: string; readonly payload: string },
@@ -378,8 +378,8 @@ export function macosProfile(
     PayloadContent: [
       {
         PayloadDisplayName: "Helmline policy",
-        PayloadIdentifier: `com.example.helmline.policy.${uuids.payload}`,
-        PayloadType: "com.example.helmline",
+        PayloadIdentifier: `com.cryptoxinu.helmline.policy.${uuids.payload}`,
+        PayloadType: "com.cryptoxinu.helmline",
         PayloadUUID: uuids.payload,
         PayloadVersion: 1,
         ...document,
@@ -387,7 +387,7 @@ export function macosProfile(
     ],
     PayloadDescription: "Configures Helmline for every user on this Mac.",
     PayloadDisplayName: `Helmline policy for ${document.organization}`,
-    PayloadIdentifier: `com.example.helmline.policy`,
+    PayloadIdentifier: `com.cryptoxinu.helmline.policy`,
     PayloadOrganization: document.organization,
     PayloadScope: "System",
     PayloadType: "Configuration",

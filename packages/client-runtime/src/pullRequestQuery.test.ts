@@ -106,9 +106,9 @@ describe("colon-namespaced labels typed as a search", () => {
   });
 
   it("leaves a pasted link alone rather than naming a label after its scheme", () => {
-    const parsed = parsePullRequestQuery("https://github.com/example/helmline/pull/1");
+    const parsed = parsePullRequestQuery("https://github.com/cryptoxinu/helmline/pull/1");
     expect(parsed.filters.labels).toBeUndefined();
-    expect(parsed.text).toBe("https://github.com/example/helmline/pull/1");
+    expect(parsed.text).toBe("https://github.com/cryptoxinu/helmline/pull/1");
   });
 });
 

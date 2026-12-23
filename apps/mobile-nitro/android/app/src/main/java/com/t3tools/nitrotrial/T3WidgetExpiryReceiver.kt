@@ -1,4 +1,4 @@
-package com.example.helmline.nitro
+package com.cryptoxinu.helmline.nitro
 
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
@@ -67,8 +67,8 @@ class T3WidgetExpiryReceiver : BroadcastReceiver() {
 
   companion object {
     private const val EXPIRY_PREFS = "t3-widget-expiry"
-    private const val ACTION_PREFIX = "com.example.helmline.nitro.WIDGET_EXPIRE."
-    private const val EXTRA_KIND = "com.example.helmline.nitro.WIDGET_KIND"
-    private const val EXTRA_DEADLINES = "com.example.helmline.nitro.WIDGET_DEADLINES"
+    private const val ACTION_PREFIX = "com.cryptoxinu.helmline.nitro.WIDGET_EXPIRE."
+    private const val EXTRA_KIND = "com.cryptoxinu.helmline.nitro.WIDGET_KIND"
+    private const val EXTRA_DEADLINES = "com.cryptoxinu.helmline.nitro.WIDGET_DEADLINES"
   }
 }

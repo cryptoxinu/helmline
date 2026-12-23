@@ -34,7 +34,7 @@ describe("messageLinkTarget", () => {
       [
         "t3-thread://v2/env-there/thread-1",
         "https://app.helmline.invalid/threads/env-there/thread-1",
-        "https://github.com/example/helmline/pull/49508",
+        "https://github.com/cryptoxinu/helmline/pull/49508",
         "//example.com/docs",
         "http://localhost:3000/page",
         "http://0.0.0.0:5173",
@@ -59,7 +59,7 @@ describe("messageLinkTarget", () => {
     ).toEqual([
       "thread env-there thread-1",
       "thread env-there thread-1",
-      "web https://github.com/example/helmline/pull/49508",
+      "web https://github.com/cryptoxinu/helmline/pull/49508",
       "web https://example.com/docs",
       "loopback http://localhost:3000/page",
       "loopback http://localhost:5173/",

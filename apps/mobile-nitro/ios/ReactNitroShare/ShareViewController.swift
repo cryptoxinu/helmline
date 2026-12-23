@@ -11,7 +11,7 @@ private struct SharePayloadRecord: Codable, Sendable {
 }
 
 final class ShareViewController: UIViewController {
-  private static let appGroupId = "group.com.example.helmline.nitro"
+  private static let appGroupId = "group.com.cryptoxinu.helmline.nitro"
   private static let payloadsKey = "t3.incomingShare.payloads"
   private var started = false
 

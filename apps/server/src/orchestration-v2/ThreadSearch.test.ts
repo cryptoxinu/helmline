@@ -861,10 +861,10 @@ it.layer(layerTest)("ThreadSearch.searchOlderSettled", (it) => {
               {
                 tracker: IssueTrackerKind.make("github"),
                 host: "github.com",
-                scope: "example/helmline",
+                scope: "cryptoxinu/helmline",
                 key: "41",
                 projectId: project,
-                url: "https://github.com/example/helmline/issues/41",
+                url: "https://github.com/cryptoxinu/helmline/issues/41",
                 source: "manual",
                 linkedAt: DateTime.formatIso(old),
                 displayKey: "#41",

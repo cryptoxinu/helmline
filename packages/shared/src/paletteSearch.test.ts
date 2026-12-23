@@ -527,14 +527,17 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
       pullRequests: [
         {
           number: 22889,
-          references: ["example/helmline#22889", "https://github.com/example/helmline/pull/22889"],
+          references: [
+            "cryptoxinu/helmline#22889",
+            "https://github.com/cryptoxinu/helmline/pull/22889",
+          ],
         },
       ],
     });
     for (const query of [
       "helmline#22889",
-      "github.com/example/helmline/pull/22889",
-      "https://github.com/example/helmline/pull/22889/files",
+      "github.com/cryptoxinu/helmline/pull/22889",
+      "https://github.com/cryptoxinu/helmline/pull/22889/files",
       "5fe6f59c",
       "beebox",
     ]) {
@@ -542,15 +545,15 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     }
     expect(scoreThreadSearch("github.com", subject, NOW)).toBeNull();
     // A number is never cut short.
-    for (const query of ["github.com/example/helmline/pull/2288", "helmline#2288"]) {
+    for (const query of ["github.com/cryptoxinu/helmline/pull/2288", "helmline#2288"]) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).toBeNull();
     }
   });
 
   it("ranks threads linked to the pull request or issue a query names first", () => {
     const busy = { activityAt: NOW, pinned: true };
-    const url = "https://github.com/example/helmline/pull/22889";
-    const issueUrl = "https://github.com/example/helmline/issues/22889";
+    const url = "https://github.com/cryptoxinu/helmline/pull/22889";
+    const issueUrl = "https://github.com/cryptoxinu/helmline/issues/22889";
     const pullRequest = (repository: string, number: number, link = "") => ({
       number,
       references: [
@@ -561,17 +564,20 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     const issue = (displayKey: string, url: string) => ({
       displayKey,
       title: "Crash on start",
-      scope: "example/helmline",
+      scope: "cryptoxinu/helmline",
       url,
     });
     const linked = [
       thread("Shipped it", {
-        pullRequests: [pullRequest("example/helmline", 22889, `${url}/files`)],
+        pullRequests: [pullRequest("cryptoxinu/helmline", 22889, `${url}/files`)],
       }),
       thread("Crash report", { issues: [issue("#22889", `${issueUrl}#top`)] }),
     ];
     const others = [
-      thread("Longer number", { ...busy, pullRequests: [pullRequest("example/helmline", 228890)] }),
+      thread("Longer number", {
+        ...busy,
+        pullRequests: [pullRequest("cryptoxinu/helmline", 228890)],
+      }),
       thread("Repo named issues", { pullRequests: [pullRequest("acme/issues", 7)] }),
       thread("Linear work", {
         issues: [issue("ENG-41", "https://linear.app/acme/issue/ENG-41/x")],
@@ -591,7 +597,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
         ...linked,
       ]);
     };
-    for (const query of ["22889", "#22889", "example/helmline#22889"]) {
+    for (const query of ["22889", "#22889", "cryptoxinu/helmline#22889"]) {
       expect(rankWith(query).slice(0, 2), query).toEqual(["Shipped it", "Crash report"]);
     }
     for (const query of ["pr 22889", url, `${url}/files?w=1`]) {
@@ -607,7 +613,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     const unlinked = ["Shipped it", "Crash report", "Repo named issues"];
     for (const query of [
       `${url}abc`,
-      "example/helmline#22889 notes",
+      "cryptoxinu/helmline#22889 notes",
       "2288",
       "https://github.com/acme/issues/pull/8",
     ]) {

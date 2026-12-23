@@ -237,7 +237,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
     branding,
     displayName,
     appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
-      isDevelopment ? "com.example.helmline.dev" : "com.example.helmline",
+      isDevelopment ? "com.cryptoxinu.helmline.dev" : "com.cryptoxinu.helmline",
     ),
     linuxDesktopEntryName: resolveLinuxDesktopEntryName(isDevelopment),
     linuxApplicationsDir,

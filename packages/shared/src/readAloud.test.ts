@@ -75,9 +75,9 @@ it("reads file chips as they show, and bare addresses as a person would say them
   expect(
     readAloudText(
       [
-        "https://github.com/example/helmline/pull/35910",
-        "https://github.com/example/helmline/commit/7ff4ccb5231f9e0a8d6c4b2e1f0a9b8c7d6e5f4a",
-        "https://github.com/example/helmline/blob/main/apps/web/src/index.css#L4",
+        "https://github.com/cryptoxinu/helmline/pull/35910",
+        "https://github.com/cryptoxinu/helmline/commit/7ff4ccb5231f9e0a8d6c4b2e1f0a9b8c7d6e5f4a",
+        "https://github.com/cryptoxinu/helmline/blob/main/apps/web/src/index.css#L4",
         "https://gitlab.com/group/sub/proj/-/merge_requests/7",
         "<https://helmline.invalid/docs>",
         "https://example.com/api/v2/users?filter=active",

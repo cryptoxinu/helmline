@@ -3,7 +3,7 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'com.example.helmline.lib.agentnotifications'
+group = 'com.cryptoxinu.helmline.lib.agentnotifications'
 version = '0.0.0'
 
 android {

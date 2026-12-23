@@ -85,7 +85,7 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
   const [unitPath, unit] =
     input.platform === "darwin"
       ? [
-          path.join(root, "Library", "LaunchAgents", "com.example.helmline.service.plist"),
+          path.join(root, "Library", "LaunchAgents", "com.cryptoxinu.helmline.service.plist"),
           renderBootServicePlist(plan, { homeDir: root, environmentPath: "" }),
         ]
       : [
@@ -282,7 +282,7 @@ describe("server ownership", () => {
               "launchctl print": { code: 113 },
               "launchctl print-disabled": {
                 code: 0,
-                stdout: '"com.example.helmline.service" => false',
+                stdout: '"com.cryptoxinu.helmline.service" => false',
               },
             },
           },
@@ -367,7 +367,7 @@ describe("server ownership", () => {
               "launchctl print": { code: 113 },
               "launchctl print-disabled": {
                 code: 0,
-                stdout: '"com.example.helmline.service" => disabled',
+                stdout: '"com.cryptoxinu.helmline.service" => disabled',
               },
             },
           },

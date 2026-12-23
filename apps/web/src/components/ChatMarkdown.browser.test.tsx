@@ -229,7 +229,7 @@ import {
 
 it("paints the block and the repeated word being read aloud, and clears them on stop", async () => {
   const markdown =
-    "Status amber complete.\n\nStatus cedar complete.\n\n- The cat saw the **cat** nap.\n  - nested cat\n\nThen:\n\n1. The server starts.\n\n   The server stops.\n\n- Check the logs.\n  > Check the docs.\n\nSources:\n\n- See https://github.com/example/helmline\n  - Nested child one\n  - More on GitHub\n- > Quoted alpha words.";
+    "Status amber complete.\n\nStatus cedar complete.\n\n- The cat saw the **cat** nap.\n  - nested cat\n\nThen:\n\n1. The server starts.\n\n   The server stops.\n\n- Check the logs.\n  > Check the docs.\n\nSources:\n\n- See https://github.com/cryptoxinu/helmline\n  - Nested child one\n  - More on GitHub\n- > Quoted alpha words.";
   const reply = (isStreaming: boolean) => (
     <div ref={readAloudHighlightRoot("reply")}>
       <ChatMarkdown cwd={undefined} text={markdown} streamingId="reply" isStreaming={isStreaming} />
@@ -284,7 +284,7 @@ it("paints the block and the repeated word being read aloud, and clears them on 
   const on = spoken.indexOf("on GitHub");
   await act(() => readAloudWords.emit({ start: on, end: on + 2 }));
   expect(painted("t3-read-aloud-block").map((block) => block.trim())).toEqual([
-    "See https://github.com/example/helmline",
+    "See https://github.com/cryptoxinu/helmline",
   ]);
   expect(painted("t3-read-aloud-word")).toEqual([]);
   // An item that starts with a quote shows no words of its own; the quote's are found.
@@ -671,7 +671,7 @@ describe("ChatMarkdown favicon privacy", () => {
     }
     await rerender(markdown("https://example.com"));
     expect(container.querySelectorAll("img")).toHaveLength(1);
-    await rerender(markdown("https://github.com/example/helmline/pull/1"));
+    await rerender(markdown("https://github.com/cryptoxinu/helmline/pull/1"));
     expect(container.querySelectorAll("img")).toHaveLength(0);
     expect(container.querySelector("a svg")).not.toBeNull();
   });

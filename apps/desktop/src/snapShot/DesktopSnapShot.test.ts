@@ -490,7 +490,7 @@ const layerTest = (
             platform,
             displayName: "Helmline (Dev)",
             stateDir: "/state",
-            linuxDesktopEntryName: "com.example.helmline.app.desktop",
+            linuxDesktopEntryName: "com.cryptoxinu.helmline.app.desktop",
             appRoot: "/repo",
             linuxApplicationsDir: "/test-data/applications",
           } as DesktopEnvironment.DesktopEnvironment["Service"]),
@@ -1185,7 +1185,7 @@ it.each([["darwin", "", "value", 650]] as const)(
 it.each([["com.google.Chrome", "Google Chrome – Profile"]])(
   "reads macOS %s page context with an accessibility title suffix",
   async (bundleId, suffix) => {
-    const title = "Issues · example/helmline";
+    const title = "Issues · cryptoxinu/helmline";
     const bounds = { x: 0, y: 33, width: 1470, height: 857 };
     const window = {
       role: "window",

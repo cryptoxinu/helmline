@@ -193,10 +193,10 @@ describe("pull request list answers across a reload", () => {
       host: "github.com",
       projectId: ProjectId.make("project-1"),
       projectTitle: "helmline",
-      repository: "example/helmline",
+      repository: "cryptoxinu/helmline",
       number,
       title: `Pull request ${number}`,
-      url: `https://github.com/example/helmline/pull/${number}`,
+      url: `https://github.com/cryptoxinu/helmline/pull/${number}`,
       author: { login: "octocat", name: null, avatarUrl: null },
       headBranch: `feat/branch-${number}`,
       baseBranch: "main",
@@ -228,7 +228,7 @@ describe("pull request list answers across a reload", () => {
         { projectId: ProjectId.make("project-1"), projectTitle: "helmline", message: "boom" },
       ],
       truncated: true,
-      nextCursors: { "example/helmline": "cursor-1" },
+      nextCursors: { "cryptoxinu/helmline": "cursor-1" },
     }) as PullRequestListResult;
   const local = EnvironmentId.make("env-local");
   const remote = EnvironmentId.make("env-remote");
@@ -239,7 +239,7 @@ describe("pull request list answers across a reload", () => {
     ...listEntry(7),
     provider: SourceControlProviderKind.make("gitlab"),
     host: "gitlab.com",
-    url: "https://gitlab.com/example/helmline/-/merge_requests/7",
+    url: "https://gitlab.com/cryptoxinu/helmline/-/merge_requests/7",
     workspaceRoot: "/repo",
     body: "",
     changedFiles: 1,
@@ -285,11 +285,11 @@ describe("pull request list answers across a reload", () => {
     title: "helmline",
     workspaceRoot: "/repo",
     repositoryIdentity: {
-      canonicalKey: "gitlab.com/example/helmline",
+      canonicalKey: "gitlab.com/cryptoxinu/helmline",
       locator: {
         source: "git-remote",
         remoteName: "origin",
-        remoteUrl: "https://gitlab.com/example/helmline.git",
+        remoteUrl: "https://gitlab.com/cryptoxinu/helmline.git",
       },
       provider: openMergeRequest.provider,
     },

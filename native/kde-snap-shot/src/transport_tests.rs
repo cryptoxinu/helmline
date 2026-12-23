@@ -126,8 +126,8 @@ impl LoadedScript {
         connection
             .call_method(
                 Some(destination.as_str()),
-                "/com/example/helmline/lib/KdeCapture",
-                Some("com.example.helmline.lib.KdeCapture"),
+                "/com/cryptoxinu/helmline/lib/KdeCapture",
+                Some("com.cryptoxinu.helmline.lib.KdeCapture"),
                 "Reply",
                 &(value,),
             )

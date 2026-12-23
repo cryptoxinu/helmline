@@ -334,7 +334,7 @@ private struct ReviewDiffNativeStyle: Equatable {
 
 public final class T3ReviewDiffView: ExpoView, UIScrollViewDelegate {
   private let payloadDecodeQueue = DispatchQueue(
-    label: "com.example.helmline.lib.review-diff.payload-decode",
+    label: "com.cryptoxinu.helmline.lib.review-diff.payload-decode",
     qos: .userInitiated
   )
   private let scrollView = UIScrollView()

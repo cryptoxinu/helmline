@@ -325,9 +325,9 @@ function previewThread(
       ? [
           {
             host: "github.com",
-            repository: "example/helmline",
+            repository: "cryptoxinu/helmline",
             number: spec.pullRequest.number,
-            url: `https://github.com/example/helmline/pull/${spec.pullRequest.number}`,
+            url: `https://github.com/cryptoxinu/helmline/pull/${spec.pullRequest.number}`,
             source: "manual",
             linkedAt: iso(now, spec.minutesAgo),
             snapshot: {
@@ -346,10 +346,10 @@ function previewThread(
     issues: Array.from({ length: spec.issues }, (_, issue) => ({
       tracker: IssueTrackerKind.make("github"),
       host: "github.com",
-      scope: "example/helmline",
+      scope: "cryptoxinu/helmline",
       key: String(41 + issue),
       projectId: project.id,
-      url: `https://github.com/example/helmline/issues/${41 + issue}`,
+      url: `https://github.com/cryptoxinu/helmline/issues/${41 + issue}`,
       source: "manual" as const,
       linkedAt: iso(now, spec.minutesAgo),
       displayKey: `#${41 + issue}`,

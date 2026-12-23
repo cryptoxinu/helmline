@@ -157,12 +157,12 @@ describe("parseOriginUrlFromGitConfig", () => {
       '[remote "upstream"]',
       "\turl = https://github.com/other/repo.git",
       '[remote "origin"]',
-      "\turl = git@github.com:example/helmline.git",
+      "\turl = git@github.com:cryptoxinu/helmline.git",
       "\tfetch = +refs/heads/*:refs/remotes/origin/*",
       '[branch "main"]',
       "\tremote = origin",
     ].join("\n");
-    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:example/helmline.git");
+    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:cryptoxinu/helmline.git");
   });
 
   it("forgets only the remote whose URL list Git resets", () => {

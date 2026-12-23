@@ -38,11 +38,11 @@ Enable Clerk's Native API, add `helmline-dev://app/` and `helmline://app/` to th
 
 In Clerk **Native applications > Allowlist for mobile SSO redirect**, allow each variant's callback:
 
-| Variant     | Callback                                        |
-| ----------- | ----------------------------------------------- |
-| Development | `clerk://com.example.helmline.dev.callback`     |
-| Preview     | `clerk://com.example.helmline.preview.callback` |
-| Production  | `clerk://com.example.helmline.callback`         |
+| Variant     | Callback                                           |
+| ----------- | -------------------------------------------------- |
+| Development | `clerk://com.cryptoxinu.helmline.dev.callback`     |
+| Preview     | `clerk://com.cryptoxinu.helmline.preview.callback` |
+| Production  | `clerk://com.cryptoxinu.helmline.callback`         |
 
 ### Restricting sign-ups
 
@@ -58,17 +58,17 @@ Each deletion whose `user.deleted` event carries the user's primary email addres
 
 The relay sends Android push notifications directly via FCM HTTP v1 (no Expo Push account required):
 
-1. Register each Android package (`com.example.helmline.{dev,preview}` / `com.example.helmline`) in Firebase and download `google-services.json`.
+1. Register each Android package (`com.cryptoxinu.helmline.{dev,preview}` / `com.cryptoxinu.helmline`) in Firebase and download `google-services.json`.
 2. Pass `HELMLINE_ANDROID_GOOGLE_SERVICES_FILE=/abs/path/google-services.json` when prebuilding/building locally or as an EAS file variable (available to fingerprint generation as well).
 3. Enable the FCM API and store the Firebase service-account JSON only in the relay's `FCM_SERVICE_ACCOUNT` secret (never in EAS app env or the repo). Set `APNS_ENABLED=false` for an Android-only relay stage.
 4. For local smoke/watch verification without deploying a relay, use `vp run push:android:smoke` and `vp run push:android:watch` from `infra/relay`.
 
 ## Desktop passkeys
 
-For a signed macOS build (`com.example.helmline`):
+For a signed macOS build (`com.cryptoxinu.helmline`):
 
 1. Create an explicit macOS App ID with **Associated Domains** and a matching distribution provisioning profile.
-2. In Clerk Native API settings, add an iOS app with the same Apple Team ID and bundle ID, and verify `https://<frontend-api>/.well-known/apple-app-site-association` includes `<TEAM_ID>.com.example.helmline`.
+2. In Clerk Native API settings, add an iOS app with the same Apple Team ID and bundle ID, and verify `https://<frontend-api>/.well-known/apple-app-site-association` includes `<TEAM_ID>.com.cryptoxinu.helmline`.
 3. Configure signing per [Apple signing and notarization](./03_release.md#apple-signing-and-notarization-macos). Local signed builds use `HELMLINE_APPLE_TEAM_ID`, `HELMLINE_MACOS_PROVISIONING_PROFILE`, and optionally `HELMLINE_CLERK_PASSKEY_RP_DOMAINS`. Bump the build version after changing Associated Domains so macOS refreshes cached Shared Web Credentials.
 
 Unsigned `dev:desktop` cannot exercise passkeys. For renderer HMR with passkeys, launch an installed signed build against `vp run dev:web`:

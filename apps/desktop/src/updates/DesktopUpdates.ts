@@ -502,7 +502,7 @@ export const make = Effect.gen(function* () {
 
   const officialFeed = Option.exists(
     appUpdateYmlConfig,
-    (feed) => feed.provider === "github" && feed.owner === "example" && feed.repo === "helmline",
+    (feed) => feed.provider === "github" && feed.owner === "cryptoxinu" && feed.repo === "helmline",
   );
   // AUR also unpacks AppImages. Leave system-owned copies to their package manager.
   const userId = yield* HostProcess.UserId;

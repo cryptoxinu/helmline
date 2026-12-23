@@ -11,13 +11,13 @@ const stores = [
   {
     label: msg("iPhone and iPad"),
     store: "App Store",
-    url: "https://github.com/example/helmline",
+    url: "https://github.com/cryptoxinu/helmline",
     Icon: AppleIcon,
   },
   {
     label: "Android",
     store: "Google Play",
-    url: "https://github.com/example/helmline",
+    url: "https://github.com/cryptoxinu/helmline",
     Icon: AndroidIcon,
   },
 ];

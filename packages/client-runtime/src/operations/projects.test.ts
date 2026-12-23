@@ -18,8 +18,8 @@ describe("add project shared logic", () => {
     expect(normalizePastedCloneUrl("imputnet/helium")).toBe(
       "https://github.com/imputnet/helium.git",
     );
-    expect(normalizePastedCloneUrl("  example/helmline  ")).toBe(
-      "https://github.com/example/helmline.git",
+    expect(normalizePastedCloneUrl("  cryptoxinu/helmline  ")).toBe(
+      "https://github.com/cryptoxinu/helmline.git",
     );
   });
 
@@ -45,13 +45,13 @@ describe("add project shared logic", () => {
 
   it("clones the repository when given a page URL copied from the browser", () => {
     for (const [pageUrl, pageRoute, repository] of [
-      ["https://github.com/example/helmline/tree/main", "/tree/", "helmline"],
+      ["https://github.com/cryptoxinu/helmline/tree/main", "/tree/", "helmline"],
       ["https://gitlab.com/gitlab-org/gitlab-runner/-/tree/main", "/-/", "gitlab-runner"],
-      ["https://git.cafe/example/helmline/tree/main", "/tree/", "helmline"],
+      ["https://git.cafe/cryptoxinu/helmline/tree/main", "/tree/", "helmline"],
       ["https://gitlab.example.test/g/p/-/blob/main/src/branch/x", "/-/", "p"],
       ["https://code.company.test/g/p/-/tree/main", "/-/", "p"],
-      ["https://github.com/example/helmline/tree/release.git", "/tree/", "helmline"],
-      ["https://github.com/example/pull/pull/3/files", "/pull/pull", "pull"],
+      ["https://github.com/cryptoxinu/helmline/tree/release.git", "/tree/", "helmline"],
+      ["https://github.com/cryptoxinu/pull/pull/3/files", "/pull/pull", "pull"],
     ] as const) {
       const cloneUrl = normalizePastedCloneUrl(pageUrl);
       expect(cloneUrl).not.toContain(pageRoute);
@@ -74,12 +74,12 @@ describe("add project shared logic", () => {
         "https://bitbucket.org/workspace/pull-requests",
         "https://bitbucket.org/workspace/pull-requests",
       ],
-      ["https://git.cafe/example/helmline/pull/3", "https://git.cafe/example/helmline"],
+      ["https://git.cafe/cryptoxinu/helmline/pull/3", "https://git.cafe/cryptoxinu/helmline"],
       [
-        "https://git.cafe/example/helmline/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "https://git.cafe/example/helmline",
+        "https://git.cafe/cryptoxinu/helmline/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "https://git.cafe/cryptoxinu/helmline",
       ],
-      ["https://git.cafe/example/helmline/issues/3", "https://git.cafe/example/helmline"],
+      ["https://git.cafe/cryptoxinu/helmline/issues/3", "https://git.cafe/cryptoxinu/helmline"],
       [
         "https://source.tanstack.com/@TanStack/router/pull/3",
         "https://source.tanstack.com/@TanStack/router",

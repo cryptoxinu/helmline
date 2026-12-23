@@ -1511,7 +1511,7 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
     private const val CAPTURE_KEY = "t3_uikit_camera_photo"
     private var composerCamera: ComposerCamera? = null
     @Volatile private var pendingCapture: PendingCapture? = null
-    private const val PERMS_PREFS = "com.example.helmline.nitro.permissions"
+    private const val PERMS_PREFS = "com.cryptoxinu.helmline.nitro.permissions"
     private const val KEY_ASKED_CAMERA = "asked_camera"
     private val requestSeq = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())

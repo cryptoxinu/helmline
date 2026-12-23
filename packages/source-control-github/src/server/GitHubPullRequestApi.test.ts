@@ -1439,7 +1439,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
       yield* cli.searchPullRequests({
         cwd: "/w",
         host: "github.com",
-        repositories: ["acme/web", "example/helmline"],
+        repositories: ["acme/web", "cryptoxinu/helmline"],
         state: "closed",
         involvement: "reviewing",
         viewer: "bilal",
@@ -1452,7 +1452,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
       assert.strictEqual(
         searchQueryOfCall(0),
         'is:pr is:closed is:unmerged review-requested:bilal "pull requests page" ' +
-          "updated:<=2026-07-02T00:00:00Z sort:updated-desc repo:acme/web repo:example/helmline",
+          "updated:<=2026-07-02T00:00:00Z sort:updated-desc repo:acme/web repo:cryptoxinu/helmline",
       );
     }),
   );
@@ -1490,7 +1490,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
               stack: { number: 3, size: 2, baseRefName: "main" },
               stackEntry: { position: 2 },
             },
-            searchItem(9, "example/helmline", "2026-07-02T00:00:00Z"),
+            searchItem(9, "cryptoxinu/helmline", "2026-07-02T00:00:00Z"),
             {},
           ]),
         ),
@@ -1500,7 +1500,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
       const batch = yield* cli.searchPullRequests({
         cwd: "/w",
         host: "github.com",
-        repositories: ["acme/web", "example/helmline"],
+        repositories: ["acme/web", "cryptoxinu/helmline"],
         state: "open",
         involvement: "all",
         viewer: "bilal",
@@ -1511,7 +1511,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
         batch.items.map((item) => [item.repository, item.number, item.author?.avatarUrl]),
         [
           ["acme/web", 7, "https://avatars/octocat"],
-          ["example/helmline", 9, "https://avatars/octocat"],
+          ["cryptoxinu/helmline", 9, "https://avatars/octocat"],
         ],
       );
       assert.deepStrictEqual(

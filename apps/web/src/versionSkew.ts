@@ -110,7 +110,7 @@ export function manualServerUpdateCommand(
     // An inherited HELMLINE_HOME would otherwise send the update to a home the launcher is not in.
     return `${quote(installation.launcher)} update --base-dir ${quote(installation.baseDir)} ${targetVersion}`;
   }
-  return `curl -fsSL https://raw.githubusercontent.com/example/helmline/main/scripts/install.sh | HELMLINE_VERSION=${targetVersion} sh`;
+  return `curl -fsSL https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.sh | HELMLINE_VERSION=${targetVersion} sh`;
 }
 
 export function buildVersionMismatchDismissalKey(

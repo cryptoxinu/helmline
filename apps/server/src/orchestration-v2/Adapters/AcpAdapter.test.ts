@@ -2628,7 +2628,7 @@ describe("AcpAdapter", () => {
                     sources: [
                       { type: "url", url: "https://helmline.invalid" },
                       { type: "url", url: "https://helmline.invalid" },
-                      { type: "url", url: "https://github.com/example/helmline" },
+                      { type: "url", url: "https://github.com/cryptoxinu/helmline" },
                     ],
                   },
                   id: "grok-web-search",
@@ -2805,7 +2805,7 @@ describe("AcpAdapter", () => {
           "completed",
           "Web search: helmline code",
           ["helmline code"],
-          [{ url: "https://helmline.invalid" }, { url: "https://github.com/example/helmline" }],
+          [{ url: "https://helmline.invalid" }, { url: "https://github.com/cryptoxinu/helmline" }],
         ],
         [
           "antigravity-web-search",

@@ -145,7 +145,7 @@ class T3NativeControlsModule : Module() {
   }
 }
 
-private const val EXTRA_LAUNCH_INTENT_CONSUMED = "com.example.helmline.LAUNCH_INTENT_CONSUMED"
+private const val EXTRA_LAUNCH_INTENT_CONSUMED = "com.cryptoxinu.helmline.LAUNCH_INTENT_CONSUMED"
 
 internal fun isConsumableLaunchIntent(
   action: String?,

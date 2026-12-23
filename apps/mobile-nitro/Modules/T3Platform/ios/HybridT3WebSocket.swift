@@ -5,7 +5,7 @@ final class HybridT3WebSocket: HybridT3WebSocketSpec, @unchecked Sendable {
   private let task: URLSessionWebSocketTask
   private let delegate: T3WebSocketDelegate?
   private let preconnected: T3PreconnectedWebSocket?
-  private let queue = DispatchQueue(label: "com.example.helmline.lib.platform.websocket")
+  private let queue = DispatchQueue(label: "com.cryptoxinu.helmline.lib.platform.websocket")
 
   // Accessed only on `queue`.
   private var isOpened = false

@@ -47,10 +47,10 @@ const LIST_RESULT: PullRequestListResult = {
       host: "github.com",
       projectId: "project-1" as PullRequestListResult["entries"][number]["projectId"],
       projectTitle: "helmline",
-      repository: "example/helmline",
+      repository: "cryptoxinu/helmline",
       number: 1,
       title: "Add a pull requests page",
-      url: "https://github.com/example/helmline/pull/1",
+      url: "https://github.com/cryptoxinu/helmline/pull/1",
       author: { login: "octocat", name: null, avatarUrl: null },
       headBranch: "feat/page",
       baseBranch: "main",
@@ -67,7 +67,7 @@ const LIST_RESULT: PullRequestListResult = {
   ],
   errors: [],
   truncated: false,
-  nextCursors: { "github.com example/helmline": "2026-07-02T00:00:00Z|1|1" },
+  nextCursors: { "github.com cryptoxinu/helmline": "2026-07-02T00:00:00Z|1|1" },
 };
 
 describe("PullRequestListResult", () => {

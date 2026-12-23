@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.example.helmline</id>
+  <id>com.cryptoxinu.helmline</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>Helmline</name>
   <summary>Desktop GUI for coding agents</summary>
-  <developer id="com.example.helmline.lib">
+  <developer id="com.cryptoxinu.helmline.lib">
     <name>T3 Tools Inc.</name>
   </developer>
   <description>
@@ -27,6 +27,6 @@
     <category>Development</category>
   </categories>
   <url type="homepage">https://helmline.invalid</url>
-  <url type="bugtracker">https://github.com/example/helmline/issues</url>
-  <url type="vcs-browser">https://github.com/example/helmline</url>
+  <url type="bugtracker">https://github.com/cryptoxinu/helmline/issues</url>
+  <url type="vcs-browser">https://github.com/cryptoxinu/helmline</url>
 </component>

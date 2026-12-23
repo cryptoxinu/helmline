@@ -1,4 +1,4 @@
-package com.example.helmline.nitro
+package com.cryptoxinu.helmline.nitro
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -57,8 +57,8 @@ class HomeWidgetEditReceiver : BroadcastReceiver() {
   }
 
   companion object {
-    private const val ACTION_TOGGLE = "com.example.helmline.nitro.HOME_WIDGET_TOGGLE"
-    private const val ACTION_COUNTER = "com.example.helmline.nitro.HOME_WIDGET_COUNTER"
+    private const val ACTION_TOGGLE = "com.cryptoxinu.helmline.nitro.HOME_WIDGET_TOGGLE"
+    private const val ACTION_COUNTER = "com.cryptoxinu.helmline.nitro.HOME_WIDGET_COUNTER"
     private const val EXTRA_KEY = "key"
     /** The list item text or counter label tapped, so the edit applies only while it matches. */
     private const val EXTRA_NAME = "name"

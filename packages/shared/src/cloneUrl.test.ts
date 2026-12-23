@@ -91,11 +91,11 @@ describe("cloneUrlForProtocol", () => {
   });
 
   it("switches between scp-style SSH and HTTPS", () => {
-    expect(cloneUrlForProtocol("git@github.com:example/helmline.git", "https")).toBe(
-      "https://github.com/example/helmline.git",
+    expect(cloneUrlForProtocol("git@github.com:cryptoxinu/helmline.git", "https")).toBe(
+      "https://github.com/cryptoxinu/helmline.git",
     );
-    expect(cloneUrlForProtocol("https://github.com/example/helmline.git", "ssh")).toBe(
-      "git@github.com:example/helmline.git",
+    expect(cloneUrlForProtocol("https://github.com/cryptoxinu/helmline.git", "ssh")).toBe(
+      "git@github.com:cryptoxinu/helmline.git",
     );
     expect(cloneUrlForProtocol("ssh://git@gitlab.com/group/sub/repo.git", "https")).toBe(
       "https://gitlab.com/group/sub/repo.git",

@@ -349,7 +349,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.deepStrictEqual(release.publish, [
         {
           provider: "github",
-          owner: "example",
+          owner: "cryptoxinu",
           repo: "helmline",
           releaseType: "release",
         },
@@ -357,7 +357,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "example/helmline" } }),
+          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "cryptoxinu/helmline" } }),
         ),
       ),
     ),
@@ -407,7 +407,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "example/helmline" } }),
+          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "cryptoxinu/helmline" } }),
         ),
       ),
     ),
@@ -865,7 +865,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     });
 
     assert.deepStrictEqual(configuration, {
-      appId: "com.example.helmline",
+      appId: "com.cryptoxinu.helmline",
       teamId: "ABC1234567",
       rpDomains: ["example.clerk.accounts.dev"],
       provisioningProfilePath: "/tmp/helmline.provisionprofile",
@@ -888,7 +888,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       "clerk.example.com",
       "example.clerk.accounts.dev",
     ]);
-    assert.include(entitlements, "<string>ABC1234567.com.example.helmline</string>");
+    assert.include(entitlements, "<string>ABC1234567.com.cryptoxinu.helmline</string>");
     assert.include(entitlements, "<string>webcredentials:clerk.example.com</string>");
     assert.include(entitlements, "<string>webcredentials:example.clerk.accounts.dev</string>");
     assert.include(entitlements, "<key>com.apple.security.cs.allow-jit</key>");
@@ -903,7 +903,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   });
 
   it("grants in-app browser passkey entitlements only when the provisioning profile does", () => {
-    const configuration = { appId: "com.example.helmline", teamId: "ABC1234567" };
+    const configuration = { appId: "com.cryptoxinu.helmline", teamId: "ABC1234567" };
     const profile = (entitlements: string, outside = "") =>
       `0\x82\x1f\x9a\x06\t*\x86H<?xml version="1.0"?><plist version="1.0"><dict>${outside}<key>Entitlements</key><dict>${entitlements}</dict></dict></plist>\x00\x01`;
     const teamWildcardGroups = `<key>keychain-access-groups</key>
@@ -945,7 +945,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         configuration,
       ),
       {
-        touchIdKeychainAccessGroup: "ABC1234567.com.example.helmline.webauthn",
+        touchIdKeychainAccessGroup: "ABC1234567.com.cryptoxinu.helmline.webauthn",
         browserPasskeys: true,
       },
     );
@@ -961,7 +961,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     );
     assert.match(
       entitlements,
-      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.example\.helmline\.webauthn<\/string>\s*<\/array>/u,
+      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.cryptoxinu\.helmline\.webauthn<\/string>\s*<\/array>/u,
     );
     assert.match(
       entitlements,

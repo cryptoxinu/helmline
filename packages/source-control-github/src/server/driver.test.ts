@@ -9,7 +9,7 @@ import * as GitHubRest from "./GitHubRest.ts";
 describe("starred", () => {
   it.effect("checks and stars only a valid repository, true only on 204", () => {
     const paths: Array<string> = [];
-    const starred = new Set(["user/starred/example/helmline"]);
+    const starred = new Set(["user/starred/cryptoxinu/helmline"]);
     const api = Layer.mock(GitHubRest.GitHubRest)({
       rest: (input) => {
         paths.push(`${input.method ?? "GET"} ${input.path}`);
@@ -32,19 +32,19 @@ describe("starred", () => {
     return Effect.gen(function* () {
       const isStarred = yield* makeIsRepositoryStarred;
       const star = yield* makeStarRepository;
-      assert.isTrue(yield* isStarred("github.com", "example/helmline"));
-      assert.isFalse(yield* isStarred("github.com", "example/uploadthing"));
-      assert.isFalse(yield* isStarred("github.com", "example/helmline/../../user"));
+      assert.isTrue(yield* isStarred("github.com", "cryptoxinu/helmline"));
+      assert.isFalse(yield* isStarred("github.com", "cryptoxinu/uploadthing"));
+      assert.isFalse(yield* isStarred("github.com", "cryptoxinu/helmline/../../user"));
       assert.isFalse(yield* isStarred("github.com", "../repos"));
-      assert.isTrue(yield* star("github.com", "example/helmline"));
-      assert.isFalse(yield* star("github.com", "example/uploadthing"));
-      assert.isFalse(yield* star("github.com", "example/helmline/../../user"));
+      assert.isTrue(yield* star("github.com", "cryptoxinu/helmline"));
+      assert.isFalse(yield* star("github.com", "cryptoxinu/uploadthing"));
+      assert.isFalse(yield* star("github.com", "cryptoxinu/helmline/../../user"));
       assert.isFalse(yield* star("github.com", "../repos"));
       assert.deepStrictEqual(paths, [
-        "GET user/starred/example/helmline",
-        "GET user/starred/example/uploadthing",
-        "PUT user/starred/example/helmline",
-        "PUT user/starred/example/uploadthing",
+        "GET user/starred/cryptoxinu/helmline",
+        "GET user/starred/cryptoxinu/uploadthing",
+        "PUT user/starred/cryptoxinu/helmline",
+        "PUT user/starred/cryptoxinu/uploadthing",
       ]);
     }).pipe(Effect.provide(api));
   });

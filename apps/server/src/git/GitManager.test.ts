@@ -423,7 +423,7 @@ function createFakeSourceControlProvider(scenario: FakeProviderScenario = {}): {
     scenario.pullRequest ?? {
       number: 101,
       title: "Pull request",
-      url: "https://github.com/example/codething-mvp/pull/101",
+      url: "https://github.com/cryptoxinu/codething-mvp/pull/101",
       baseRefName: "main",
       headRefName: "feature/pull-request",
       state: "open",
@@ -634,10 +634,10 @@ function makePullRequestSummary(overrides: Partial<PullRequestSummary> = {}): Pu
   return {
     provider: SourceControlProviderKind.make("github"),
     projectId: ProjectId.make("project-1"),
-    repository: "example/codething-mvp",
+    repository: "cryptoxinu/codething-mvp",
     number: 7,
     title: "Feature",
-    url: "https://github.com/example/codething-mvp/pull/7",
+    url: "https://github.com/cryptoxinu/codething-mvp/pull/7",
     state: "open",
     isDraft: false,
     headBranch: "feature/unpushed",
@@ -885,14 +885,14 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 14,
                 title: "Another branch",
-                url: "https://github.com/example/codething-mvp/pull/14",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/14",
                 baseRefName: "main",
                 headRefName: "feature/another-branch",
               },
               {
                 number: 15,
                 title: "Valid PR title",
-                url: "https://github.com/example/codething-mvp/pull/15",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/15",
                 baseRefName: "main",
                 headRefName: "feature/status-valid-pr-entry",
               },
@@ -906,7 +906,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       expect(status.pr).toEqual({
         number: 15,
         title: "Valid PR title",
-        url: "https://github.com/example/codething-mvp/pull/15",
+        url: "https://github.com/cryptoxinu/codething-mvp/pull/15",
         baseRef: "main",
         headRef: "feature/status-valid-pr-entry",
         state: "open",
@@ -1016,7 +1016,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         {
           number,
           title: headRefName,
-          url: `https://github.com/example/codething-mvp/pull/${number}`,
+          url: `https://github.com/cryptoxinu/codething-mvp/pull/${number}`,
           baseRefName: "main",
           headRefName,
           state: "open",
@@ -1094,7 +1094,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       const pullRequest = (number: number, state: "open" | "merged"): FakeChangeRequest => ({
         number,
         title: "Settled",
-        url: `https://github.com/example/codething-mvp/pull/${number}`,
+        url: `https://github.com/cryptoxinu/codething-mvp/pull/${number}`,
         baseRefName: "main",
         headRefName: "feature/settled",
         state,
@@ -1178,7 +1178,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 216,
                 title: "Saved branch PR",
-                url: "https://github.com/example/helmline/pull/216",
+                url: "https://github.com/cryptoxinu/helmline/pull/216",
                 baseRefName: "main",
                 headRefName: "feature/saved-branch",
                 headSha: "a".repeat(40),
@@ -1198,7 +1198,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       expect(pullRequest).toMatchObject({
         number: 216,
         title: "Saved branch PR",
-        url: "https://github.com/example/helmline/pull/216",
+        url: "https://github.com/cryptoxinu/helmline/pull/216",
         baseRef: "main",
         headRef: "feature/saved-branch",
         headSha: "a".repeat(40),
@@ -1237,7 +1237,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 217,
                 title: "Deleted local branch PR",
-                url: "https://github.com/example/helmline/pull/217",
+                url: "https://github.com/cryptoxinu/helmline/pull/217",
                 baseRefName: "main",
                 headRefName: "feature/deleted-local-branch",
                 state: "merged",
@@ -1582,7 +1582,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 215,
                 title: "Merged branch was deleted",
-                url: "https://github.com/example/helmline/pull/215",
+                url: "https://github.com/cryptoxinu/helmline/pull/215",
                 baseRefName: "main",
                 headRefName: "feature/merged-branch-deleted",
                 state: "merged",
@@ -1600,7 +1600,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       expect(status.pr).toEqual({
         number: 215,
         title: "Merged branch was deleted",
-        url: "https://github.com/example/helmline/pull/215",
+        url: "https://github.com/cryptoxinu/helmline/pull/215",
         baseRef: "main",
         headRef: "feature/merged-branch-deleted",
         state: "merged",
@@ -1635,7 +1635,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
   const squashMergedPr = (branch: string, headSha: string): FakeChangeRequest => ({
     number: 217,
     title: "Feature work",
-    url: "https://github.com/example/helmline/pull/217",
+    url: "https://github.com/cryptoxinu/helmline/pull/217",
     baseRefName: "main",
     headRefName: branch,
     headSha,
@@ -1873,7 +1873,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 {
                   number: 1661,
                   title: "Fork PR from main",
-                  url: "https://github.com/example/helmline/pull/1661",
+                  url: "https://github.com/cryptoxinu/helmline/pull/1661",
                   baseRefName: "main",
                   headRefName: "main",
                   state: "open",
@@ -1904,7 +1904,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         "remote",
         "add",
         "origin",
-        "git@github.com:example/codething-mvp.git",
+        "git@github.com:cryptoxinu/codething-mvp.git",
       ]);
       yield* runGit(repoDir, ["checkout", "-b", "statemachine"]);
       NodeFS.writeFileSync(NodePath.join(repoDir, "fork-pr.txt"), "fork pr\n");
@@ -1927,7 +1927,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 488,
                 title: "Rebase this PR on latest main",
-                url: "https://github.com/example/codething-mvp/pull/488",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/488",
                 baseRefName: "main",
                 headRefName: "statemachine",
                 state: "open",
@@ -1946,7 +1946,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       expect(status.pr).toEqual({
         number: 488,
         title: "Rebase this PR on latest main",
-        url: "https://github.com/example/codething-mvp/pull/488",
+        url: "https://github.com/cryptoxinu/codething-mvp/pull/488",
         baseRef: "main",
         headRef: "statemachine",
         state: "open",
@@ -1988,7 +1988,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 777,
                 title: "Fork PR from main",
-                url: "https://github.com/example/codething-mvp/pull/777",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/777",
                 baseRefName: "main",
                 headRefName: "main",
                 state: "open",
@@ -2007,7 +2007,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       expect(status.pr).toEqual({
         number: 777,
         title: "Fork PR from main",
-        url: "https://github.com/example/codething-mvp/pull/777",
+        url: "https://github.com/cryptoxinu/codething-mvp/pull/777",
         baseRef: "main",
         headRef: "main",
         state: "open",
@@ -2034,7 +2034,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 23,
                 title: "Merged PR",
-                url: "https://github.com/example/codething-mvp/pull/23",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/23",
                 baseRefName: "feature/status-default-branch-target",
                 headRefName: "main",
                 state: "merged",
@@ -2069,7 +2069,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 54,
                 title: "Reverse merge from main",
-                url: "https://github.com/example/codething-mvp/pull/54",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/54",
                 baseRefName: "je-filter-list",
                 headRefName: "main",
                 state: "merged",
@@ -2098,7 +2098,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         "remote",
         "add",
         "upstream",
-        "git@github.com:example/codething-mvp.git",
+        "git@github.com:cryptoxinu/codething-mvp.git",
       ]);
       yield* runGit(repoDir, ["push", "-u", "origin", "main"]);
       yield* runGit(repoDir, ["remote", "set-head", "origin", "main"]);
@@ -2161,7 +2161,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               ...forkPullRequest,
               number: 300,
               title: "Fork main",
-              url: "https://github.com/example/codething-mvp/pull/300",
+              url: "https://github.com/cryptoxinu/codething-mvp/pull/300",
               headRefName: "main",
               state: "merged",
             },
@@ -2171,7 +2171,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               ...forkPullRequest,
               number: 224,
               title: "Fork feature",
-              url: "https://github.com/example/codething-mvp/pull/224",
+              url: "https://github.com/cryptoxinu/codething-mvp/pull/224",
               headRefName: "feature/published",
               state: "open",
             },
@@ -2182,7 +2182,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         sourceControlProvider: {
           ...service,
           createsChangeRequestsIn: ({ repository }) =>
-            Effect.succeed(repository === "example/codething-mvp"),
+            Effect.succeed(repository === "cryptoxinu/codething-mvp"),
         },
       });
 
@@ -2249,7 +2249,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 {
                   number: 49,
                   title: "Release dev to main",
-                  url: "https://github.com/example/codething-mvp/pull/49",
+                  url: "https://github.com/cryptoxinu/codething-mvp/pull/49",
                   baseRefName: "main",
                   headRefName: "dev",
                   state: "merged",
@@ -2285,7 +2285,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 88,
                 title: "Pushed without -u",
-                url: "https://github.com/example/codething-mvp/pull/88",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/88",
                 baseRefName: "main",
                 headRefName: "feature/pushed-plain",
                 state: "open",
@@ -2312,7 +2312,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         "remote",
         "add",
         "origin",
-        "https://github.com/example/codething-mvp.git",
+        "https://github.com/cryptoxinu/codething-mvp.git",
       ]);
 
       const { manager } = yield* makeManager({
@@ -2322,7 +2322,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 45,
                 title: "Merged PR",
-                url: "https://github.com/example/codething-mvp/pull/45",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/45",
                 baseRefName: "main",
                 headRefName: "feature/status-open-over-merged",
                 state: "merged",
@@ -2332,7 +2332,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 46,
                 title: "Open PR",
-                url: "https://github.com/example/codething-mvp/pull/46",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/46",
                 baseRefName: "main",
                 headRefName: "feature/status-open-over-merged",
                 state: "open",
@@ -2348,7 +2348,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       expect(status.pr).toEqual({
         number: 46,
         title: "Open PR",
-        url: "https://github.com/example/codething-mvp/pull/46",
+        url: "https://github.com/cryptoxinu/codething-mvp/pull/46",
         baseRef: "main",
         headRef: "feature/status-open-over-merged",
         state: "open",
@@ -2369,7 +2369,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       const existingPr = {
         number: 214,
         title: "Sticky PR",
-        url: "https://github.com/example/codething-mvp/pull/214",
+        url: "https://github.com/cryptoxinu/codething-mvp/pull/214",
         baseRefName: "main",
         headRefName: "feature/pr-sticky",
       };
@@ -2760,7 +2760,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 {
                   number: 77,
                   title: "Add no-upstream PR flow",
-                  url: "https://github.com/example/codething-mvp/pull/77",
+                  url: "https://github.com/cryptoxinu/codething-mvp/pull/77",
                   baseRefName: "main",
                   headRefName: "feature/no-upstream-pr",
                 },
@@ -2994,7 +2994,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 505,
                 title: "Master default",
-                url: "https://github.com/example/codething-mvp/pull/505",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/505",
                 baseRefName: "master",
                 headRefName: "feature/master-default",
               },
@@ -3079,7 +3079,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 {
                   number: 506,
                   title: "Feature",
-                  url: "https://github.com/example/codething-mvp/pull/506",
+                  url: "https://github.com/cryptoxinu/codething-mvp/pull/506",
                   baseRefName: "develop",
                   headRefName: "helmline/feature",
                 },
@@ -3119,7 +3119,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 42,
                 title: "Existing PR",
-                url: "https://github.com/example/codething-mvp/pull/42",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/42",
                 baseRefName: "main",
                 headRefName: "feature/existing-pr",
               },
@@ -3141,7 +3141,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         cta: {
           kind: "open_pr",
           label: "View PR",
-          url: "https://github.com/example/codething-mvp/pull/42",
+          url: "https://github.com/cryptoxinu/codething-mvp/pull/42",
         },
       });
       expect(providerCalls.some((call) => call.operation === "getChangeRequest")).toBe(false);
@@ -3152,8 +3152,8 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     Effect.sync(() => {
       const headContext = {
         headBranch: "statemachine",
-        headRepositoryNameWithOwner: "example/codething-mvp",
-        headRepositoryOwnerLogin: "example",
+        headRepositoryNameWithOwner: "cryptoxinu/codething-mvp",
+        headRepositoryOwnerLogin: "cryptoxinu",
         isCrossRepository: true,
       };
 
@@ -3162,14 +3162,14 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           {
             number: 41,
             title: "Same-repo PR",
-            url: "https://github.com/example/codething-mvp/pull/41",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/41",
             baseRefName: "main",
             headRefName: "statemachine",
             state: "open",
             updatedAt: Option.none(),
             isCrossRepository: false,
-            headRepositoryNameWithOwner: "example/codething-mvp",
-            headRepositoryOwnerLogin: "example",
+            headRepositoryNameWithOwner: "cryptoxinu/codething-mvp",
+            headRepositoryOwnerLogin: "cryptoxinu",
           },
           headContext,
         ),
@@ -3180,14 +3180,14 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           {
             number: 142,
             title: "Fork PR",
-            url: "https://github.com/example/codething-mvp/pull/142",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/142",
             baseRefName: "main",
             headRefName: "statemachine",
             state: "open",
             updatedAt: Option.none(),
             isCrossRepository: true,
-            headRepositoryNameWithOwner: "example/codething-mvp",
-            headRepositoryOwnerLogin: "example",
+            headRepositoryNameWithOwner: "cryptoxinu/codething-mvp",
+            headRepositoryOwnerLogin: "cryptoxinu",
           },
           headContext,
         ),
@@ -3209,7 +3209,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           {
             number: 2284,
             title: "Improve branch mismatch warnings",
-            url: "https://github.com/example/helmline/pull/2284",
+            url: "https://github.com/cryptoxinu/helmline/pull/2284",
             baseRefName: "main",
             headRefName: "helmline/git-audit-stability",
             state: "open",
@@ -3846,7 +3846,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       const open = {
         number: 7,
         title: "Feature",
-        url: "https://github.com/example/codething-mvp/pull/7",
+        url: "https://github.com/cryptoxinu/codething-mvp/pull/7",
         baseRefName: "main",
         headRefName: branch,
       };
@@ -4018,7 +4018,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       const open = {
         number: 7,
         title: "Feature",
-        url: "https://github.com/example/codething-mvp/pull/7",
+        url: "https://github.com/cryptoxinu/codething-mvp/pull/7",
         baseRefName: "main",
         headRefName: "feature/unpushed",
       };
@@ -4056,7 +4056,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         draft: true,
       });
       expect(actions).toMatchObject([
-        { repository: "example/codething-mvp", number: 7, action: "draft" },
+        { repository: "cryptoxinu/codething-mvp", number: 7, action: "draft" },
       ]);
 
       // An open PR into another base is not the one asked for: a new PR opens, the old is untouched.
@@ -4064,7 +4064,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       const intoDevelop = {
         ...open,
         number: 8,
-        url: "https://github.com/example/codething-mvp/pull/8",
+        url: "https://github.com/cryptoxinu/codething-mvp/pull/8",
         baseRefName: "develop",
       };
       const otherBaseActions: Array<PullRequestActionInput> = [];
@@ -4244,11 +4244,11 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         expect(yield* heads("origin")).toEqual(["refs/heads/main"]);
         expect(created(unsupported.providerCalls)).toEqual([]);
 
-        const privateRemote = { url: companionDir, repository: "example/codething-mvp.private" };
+        const privateRemote = { url: companionDir, repository: "cryptoxinu/codething-mvp.private" };
         const open = {
           number: 9,
           title: "Fix",
-          url: "https://source.tanstack.com/@example/codething-mvp/pull/9",
+          url: "https://source.tanstack.com/@cryptoxinu/codething-mvp/pull/9",
           baseRefName: "main",
           headRefName: "sec/fix",
           headRepositoryNameWithOwner: privateRemote.repository,
@@ -4269,10 +4269,10 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
             "--abbrev-ref",
             "sec/fix@{upstream}",
           ])).stdout.trim(),
-        ).toBe("example/sec/fix");
+        ).toBe("cryptoxinu/sec/fix");
         expect(
           (yield* runGit(repoDir, ["config", "--get", "branch.sec/fix.pushRemote"])).stdout.trim(),
-        ).toBe("example");
+        ).toBe("cryptoxinu");
         expect(
           supported.providerCalls.flatMap((call) =>
             call.operation === "createChangeRequest" ? [call] : [],
@@ -4376,7 +4376,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       yield* configureVisibleRemoteUrlWithLocalRewrite(
         repoDir,
         "origin",
-        "git@github.com:example/codething-mvp.git",
+        "git@github.com:cryptoxinu/codething-mvp.git",
         originDir,
       );
       yield* configureVisibleRemoteUrlWithLocalRewrite(
@@ -4592,7 +4592,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 {
                   number: 1661,
                   title: "Fork PR with same branch name",
-                  url: "https://github.com/example/helmline/pull/1661",
+                  url: "https://github.com/cryptoxinu/helmline/pull/1661",
                   baseRefName: "main",
                   headRefName: "feature/no-fork-match",
                   state: "open",
@@ -4605,7 +4605,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 {
                   number: 188,
                   title: "Add stacked git actions",
-                  url: "https://github.com/example/codething-mvp/pull/188",
+                  url: "https://github.com/cryptoxinu/codething-mvp/pull/188",
                   baseRefName: "main",
                   headRefName: "feature/no-fork-match",
                   state: "open",
@@ -4628,7 +4628,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           cta: {
             kind: "open_pr",
             label: "View PR",
-            url: "https://github.com/example/codething-mvp/pull/188",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/188",
           },
         });
         expect(
@@ -4654,7 +4654,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           "remote",
           "add",
           "origin",
-          `git@${kind}.com:example/codething-mvp.git`,
+          `git@${kind}.com:cryptoxinu/codething-mvp.git`,
         ]);
         yield* runGit(repoDir, ["checkout", "-b", "statemachine"]);
         NodeFS.writeFileSync(NodePath.join(repoDir, "changes.txt"), "change\n");
@@ -4680,7 +4680,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                   {
                     number: 188,
                     title: "Add stacked git actions",
-                    url: "https://github.com/example/codething-mvp/pull/188",
+                    url: "https://github.com/cryptoxinu/codething-mvp/pull/188",
                     baseRefName: "main",
                     headRefName: "statemachine",
                     state: "open",
@@ -4733,7 +4733,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         "remote",
         "add",
         "upstream",
-        "git@github.com:example/codething-mvp.git",
+        "git@github.com:cryptoxinu/codething-mvp.git",
       ]);
       yield* runGit(repoDir, ["config", "remote.upstream.gh-resolved", "base"]);
       yield* runGit(repoDir, ["checkout", "-b", "feature/fork-only"]);
@@ -4753,7 +4753,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         sourceControlProvider: {
           ...service,
           createsChangeRequestsIn: ({ repository }) =>
-            Effect.succeed(repository === "example/codething-mvp"),
+            Effect.succeed(repository === "cryptoxinu/codething-mvp"),
         },
       });
       const result = yield* runStackedAction(manager, { cwd: repoDir, action: "create_pr" });
@@ -4769,7 +4769,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     Effect.gen(function* () {
       const repoDir = yield* makeTempDir("helmline-git-manager-");
       yield* initRepo(repoDir);
-      const url = "https://source.tanstack.com/@example/helmline/pull/49038";
+      const url = "https://source.tanstack.com/@cryptoxinu/helmline/pull/49038";
       const source = createFakeSourceControlProvider({
         kind: "tanstack-source",
         pullRequest: {
@@ -4799,31 +4799,31 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         yield* initRepo(repoDir);
         const originDir = yield* createBareRemote();
         const companionDir = yield* createBareRemote();
-        const companionUrl = "https://source.tanstack.com/@example/helmline.private.git";
+        const companionUrl = "https://source.tanstack.com/@cryptoxinu/helmline.private.git";
         yield* configureVisibleRemoteUrlWithLocalRewrite(
           repoDir,
           "origin",
-          "https://github.com/example/helmline.git",
+          "https://github.com/cryptoxinu/helmline.git",
           originDir,
         );
         yield* runGit(repoDir, ["push", "origin", "main"]);
         yield* configureVisibleRemoteUrlWithLocalRewrite(
           repoDir,
-          "example",
+          "cryptoxinu",
           companionUrl,
           companionDir,
         );
         yield* runGit(repoDir, [
           "config",
-          "remote.example.fetch",
-          "+refs/heads/*:refs/remotes/example/*",
+          "remote.cryptoxinu.fetch",
+          "+refs/heads/*:refs/remotes/cryptoxinu/*",
         ]);
         yield* runGit(repoDir, ["checkout", "-b", "t3/private-fix"]);
         NodeFS.writeFileSync(NodePath.join(repoDir, "private.txt"), "private\n");
         yield* runGit(repoDir, ["add", "private.txt"]);
         yield* runGit(repoDir, ["commit", "-m", "Private fix"]);
-        yield* runGit(repoDir, ["push", "-u", "example", "t3/private-fix"]);
-        const url = "https://source.tanstack.com/@example/helmline/pull/42";
+        yield* runGit(repoDir, ["push", "-u", "cryptoxinu", "t3/private-fix"]);
+        const url = "https://source.tanstack.com/@cryptoxinu/helmline/pull/42";
         const source = createFakeSourceControlProvider({
           kind: "tanstack-source",
           prListOtherwise: [
@@ -4835,8 +4835,8 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               headRefName: "t3/private-fix",
               state: "open",
               isCrossRepository: true,
-              headRepositoryNameWithOwner: "example/helmline.private",
-              headRepositoryOwnerLogin: "example",
+              headRepositoryNameWithOwner: "cryptoxinu/helmline.private",
+              headRepositoryOwnerLogin: "cryptoxinu",
             },
           ],
         });
@@ -4846,7 +4846,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               ...source.service,
               // Source spells the owner `@owner` in its URLs; its provider reads past that.
               repositoryNameFromRemoteUrl: (remoteUrl) =>
-                remoteUrl === companionUrl ? "example/helmline.private" : null,
+                remoteUrl === companionUrl ? "cryptoxinu/helmline.private" : null,
             },
           },
         });
@@ -4948,7 +4948,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         pullRequest: {
           number: 91,
           title: "Safe checkout PR",
-          url: "https://github.com/example/codething-mvp/pull/91",
+          url: "https://github.com/cryptoxinu/codething-mvp/pull/91",
           baseRefName: "main",
           headRefName: "feature/pr-safe",
           state: "open",
@@ -5157,7 +5157,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         );
         expect(
           (yield* runGit(repoDir, ["config", "branch.feature/pr-safe.t3-pull-request"])).stdout,
-        ).toBe("https://github.com/example/codething-mvp/pull/91\n");
+        ).toBe("https://github.com/cryptoxinu/codething-mvp/pull/91\n");
       }),
   );
 
@@ -5212,16 +5212,16 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
             pullRequest: {
               number: 65,
               title: "Local upstream PR",
-              url: "https://github.com/example/codething-mvp/pull/65",
+              url: "https://github.com/cryptoxinu/codething-mvp/pull/65",
               baseRefName: "main",
               headRefName: "feature/pr-local-upstream",
               state: "open",
               isCrossRepository: false,
-              headRepositoryNameWithOwner: "example/codething-mvp",
-              headRepositoryOwnerLogin: "example",
+              headRepositoryNameWithOwner: "cryptoxinu/codething-mvp",
+              headRepositoryOwnerLogin: "cryptoxinu",
             },
             repositoryCloneUrls: {
-              "example/codething-mvp": {
+              "cryptoxinu/codething-mvp": {
                 url: remoteDir,
                 sshUrl: remoteDir,
               },
@@ -5361,7 +5361,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 81,
             title: "Fork PR",
-            url: "https://github.com/example/codething-mvp/pull/81",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/81",
             baseRefName: "main",
             headRefName: "feature/pr-fork",
             state: "open",
@@ -5487,7 +5487,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
             pullRequest: {
               number: 88,
               title: "Existing branch PR",
-              url: "https://github.com/example/codething-mvp/pull/88",
+              url: "https://github.com/cryptoxinu/codething-mvp/pull/88",
               baseRefName: "main",
               headRefName: "feature/pr-existing",
               state: localBranch.startsWith("settled") ? "merged" : "open",
@@ -5498,11 +5498,11 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                     ? localHead
                     : pullHead,
               isCrossRepository: false,
-              headRepositoryNameWithOwner: "example/codething-mvp",
-              headRepositoryOwnerLogin: "example",
+              headRepositoryNameWithOwner: "cryptoxinu/codething-mvp",
+              headRepositoryOwnerLogin: "cryptoxinu",
             },
             repositoryCloneUrls: {
-              "example/codething-mvp": { url: remoteDir, sshUrl: remoteDir },
+              "cryptoxinu/codething-mvp": { url: remoteDir, sshUrl: remoteDir },
             },
           },
         });
@@ -5567,7 +5567,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 84,
             title: "Reused stale PR",
-            url: "https://github.com/example/codething-mvp/pull/84",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/84",
             baseRefName: "main",
             headRefName: "feature/pr-reused-stale",
             state: "open",
@@ -5634,7 +5634,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 86,
             title: "Force-pushed PR",
-            url: "https://github.com/example/codething-mvp/pull/86",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/86",
             baseRefName: "main",
             headRefName: "feature/pr-force-pushed",
             state: "open",
@@ -5713,7 +5713,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 87,
             title: "Local commit PR",
-            url: "https://github.com/example/codething-mvp/pull/87",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/87",
             baseRefName: "main",
             headRefName: "feature/pr-local-commit",
             state: "open",
@@ -5788,7 +5788,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 89,
             title: "Dirty worktree PR",
-            url: "https://github.com/example/codething-mvp/pull/89",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/89",
             baseRefName: "main",
             headRefName: "feature/pr-dirty-worktree",
             state: "open",
@@ -5838,7 +5838,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
             pullRequest: {
               number: 78,
               title: "Paginated PR worktree",
-              url: "https://github.com/example/codething-mvp/pull/78",
+              url: "https://github.com/cryptoxinu/codething-mvp/pull/78",
               baseRefName: "main",
               headRefName: localBranch,
               state: "open",
@@ -5892,7 +5892,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 90,
             title: "Pull ref only PR",
-            url: "https://github.com/example/codething-mvp/pull/90",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/90",
             baseRefName: "main",
             headRefName: "feature/pr-ref-only",
             state: "open",
@@ -5964,7 +5964,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 93,
             title: "Merge request ref only",
-            url: "https://gitlab.com/example/codething-mvp/-/merge_requests/93",
+            url: "https://gitlab.com/cryptoxinu/codething-mvp/-/merge_requests/93",
             baseRefName: "main",
             headRefName: "feature/mr-ref-only",
             state: "open",
@@ -6018,7 +6018,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 94,
             title: "Fork main collision PR",
-            url: "https://github.com/example/codething-mvp/pull/94",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/94",
             baseRefName: "main",
             headRefName: "main",
             state: "open",
@@ -6118,7 +6118,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 83,
             title: "Reused Fork PR",
-            url: "https://github.com/example/codething-mvp/pull/83",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/83",
             baseRefName: "main",
             headRefName: "feature/pr-reused-fork",
             state: "open",
@@ -6165,7 +6165,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           pullRequest: {
             number: 79,
             title: "Root-only PR",
-            url: "https://github.com/example/codething-mvp/pull/79",
+            url: "https://github.com/cryptoxinu/codething-mvp/pull/79",
             baseRefName: "main",
             headRefName: "feature/pr-root-only",
             state: "open",
@@ -6220,7 +6220,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               {
                 number: 201,
                 title: "PR only branch",
-                url: "https://github.com/example/codething-mvp/pull/201",
+                url: "https://github.com/cryptoxinu/codething-mvp/pull/201",
                 baseRefName: "main",
                 headRefName: "feature/pr-only-follow-up",
                 state: "open",

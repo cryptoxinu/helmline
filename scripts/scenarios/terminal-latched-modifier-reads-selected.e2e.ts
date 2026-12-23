@@ -17,7 +17,7 @@ test(
       environmentId(`http://${MOBILE.host}:${MOBILE.serverPort}`),
     );
     await device.openLink(`helmline-dev://threads/${environment}/${threadId}/terminal`, {
-      app: "com.example.helmline.dev",
+      app: "com.cryptoxinu.helmline.dev",
     });
     await device.alert("accept").catch(() => {});
 

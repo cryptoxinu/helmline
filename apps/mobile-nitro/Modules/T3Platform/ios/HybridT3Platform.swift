@@ -10,7 +10,7 @@ internal import UIKit
 internal import UserNotifications
 
 final class HybridT3Platform: HybridT3PlatformSpec {
-  private static let launchLog = OSLog(subsystem: "com.example.helmline.nitro", category: .pointsOfInterest)
+  private static let launchLog = OSLog(subsystem: "com.cryptoxinu.helmline.nitro", category: .pointsOfInterest)
 
   func markStartupPhase(phase: String) throws {
     os_signpost(.event, log: Self.launchLog, name: "Startup phase", "%{public}@", phase)
@@ -46,7 +46,7 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     DeviceSignals.shared.networkPathListener = listener
   }
 
-  private static let keychainService = "com.example.helmline.nitro.secure-store"
+  private static let keychainService = "com.cryptoxinu.helmline.nitro.secure-store"
 
   func randomBytes(length: Double) throws -> ArrayBuffer {
     var bytes = Data(count: Int(length))

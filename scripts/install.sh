@@ -2,7 +2,7 @@
 # Installs the Helmline CLI from a GitHub Release archive. Needs only sh, tar,
 # sha256sum or shasum, and curl or wget; no Node, npm, or compiler.
 #
-#   curl -fsSL https://raw.githubusercontent.com/example/helmline/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.sh | sh
 #
 # Environment:
 #   HELMLINE_CHANNEL           release train to follow: stable, nightly, or preview
@@ -17,7 +17,7 @@
 # instead of fetching the release again.
 set -eu
 
-repo="example/helmline"
+repo="cryptoxinu/helmline"
 base_url="${HELMLINE_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
 t3_home="${HELMLINE_HOME:-$HOME/.helmline}"
 case "$t3_home" in
@@ -171,7 +171,7 @@ case "$(uname -m)" in
   *) fail "unsupported architecture $(uname -m)" ;;
 esac
 if [ "${platform}-${arch}" = darwin-x64 ]; then
-  fail "there is no helmline CLI for Intel Macs. Install the desktop app from https://github.com/example/helmline/releases, or run a server from source: https://github.com/${repo}/blob/main/docs/user/install.md#intel-macs"
+  fail "there is no helmline CLI for Intel Macs. Install the desktop app from https://github.com/cryptoxinu/helmline/releases, or run a server from source: https://github.com/${repo}/blob/main/docs/user/install.md#intel-macs"
 fi
 command -v tar >/dev/null 2>&1 || fail "tar is required"
 if command -v sha256sum >/dev/null 2>&1; then

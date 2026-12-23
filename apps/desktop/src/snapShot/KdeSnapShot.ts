@@ -15,7 +15,7 @@ import { startNativeCaptureFeedback } from "./NativeCaptureFeedback.ts";
 export { isKdeCaptureSession } from "./linuxCaptureSession.ts";
 
 export const KDE_CAPTURE_EXECUTABLE = "helmline-kde-snap-shot";
-const DESKTOP_FILE = "com.example.helmline.app.KdeCapture.desktop";
+const DESKTOP_FILE = "com.cryptoxinu.helmline.app.KdeCapture.desktop";
 const MARKER = "X-Helmline-Capture-Helper=true";
 const decodeCapabilities = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ feedbackAvailable: Schema.optional(Schema.Boolean) })),

@@ -25,9 +25,9 @@ import java.util.concurrent.Executors
 internal object T3AndroidWidgetStore {
   const val PREFS_NAME = "t3-widgets"
   const val EXPIRY_PREFS_NAME = "t3-widget-expiry"
-  const val ACTION_EXPIRE_PREFIX = "com.example.helmline.nitro.WIDGET_EXPIRE."
-  const val EXTRA_KIND = "com.example.helmline.nitro.WIDGET_KIND"
-  const val EXTRA_DEADLINES = "com.example.helmline.nitro.WIDGET_DEADLINES"
+  const val ACTION_EXPIRE_PREFIX = "com.cryptoxinu.helmline.nitro.WIDGET_EXPIRE."
+  const val EXTRA_KIND = "com.cryptoxinu.helmline.nitro.WIDGET_KIND"
+  const val EXTRA_DEADLINES = "com.cryptoxinu.helmline.nitro.WIDGET_DEADLINES"
 
   private val ioExecutor = Executors.newSingleThreadExecutor { r ->
     Thread(r, "t3-widget-sync").apply { isDaemon = true }
@@ -327,7 +327,7 @@ internal object T3AndroidIncomingShareStore {
 }
 
 internal object T3AndroidAppShortcutsStore {
-  const val EXTRA_SHORTCUT_HREF = "com.example.helmline.nitro.SHORTCUT_HREF"
+  const val EXTRA_SHORTCUT_HREF = "com.cryptoxinu.helmline.nitro.SHORTCUT_HREF"
 
   private val ioExecutor = Executors.newSingleThreadExecutor { r ->
     Thread(r, "t3-shortcuts").apply { isDaemon = true }

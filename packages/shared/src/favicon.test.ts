@@ -4,9 +4,9 @@ import { faviconUrlForOrigin, toolActivityFaviconUrl } from "./favicon.ts";
 
 describe("faviconUrlForOrigin", () => {
   it("asks the site itself, without the page's path", () => {
-    expect(faviconUrlForOrigin("https://github.com:8443/example/helmline?private=query", 64)).toBe(
-      "https://github.com:8443/favicon.ico",
-    );
+    expect(
+      faviconUrlForOrigin("https://github.com:8443/cryptoxinu/helmline?private=query", 64),
+    ).toBe("https://github.com:8443/favicon.ico");
   });
 });
 

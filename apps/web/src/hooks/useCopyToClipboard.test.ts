@@ -77,9 +77,9 @@ describe("resolveActiveReferenceCopyTarget", () => {
   };
   const linkedPr: ThreadPullRequestLink = {
     host: "github.com",
-    repository: "example/helmline",
+    repository: "cryptoxinu/helmline",
     number: 99,
-    url: "https://github.com/example/helmline/pull/99",
+    url: "https://github.com/cryptoxinu/helmline/pull/99",
     source: "manual",
     linkedAt: "2026-01-01T00:00:00.000Z",
     snapshot: null,
@@ -140,10 +140,10 @@ describe("resolveActiveReferenceCopyTarget", () => {
     expect(
       resolveActiveReferenceCopyTarget({
         activeSurface: {
-          id: "pull-request:github.com:example/helmline#14",
+          id: "pull-request:github.com:cryptoxinu/helmline#14",
           kind: "pull-request",
           projectId: "proj-1",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
           number: 14,
         },
         pullRequestUrl: null,

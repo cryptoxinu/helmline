@@ -275,7 +275,7 @@ describe("PreviewPasskeys", () => {
         Effect.provide(
           layerFor({
             helmlineWebAuthn: {
-              touchIdKeychainAccessGroup: "ABC1234567.com.example.helmline.webauthn",
+              touchIdKeychainAccessGroup: "ABC1234567.com.cryptoxinu.helmline.webauthn",
               browserPasskeys: false,
             },
           }),
@@ -283,7 +283,7 @@ describe("PreviewPasskeys", () => {
       );
       yield* entitled.configure;
       assert.deepStrictEqual(electron.configureWebAuthn.mock.calls, [
-        [{ touchID: { keychainAccessGroup: "ABC1234567.com.example.helmline.webauthn" } }],
+        [{ touchID: { keychainAccessGroup: "ABC1234567.com.cryptoxinu.helmline.webauthn" } }],
       ]);
       assert.isFalse(entitled.bridgeEnabled);
       const { guest, handlers } = makeGuest();

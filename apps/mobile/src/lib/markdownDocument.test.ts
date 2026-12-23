@@ -8,12 +8,12 @@ const render = (markdown: string) =>
 describe("bare URLs", () => {
   it.each([
     [
-      "参考链接：https://github.com/example/helmline",
-      "参考链接：<https://github.com/example/helmline>",
+      "参考链接：https://github.com/cryptoxinu/helmline",
+      "参考链接：<https://github.com/cryptoxinu/helmline>",
     ],
     [
-      "详见 https://github.com/example/helmline，这里有说明",
-      "详见 <https://github.com/example/helmline>，这里有说明",
+      "详见 https://github.com/cryptoxinu/helmline，这里有说明",
+      "详见 <https://github.com/cryptoxinu/helmline>，这里有说明",
     ],
     [
       "Preview: https://demo--app.example.xyz/path.",

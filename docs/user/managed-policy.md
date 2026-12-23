@@ -37,11 +37,11 @@ Use **one** source per machine (having both a native policy and a policy file pr
 
 | OS          | Native policy                                                                       | Policy file (admin-writable only)                   |
 | ----------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **macOS**   | Device configuration profile for `com.example.helmline`                             | `/Library/Application Support/Helmline/policy.json` |
+| **macOS**   | Device configuration profile for `com.cryptoxinu.helmline`                          | `/Library/Application Support/Helmline/policy.json` |
 | **Windows** | GPO template or `Policy` (`REG_SZ`) under `HKLM\SOFTWARE\Policies\T3Tools\Helmline` | `C:\Program Files\Helmline\policy.json`             |
 | **Linux**   | —                                                                                   | `/etc/helmline/policy.json`                         |
 
-- **macOS profile**: Generate `macos/helmline.mobileconfig` with `helmline policy templates <dir> --policy policy.json` (or `plutil -convert xml1 -o com.example.helmline.plist policy.json`). Deploy as a single device profile (profiles cannot represent `null`; use a policy file if needed).
+- **macOS profile**: Generate `macos/helmline.mobileconfig` with `helmline policy templates <dir> --policy policy.json` (or `plutil -convert xml1 -o com.cryptoxinu.helmline.plist policy.json`). Deploy as a single device profile (profiles cannot represent `null`; use a policy file if needed).
 - **Windows GPO**: Generate `windows/helmline.admx` and `windows/en-US/helmline.adml` with `helmline policy templates <dir>`, import into `PolicyDefinitions`/Intune under **Computer Configuration → Administrative Templates → Helmline**, set **Organization**, run `gpupdate /target:computer /force`, and restart Helmline.
 - **Windows registry**: Set `Policy` (`REG_SZ`) to single-line JSON (do not mix with GPO template values).
 

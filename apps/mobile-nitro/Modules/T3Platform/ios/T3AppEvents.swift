@@ -172,7 +172,7 @@ public final class T3AppEvents: NSObject, UNUserNotificationCenterDelegate, @unc
   }
 
   func setIntentCatalog(_ json: String) {
-    UserDefaults(suiteName: "group.com.example.helmline.nitro")?.set(json, forKey: "t3.intents.catalog")
+    UserDefaults(suiteName: "group.com.cryptoxinu.helmline.nitro")?.set(json, forKey: "t3.intents.catalog")
     NotificationCenter.default.post(name: Self.intentCatalogDidChange, object: nil)
   }
 

@@ -1,4 +1,4 @@
-package com.example.helmline.nitro
+package com.cryptoxinu.helmline.nitro
 
 import android.content.Intent
 import android.os.Build

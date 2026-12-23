@@ -10,11 +10,11 @@ if (file("google-services.json").exists()) {
 }
 
 android {
-  namespace = "com.example.helmline.nitro"
+  namespace = "com.cryptoxinu.helmline.nitro"
   compileSdk = 36
   ndkVersion = "29.0.14206865"
   defaultConfig {
-    applicationId = "com.example.helmline.nitro"
+    applicationId = "com.cryptoxinu.helmline.nitro"
     minSdk = 26
     targetSdk = 36
     versionCode = providers.gradleProperty("nitroVersionCode").orNull?.toInt() ?: 1

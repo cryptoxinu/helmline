@@ -89,7 +89,7 @@ describe("DesktopPreReadyPlatform", () => {
     let iconInstalled = false;
     let handler: string | undefined;
     const iconSource = "/tmp/.mount_T3/resources/app.asar/apps/desktop/prod-resources/icon.png";
-    const iconPath = "/xdg/icons/com.example.helmline.app.desktop.png";
+    const iconPath = "/xdg/icons/com.cryptoxinu.helmline.app.desktop.png";
     const iconBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     readFileSyncMock.mockImplementation((path: string) => {
       if (path === iconSource) return iconBytes;
@@ -99,9 +99,9 @@ describe("DesktopPreReadyPlatform", () => {
       desktopName = name;
     });
     writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
-      if (path === "/xdg/applications/com.example.helmline.app.desktop")
+      if (path === "/xdg/applications/com.cryptoxinu.helmline.app.desktop")
         desktopEntry = String(contents);
-      if (path === "/xdg/com.example.helmline.app/open-url") handler = String(contents);
+      if (path === "/xdg/com.cryptoxinu.helmline.app/open-url") handler = String(contents);
       if (path === iconPath) iconInstalled = Buffer.compare(Buffer.from(contents), iconBytes) === 0;
     });
 
@@ -126,10 +126,10 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const identity = yield* Effect.promise(() => portalIdentity);
-        assert.equal(identity.desktopName, "com.example.helmline.app.desktop");
+        assert.equal(identity.desktopName, "com.cryptoxinu.helmline.app.desktop");
         assert.include(
           identity.desktopEntry ?? "",
-          "Exec=/xdg/com.example.helmline.app/open-url %U",
+          "Exec=/xdg/com.cryptoxinu.helmline.app/open-url %U",
         );
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "HELMLINE_HOME='/home/alice/.t3-desktop'");
@@ -137,7 +137,7 @@ describe("DesktopPreReadyPlatform", () => {
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/helmline;");
         assert.include(
           identity.desktopEntry ?? "",
-          "Icon=/xdg/icons/com.example.helmline.app.desktop.png",
+          "Icon=/xdg/icons/com.cryptoxinu.helmline.app.desktop.png",
         );
         assert.equal(
           copyFileSyncMock.mock.calls.length,
@@ -154,7 +154,7 @@ describe("DesktopPreReadyPlatform", () => {
     ({ relaunchedByUpdater, restored }) => {
       vi.stubEnv("VITE_DEV_SERVER_URL", "");
       getSwitchValueMock.mockReturnValue("");
-      const entryPath = "/xdg/applications/com.example.helmline.app.desktop";
+      const entryPath = "/xdg/applications/com.cryptoxinu.helmline.app.desktop";
       const files = new Map([
         [entryPath, "Exec=/Applications/Helmline-0.1.8-x86_64.AppImage %U\n"],
       ]);
@@ -184,7 +184,7 @@ describe("DesktopPreReadyPlatform", () => {
               : [],
           );
           assert.include(
-            files.get("/xdg/com.example.helmline.app/open-url"),
+            files.get("/xdg/com.cryptoxinu.helmline.app/open-url"),
             "app='/Applications/Helmline-x86_64.AppImage'",
           );
         }),

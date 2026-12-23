@@ -235,12 +235,12 @@ describe("root reopen shortcut", () => {
       kind: "panel-tab",
       threadRef: PULL_REQUESTS_PANEL_REF,
       surface: {
-        id: "pull-request:remote:project-1:github.com:example/helmline#42",
+        id: "pull-request:remote:project-1:github.com:cryptoxinu/helmline#42",
         kind: "pull-request",
         environmentId: "remote",
         projectId: "project-1",
         host: "github.com",
-        repository: "example/helmline",
+        repository: "cryptoxinu/helmline",
         number: 42,
       },
     });
@@ -277,7 +277,7 @@ describe("root reopen shortcut", () => {
     expect(router.state.location.search).toEqual({
       involvement: "reviewing",
       state: "merged",
-      repository: "example/helmline",
+      repository: "cryptoxinu/helmline",
       number: 42,
       selectedProjectId: "project-1",
       selectedHost: "github.com",

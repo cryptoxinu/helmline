@@ -32,8 +32,8 @@ export interface EarlyLinuxElectronOptions {
 
 export const resolveLinuxDesktopEntryName = (isDevelopment: boolean): string =>
   isDevelopment
-    ? "com.example.helmline.app.Development.desktop"
-    : "com.example.helmline.app.desktop";
+    ? "com.cryptoxinu.helmline.app.Development.desktop"
+    : "com.cryptoxinu.helmline.app.desktop";
 
 const trimNonEmpty = (value: string | undefined): string | null => {
   const trimmed = value?.trim();

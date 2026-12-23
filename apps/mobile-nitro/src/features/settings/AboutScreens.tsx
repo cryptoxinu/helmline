@@ -352,14 +352,14 @@ export function LicenseDetailScreen() {
   );
 }
 
-const LEGAL_URL = "https://github.com/example/helmline/blob/main/LICENSE";
+const LEGAL_URL = "https://github.com/cryptoxinu/helmline/blob/main/LICENSE";
 
 // apps/mobile's legal-document-url allow list: the legal index and the pages it links to.
 const LEGAL_DOCUMENT_URLS = [
   LEGAL_URL,
-  "https://github.com/example/helmline/blob/main/docs/fork/PRIVACY.md",
-  "https://github.com/example/helmline/blob/main/LICENSE",
-  "https://github.com/example/helmline/security",
+  "https://github.com/cryptoxinu/helmline/blob/main/docs/fork/PRIVACY.md",
+  "https://github.com/cryptoxinu/helmline/blob/main/LICENSE",
+  "https://github.com/cryptoxinu/helmline/security",
 ];
 
 function isLegalDocumentUrl(value: string): boolean {

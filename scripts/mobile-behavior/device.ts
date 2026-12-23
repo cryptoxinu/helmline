@@ -30,7 +30,7 @@ export class DeviceError extends Schema.TaggedError<DeviceError>()("DeviceError"
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
-export const APP_ID = "com.example.helmline.dev";
+export const APP_ID = "com.cryptoxinu.helmline.dev";
 export const SCHEME = "helmline-dev";
 
 export interface ProbeState {

@@ -145,7 +145,7 @@ const clientApps = {
     name: "expo",
     directory: "apps/mobile",
     packageName: "@t3tools/mobile",
-    bundleId: { ios: "com.example.helmline.dev", android: "com.example.helmline.dev" },
+    bundleId: { ios: "com.cryptoxinu.helmline.dev", android: "com.cryptoxinu.helmline.dev" },
     artifactNames: { ios: "HelmlineDev.app", android: "app-debug.apk" },
     variant: "development",
     install: "vp run mobile:install",
@@ -155,7 +155,10 @@ const clientApps = {
     name: "nitro",
     directory: "apps/mobile-nitro",
     packageName: "@t3tools/mobile-nitro",
-    bundleId: { ios: "com.example.helmline.nitro.dev", android: "com.example.helmline.nitro" },
+    bundleId: {
+      ios: "com.cryptoxinu.helmline.nitro.dev",
+      android: "com.cryptoxinu.helmline.nitro",
+    },
     artifactNames: { ios: "ReactNitro.app", android: "app-debug.apk" },
     variant: "nitro-development",
     install: "vp run mobile:install --app nitro",
@@ -1024,7 +1027,7 @@ const buildOnBlacksmith = Effect.fn("nativeClient.buildOnBlacksmith")(
       yield* Console.error("gh is not installed, so Blacksmith cannot build this client.");
       return false;
     }
-    const repository = environment.T3_NATIVE_CLIENT_REPOSITORY ?? "example/helmline";
+    const repository = environment.T3_NATIVE_CLIENT_REPOSITORY ?? "cryptoxinu/helmline";
     const { repo } = yield* roots;
     const sha = yield* command("git", ["rev-parse", "HEAD"], false, repo);
     const pushed = yield* command(

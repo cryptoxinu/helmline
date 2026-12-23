@@ -107,11 +107,11 @@ afterEach(async () => {
 });
 
 it("selects the native adapter without needing a portal or GNOME extension", async () => {
-  expect(await getLinuxCaptureSupport("com.example.helmline.app")).toEqual({
+  expect(await getLinuxCaptureSupport("com.cryptoxinu.helmline.app")).toEqual({
     linuxBackend: "niri",
     linuxFeedbackAvailable: false,
   });
-  const snapshot = await captureLinuxWindow("com.example.helmline.app");
+  const snapshot = await captureLinuxWindow("com.cryptoxinu.helmline.app");
   expect(snapshot?.png).toEqual(png);
   expect(snapshot?.window).toMatchObject({
     processId: 123,

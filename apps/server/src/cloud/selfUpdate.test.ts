@@ -499,7 +499,7 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
         "helmline",
       );
       yield* fs.writeFileString(
-        path.join(agentsDir, "com.example.helmline.service.plist"),
+        path.join(agentsDir, "com.cryptoxinu.helmline.service.plist"),
         `<plist><dict>\n<key>ProgramArguments</key>\n<array>\n<string>${program}</string>\n<string>__service-launcher</string>\n</array>\n</dict></plist>\n`,
       );
     }

@@ -151,9 +151,9 @@ describe("compact shell wire codec", () => {
       pullRequests: [
         {
           host: "github.com",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
           number: 42,
-          url: "https://github.com/example/helmline/pull/42",
+          url: "https://github.com/cryptoxinu/helmline/pull/42",
           source: "agent",
           linkedAt: "2026-10-02T00:00:00.000Z",
           snapshot: null,
@@ -558,9 +558,9 @@ describe("compact shell wire codec", () => {
       pullRequests: [
         {
           host: "github.com",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
           number: 48467,
-          url: "https://github.com/example/helmline/pull/48467",
+          url: "https://github.com/cryptoxinu/helmline/pull/48467",
           source: "agent",
           linkedAt: "2026-10-02T00:00:00.000Z",
           snapshot: null,

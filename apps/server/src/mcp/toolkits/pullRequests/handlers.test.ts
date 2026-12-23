@@ -1014,9 +1014,9 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
         const asked: Array<PullRequestRef> = [];
         const linked = {
           host: "github.com",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
           number: 55282,
-          url: "https://github.com/example/helmline/pull/55282",
+          url: "https://github.com/cryptoxinu/helmline/pull/55282",
           source: "agent" as const,
           linkedAt: "2026-12-13T00:00:00Z",
           snapshot: null,
@@ -1041,24 +1041,24 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
           },
         });
         const byRepoAndNumber = yield* harness.call("pull_request_read", {
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
           number: 55282,
         });
         expect(byRepoAndNumber).toMatchObject({
           host: "github.com",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
           number: 55282,
           url: linked.url,
         });
         const byNumberOnly = yield* harness.call("pull_request_read", { number: 55282 });
         expect(byNumberOnly).toMatchObject({
           host: "github.com",
-          repository: "example/helmline",
+          repository: "cryptoxinu/helmline",
           number: 55282,
         });
         expect(asked).toMatchObject([
-          { host: "github.com", repository: "example/helmline", number: 55282 },
-          { host: "github.com", repository: "example/helmline", number: 55282 },
+          { host: "github.com", repository: "cryptoxinu/helmline", number: 55282 },
+          { host: "github.com", repository: "cryptoxinu/helmline", number: 55282 },
         ]);
 
         // A recognised project host wins over a link to the same repository and number elsewhere.

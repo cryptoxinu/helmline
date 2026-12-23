@@ -75,24 +75,24 @@ const VARIANT_CONFIG = {
   development: {
     appName: "Helmline Dev",
     scheme: "helmline-dev",
-    iosBundleIdentifier: "com.example.helmline.dev",
-    androidPackage: "com.example.helmline.dev",
+    iosBundleIdentifier: "com.cryptoxinu.helmline.dev",
+    androidPackage: "com.cryptoxinu.helmline.dev",
     relyingParty: "clerk.helmline.invalid",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
     appName: "Helmline Preview",
     scheme: "helmline-preview",
-    iosBundleIdentifier: "com.example.helmline.preview",
-    androidPackage: "com.example.helmline.preview",
+    iosBundleIdentifier: "com.cryptoxinu.helmline.preview",
+    androidPackage: "com.cryptoxinu.helmline.preview",
     relyingParty: "clerk.helmline.invalid",
     assets: PREVIEW_ASSETS,
   },
   production: {
     appName: "Helmline",
     scheme: "helmline",
-    iosBundleIdentifier: "com.example.helmline",
-    androidPackage: "com.example.helmline",
+    iosBundleIdentifier: "com.cryptoxinu.helmline",
+    androidPackage: "com.cryptoxinu.helmline",
     relyingParty: "clerk.helmline.invalid",
     assets: RELEASE_ASSETS,
   },
@@ -261,12 +261,7 @@ const config: ExpoConfig = {
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-    appleTeamId: "TEAMID0000",
-    associatedDomains: [
-      `applinks:${variant.relyingParty}`,
-      `webcredentials:${variant.relyingParty}`,
-      `applinks:${HOSTED_APP_HOST}`,
-    ],
+    appleTeamId: repoEnv.HELMLINE_APPLE_TEAM_ID ?? "TEAMID0000",
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
     },
@@ -390,7 +385,7 @@ const config: ExpoConfig = {
       },
     ],
     // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
-    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild }],
+    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: false }],
     "expo-web-browser",
     [
       "expo-quick-actions",
@@ -516,7 +511,7 @@ const config: ExpoConfig = {
       observe: { endpointUrl: observeEndpointUrl },
     },
   },
-  owner: "example",
+  owner: "cryptoxinu",
   experiments: {
     // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.
     reactCompiler: true,

@@ -118,9 +118,9 @@ describe("applyOrchestrationV2ProjectionEvent", () => {
   it("applies a compact PR sync without replacing other links or thread metadata", () => {
     const link = (number: number): ThreadPullRequestLink => ({
       host: "github.com",
-      repository: "example/helmline",
+      repository: "cryptoxinu/helmline",
       number,
-      url: `https://github.com/example/helmline/pull/${number}`,
+      url: `https://github.com/cryptoxinu/helmline/pull/${number}`,
       source: "manual",
       linkedAt: DateTime.formatIso(now),
       snapshot: null,

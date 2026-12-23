@@ -12,12 +12,12 @@ Install the `helmline` command to `~/.local/bin`:
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/example/helmline/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/example/helmline/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.ps1 | iex
 ```
 
 Set `HELMLINE_CHANNEL=nightly` for nightly builds or `HELMLINE_VERSION=<ver>` to pin a version. To try once without installing, run `helmline` (requires Node.js; always runs the latest stable release).
@@ -36,17 +36,17 @@ If `helmline` reports a server is already running, connect with `helmline pair` 
 
 ### Intel Macs
 
-There is no standalone `helmline` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/example/helmline/blob/main/docs/operations/00_development.md#first-checkout)):
+There is no standalone `helmline` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/cryptoxinu/helmline/blob/main/docs/operations/00_development.md#first-checkout)):
 
 ```bash
-git clone https://github.com/example/helmline
+git clone https://github.com/cryptoxinu/helmline
 cd helmline && vp i && vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 
 ## Desktop app
 
-Choose your installer on the [download page](https://github.com/example/helmline/releases) or install via a package manager:
+Choose your installer on the [download page](https://github.com/cryptoxinu/helmline/releases) or install via a package manager:
 
 | Platform                | Command                                                              |
 | ----------------------- | -------------------------------------------------------------------- |
@@ -75,9 +75,9 @@ Select a WSL distro in **Settings → Sharing & access** to run agents and proje
 
 ## Mobile app
 
-Install from the [App Store](https://github.com/example/helmline) or [Google Play](https://github.com/example/helmline) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
+Install from the [App Store](https://github.com/cryptoxinu/helmline) or [Google Play](https://github.com/cryptoxinu/helmline) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
 
-- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/example/helmline/releases?q=android-beta-).
+- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/cryptoxinu/helmline/releases?q=android-beta-).
 - If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.
 
 ## Providers

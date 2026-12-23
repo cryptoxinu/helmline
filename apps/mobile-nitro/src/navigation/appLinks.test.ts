@@ -159,11 +159,11 @@ describe("parseAppLink", () => {
   it("extracts prompt-prefill query params for /new and /threads/:env/:id", () => {
     expect(
       parseAppLink(
-        "https://app.helmline.invalid/new?prompt=Fix+the+bug&repo=example/helmline&provider=codex&model=gpt-5",
+        "https://app.helmline.invalid/new?prompt=Fix+the+bug&repo=cryptoxinu/helmline&provider=codex&model=gpt-5",
       ),
     ).toEqual({
       kind: "new-chat",
-      promptSearch: "prompt=Fix+the+bug&repo=example%2Fhelmline&provider=codex&model=gpt-5",
+      promptSearch: "prompt=Fix+the+bug&repo=cryptoxinu%2Fhelmline&provider=codex&model=gpt-5",
     });
     expect(parseAppLink("helmline://threads/env-1/thread-1?prompt=Follow+up")).toEqual({
       kind: "thread",

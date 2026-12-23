@@ -26,7 +26,7 @@ final class T3PreconnectedWebSocket: @unchecked Sendable {
   private var completedError: Error?
   private weak var owner: HybridT3WebSocket?
   private var timeoutWorkItem: DispatchWorkItem?
-  private static let launchLog = OSLog(subsystem: "com.example.helmline.nitro", category: .pointsOfInterest)
+  private static let launchLog = OSLog(subsystem: "com.cryptoxinu.helmline.nitro", category: .pointsOfInterest)
 
   init(request: URLRequest, authorization: String, ttl: TimeInterval) {
     self.authorization = authorization
@@ -117,11 +117,11 @@ private final class T3PreconnectDelegate: NSObject, URLSessionWebSocketDelegate,
 public final class T3StartupPrefetch: @unchecked Sendable {
   public static let shared = T3StartupPrefetch()
 
-  private static let keychainService = "com.example.helmline.nitro.secure-store"
+  private static let keychainService = "com.cryptoxinu.helmline.nitro.secure-store"
   private static let catalogKey = "helmline.connection-catalog.v1"
   private static let prefetchTTL: TimeInterval = 5.0
   private static let maxPrefetchHosts = 4
-  private static let launchLog = OSLog(subsystem: "com.example.helmline.nitro", category: .pointsOfInterest)
+  private static let launchLog = OSLog(subsystem: "com.cryptoxinu.helmline.nitro", category: .pointsOfInterest)
 
   private struct DirectTarget {
     let environmentId: String

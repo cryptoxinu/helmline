@@ -17,8 +17,8 @@ export class CaptureSetupRequiredError extends Schema.TaggedError<CaptureSetupRe
     return `${this.state} Open Settings → SnapShots to continue setup.`;
   }
 }
-export const NIRI_CAPTURE_PATH = "/com/example/helmline/lib/SnapShot";
-export const NIRI_CAPTURE_INTERFACE = "com.example.helmline.lib.SnapShot";
+export const NIRI_CAPTURE_PATH = "/com/cryptoxinu/helmline/lib/SnapShot";
+export const NIRI_CAPTURE_INTERFACE = "com.cryptoxinu.helmline.lib.SnapShot";
 
 function isDesktopSession(env: NodeJS.ProcessEnv, desktop: string): boolean {
   return (

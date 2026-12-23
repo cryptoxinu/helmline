@@ -30,13 +30,13 @@ public struct LiveActivityAttributes: ActivityAttributes {
 }
 #endif
 
-/// Shared App Group container (`group.com.example.helmline.nitro`) for WidgetKit snapshots and Share Extension handoffs.
+/// Shared App Group container (`group.com.cryptoxinu.helmline.nitro`) for WidgetKit snapshots and Share Extension handoffs.
 enum T3AppGroupStore {
-  static let suiteName = "group.com.example.helmline.nitro"
+  static let suiteName = "group.com.cryptoxinu.helmline.nitro"
   static let incomingShareKey = "t3.incomingShare.payloads"
 
   private static let widgetQueue = DispatchQueue(
-    label: "com.example.helmline.nitro.widget-snapshots",
+    label: "com.cryptoxinu.helmline.nitro.widget-snapshots",
     qos: .utility
   )
   private static let lock = NSLock()

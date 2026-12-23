@@ -22,10 +22,10 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
 
   it("reads a GitCafe pull request at its canonical /pull/ path and the older /pulls/ path", () => {
     for (const path of ["pull", "pulls"]) {
-      const url = `https://git.cafe/Example/Helmline/${path}/23897`;
+      const url = `https://git.cafe/Cryptoxinu/Helmline/${path}/23897`;
       expect(parse(url), path).toEqual({
         host: "git.cafe",
-        repository: "example/helmline",
+        repository: "cryptoxinu/helmline",
         number: 23897,
       });
       expect(kindOf(url), path).toBe("gitcafe");
@@ -131,9 +131,9 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
   it("claims nothing it cannot be sure of", () => {
     for (const link of [
       "https://github.com/t3tools/helmline/issues/123",
-      "https://git.cafe/example/helmline/issues/23897",
-      "https://git.cafe/example/helmline/pull/abc",
-      "https://git.cafe/example/helmline",
+      "https://git.cafe/cryptoxinu/helmline/issues/23897",
+      "https://git.cafe/cryptoxinu/helmline/pull/abc",
+      "https://git.cafe/cryptoxinu/helmline",
       "https://github.com/t3tools/helmline/commit/0a1b2c3",
       "https://github.com/t3tools/helmline",
       "https://github.com/t3tools/helmline/pull/abc",
@@ -154,13 +154,13 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
 });
 
 describe("sourceControlClients.isSameChangeRequest", () => {
-  const linked = "https://github.com/example/helmline/pull/42";
+  const linked = "https://github.com/cryptoxinu/helmline/pull/42";
 
   it("matches the same pull request whatever its case or trailing path", () => {
     expect(
       sourceControlClients.isSameChangeRequest(
         linked,
-        "https://github.com/Example/Helmline/pull/42/files",
+        "https://github.com/Cryptoxinu/Helmline/pull/42/files",
       ),
     ).toBe(true);
   });

@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.android'
 
-group = 'com.example.helmline.lib.terminal'
+group = 'com.cryptoxinu.helmline.lib.terminal'
 version = '0.0.0'
 
 android {

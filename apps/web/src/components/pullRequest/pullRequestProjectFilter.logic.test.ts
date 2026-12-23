@@ -12,7 +12,7 @@ const labels = new Map([
 function project(
   id: string,
   environmentId = nucbox,
-  canonicalKey: string | null = "github.com/example/helmline",
+  canonicalKey: string | null = "github.com/cryptoxinu/helmline",
 ) {
   return {
     id: ProjectId.make(id),

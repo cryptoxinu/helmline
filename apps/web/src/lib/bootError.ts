@@ -1,8 +1,8 @@
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
 
 const FALLBACK_TRIAGE_COMMAND = "helmline triage";
-const DOWNLOAD_URL = "https://github.com/example/helmline/releases";
-const ISSUE_URL = "https://github.com/example/helmline/issues/new";
+const DOWNLOAD_URL = "https://github.com/cryptoxinu/helmline/releases";
+const ISSUE_URL = "https://github.com/cryptoxinu/helmline/issues/new";
 const LAST_FAILURE_KEY = "helmline:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;
 const MAX_CAUSES = 3;

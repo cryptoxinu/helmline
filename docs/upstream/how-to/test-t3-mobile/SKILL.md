@@ -55,14 +55,14 @@ the same `--abi`) before you open the device.
 
 For the Nitro UI client (`apps/mobile-nitro`), add `--app nitro` to the same
 commands instead of building it with Xcode or Gradle. It installs
-`com.example.helmline.nitro.dev` (Android: `com.example.helmline.nitro`); run
+`com.cryptoxinu.helmline.nitro.dev` (Android: `com.cryptoxinu.helmline.nitro`); run
 `vp run start` in `apps/mobile-nitro` and pass the dev server as launch
 arguments: `-NitroUIDevServerURL <url>` on iOS, `--es NitroUIDevServerURL <url>`
 on Android (`--metro <url>` does this for a session).
 
 Start `vp run dev:client` from `apps/mobile`, or reuse a healthy Metro belonging
 to this checkout. Open its printed development-client URL with AgentDevice
-`open com.example.helmline.dev <url>` and all returned target arguments.
+`open com.cryptoxinu.helmline.dev <url>` and all returned target arguments.
 The device must be able to reach both Metro and the isolated backend.
 Append `&disableAutoLaunch=1&disableFab=1` to the development-client URL query
 when developer chrome would obscure screenshots or taps; the SDK 58 dev client

@@ -611,9 +611,9 @@ class HybridT3Platform : HybridT3PlatformSpec() {
     val manager = AppWidgetManager.getInstance(context)
     if (!manager.isRequestPinAppWidgetSupported) return false
     // The app module owns the provider and receiver; this module only knows their names.
-    val provider = ComponentName(context.packageName, "com.example.helmline.nitro.HomeWidgetProvider")
+    val provider = ComponentName(context.packageName, "com.cryptoxinu.helmline.nitro.HomeWidgetProvider")
     val pinned = Intent()
-      .setClassName(context, "com.example.helmline.nitro.HomeWidgetPinnedReceiver")
+      .setClassName(context, "com.cryptoxinu.helmline.nitro.HomeWidgetPinnedReceiver")
       .putExtra(EXTRA_PINNED_WIDGET_KEY, key)
     // Mutable so the launcher can add the new widget's id; explicit, so only our receiver gets it.
     val callback = PendingIntent.getBroadcast(
@@ -631,11 +631,11 @@ class HybridT3Platform : HybridT3PlatformSpec() {
     KeyFactory.getInstance("EC").generatePrivate(ECPrivateKeySpec(BigInteger(1, scalar.toByteArray()), P256))
 
   companion object : HybridT3PlatformSpec.Companion {
-    const val EXTRA_NOTIFICATION_BODY = "com.example.helmline.nitro.NOTIFICATION_BODY"
+    const val EXTRA_NOTIFICATION_BODY = "com.cryptoxinu.helmline.nitro.NOTIFICATION_BODY"
     const val EXTRA_SHORTCUT_HREF = T3AndroidAppShortcutsStore.EXTRA_SHORTCUT_HREF
-    const val EXTRA_PINNED_WIDGET_KEY = "com.example.helmline.nitro.PINNED_WIDGET_KEY"
+    const val EXTRA_PINNED_WIDGET_KEY = "com.cryptoxinu.helmline.nitro.PINNED_WIDGET_KEY"
     private const val STARTUP_TAG = "T3Startup"
-    private const val PERMS_PREFS = "com.example.helmline.nitro.permissions"
+    private const val PERMS_PREFS = "com.cryptoxinu.helmline.nitro.permissions"
     private const val KEY_ASKED_NOTIF = "asked_post_notifications"
     private val DIGESTS = setOf("MD5", "SHA-1", "SHA-256", "SHA-384", "SHA-512")
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -857,8 +857,8 @@ private object AndroidStartupPrefetch {
 
 private object AndroidSecureStore {
   private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
-  private const val KEY_ALIAS = "com.example.helmline.nitro.secure-store.v1"
-  private const val PREFS_NAME = "com.example.helmline.nitro.secure-store"
+  private const val KEY_ALIAS = "com.cryptoxinu.helmline.nitro.secure-store.v1"
+  private const val PREFS_NAME = "com.cryptoxinu.helmline.nitro.secure-store"
   private const val AES_GCM = "AES/GCM/NoPadding"
   private const val IV_BYTES = 12
   private const val TAG_BITS = 128

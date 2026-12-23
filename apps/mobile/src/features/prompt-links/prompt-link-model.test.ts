@@ -11,7 +11,7 @@ describe("promptLinkSearchFromParams", () => {
   it("round-trips decoded route params into the shared parser", () => {
     const search = promptLinkSearchFromParams({
       prompt: "Fix the bug & add tests = done?",
-      repo: ["example/helmline", "ignored/second"],
+      repo: ["cryptoxinu/helmline", "ignored/second"],
       provider: "codex",
       screen: "NewTask",
     });
@@ -23,8 +23,8 @@ describe("promptLinkSearchFromParams", () => {
         prompt: { text: "Fix the bug & add tests = done?", hiddenCharacters: 0 },
         repository: {
           host: "github.com",
-          path: "example/helmline",
-          url: "https://github.com/example/helmline",
+          path: "cryptoxinu/helmline",
+          url: "https://github.com/cryptoxinu/helmline",
         },
         provider: "codex",
         model: null,

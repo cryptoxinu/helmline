@@ -24,7 +24,7 @@ interface RecordedRegistration {
 }
 
 const ICON_BYTES = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-const HANDLER_PATH = "/home/alice/.local/share/com.example.helmline.app/open-url";
+const HANDLER_PATH = "/home/alice/.local/share/com.cryptoxinu.helmline.app/open-url";
 const CURRENT_HANDLER = DesktopLinuxUrlHandler.renderAppImageUrlHandler({
   appImagePath: "/home/alice/Applications/Helmline.AppImage",
   executablePath: process.execPath,
@@ -38,7 +38,7 @@ const makeEnvironment = (path: Path.Path, overrides: Record<string, unknown> = {
     isPackaged: true,
     isDevelopment: false,
     displayName: "Helmline (Alpha)",
-    linuxDesktopEntryName: "com.example.helmline.app.desktop",
+    linuxDesktopEntryName: "com.cryptoxinu.helmline.app.desktop",
     linuxApplicationsDir: "/home/alice/.local/share/applications",
     desktopLauncherPath: Option.none(),
     appImagePath: Option.some("/home/alice/Applications/Helmline.AppImage"),
@@ -233,7 +233,7 @@ describe("DesktopLinuxUrlHandler", () => {
         assert.equal(recorded.files.length, 1);
         assert.equal(
           recorded.files[0]?.path,
-          "/home/alice/.local/share/applications/com.example.helmline.app.desktop",
+          "/home/alice/.local/share/applications/com.cryptoxinu.helmline.app.desktop",
         );
         assert.include(recorded.files[0]?.content, `Exec=${HANDLER_PATH} %U`);
         assert.include(recorded.files[0]?.content, "MimeType=x-scheme-handler/helmline;");
@@ -244,7 +244,7 @@ describe("DesktopLinuxUrlHandler", () => {
           },
           {
             command: "xdg-mime",
-            args: ["default", "com.example.helmline.app.desktop", "x-scheme-handler/helmline"],
+            args: ["default", "com.cryptoxinu.helmline.app.desktop", "x-scheme-handler/helmline"],
           },
         ]);
       });
@@ -287,7 +287,7 @@ describe("DesktopLinuxUrlHandler", () => {
           displayName: "Helmline (Alpha)",
           execTarget: process.execPath,
           scheme: "helmline",
-          iconPath: "/home/alice/.local/share/icons/com.example.helmline.app.desktop.png",
+          iconPath: "/home/alice/.local/share/icons/com.cryptoxinu.helmline.app.desktop.png",
         }),
       );
     });
@@ -308,7 +308,7 @@ describe("DesktopLinuxUrlHandler", () => {
           method: "writeFileString",
           description: "read-only filesystem",
           pathOrDescriptor:
-            "/home/alice/.local/share/applications/com.example.helmline.app.desktop",
+            "/home/alice/.local/share/applications/com.cryptoxinu.helmline.app.desktop",
         }),
       });
 

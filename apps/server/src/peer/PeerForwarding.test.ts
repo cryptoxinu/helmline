@@ -355,7 +355,7 @@ const wrapBoxProjects = (seen: Ref.Ref<Seen>) =>
             })).pipe(
               Effect.as({
                 cwd: input.destinationPath,
-                remoteUrl: "https://github.com/example/helmline.git",
+                remoteUrl: "https://github.com/cryptoxinu/helmline.git",
                 repository: null,
               }),
             ),
@@ -863,7 +863,7 @@ it.effect("brings a repository to a linked environment, only through full access
   Effect.scoped(
     Effect.gen(function* () {
       const { a, b, seen } = yield* setupLinked("full-access");
-      const clone = { repository: "example/helmline", destinationPath: "/home/box/helmline" };
+      const clone = { repository: "cryptoxinu/helmline", destinationPath: "/home/box/helmline" };
       const register = { title: "helmline", workspaceRoot: "/home/box/helmline" };
 
       const cloned = yield* a.call("thread:laptop-full", "t3_project_clone", {

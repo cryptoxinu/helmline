@@ -15,8 +15,8 @@ const devBundleIdSuffix = NodePath.basename(repoRoot)
   .replaceAll(/[^a-z0-9]+/g, "");
 const APP_DISPLAY_NAME = isDevelopment ? "Helmline (Dev)" : "Helmline";
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.example.helmline.dev.${devBundleIdSuffix || "local"}`
-  : "com.example.helmline";
+  ? `com.cryptoxinu.helmline.dev.${devBundleIdSuffix || "local"}`
+  : "com.cryptoxinu.helmline";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["helmline-dev"] : ["helmline"];
 const LAUNCHER_VERSION = 22;
 const developmentMacIconPngPath = NodePath.join(

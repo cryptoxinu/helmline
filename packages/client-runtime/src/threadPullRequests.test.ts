@@ -57,9 +57,9 @@ function link(
 ): ThreadPullRequestLink {
   return {
     host: "github.com",
-    repository: "example/helmline",
+    repository: "cryptoxinu/helmline",
     number,
-    url: `https://github.com/example/helmline/pull/${number}`,
+    url: `https://github.com/cryptoxinu/helmline/pull/${number}`,
     source: "manual",
     linkedAt: `2026-01-01T00:00:${String(number).padStart(2, "0")}.000Z`,
     snapshot: null,
@@ -76,11 +76,11 @@ describe("applyThreadPullRequestLinkUpdate", () => {
         repository,
         url: `https://source.tanstack.com/@${repository}/pull/49038`,
       });
-    const companion = source("example/helmline.private");
-    expect(threadPullRequestKeysEqual(companion, source("example/helmline"))).toBe(true);
-    const updated = { ...source("example/helmline"), snapshot: snapshot() };
+    const companion = source("cryptoxinu/helmline.private");
+    expect(threadPullRequestKeysEqual(companion, source("cryptoxinu/helmline"))).toBe(true);
+    const updated = { ...source("cryptoxinu/helmline"), snapshot: snapshot() };
     const thread = {
-      pullRequests: [link(1), companion, source("example/helmline")],
+      pullRequests: [link(1), companion, source("cryptoxinu/helmline")],
     } as unknown as Parameters<typeof applyThreadPullRequestLinkUpdate>[0];
     expect(applyThreadPullRequestLinkUpdate(thread, updated).pullRequests).toEqual([
       link(1),
@@ -118,7 +118,7 @@ describe("resolveThreadCurrentPullRequest", () => {
       kind: "native" as const,
       id: "s1",
       number: 1,
-      url: "https://github.com/example/helmline/stacks/1",
+      url: "https://github.com/cryptoxinu/helmline/stacks/1",
       base: "main",
       layers: [
         { number: 10, headBranch: "a", state: "open" as const },
@@ -155,7 +155,7 @@ describe("resolveThreadPullRequestChains", () => {
       kind: "native" as const,
       id: "s1",
       number: 1,
-      url: "https://github.com/example/helmline/stacks/1",
+      url: "https://github.com/cryptoxinu/helmline/stacks/1",
       base: "main",
       layers: [
         { number: 5, headBranch: "a", state: "merged" as const },
@@ -220,9 +220,9 @@ describe("chain selection and badge state", () => {
 describe("threadSearchPullRequests", () => {
   const branchPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "Example/Helmline",
+    repository: "Cryptoxinu/Helmline",
     number: 42,
-    url: "https://github.com/example/helmline/pull/42",
+    url: "https://github.com/cryptoxinu/helmline/pull/42",
   };
 
   it("drops a branch PR that duplicates a titled link", () => {
@@ -240,7 +240,7 @@ describe("threadSearchPullRequests", () => {
       {
         number: 42,
         title: "Fix login crash",
-        references: ["example/helmline#42", "https://github.com/example/helmline/pull/42"],
+        references: ["cryptoxinu/helmline#42", "https://github.com/cryptoxinu/helmline/pull/42"],
       },
     ]);
   });
@@ -268,7 +268,7 @@ describe("isBranchPullRequestLinkedElsewhere", () => {
     ...others: ReadonlyArray<ReturnType<typeof thread>>
   ) =>
     isBranchPullRequestLinkedElsewhere([target, ...others], target, {
-      url: "https://github.com/example/helmline/pull/42",
+      url: "https://github.com/cryptoxinu/helmline/pull/42",
       number: 42,
     });
 
@@ -295,8 +295,8 @@ describe("threadPullRequestSearchTerms", () => {
       ],
     });
     expect(terms).toContain("#12");
-    expect(terms).toContain("example/helmline#12");
-    expect(terms).toContain("https://github.com/example/helmline/pull/12");
+    expect(terms).toContain("cryptoxinu/helmline#12");
+    expect(terms).toContain("https://github.com/cryptoxinu/helmline/pull/12");
     expect(terms).toContain("Fix login");
     expect(terms).toContain("#34");
     expect(terms.join(" ")).not.toContain("56");
@@ -385,7 +385,7 @@ describe("selectInlineLinkedPullRequests", () => {
 
     const plan = selectInlineLinkedPullRequests(
       allLinks,
-      "https://github.com/example/helmline/pull/11/",
+      "https://github.com/cryptoxinu/helmline/pull/11/",
       "open_pr",
     );
     expect(plan.inline.map((line) => line.link.number)).toEqual([11, 10, 12]);
@@ -433,9 +433,9 @@ describe("selectInlineLinkedPullRequests", () => {
         .quickActionDuplicatesLinkedPr,
     ).toBe(true);
     for (const url of [
-      "https://github.example.com/example/helmline/pull/10",
+      "https://github.example.com/cryptoxinu/helmline/pull/10",
       "https://github.com/other/repo/pull/10",
-      "https://github.com/example/helmline/pull/11",
+      "https://github.com/cryptoxinu/helmline/pull/11",
     ]) {
       expect(
         selectInlineLinkedPullRequests([suffixed], url, "open_pr").quickActionDuplicatesLinkedPr,

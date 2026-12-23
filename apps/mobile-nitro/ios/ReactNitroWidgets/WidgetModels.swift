@@ -22,7 +22,7 @@ public struct LiveActivityAttributes: ActivityAttributes {
 }
 
 enum WidgetAppGroup {
-  static let suiteName = "group.com.example.helmline.nitro"
+  static let suiteName = "group.com.cryptoxinu.helmline.nitro"
 
   static var urlScheme: String {
     (Bundle.main.object(forInfoDictionaryKey: "APP_URL_SCHEME") as? String)?

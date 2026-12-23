@@ -38,14 +38,14 @@ describe("parseNewThreadLink", () => {
   it("reads a repository by GitHub short form or by any known host's URL", () => {
     expect(
       parseNewThreadLink(
-        "?prompt=Rate+me&repo=https://github.com/example/helmline.git&provider=Codex&model=gpt-5",
+        "?prompt=Rate+me&repo=https://github.com/cryptoxinu/helmline.git&provider=Codex&model=gpt-5",
       ),
     ).toEqual({
       ok: true,
       value: {
         kind: "new",
         prompt: { text: "Rate me", hiddenCharacters: 0 },
-        repository: github("example/helmline"),
+        repository: github("cryptoxinu/helmline"),
         provider: "codex",
         model: "gpt-5",
       },
@@ -139,11 +139,11 @@ describe("parseNewThreadLink", () => {
   });
 
   it("reads a pull request by GitHub short form or by any known host's URL", () => {
-    const helmline = { repository: github("example/helmline"), number: 42 };
+    const helmline = { repository: github("cryptoxinu/helmline"), number: 42 };
     for (const [pr, pullRequest] of [
-      ["example/helmline/42", helmline],
-      ["example/helmline#42", helmline],
-      ["https://github.com/example/helmline/pull/42/files", helmline],
+      ["cryptoxinu/helmline/42", helmline],
+      ["cryptoxinu/helmline#42", helmline],
+      ["https://github.com/cryptoxinu/helmline/pull/42/files", helmline],
       [
         "https://bitbucket.org/atlassian/python-bitbucket/pull-requests/7/overview",
         {
@@ -213,20 +213,20 @@ describe("findPromptLinkProjects", () => {
     const projects = [
       {
         id: "fork",
-        repositoryIdentity: identity("github.com/example/helmline", "github.com/me/helmline"),
+        repositoryIdentity: identity("github.com/cryptoxinu/helmline", "github.com/me/helmline"),
       },
       { id: "none", repositoryIdentity: null },
       {
         id: "archived",
         archivedAt: "2026-12-01T00:00:00.000Z",
-        repositoryIdentity: identity("github.com/example/helmline"),
+        repositoryIdentity: identity("github.com/cryptoxinu/helmline"),
       },
-      { id: "recent", repositoryIdentity: identity("github.com/Example/Helmline") },
-      { id: "older", repositoryIdentity: identity("github.com/example/helmline") },
+      { id: "recent", repositoryIdentity: identity("github.com/Cryptoxinu/Helmline") },
+      { id: "older", repositoryIdentity: identity("github.com/cryptoxinu/helmline") },
     ];
     const ids = (path: string) =>
       findPromptLinkProjects(projects, github(path)).map((project) => project.id);
-    expect(ids("example/helmline")).toEqual(["recent", "older"]);
+    expect(ids("cryptoxinu/helmline")).toEqual(["recent", "older"]);
     expect(ids("me/helmline")).toEqual(["fork"]);
     expect(ids("gitlab/x")).toEqual([]);
 
@@ -236,10 +236,10 @@ describe("findPromptLinkProjects", () => {
           {
             id: "archived-only",
             archivedAt: "2026-12-01T00:00:00.000Z",
-            repositoryIdentity: identity("github.com/example/helmline"),
+            repositoryIdentity: identity("github.com/cryptoxinu/helmline"),
           },
         ],
-        github("example/helmline"),
+        github("cryptoxinu/helmline"),
       ),
     ).toEqual([]);
   });

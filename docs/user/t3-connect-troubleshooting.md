@@ -77,7 +77,7 @@ After fixing a permanent error, restart the host (`helmline service restart` or 
 
 ## Report a problem
 
-Open an issue on [GitHub](https://github.com/example/helmline/issues) with:
+Open an issue on [GitHub](https://github.com/cryptoxinu/helmline/issues) with:
 
 - **Copy diagnostics** from the environment's **Details**
 - Output of `helmline connect status` on the host

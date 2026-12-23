@@ -1,6 +1,6 @@
 export const CLIENT_NAMES = [
-  "com.example.helmline.app.SnapShot",
-  "com.example.helmline.app.Development.SnapShot",
+  "com.cryptoxinu.helmline.app.SnapShot",
+  "com.cryptoxinu.helmline.app.Development.SnapShot",
 ];
 
 export function isWaylandSession(meta) {

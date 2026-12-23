@@ -5216,8 +5216,8 @@ it.layer(Layer.fresh(layerSharedApplicationDataPlaneTest))("PR link events", (it
         branch: null,
         worktreePath: null,
       });
-      const key = { host: "github.com", repository: "example/helmline" };
-      const repositoryWebUrl = "https://github.com/example/helmline/pull/2";
+      const key = { host: "github.com", repository: "cryptoxinu/helmline" };
+      const repositoryWebUrl = "https://github.com/cryptoxinu/helmline/pull/2";
       for (const number of [1, 2]) {
         yield* orchestrator.dispatch({
           type: "thread.pull-request.link",
@@ -5225,14 +5225,14 @@ it.layer(Layer.fresh(layerSharedApplicationDataPlaneTest))("PR link events", (it
           threadId,
           ...key,
           number,
-          url: `https://github.com/example/helmline/pull/${number}`,
+          url: `https://github.com/cryptoxinu/helmline/pull/${number}`,
           source: "manual",
           ...(number === 2 ? { repositoryWebUrl } : {}),
         });
       }
       const watchedLink = {
-        url: "https://github.com/example/helmline/pull/3",
-        repositoryWebUrl: "https://github.com/example/helmline/pull/3",
+        url: "https://github.com/cryptoxinu/helmline/pull/3",
+        repositoryWebUrl: "https://github.com/cryptoxinu/helmline/pull/3",
         source: "manual" as const,
       };
       yield* orchestrator.dispatch({
@@ -5272,7 +5272,7 @@ it.layer(Layer.fresh(layerSharedApplicationDataPlaneTest))("PR link events", (it
           kind: "native",
           id: "updated",
           number: 2,
-          url: "https://github.com/example/helmline/pull/2",
+          url: "https://github.com/cryptoxinu/helmline/pull/2",
           base: "main",
           layers: [],
         },
@@ -5305,7 +5305,7 @@ it.layer(Layer.fresh(layerSharedApplicationDataPlaneTest))("PR link events", (it
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const threadId = ThreadId.make("restore-pr-link");
-      const key = { host: "github.com", repository: "example/helmline", number: 7 };
+      const key = { host: "github.com", repository: "cryptoxinu/helmline", number: 7 };
       yield* orchestrator.dispatch({
         type: "thread.create",
         createdBy: "user",
@@ -5326,7 +5326,7 @@ it.layer(Layer.fresh(layerSharedApplicationDataPlaneTest))("PR link events", (it
           commandId: CommandId.make(commandId),
           threadId,
           ...key,
-          url: "https://github.com/example/helmline/pull/7",
+          url: "https://github.com/cryptoxinu/helmline/pull/7",
           source,
         });
       const linkOf = Effect.map(orchestrator.getThreadShell(threadId), (shell) =>
@@ -5353,7 +5353,7 @@ it.layer(Layer.fresh(layerSharedApplicationDataPlaneTest))("PR link events", (it
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const threadId = ThreadId.make("stop-pr-watch");
-      const key = { host: "github.com", repository: "example/helmline" };
+      const key = { host: "github.com", repository: "cryptoxinu/helmline" };
       yield* orchestrator.dispatch({
         type: "thread.create",
         createdBy: "user",
@@ -5376,7 +5376,7 @@ it.layer(Layer.fresh(layerSharedApplicationDataPlaneTest))("PR link events", (it
           ...key,
           number,
           watching: true,
-          link: { url: `https://github.com/example/helmline/pull/${number}`, source: "agent" },
+          link: { url: `https://github.com/cryptoxinu/helmline/pull/${number}`, source: "agent" },
         });
       }
       yield* orchestrator.dispatch({

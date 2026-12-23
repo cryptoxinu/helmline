@@ -9140,40 +9140,40 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* initRepoWithCommit(cwd);
         const driver = yield* GitVcsDriver.GitVcsDriver;
 
-        yield* git(cwd, ["remote", "add", "origin", "https://github.com/example/helmline.git"]);
+        yield* git(cwd, ["remote", "add", "origin", "https://github.com/cryptoxinu/helmline.git"]);
 
         const reusedForSsh = yield* driver.ensureRemote({
           cwd,
-          preferredName: "example",
-          url: "git@github.com:example/helmline.git",
+          preferredName: "cryptoxinu",
+          url: "git@github.com:cryptoxinu/helmline.git",
         });
         assert.equal(reusedForSsh, "origin");
 
         const reusedForSshScheme = yield* driver.ensureRemote({
           cwd,
-          preferredName: "example",
-          url: "ssh://git@github.com/example/helmline",
+          preferredName: "cryptoxinu",
+          url: "ssh://git@github.com/cryptoxinu/helmline",
         });
         assert.equal(reusedForSshScheme, "origin");
 
         const reusedForBareSshScheme = yield* driver.ensureRemote({
           cwd,
-          preferredName: "example",
-          url: "ssh://github.com/example/helmline",
+          preferredName: "cryptoxinu",
+          url: "ssh://github.com/cryptoxinu/helmline",
         });
         assert.equal(reusedForBareSshScheme, "origin");
 
         const reusedForSshPort = yield* driver.ensureRemote({
           cwd,
-          preferredName: "example",
-          url: "ssh://git@github.com:22/example/helmline",
+          preferredName: "cryptoxinu",
+          url: "ssh://git@github.com:22/cryptoxinu/helmline",
         });
         assert.equal(reusedForSshPort, "origin");
 
         const reusedForSshWithPort = yield* driver.ensureRemote({
           cwd,
-          preferredName: "example",
-          url: "ssh://git@github.com:22/example/helmline.git",
+          preferredName: "cryptoxinu",
+          url: "ssh://git@github.com:22/cryptoxinu/helmline.git",
         });
         assert.equal(reusedForSshWithPort, "origin");
 

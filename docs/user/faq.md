@@ -23,7 +23,7 @@ Nothing. You pay your own model/agent providers. Helmline Connect is free for up
 
 ## Can I fork or redistribute Helmline?
 
-Yes, for the source code. The [MIT License](https://github.com/example/helmline/blob/main/LICENSE) covers source code only—not Helmline's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with Helmline, Inc. See [TRADEMARK.md](https://github.com/example/helmline/blob/main/TRADEMARK.md).
+Yes, for the source code. The [MIT License](https://github.com/cryptoxinu/helmline/blob/main/LICENSE) covers source code only—not Helmline's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with Helmline, Inc. See [TRADEMARK.md](https://github.com/cryptoxinu/helmline/blob/main/TRADEMARK.md).
 
 ## Can I connect more than 3 machines with Helmline Connect?
 
@@ -39,7 +39,7 @@ Your agents run wherever the Helmline server runs (desktop, server, or VPS). Run
 
 ## How do I use Helmline on my phone?
 
-Install the [iOS](https://github.com/example/helmline) or [Android](https://github.com/example/helmline) app and connect it to your computer with Helmline Connect or a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
+Install the [iOS](https://github.com/cryptoxinu/helmline) or [Android](https://github.com/cryptoxinu/helmline) app and connect it to your computer with Helmline Connect or a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
 
 ## Why does Helmline Connect keep disconnecting?
 

@@ -9,7 +9,7 @@
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_home"
-    android:configure="com.example.helmline.nitro.HomeWidgetConfigureActivity"
+    android:configure="com.cryptoxinu.helmline.nitro.HomeWidgetConfigureActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />

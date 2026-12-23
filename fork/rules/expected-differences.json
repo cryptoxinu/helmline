@@ -57,6 +57,12 @@
       "file": "scripts/dev-runner.test.ts",
       "test": "dev-runner runDevRunnerWithInput helmline home precedence seeds a worktree database from ~/.helmline only when it has none",
       "why": "a development run never copies the real data folder unless asked"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/web/src/components/ChatMarkdown.browser.test.tsx",
+      "test": "ChatMarkdown favicon privacy suppresses private link images while preserving public links across updates",
+      "why": "loads the icon of example.com from the internet: Google, whom upstream asks, always has one, and the site itself, whom we ask, has none, so it fails when the answer is quick; packages/shared tests which addresses are private"
     }
   ]
 }

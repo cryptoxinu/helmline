@@ -1,0 +1,19 @@
+# Paths we write by hand. Everything else in the tree is generated.
+README.md
+AGENTS.md
+CLAUDE.md
+NOTICE
+PRIVACY.md
+SECURITY.md
+t3.json
+fk
+fork/
+docs/plan/
+docs/fork/
+packages/fork-*/**
+apps/web/src/fork/
+apps/web/src/routes/_chat.fork.tsx
+apps/mobile/src/fork/
+apps/mobile/modules/fork-*/**
+apps/server/stories/Fork*.story.ts
+.github/workflows/fork-*.yml

@@ -1,0 +1,86 @@
+{
+  "$comment": "ARCHITECTURE.md sections 1 to 4 as data. A file takes the first layer whose paths match. `~` in same-feature rules means: the first folder below the root.",
+  "sources": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.mjs", "**/*.js", "**/*.jsx", "**/*.cjs"],
+  "exempt": ["fork/tool/test/fixture-*/**", "**/fixtures/**", "**/*.generated.ts", "docs/**"],
+  "tests": ["**/*.test.ts", "**/*.test.tsx", "**/*.test.mjs", "**/*.story.ts", "fork/tool/test/**"],
+  "layers": [
+    { "name": "tool", "paths": ["fork/**"] },
+    {
+      "name": "composition",
+      "paths": [
+        "packages/fork-server/src/compose.ts",
+        "apps/web/src/fork/compose.tsx",
+        "apps/mobile/src/fork/compose.tsx",
+        "apps/web/src/routes/**"
+      ]
+    },
+    { "name": "adapter", "paths": ["**/adapters/**"] },
+    { "name": "port", "paths": ["**/ports/**", "**/port.ts"] },
+    {
+      "name": "contract",
+      "paths": ["packages/fork-core/src/**", "**/contract/**", "**/contract.ts", "**/manifest.ts"]
+    },
+    { "name": "kit", "paths": ["apps/*/src/fork/kit/**"] },
+    {
+      "name": "state",
+      "paths": [
+        "packages/fork-inbox/src/**",
+        "packages/fork-limits/src/**",
+        "packages/fork-sync/src/**",
+        "apps/*/src/fork/**/state/**"
+      ]
+    },
+    { "name": "screen", "paths": ["apps/web/src/fork/**", "apps/mobile/src/fork/**"] },
+    { "name": "server", "paths": ["packages/fork-*/src/**", "packages/fork-*/*"] },
+    { "name": "native", "paths": ["apps/mobile/modules/fork-*/**"] }
+  ],
+  "mayImport": {
+    "tool": ["tool"],
+    "composition": [
+      "composition",
+      "adapter",
+      "port",
+      "contract",
+      "kit",
+      "state",
+      "screen",
+      "server",
+      "native",
+      "upstream"
+    ],
+    "adapter": ["adapter", "port", "contract", "native", "upstream"],
+    "port": ["port", "contract"],
+    "contract": ["contract"],
+    "kit": ["kit", "contract"],
+    "state": ["state", "port", "contract"],
+    "screen": ["screen", "state", "kit"],
+    "server": ["server", "port", "contract"],
+    "native": ["native"]
+  },
+  "typesOnly": { "screen": ["contract", "port"] },
+  "withoutIo": ["contract", "port", "kit", "state", "screen"],
+  "ioBuiltins": [
+    "fs",
+    "fs/promises",
+    "http",
+    "https",
+    "http2",
+    "net",
+    "tls",
+    "dgram",
+    "dns",
+    "child_process",
+    "worker_threads",
+    "sqlite",
+    "cluster"
+  ],
+  "ioCalls": "\\b(?:fetch|WebSocket|XMLHttpRequest|EventSource)\\s*\\(",
+  "featureRoots": ["packages/fork-server/src/", "apps/web/src/fork/", "apps/mobile/src/fork/"],
+  "sharedFolders": ["kit", "adapters", "ports", "state"],
+  "readmeRoots": ["packages/fork-server/src/"],
+  "aliases": [{ "in": "apps/web/", "prefix": "~/", "to": "apps/web/src/" }],
+  "providerNames": "\\b\\w*(?:claude|codex|antigravity|opencode|anthropic|openai)\\w*\\b",
+  "providerNamesAllowed": ["**/adapters/**", "**/capabilities/**", "**/labels.ts"],
+  "bannedNames": ["utils", "util", "helpers", "helper", "misc", "common"],
+  "limits": { "fileLines": 400, "screenLines": 300, "functionLines": 80, "readmeLines": 40 }
+}

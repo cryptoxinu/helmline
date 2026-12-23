@@ -1,0 +1,191 @@
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { test } from "node:test";
+import { catalogKey } from "../transform/catalogs.mjs";
+import { transform } from "../transform/index.mjs";
+import { DirTree, sha256 } from "../transform/tree.mjs";
+import * as fixture from "./fixture.mjs";
+
+const run = ({ root, forkDir }, formatter = fixture.formatter) =>
+  transform({ root, forkDir, formatter });
+const failuresOf = async (built) => (await run(built)).failures;
+const only = (failures, rule) => {
+  assert.deepEqual(
+    failures.map((f) => f.rule),
+    [rule],
+    JSON.stringify(failures),
+  );
+  return failures[0];
+};
+
+test("the same input gives the same tree", async (t) => {
+  const [a, b] = [fixture.buildFixture(t), fixture.buildFixture(t)];
+  assert.deepEqual(await failuresOf(a), []);
+  assert.deepEqual(await failuresOf(b), []);
+  assert.equal(new DirTree(a.root).hash(), new DirTree(b.root).hash());
+});
+
+test("every kind of identifier is renamed", async (t) => {
+  const built = fixture.buildFixture(t);
+  assert.deepEqual(await failuresOf(built), []);
+  assert.match(built.read("apps/web/src/telemetry.ts"), /telemetryEnabled = false/);
+  assert.match(built.read("apps/web/src/telemetry.ts"), /https:\/\/forklab\.invalid/);
+  assert.match(built.read("apps/web/src/links.ts"), /scheme = "forklab"/);
+  assert.match(built.read("apps/web/src/links.ts"), /`forklab:\/\/thread/);
+  assert.match(built.read("apps/server/src/home.ts"), /"\.forklab"/);
+  assert.match(built.read("apps/server/src/key.ts"), /key = ""/);
+  assert.equal(JSON.parse(built.read("package.json")).scripts.check, "vp check");
+});
+
+test("pruned files are gone, instructions are inert, the licence is untouched", async (t) => {
+  const built = fixture.buildFixture(t);
+  await run(built);
+  const files = new DirTree(built.root).list();
+  assert.ok(!files.some((f) => f.startsWith("apps/site") || f.startsWith(".github")));
+  assert.ok(!files.includes("AGENTS.md"));
+  assert.ok(files.includes("docs/upstream/AGENTS.md.txt"));
+  assert.ok(!fs.existsSync(path.join(built.root, ".github")), "empty folders are removed");
+  assert.equal(built.read("LICENSE"), "Copyright Acme Code\n");
+});
+
+test("names with spaces and umlauts, file modes and binaries survive", async (t) => {
+  const built = fixture.buildFixture(t);
+  await run(built);
+  const tree = new DirTree(built.root);
+  assert.match(built.read("apps/server/src/größe und maß.ts"), /"Forklab"/);
+  assert.equal(tree.mode("scripts/install.sh"), "100755");
+  assert.match(built.read("scripts/install.sh"), /\$HOME\/\.forklab/);
+  assert.deepEqual(tree.read("assets/logo.png"), fixture.REPLACEMENT_PNG);
+});
+
+test("a symlink is left as it is and never written through", async (t) => {
+  const built = fixture.buildFixture(t);
+  const outside = path.join(path.dirname(built.root), "outside.ts");
+  fs.writeFileSync(outside, `export const name = "Acme Code";\n`);
+  fs.symlinkSync(outside, path.join(built.root, "apps/web/src/link.ts"));
+  assert.deepEqual(await failuresOf(built), []);
+  assert.equal(fs.readFileSync(outside, "utf8"), `export const name = "Acme Code";\n`);
+  assert.equal(new DirTree(built.root).mode("apps/web/src/link.ts"), "120000");
+});
+
+test("translations follow the renamed English text", async (t) => {
+  const built = fixture.buildFixture(t);
+  const report = await run(built);
+  const german = JSON.parse(built.read("apps/web/src/i18n/translations/de.json"));
+  const english = JSON.parse(built.read("apps/web/src/i18n/translations/en.json"));
+  const welcome = catalogKey("Welcome to Forklab", undefined, "MESSAGE_TREE");
+  const save = catalogKey("Save in Forklab", "button", "MESSAGE_TREE");
+  assert.equal(german[welcome], "Willkommen bei Forklab");
+  assert.equal(german[save], "In Forklab speichern");
+  assert.equal(english[welcome], "Welcome to Forklab");
+  assert.equal(german["1111111111111111"], "Unverändert");
+  assert.equal(german["0000000000000000"], undefined, "no wrong text under an unknown key");
+  assert.ok(report.notices.some((n) => n.rule === "catalogs" && n.reason.includes("English")));
+});
+
+test("a literal under its minimum fails", async (t) => {
+  const built = fixture.buildFixture(t, { rules: (r) => r.replace("min: 6", "min: 60") });
+  assert.match(only(await failuresOf(built), "name").reason, /expected at least 60/);
+});
+
+test("anyOf with no match and with two matches fails", async (t) => {
+  const none = { "apps/server/src/key.ts": `export const key = other();\n` };
+  const both = { "apps/server/src/key.ts": `export const key = "phk_a";\nloadKey();\n` };
+  const zero = only(await failuresOf(fixture.buildFixture(t, { files: none })), "key");
+  const two = only(await failuresOf(fixture.buildFixture(t, { files: both })), "key");
+  assert.match(zero.reason, /0 did/);
+  assert.match(two.reason, /2 did/);
+});
+
+test("a critical rule fails when upstream changes the text around the same words", async (t) => {
+  const files = {
+    "apps/web/src/telemetry.ts": `export const telemetryEnabled: boolean = true;\nexport const host = "https://acme.example";\n`,
+  };
+  const failure = only(await failuresOf(fixture.buildFixture(t, { files })), "telemetry");
+  assert.equal(failure.file, "apps/web/src/telemetry.ts");
+});
+
+test("a critical rule fails when a second site appears", async (t) => {
+  const line = "export const telemetryEnabled = true;\n";
+  const files = { "apps/web/src/telemetry.ts": `${line}// ${line}const host = "acme.example";\n` };
+  const failure = only(await failuresOf(fixture.buildFixture(t, { files })), "telemetry");
+  assert.match(failure.reason, /found 2/);
+});
+
+test("replacing a file upstream removed fails; a changed one is reported", async (t) => {
+  const gone = fixture.buildFixture(t, { files: { "assets/logo.png": undefined } });
+  assert.equal(only(await failuresOf(gone), "replace").file, "assets/logo.png");
+
+  const changed = await run(fixture.buildFixture(t));
+  assert.ok(changed.notices.some((n) => n.rule === "replace"));
+  const known = sha256(fixture.UPSTREAM_PNG);
+  const same = await run(fixture.buildFixture(t, { rules: (r) => r.replace("PREIMAGE", known) }));
+  assert.ok(!same.notices.some((n) => n.rule === "replace"));
+});
+
+test("a pattern that prunes nothing fails", async (t) => {
+  const built = fixture.buildFixture(t, {
+    rules: (r) => r.replace('"apps/site/"', '"apps/gone/"'),
+  });
+  assert.match(only(await failuresOf(built), "prune").reason, /apps\/gone/);
+});
+
+test("an upstream file at a path we own stops the run", async (t) => {
+  const files = { "packages/fork-core/index.ts": "export {};\n" };
+  const failure = only(await failuresOf(fixture.buildFixture(t, { files })), "paths");
+  assert.equal(failure.file, "packages/fork-core/index.ts");
+});
+
+test("a changed value under jsonSet stops the run", async (t) => {
+  const files = { "package.json": `{ "scripts": { "check": "new" } }\n` };
+  only(await failuresOf(fixture.buildFixture(t, { files })), "check");
+});
+
+test("a formatted file stays formatted when a rename changes its width", async (t) => {
+  // Fits the line width with the old name and no longer does with the new one.
+  const call = (name) =>
+    `run("${name}", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbb");`;
+  const files = { "apps/web/src/wide.ts": `${call("Acme Code")}\n` };
+  const built = fixture.buildFixture(t, {
+    files,
+    identity: { name: "A Much Longer Product Name" },
+    rules: (r) => r.replace("max: 40", "max: 400"),
+  });
+  assert.deepEqual(await failuresOf(built), []);
+  assert.match(built.read("apps/web/src/wide.ts"), /^run\(\n {2}"A Much Longer Product Name",\n/);
+});
+
+test("a string that grew past upstream's limit is reported with its line", async (t) => {
+  const built = fixture.buildFixture(t, { identity: { name: "A Much Longer Product Name" } });
+  const failure = only(await failuresOf(built), "settings-row");
+  assert.match(failure.file, /settings\.tsx:\d+$/);
+});
+
+test("generated files are not formatted", async (t) => {
+  const ugly = `export   const   name="Acme Code"\n`;
+  const files = { "apps/web/src/routeTree.gen.ts": ugly, "apps/web/src/ugly.ts": ugly };
+  const built = fixture.buildFixture(t, { files });
+  assert.deepEqual(await failuresOf(built), []);
+  assert.equal(built.read("apps/web/src/routeTree.gen.ts"), `export   const   name="Forklab"\n`);
+  assert.equal(built.read("apps/web/src/ugly.ts"), `export const name = "Forklab";\n`);
+});
+
+test("scratch files are gone after a failure half way", async (t) => {
+  const tmp = fixture.scratch(t);
+  const previous = process.env.TMPDIR;
+  const built = fixture.buildFixture(t);
+  process.env.TMPDIR = tmp;
+  try {
+    const broken = { ...fixture.formatter, command: ["/nonexistent/formatter"] };
+    const report = await run(built, broken);
+    assert.equal(only(report.failures, "format").rule, "format");
+    fs.writeFileSync(path.join(built.root, "package.json"), "not json");
+    await assert.rejects(run(built));
+    assert.deepEqual(fs.readdirSync(tmp), []);
+    assert.ok(!new DirTree(built.root).list().some((file) => file.startsWith(".fork")));
+  } finally {
+    if (previous === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = previous;
+  }
+});

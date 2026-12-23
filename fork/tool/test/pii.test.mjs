@@ -37,6 +37,13 @@ test("upstream's files are searched for the private words only", () => {
   assert.deepEqual(hits, [{ rule: "private-word", where: "docs/a.md:2" }]);
 });
 
+test("a short name counts on its own, a long one inside a word too", () => {
+  const words = ["Mira", "Mirabelle"];
+  assert.deepEqual(rulesHit("admirals", { words }), []);
+  assert.deepEqual(rulesHit("mira_mac", { words }), ["private-word"]);
+  assert.deepEqual(rulesHit("mirabelles", { words }), ["private-word"]);
+});
+
 test("a commit by a real address, or with one in its message, is caught", () => {
   const bot = at("1+bot", "users.noreply.github.com");
   const commits = [

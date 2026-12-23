@@ -10,7 +10,13 @@ const linesOf = (text, pattern) => {
   return found;
 };
 
-const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Below this many letters a name also turns up inside ordinary words of some language. */
+const SHORT = 5;
+
+function patternFor(word) {
+  const escaped = word.normalize("NFC").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return word.length < SHORT ? `(?<!\\p{L})${escaped}(?!\\p{L})` : escaped;
+}
 
 /** The owner's own list of names, hosts and addresses; one per line, kept outside the repository. */
 export function privateWords(file) {
@@ -25,9 +31,7 @@ export function privateWords(file) {
 /** @param files `[{ path, data }]` @returns `[{ rule, where }]` */
 export function scanFiles(files, { rules, words, isOurs }) {
   const patterns = rules.map(({ id, pattern }) => ({ id, pattern: new RegExp(pattern) }));
-  const listed =
-    words.length > 0 &&
-    new RegExp(words.map((word) => escape(word.normalize("NFC"))).join("|"), "iu");
+  const listed = words.length > 0 && new RegExp(words.map(patternFor).join("|"), "iu");
   const hits = [];
   for (const { path, data } of files) {
     const name = path.normalize("NFC");

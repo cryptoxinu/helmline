@@ -100,11 +100,13 @@ const makePort = Effect.gen(function* () {
   });
 
   const carryOn = Effect.fnUntraced(function* (thread: StoppedThread, to: Account, from: Account) {
-    const { shell, providers, settings } = yield* read(thread);
+    const { shell, isWanted, providers, settings } = yield* read(thread);
     const provider = providers.find(({ instanceId }) => instanceId === to.id);
     const selection =
       provider && selectionOn(provider, shell.modelSelection, settings.fallbackModelSelection);
-    if (!selection) return;
+    // Chosen a moment ago: since then a person or a provider may have changed what it rests on.
+    if (!isWanted || selection?.model !== to.model)
+      return yield* Effect.fail("the thread or the account changed after it was chosen");
     const names = { from: from.label, to: to.label };
     yield* threads.dispatch(toCommand(thread, selection, names, yield* DateTime.now));
   });

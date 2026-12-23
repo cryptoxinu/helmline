@@ -58,6 +58,13 @@ export const edits = [
     "--update-foreground: var(--color-blue-400);",
     "--update-foreground: var(--foreground);",
   ),
+  // A white knob on a white track would hide which way the switch is.
+  anchored(
+    "accent-phone-switch",
+    "apps/mobile/src/components/ui/ThemedSwitch.tsx",
+    '      trackColorOnClassName="accent-switch-active-track"\n',
+    '      trackColorOnClassName="accent-switch-active-track"\n      thumbColorClassName={props.value ? "accent-switch-active-thumb" : undefined}\n',
+  ),
   anchored(
     "accent-pages-text",
     PAGES,

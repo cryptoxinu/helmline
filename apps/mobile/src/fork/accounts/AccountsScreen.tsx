@@ -67,7 +67,7 @@ function AccountRow(props: { readonly account: AccountCells; readonly now: numbe
     <View
       accessible
       accessibilityLabel={[account.name, words, ...cells].join(", ")}
-      className="flex-row items-center gap-3 px-4 py-3"
+      className={`flex-row gap-3 px-4 py-3 ${isLarge ? "items-start" : "items-center"}`}
     >
       <AccountIcon driver={account.driver} />
       <View className="flex-1">

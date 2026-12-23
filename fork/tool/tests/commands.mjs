@@ -12,9 +12,9 @@ const REPORTS = "fork/reports";
 
 const total = (files, count) => Object.values(files).reduce((sum, file) => sum + count(file), 0);
 
-/** One line per test file, so that a later change shows as one line. */
-function formatRecord({ commit, platform, files }) {
-  const lines = Object.entries(files).map(([file, { ran, skipped, failed }]) => {
+/** One line per test file, so that a later change shows as one line. What is zero is left out. */
+export function formatRecord({ commit, platform, files }) {
+  const lines = Object.entries(files).map(([file, { ran, skipped = 0, failed = [] }]) => {
     const value = {
       ran,
       ...(skipped > 0 && { skipped }),

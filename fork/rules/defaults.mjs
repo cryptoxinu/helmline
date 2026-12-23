@@ -5,6 +5,8 @@ const SETTINGS = "packages/contracts/src/settings.ts";
 
 const SAVING_TEST = "apps/web/src/components/settings/scopedSettings.test.ts";
 
+const PANEL_TEST = "apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx";
+
 const on = (key) =>
   anchored(
     `default ${key}`,
@@ -33,5 +35,12 @@ export const edits = [
     /\{ reviewGuidesEnabled: true \}\),(\s+)upgradedLaptop\(\{ reviewGuidesEnabled: true \}\)/,
     "{ reviewGuidesEnabled: false }),$1upgradedLaptop({ reviewGuidesEnabled: false })",
     2,
+  ),
+  // Usage is drawn in the panel this test renders, so its made-up server has to know about usage.
+  anchored(
+    "test-panel-usage",
+    PANEL_TEST,
+    /^( *)settings: \{\},\n/m,
+    "$1settings: {},\n$1providers: [],\n$1usageLimitSources: [],\n",
   ),
 ];

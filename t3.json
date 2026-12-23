@@ -1,0 +1,10 @@
+{
+  "iconPath": "assets/prod/t3-black-web-apple-touch-180.png",
+  "scripts": [
+    {
+      "name": "Dev",
+      "command": "./fk run vp run dev",
+      "icon": "play"
+    }
+  ]
+}

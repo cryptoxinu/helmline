@@ -143,6 +143,23 @@ test("a literal under its minimum fails", async (t) => {
   assert.match(only(await failuresOf(built), "name").reason, /expected at least 60/);
 });
 
+test("a literal with `files` changes those files alone, and no catalog", async (t) => {
+  const rules = (r) =>
+    r.replace(
+      '{ id: "name"',
+      '{ id: "owner", files: ["**/*.test.ts"], find: /Save/g, to: "Keep", min: 1 },\n    { id: "name"',
+    );
+  const files = {
+    "apps/web/src/a.test.ts": `const a = "Save";\n`,
+    "apps/web/src/a.ts": `const a = "Save";\n`,
+  };
+  const built = fixture.buildFixture(t, { rules, files });
+  assert.deepEqual(await failuresOf(built), []);
+  assert.equal(built.read("apps/web/src/a.test.ts"), `const a = "Keep";\n`);
+  assert.equal(built.read("apps/web/src/a.ts"), `const a = "Save";\n`);
+  assert.match(built.read("apps/web/src/i18n/translations/en.json"), /Save in Forklab/);
+});
+
 test("anyOf with no match and with two matches fails", async (t) => {
   const none = { "apps/server/src/key.ts": `export const key = other();\n` };
   const both = { "apps/server/src/key.ts": `export const key = "phk_a";\nloadKey();\n` };

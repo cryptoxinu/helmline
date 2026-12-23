@@ -58,7 +58,11 @@ function renameAndTranslate(tree, report, rules, replaced) {
     scope: rules.scope,
     skip: (file) => isCatalog(file) || replaced.has(file),
   });
-  applyCatalogs(tree, report, { directories: rules.catalogs, literals: rules.literals, contexts });
+  applyCatalogs(tree, report, {
+    directories: rules.catalogs,
+    literals: rules.literals.filter((rule) => !rule.files),
+    contexts,
+  });
   checkMinimums(report, rules.literals);
 }
 

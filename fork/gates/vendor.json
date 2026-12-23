@@ -3,7 +3,7 @@
   "rules": [
     {
       "id": "vendor-domain",
-      "pattern": "\\bt3\\.codes\\b|\\bt3tools\\.com\\b|\\bt3\\.tools\\b"
+      "pattern": "\\bt3\\\\?\\.codes\\b|\\bt3tools\\.com\\b|\\bt3\\.tools\\b"
     },
     {
       "id": "vendor-repo",
@@ -44,6 +44,10 @@
     {
       "id": "vendor-home",
       "pattern": "(?:homedir\\(\\)|HomeDirectory|\\bhome|homeDirectory), \"\\.t3\"|(?:\\$HOME|~)/\\.t3\\b"
+    },
+    {
+      "id": "vendor-env",
+      "pattern": "\\bT3CODE_"
     }
   ],
   "allow": [
@@ -82,6 +86,179 @@
       "rule": "vendor-mark",
       "path": "fork/gates/vendor.json",
       "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "apps/server/src/speech/*.ts",
+      "match": "pingdotgg/audio.cpp",
+      "why": "the released voice libraries"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "packages/audio-cpp/src/runtime.ts",
+      "match": "pingdotgg/audio.cpp",
+      "why": "the released voice libraries"
+    },
+    {
+      "rule": "vendor-keys",
+      "path": "apps/server/src/cloud/*.test.ts",
+      "match": "pk_test_Y2xlcmsuZXhhbXBsZS50ZXN0JA==",
+      "why": "a made-up key for clerk.example.test"
+    },
+    {
+      "rule": "brand-name",
+      "path": "patches/*.patch",
+      "match": "T3 Code",
+      "why": "upstream's comments in its changes to libraries"
+    },
+    {
+      "rule": "third-party-telemetry",
+      "path": "patches/@cursor__sdk@*.patch",
+      "match": "posthog.com",
+      "why": "library code quoted as context"
+    },
+    {
+      "rule": "brand-name",
+      "path": "oxlint-plugin-t3code/rules/*.test.ts",
+      "match": "T3 Code",
+      "why": "sample text of a lint rule"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "oxlint-plugin-t3code/rules/*.test.ts",
+      "match": "pingdotgg/t3code",
+      "why": "sample text of a lint rule"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "apps/mobile/deps/README.md",
+      "why": "says where a bundled library was built"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "apps/web/deps/README.md",
+      "why": "says where a bundled library was built"
+    },
+    {
+      "rule": "third-party-telemetry",
+      "path": "fork/rules/egress.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-domain",
+      "path": "fork/rules/egress.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-keys",
+      "path": "fork/rules/egress.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "fork/rules/egress.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-team",
+      "path": "fork/rules/egress.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "brand-name",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-team",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-env",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-domain",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-bundle",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-bundle",
+      "path": "fork/rules/structure.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "third-party-telemetry",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-keys",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-env",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-domain",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-bundle",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-env",
+      "path": "oxlint-plugin-t3code/rules/*.test.ts",
+      "match": "T3CODE_BITBUCKET_",
+      "why": "sample text of a lint rule"
+    },
+    {
+      "rule": "vendor-env",
+      "path": "docs/plan/DECISIONS.md",
+      "why": "the naming decision quotes it"
+    },
+    {
+      "rule": "vendor-env",
+      "path": "fork/tool/test/run.test.mjs",
+      "why": "checks that upstream's variables never reach our runs"
+    },
+    {
+      "rule": "vendor-env",
+      "path": "fork/rules/egress.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "brand-name",
+      "path": "AGENTS.md",
+      "why": "attribution"
+    },
+    {
+      "rule": "brand-name",
+      "path": "NOTICE",
+      "why": "attribution"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "NOTICE",
+      "why": "attribution: the link to upstream"
     }
   ]
 }

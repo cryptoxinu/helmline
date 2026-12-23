@@ -171,8 +171,10 @@ const COMMANDS = {
   run: {
     help: "[NAME=value ...] <command>   run with a temporary home and a scrubbed environment",
     run(argv) {
-      const { defaultPort } = JSON.parse(fs.readFileSync(path.join(FORK, "identity.json"), "utf8"));
-      return runIsolated({ argv, port: defaultPort });
+      const { defaultPort, cli } = JSON.parse(
+        fs.readFileSync(path.join(FORK, "identity.json"), "utf8"),
+      );
+      return runIsolated({ argv, port: defaultPort, cli });
     },
   },
 };

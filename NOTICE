@@ -1,0 +1,13 @@
+Helmline
+
+This is a modified version of T3 Code (https://github.com/pingdotgg/t3code),
+Copyright (c) 2026 T3 Tools Inc., used under the MIT License in LICENSE.
+
+The changes are made by the rules in fork/rules and the code in the folders listed in
+fork/rules/owned-paths.txt. They are released under the same MIT License.
+
+T3 Code's name, logos and icons belong to T3 Tools Inc. This version does not use them, except
+where it names the project it comes from. It is not affiliated with, endorsed by or maintained by
+T3 Tools Inc.
+
+Licences of bundled software are in third-party-licenses/.

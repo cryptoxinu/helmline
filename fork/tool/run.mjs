@@ -14,7 +14,7 @@ const SIGNAL_EXIT_BASE = 128;
 const GRACE_MS = 3000;
 const POLL_MS = 50;
 
-export function isolatedEnvironment({ env, home, port, set = {} }) {
+export function isolatedEnvironment({ env, home, port, cli, set = {} }) {
   const passed = Object.fromEntries(PASSED.filter((k) => env[k]).map((k) => [k, env[k]]));
   const tmp = path.join(home, "tmp");
   return {
@@ -31,7 +31,7 @@ export function isolatedEnvironment({ env, home, port, set = {} }) {
     npm_config_cache: path.join(cacheDir(env), "npm"),
     DO_NOT_TRACK: "1",
     FK_ISOLATED: "1",
-    T3CODE_PORT: String(port),
+    [`${cli.toUpperCase()}_PORT`]: String(port),
     ...set,
   };
 }
@@ -72,7 +72,7 @@ async function endGroup(group) {
   }
 }
 
-export async function runIsolated({ argv, port, cwd = process.cwd(), env = process.env }) {
+export async function runIsolated({ argv, port, cli, cwd = process.cwd(), env = process.env }) {
   const { set, command } = parseCommand(argv);
   if (command.length === 0) throw new Error("usage: ./fk run [NAME=value ...] <command>");
   // The real path: macOS hands out a symlinked temporary folder.
@@ -83,7 +83,7 @@ export async function runIsolated({ argv, port, cwd = process.cwd(), env = proce
   try {
     const child = spawn(command[0], command.slice(1), {
       cwd,
-      env: isolatedEnvironment({ env, home, port, set }),
+      env: isolatedEnvironment({ env, home, port, cli, set }),
       // Its own process group, so that its whole family can be ended. It gets no input.
       stdio: ["ignore", "inherit", "inherit"],
       detached: true,

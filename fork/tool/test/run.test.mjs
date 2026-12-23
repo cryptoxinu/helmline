@@ -22,7 +22,7 @@ test("a run sees a temporary home and none of the caller's variables", (t) => {
   const { env, home } = JSON.parse(result.stdout);
   for (const name of Object.keys(secrets)) assert.equal(env[name], undefined, name);
   assert.equal(env.PLANTED, "yes");
-  assert.equal(env.T3CODE_PORT, "14773");
+  assert.equal(env.HELMLINE_PORT, "14773");
   assert.ok(home.startsWith(tmp + path.sep));
   assert.ok(env.TMPDIR.startsWith(home));
   assert.deepEqual(fs.readdirSync(tmp), [], "the home is removed");

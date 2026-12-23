@@ -304,6 +304,7 @@ export const untranslatedCopy = {
     "**/*.test-fixtures.ts",
     "**/{test-fixtures,*TestFixtures}.ts",
     "apps/mobile/src/features/development/**",
+    "**/src/fork/**",
     "packages/client-runtime/src/rpc/**",
   ],
   rules: { "t3code/no-untranslated-copy": "error" as const },

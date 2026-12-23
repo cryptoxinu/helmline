@@ -1,12 +1,12 @@
 diff --git a/apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx
-index 865a10923d80b9282bcef819613d742a313284cd..42f1c405d44b5376839d3a134f558ac9c753058f 100644
+index 865a10923d80b9282bcef819613d742a313284cd..f550960d61c0f6468d91788c8a09efb9b376150e 100644
 --- a/apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx
 +++ b/apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx
 @@ -24,6 +24,7 @@ import { Linking, Platform } from "react-native";
  import { useSafeAreaInsets } from "react-native-safe-area-context";
  
  import { AppText as Text } from "../../components/ui/AppText";
-+import { NotificationsScreen } from "../../fork/compose.screens";
++import { NotificationsScreen } from "../../fork/compose";
  import {
    createEnvironmentCommand,
    isAtomCommandInterrupted,

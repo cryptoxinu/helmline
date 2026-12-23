@@ -24,7 +24,7 @@ import { Linking, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
-import { NotificationsScreen } from "../../fork/compose.screens";
+import { NotificationsScreen } from "../../fork/compose";
 import {
   createEnvironmentCommand,
   isAtomCommandInterrupted,

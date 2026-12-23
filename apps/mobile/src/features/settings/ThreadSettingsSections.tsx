@@ -25,7 +25,6 @@ import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/prefer
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoiceRow";
-import { UsageLimitSettingsExtras } from "../../fork/compose";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -238,11 +237,6 @@ export function AutoSettleSettingsRows(props: {
     <View className="gap-6">
       {!projectSelected ? (
         <SettingsSection title={gt`Usage limits`}>
-          <UsageLimitSettingsExtras
-            valueOf={(key) => uniformMobileSetting(displayTargets, key)}
-            isDisabled={disabledFor}
-            write={props.write}
-          />
           <SettingsSwitchRow
             icon="clock"
             label={gt`Resume after usage limits`}

@@ -30,7 +30,7 @@ import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
-import { HomeScreen } from "../../fork/compose.screens";
+import { HomeScreen } from "../../fork/compose";
 import { useHomeListOptions } from "./home-list-options";
 import {
   runWhenHomeCovered,

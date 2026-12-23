@@ -1,33 +1,35 @@
+import { type SwitchKey, useSwitching } from "../adapters/switching";
+import { SettingSection } from "../kit/SettingsPage";
 import { SettingSwitch } from "../kit/SettingSwitch";
 
-type SwitchKey = "switchAccountsAtLimit" | "switchProvidersAtLimit";
+const SWITCHES = [
+  {
+    key: "switchAccountsAtLimit",
+    icon: "arrow.left.arrow.right",
+    label: "Use another account",
+    subtitle: "Threads go on with your other account of the same provider.",
+  },
+  {
+    key: "switchProvidersAtLimit",
+    icon: "arrow.triangle.branch",
+    label: "Use another provider",
+    subtitle: "Only when no account of the same provider has room.",
+  },
+] as const satisfies ReadonlyArray<{ readonly key: SwitchKey; readonly [name: string]: string }>;
 
-export interface SwitchingSettingsProps {
-  /** Null when the chosen computers disagree. */
-  readonly valueOf: (key: SwitchKey) => boolean | null;
-  readonly isDisabled: (key: SwitchKey) => boolean;
-  readonly write: (patch: { readonly [key in SwitchKey]?: boolean }) => void;
-}
-
-export function SwitchingSettings({ valueOf, isDisabled, write }: SwitchingSettingsProps) {
+export function SwitchingSettings() {
+  const { isConnected, valueOf, change } = useSwitching();
   return (
-    <>
-      <SettingSwitch
-        icon="arrow.left.arrow.right"
-        label="Switch to another account"
-        subtitle="At a limit, threads continue on your other account of the same provider."
-        value={valueOf("switchAccountsAtLimit")}
-        disabled={isDisabled("switchAccountsAtLimit")}
-        onValueChange={(value) => write({ switchAccountsAtLimit: value })}
-      />
-      <SettingSwitch
-        icon="arrow.triangle.branch"
-        label="Switch to another provider"
-        subtitle="Used when no account of the same provider has room."
-        value={valueOf("switchProvidersAtLimit")}
-        disabled={isDisabled("switchProvidersAtLimit")}
-        onValueChange={(value) => write({ switchProvidersAtLimit: value })}
-      />
-    </>
+    <SettingSection title="When an account runs out">
+      {SWITCHES.map(({ key, ...words }) => (
+        <SettingSwitch
+          key={key}
+          {...words}
+          value={valueOf(key)}
+          disabled={!isConnected}
+          onValueChange={(value) => change(key, value)}
+        />
+      ))}
+    </SettingSection>
   );
 }

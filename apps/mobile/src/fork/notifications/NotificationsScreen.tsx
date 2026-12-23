@@ -1,5 +1,5 @@
 import { type MacReach, useNotifications } from "../adapters/notifications";
-import { SettingRow, SettingSection, SettingsPage } from "../kit/SettingsPage";
+import { FactRow, SettingSection, SettingsPage } from "../kit/SettingsPage";
 import { SettingSwitch } from "../kit/SettingSwitch";
 
 const REACH: Readonly<Record<MacReach["state"], string>> = {
@@ -40,7 +40,7 @@ export function NotificationsScreen() {
       {macs.length === 0 ? null : (
         <SettingSection title="Your Macs">
           {macs.map(({ key, name, state }) => (
-            <SettingRow key={key} icon="desktopcomputer" label={name} value={REACH[state]} />
+            <FactRow key={key} icon="desktopcomputer" label={name} value={REACH[state]} />
           ))}
         </SettingSection>
       )}

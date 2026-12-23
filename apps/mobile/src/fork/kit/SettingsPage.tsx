@@ -1,11 +1,29 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { View } from "react-native";
 
+import { ListRowLayout } from "../../components/ui/ListRowLayout";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
-import { SettingsRow } from "../../features/settings/components/SettingsRow";
 import { SettingsScreen } from "../../features/settings/components/SettingsScreen";
 import { SettingsSection } from "../../features/settings/components/SettingsSection";
 
-export { SettingsRow as SettingRow, SettingsSection as SettingSection };
+export { SettingsSection as SettingSection };
+
+/** A row that only says something. It leads nowhere, so it has no arrow. */
+export function FactRow(props: {
+  readonly icon: ComponentProps<typeof ListRowLayout>["icon"];
+  readonly label: string;
+  readonly value: string;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${props.label}, ${props.value}`}
+      className="bg-grouped-card"
+    >
+      <ListRowLayout icon={props.icon} label={props.label} detail={props.value} />
+    </View>
+  );
+}
 
 /** A page inside Settings, in the look of upstream's. */
 export function SettingsPage(props: { readonly title: string; readonly children: ReactNode }) {

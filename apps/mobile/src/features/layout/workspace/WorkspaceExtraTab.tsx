@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { type NavigationTab } from "./navigation-tab-order";
 import { NativeStackScreenOptions } from "../../../native/StackHeader";
-import { AccountsScreen } from "../../../fork/compose.screens";
+import { AccountsScreen } from "../../../fork/compose";
 import { WorkflowsScreen } from "../../workflows/WorkflowsScreen";
 
 export function WorkspaceExtraTab(props: {

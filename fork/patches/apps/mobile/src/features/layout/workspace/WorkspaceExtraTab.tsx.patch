@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/features/layout/workspace/WorkspaceExtraTab.tsx b/apps/mobile/src/features/layout/workspace/WorkspaceExtraTab.tsx
-index 71f4dcf4380f150e78641212562904fb5b3ae6e2..027870284d989eeb990bb13db6b2c1a58c4711c3 100644
+index 71f4dcf4380f150e78641212562904fb5b3ae6e2..7b5a516261554b1351b39d97ba81510610fafcd8 100644
 --- a/apps/mobile/src/features/layout/workspace/WorkspaceExtraTab.tsx
 +++ b/apps/mobile/src/features/layout/workspace/WorkspaceExtraTab.tsx
 @@ -1,7 +1,7 @@
@@ -7,7 +7,7 @@ index 71f4dcf4380f150e78641212562904fb5b3ae6e2..027870284d989eeb990bb13db6b2c1a5
  import { type NavigationTab } from "./navigation-tab-order";
  import { NativeStackScreenOptions } from "../../../native/StackHeader";
 -import { UsageRouteScreen } from "../../usage/UsageRouteScreen";
-+import { AccountsScreen } from "../../../fork/compose.screens";
++import { AccountsScreen } from "../../../fork/compose";
  import { WorkflowsScreen } from "../../workflows/WorkflowsScreen";
  
  export function WorkspaceExtraTab(props: {

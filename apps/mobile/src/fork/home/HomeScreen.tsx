@@ -6,6 +6,7 @@ import { useHomeScope } from "../adapters/scope";
 import { factsOf, threadKey, useHomeClock, type HomeProps, type Thread } from "../adapters/threads";
 import { Card, CardLine, FoldTitle, Text } from "../kit/Card";
 import { ListScreen } from "../kit/ListScreen";
+import { useHasLargeText } from "../kit/largeText";
 import { BucketMark } from "../kit/Marks";
 import { ThreadList } from "../kit/ThreadList";
 import { groupThreads, headline, type Bucket } from "@t3tools/fork-core/threads";
@@ -80,6 +81,7 @@ function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }
   const [toggled, setToggled] = useState<ReadonlySet<Bucket>>(new Set());
   const { now, rightsOn } = useHomeClock(home.threads);
   const scope = useHomeScope(home);
+  const isLarge = useHasLargeText();
   const threads = new Map<string, Thread>(
     scope.threads.map((thread) => [threadKey(thread), thread]),
   );
@@ -97,8 +99,8 @@ function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }
   };
   return (
     <ListScreen>
-      <View className="flex-row items-start gap-3 px-1 pb-1 pt-2">
-        <View className="flex-1" accessible accessibilityRole="header">
+      <View className={`${isLarge ? "items-start" : "flex-row items-start"} gap-3 px-1 pb-1 pt-2`}>
+        <View className={isLarge ? "" : "flex-1"} accessible accessibilityRole="header">
           <Text className="text-3xl font-t3-bold">{top.title}</Text>
           <Text className="text-sm text-foreground-muted">{top.rest}</Text>
         </View>

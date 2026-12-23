@@ -22,13 +22,7 @@ export function useAccounts(): {
   return { accounts, now: useNowMinuteMs(), refreshing, refresh: () => void refresh() };
 }
 
-export function useAccountPages(): {
-  readonly openSwitching: () => void;
-  readonly openCosts: () => void;
-} {
+export function useOpenCosts(): () => void {
   const navigation = useNavigation();
-  return {
-    openSwitching: () => openSettings(navigation, "SettingsThreads"),
-    openCosts: () => openSettings(navigation, "SettingsUsage"),
-  };
+  return () => openSettings(navigation, "SettingsUsage");
 }

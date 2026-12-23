@@ -39,6 +39,8 @@ export interface HomeRow {
   readonly action: string | null;
   readonly time: string;
   readonly unseen: boolean;
+  /** Its Mac is connected, so what its subagents do is current. */
+  readonly reachable: boolean;
 }
 
 const MINUTE = 60_000;
@@ -128,6 +130,7 @@ export function homeRow(facts: ThreadFacts, now: number): HomeRow {
     action: ask?.[1] ?? null,
     time: shortAge(bucket === "working" ? facts.startedAt : facts.finishedAt, now),
     unseen: facts.unseen,
+    reachable: facts.status !== "offline",
   };
 }
 

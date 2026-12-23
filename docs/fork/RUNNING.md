@@ -21,6 +21,8 @@ When an account runs out in the middle of a thread, the thread goes on with anot
 - **Switch to another account:** the same provider and the same model.
 - **Switch to another provider:** only when no account of the same provider has room.
 
+On the phone the same two switches are on the Accounts tab.
+
 ## On the phone
 
 The phone reaches the Mac over your own Tailscale network. No server of ours or of anyone else is in between. Pair it from Settings, Connections on the Mac.

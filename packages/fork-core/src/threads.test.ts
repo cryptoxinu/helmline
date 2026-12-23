@@ -25,6 +25,12 @@ const facts = (over: Partial<ThreadFacts> = {}): ThreadFacts => ({
 
 const bucket = (over: Partial<ThreadFacts>) => homeRow(facts(over), NOW).bucket;
 
+it("a thread on a Mac that is away waits, and its subagents are not shown as working", () => {
+  const row = homeRow(facts({ status: "offline" }), NOW);
+  expect([row.bucket, row.reachable]).toEqual(["waiting", false]);
+  expect(homeRow(facts({ status: "working" }), NOW).reachable).toBe(true);
+});
+
 describe("the bucket of a thread", () => {
   it("puts whatever waits for an answer first, even while the thread works", () => {
     expect(bucket({ ask: "command", status: "working" })).toBe("needsYou");

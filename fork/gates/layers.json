@@ -24,7 +24,6 @@
         "apps/server/src/fork/compose.ts",
         "apps/web/src/fork/compose.tsx",
         "apps/mobile/src/fork/compose.tsx",
-        "apps/mobile/src/fork/compose.screens.tsx",
         "apps/web/src/routes/**"
       ]
     },

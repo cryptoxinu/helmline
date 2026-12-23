@@ -3,10 +3,11 @@ import { clockTime } from "@t3tools/fork-core/threads";
 import { Fragment, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { useAccountPages, useAccounts } from "../adapters/accounts";
+import { useAccounts, useOpenCosts } from "../adapters/accounts";
 import { AccountIcon } from "../kit/AccountIcon";
 import { Card, CardLine, Text } from "../kit/Card";
 import { LinkRow } from "../kit/LinkRow";
+import { useHasLargeText } from "../kit/largeText";
 import { ListScreen } from "../kit/ListScreen";
 import { TabPage } from "../kit/TabPage";
 
@@ -30,6 +31,22 @@ function Cell(props: { readonly share: Share | null; readonly now: number }) {
   );
 }
 
+/** The same cell as a line of its own, for large text. */
+function CellLine(props: {
+  readonly label: string;
+  readonly share: Share | null;
+  readonly now: number;
+}) {
+  const { label, share, now } = props;
+  if (share === null) return null;
+  const refill = share.refillsAt === null ? "" : `, refills ${clockTime(share.refillsAt, now)}`;
+  return (
+    <Text className="text-xs text-foreground-muted">
+      {`${label}: ${share.leftPercent}%${refill}`}
+    </Text>
+  );
+}
+
 function inWords(account: AccountCells, now: number): string {
   if (account.state === "usedUp")
     return account.backAt === null ? "Used up" : `Out until ${clockTime(account.backAt, now)}`;
@@ -41,6 +58,7 @@ function inWords(account: AccountCells, now: number): string {
 function AccountRow(props: { readonly account: AccountCells; readonly now: number }) {
   const { account, now } = props;
   const words = inWords(account, now);
+  const isLarge = useHasLargeText();
   const cells = [
     account.session === null ? null : `${account.session.leftPercent}% left now`,
     account.week === null ? null : `${account.week.leftPercent}% left this week`,
@@ -58,13 +76,23 @@ function AccountRow(props: { readonly account: AccountCells; readonly now: numbe
         </Text>
         <Text
           className={`text-xs ${account.state === "usedUp" ? "text-danger-foreground" : "text-foreground-muted"}`}
-          numberOfLines={1}
+          numberOfLines={isLarge ? 3 : 1}
         >
           {words}
         </Text>
+        {isLarge ? (
+          <>
+            <CellLine label="Now" share={account.session} now={now} />
+            <CellLine label="This week" share={account.week} now={now} />
+          </>
+        ) : null}
       </View>
-      <Cell share={account.session} now={now} />
-      <Cell share={account.week} now={now} />
+      {isLarge ? null : (
+        <>
+          <Cell share={account.session} now={now} />
+          <Cell share={account.week} now={now} />
+        </>
+      )}
     </View>
   );
 }
@@ -73,17 +101,32 @@ function Note(props: { readonly children: ReactNode }) {
   return <Text className="px-1 pb-4 pt-2 text-xs text-foreground-muted">{props.children}</Text>;
 }
 
-export function AccountsScreen(props: { readonly headerTrailing?: ReactNode }) {
+function TableHead() {
+  return (
+    <View className="flex-row px-4 pt-3" importantForAccessibility="no-hide-descendants">
+      <Text className="flex-1 text-xs text-foreground-muted">What is left</Text>
+      <Text className="w-24 text-right text-xs text-foreground-muted">Now</Text>
+      <Text className="w-24 text-right text-xs text-foreground-muted">This week</Text>
+    </View>
+  );
+}
+
+/** @param children what another feature has to say under the accounts */
+export function AccountsScreen(props: {
+  readonly headerTrailing?: ReactNode;
+  readonly children: ReactNode;
+}) {
   return (
     <TabPage title="Accounts" trailing={props.headerTrailing}>
-      <Accounts />
+      <Accounts>{props.children}</Accounts>
     </TabPage>
   );
 }
 
-function Accounts() {
+function Accounts(props: { readonly children: ReactNode }) {
   const { accounts, now, refreshing, refresh } = useAccounts();
-  const { openSwitching, openCosts } = useAccountPages();
+  const openCosts = useOpenCosts();
+  const isLarge = useHasLargeText();
   const table = accountTable(accounts, now);
   return (
     <ListScreen refreshing={refreshing} onRefresh={refresh}>
@@ -92,11 +135,7 @@ function Accounts() {
       ) : (
         <>
           <Card>
-            <View className="flex-row px-4 pt-3" importantForAccessibility="no-hide-descendants">
-              <Text className="flex-1 text-xs text-foreground-muted">What is left</Text>
-              <Text className="w-24 text-right text-xs text-foreground-muted">Now</Text>
-              <Text className="w-24 text-right text-xs text-foreground-muted">This week</Text>
-            </View>
+            {isLarge ? null : <TableHead />}
             {table.map((account, index) => (
               <Fragment key={account.key}>
                 {index === 0 ? null : <CardLine />}
@@ -104,12 +143,16 @@ function Accounts() {
               </Fragment>
             ))}
           </Card>
-          <Note>The time under a number is when it refills.</Note>
+          {isLarge ? (
+            <View className="h-6" />
+          ) : (
+            <Note>The time under a number is when it refills.</Note>
+          )}
         </>
       )}
+      {props.children}
+      <View className="h-6" />
       <Card>
-        <LinkRow label="When an account runs out" onPress={openSwitching} />
-        <CardLine />
         <LinkRow label="Costs and tokens" onPress={openCosts} />
       </Card>
     </ListScreen>

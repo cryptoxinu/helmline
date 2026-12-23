@@ -19,7 +19,7 @@ export function Card(props: { readonly children: ReactNode }) {
 
 /** A hairline that starts where the text does. */
 export function CardLine() {
-  return <View className="ml-4 h-px bg-border-subtle" />;
+  return <View className="ml-4 h-px bg-foreground/10" />;
 }
 
 /** The black pill on a row that waits for the person. The whole row is the button. */

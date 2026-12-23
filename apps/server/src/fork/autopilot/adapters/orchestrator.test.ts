@@ -29,7 +29,11 @@ const FIRST = ProviderInstanceId.make("claudeAgent");
 const SECOND = ProviderInstanceId.make("claude-second");
 const THREAD = ThreadId.make("thread:autopilot");
 
-const provider = (instanceId: ProviderInstanceId, displayName: string): ServerProvider => ({
+const provider = (
+  instanceId: ProviderInstanceId,
+  displayName: string,
+  model = MODEL,
+): ServerProvider => ({
   instanceId,
   driver: DRIVER,
   displayName,
@@ -39,7 +43,7 @@ const provider = (instanceId: ProviderInstanceId, displayName: string): ServerPr
   status: "ready",
   auth: { status: "authenticated" },
   checkedAt: "2026-01-01T00:00:00.000Z",
-  models: [{ slug: MODEL, name: "Test", isCustom: false, capabilities: null }],
+  models: [{ slug: model, name: "Test", isCustom: false, capabilities: null }],
   slashCommands: [],
   skills: [],
   usageLimits: {
@@ -53,6 +57,16 @@ const makeApp = Effect.fnUntraced(function* (switchAccountsAtLimit: boolean) {
   const cwd = yield* checkpointWorkspace("autopilot");
   const turns: Array<McpToolkitSupport.ScriptedStartedTurn> = [];
   const work = new Map<string, Effect.Effect<void>>();
+  /** `afterRead` runs once, between autopilot's choice and its second look. */
+  const accounts = {
+    list: [provider(FIRST, "Work"), provider(SECOND, "Home")],
+    afterRead: Effect.void as Effect.Effect<void>,
+  };
+  const getProviders = Effect.suspend(() => {
+    const { list, afterRead } = accounts;
+    accounts.afterRead = Effect.void;
+    return Effect.as(afterRead, list);
+  });
   const adapterFor = (instanceId: ProviderInstanceId) =>
     McpToolkitSupport.makeScriptedProviderAdapter({
       instanceId,
@@ -67,7 +81,7 @@ const makeApp = Effect.fnUntraced(function* (switchAccountsAtLimit: boolean) {
     Effect.map(ProviderRegistry.ProviderRegistry, (base) =>
       ProviderRegistry.ProviderRegistry.of({
         ...base,
-        getProviders: Effect.succeed([provider(FIRST, "Work"), provider(SECOND, "Home")]),
+        getProviders,
       }),
     ),
   ).pipe(Layer.provide(ProviderRegistry.layerEmpty));
@@ -97,7 +111,7 @@ const makeApp = Effect.fnUntraced(function* (switchAccountsAtLimit: boolean) {
       }),
     ),
   );
-  return { cwd, turns, work, layer };
+  return { cwd, turns, work, accounts, layer };
 });
 
 const startThread = Effect.fnUntraced(function* (cwd: string) {
@@ -253,9 +267,10 @@ it.effect.each([
 it.effect.each([
   { parent: "waits", accounts: [FIRST, SECOND] },
   { parent: "is archived", accounts: [FIRST] },
+  { parent: "is archived once an account is chosen", accounts: [FIRST] },
 ] as const)("a subagent at its limit whose parent $parent runs on $accounts", (row) =>
   Effect.gen(function* () {
-    const { cwd, turns, work, layer } = yield* makeApp(true);
+    const { cwd, turns, work, accounts, layer } = yield* makeApp(true);
     yield* Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       yield* startThread(cwd);
@@ -280,16 +295,39 @@ it.effect.each([
       const child = turns.find(({ turn }) => turn.threadId !== THREAD)!;
       yield* hitLimit(child);
       yield* drain;
-      if (row.parent === "is archived") {
-        const commandId = CommandId.make("archive");
-        yield* orchestrator.dispatch({ type: "thread.archive", commandId, threadId: THREAD });
-      }
+      const archive = orchestrator
+        .dispatch({
+          type: "thread.archive",
+          commandId: CommandId.make("archive"),
+          threadId: THREAD,
+        })
+        .pipe(Effect.asVoid, Effect.orDie);
+      if (row.parent === "is archived") yield* archive;
+      if (row.parent === "is archived once an account is chosen") accounts.afterRead = archive;
       yield* work.get("autopilot")!;
       yield* drain;
 
       assert.deepEqual(yield* accountsUsed(child.turn.threadId), [...row.accounts]);
       const [task] = (yield* orchestrator.getThreadProjection(THREAD)).subagents;
       if (row.parent === "waits") assert.equal(task?.status, "running");
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a thread stays when the chosen account stops offering its model", () =>
+  Effect.gen(function* () {
+    const { cwd, turns, work, accounts, layer } = yield* makeApp(true);
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd);
+      yield* drain;
+      yield* hitLimit(turns[0]!);
+      yield* drain;
+      accounts.afterRead = Effect.sync(() => {
+        accounts.list = [provider(FIRST, "Work"), provider(SECOND, "Home", "claude-other")];
+      });
+      yield* work.get("autopilot")!;
+      yield* drain;
+      assert.deepEqual(yield* accountsUsed(THREAD), [FIRST]);
     }).pipe(Effect.provide(layer));
   }),
 );

@@ -215,12 +215,13 @@ const COMMANDS = {
       const files = values.commit ? readCommit(REPO, values.commit) : readWorktree(REPO);
       const commits = pii.readCommits(git, values.commit ?? "HEAD");
       const past = pii.readHistory(git, values.commit ?? "HEAD", files);
+      const names = pii.readOldNames(git, values.commit ?? "HEAD", files.concat(past));
       const hits = [
-        ...pii.scanFiles(files.concat(past), { rules, words, isOurs }),
+        ...pii.scanFiles([...files, ...past, ...names], { rules, words, isOurs }),
         ...pii.scanCommits(commits, { rules, words, authors }),
       ];
       for (const { rule, where } of hits) console.error(`${where}  [${rule}]`);
-      const looked = `${files.length} files, ${past.length} earlier versions, ${commits.length} commits`;
+      const looked = `${files.length} files, ${past.length} earlier versions, ${names.length} earlier names, ${commits.length} commits`;
       console.log(`pii: ${hits.length} hits in ${looked}`);
       return hits.length === 0 ? 0 : 1;
     },

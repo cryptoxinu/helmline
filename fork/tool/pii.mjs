@@ -30,18 +30,25 @@ export function scanFiles(files, { rules, words, isOurs }) {
     new RegExp(words.map((word) => escape(word.normalize("NFC"))).join("|"), "iu");
   const hits = [];
   for (const { path, data } of files) {
+    const name = path.normalize("NFC");
     const text = data.toString("utf8").normalize("NFC");
     const active = [
       ...(isOurs(path) ? patterns : []),
       ...(listed ? [{ id: "private-word", pattern: listed }] : []),
     ];
-    for (const { id, pattern } of active) {
-      if (pattern.test(path))
-        hits.push({ rule: id, where: `the name of a file in ${path.split("/")[0]}` });
-      for (const line of linesOf(text, pattern)) hits.push({ rule: id, where: `${path}:${line}` });
-    }
+    const named = active.filter(({ pattern }) => pattern.test(name));
+    const place = named.length === 0 ? path : `a file in ${folderOf(name, named)}`;
+    for (const { id } of named) hits.push({ rule: id, where: `the name of ${place}` });
+    for (const { id, pattern } of active)
+      for (const line of linesOf(text, pattern)) hits.push({ rule: id, where: `${place}:${line}` });
   }
   return hits;
+}
+
+/** The top folder of a file whose name is a hit, unless the folder is what gives it away. */
+function folderOf(name, rules) {
+  const top = name.slice(0, Math.max(0, name.indexOf("/")));
+  return top && !rules.some(({ pattern }) => pattern.test(top)) ? top : "the repository";
 }
 
 /** Everyone a commit names, and what it says. */
@@ -77,6 +84,18 @@ export function readCommits(git, revision) {
 
 const blobId = (data) =>
   createHash("sha1").update(`blob ${data.length}\0`).update(data).digest("hex");
+
+/** Names that files had in an earlier commit and no longer have, with nothing in them. */
+export function readOldNames(git, revision, files) {
+  const current = new Set(files.map(({ path }) => path));
+  // Every name enters a history through some commit's changes, a merge's included.
+  const changes = ["log", "--root", "-m", "--no-renames", "--name-only", "-z", "--format="];
+  const names = new Set(git.text([...changes, revision]).split("\0"));
+  return [...names]
+    .map((name) => name.replace(/^\n+/, ""))
+    .filter((name) => name && !current.has(name))
+    .map((path) => ({ path, data: Buffer.alloc(0) }));
+}
 
 /** Files that an earlier commit held and `files` no longer does: a pushed history shows them too. */
 export function readHistory(git, revision, files) {

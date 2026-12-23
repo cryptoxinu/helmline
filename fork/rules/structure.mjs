@@ -116,6 +116,13 @@ export const jsonSet = (n) => [
     expect: { t3: "./dist/bin.mjs" },
     value: { [n.cli]: "./dist/bin.mjs" },
   },
+  // Upstream's list of every setting an administrator can lock, with our two in it.
+  ...["switchAccountsAtLimit", "switchProvidersAtLimit"].map((key) => ({
+    id: `policy ${key}`,
+    file: "apps/server/src/policy/fixtures/current.json",
+    path: ["settings", key],
+    value: { value: false, locked: true },
+  })),
 ];
 
 const taskCache = [

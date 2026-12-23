@@ -13334,26 +13334,6 @@
   "e91952ce5869d80c": "agora",
   "216ab7514aea1d61": "Começar sem agente",
   "3ea437f214bc0c1d": "Voltar",
-  "1971d74de29d0bcd": [
-    "O Helmline coleta dados de uso do produto pseudonimizados para melhorar o app. Para recusar, consulte a",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "política de privacidade"
-    },
-    "."
-  ],
-  "b33f35083757b42c": [
-    "Consulte a",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "política de privacidade"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Ativar",
   "867aad9fa51d58df": "Configurar todos",
   "d45aa3e45e1f98e3": [
@@ -19391,8 +19371,6 @@
   ],
   "f21837892a7c1322": "Veja seus agentes, importe projetos e configure seu celular.",
   "4caaafb5bd6e5556": "Jurídico",
-  "96322706244c20d2": "Como tratamos seus dados, incluindo os dados de uso do produto pseudonimizados que o Helmline coleta.",
-  "839480a750be0623": ["Como tratamos seus dados. ", ["telemetryOff"]],
   "f6344ee7542c02b1": "Avisos de dependências, recursos e ferramentas opcionais usados pelo Helmline.",
   "e39a57514be028e9": "Revisar",
   "7c0512387c3a42ea": "Estável",

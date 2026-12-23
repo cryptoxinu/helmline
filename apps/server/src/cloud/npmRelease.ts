@@ -128,9 +128,5 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
   });
 });
 
-export const layer = Layer.succeed(
-  NpmRelease,
-  NpmRelease.of({
-    get: () => Effect.fail(new ServerNpmReleaseError({ reason: "Helmline is not on npm." })),
-  }),
-);
+const notOnNpm = Effect.fail(new ServerNpmReleaseError({ reason: "Helmline is not on npm." }));
+export const layer = Layer.succeed(NpmRelease, NpmRelease.of({ get: () => notOnNpm }));

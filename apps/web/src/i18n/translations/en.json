@@ -13090,26 +13090,6 @@
   "e91952ce5869d80c": "now",
   "216ab7514aea1d61": "Start without an agent",
   "3ea437f214bc0c1d": "Back",
-  "1971d74de29d0bcd": [
-    "Helmline collects pseudonymous product usage data to improve the app. To opt out, see the",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "privacy policy"
-    },
-    "."
-  ],
-  "b33f35083757b42c": [
-    "See the",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "privacy policy"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Turn on",
   "867aad9fa51d58df": "Set up all",
   "d45aa3e45e1f98e3": [
@@ -19147,8 +19127,6 @@
   ],
   "f21837892a7c1322": "See your agents, import projects, and set up your phone.",
   "4caaafb5bd6e5556": "Legal",
-  "96322706244c20d2": "How we handle your data, including the pseudonymous product usage data Helmline collects.",
-  "839480a750be0623": ["How we handle your data. ", ["telemetryOff"]],
   "f6344ee7542c02b1": "Notices for dependencies, assets, and optional tools used by Helmline.",
   "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",

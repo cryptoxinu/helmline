@@ -8,7 +8,7 @@ Helmline has two parts. The Mac app runs the agents and holds every thread. The 
 ./fk mac --out ~/Desktop/helmline      # builds the app, unsigned, and starts it once to check it
 ```
 
-It runs beside T3 Code without touching it: another app name, another data folder (`~/.helmline`), another command (`helmline`) and another port (14773). Your existing logins for Claude, Codex and the others are used as they are, because the agents' own programs keep them. The same goes for skills, plugins and MCP servers that those programs already have.
+It runs beside upstream's app without touching it: another app name, another data folder (`~/.helmline`), another command (`helmline`) and another port (14773). Your existing logins for Claude, Codex and the others are used as they are, because the agents' own programs keep them. The same goes for skills, plugins and MCP servers that those programs already have.
 
 The first start of an unsigned app needs one step: right-click it and choose Open.
 
@@ -23,7 +23,7 @@ When an account runs out in the middle of a thread, the thread goes on with anot
 
 ## On the phone
 
-The phone reaches the Mac over your own Tailscale network. No server of ours or of T3 is in between. Pair it from Settings, Connections on the Mac.
+The phone reaches the Mac over your own Tailscale network. No server of ours or of anyone else is in between. Pair it from Settings, Connections on the Mac.
 
 ## What leaves the Mac
 

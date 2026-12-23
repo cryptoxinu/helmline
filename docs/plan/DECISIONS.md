@@ -45,6 +45,7 @@ Version 3, 2026-12-23: revised after an independent plan audit and a build proof
 | D34 | Phase 1 ends on the owner's iPhone; flagships follow in a fixed order | Order set by owner; two adjustments recorded |
 | D35 | Rulings on the independent challenge of the flagships: what was taken, changed and rejected | Settled by the owner and the coordinator |
 | D36 | ARCHITECTURE.md binds all owned code; how the seams meet it; what a hook costs per release | Settled; four readings recorded |
+| D37 | Rulings on the foundation audit: what changes in M0, WP-08 and WP-09 | Settled |
 
 ---
 
@@ -471,7 +472,7 @@ The flagship designs were challenged by an independent auditor before any was bu
 
 1. *Only adapters import upstream.* The shared selector (`packages/fork-inbox`) therefore takes our own contract types, and one adapter per client maps upstream's thread shell into them. Each upstream service a flagship reuses (provider switch, handoff, recovery, compaction, workflows, checkpoints, pull-request watch) sits behind a port with one adapter file. The sync harness that drives upstream's connection supervisor lives in an adapter folder.
 2. *Removing one feature must not break another.* Some features build on others (autopilot on limits, crews on review, the GitHub tab on checks). Read as: the selector, tokens and kit, roles, the Face ID gate and transport are platform, not features; a feature reaches another only through a port that answers "not installed", so the dependent still builds and its core tests pass.
-3. *The Mac holds an update that would strand an old phone.* Read as a check in the sync gate: every candidate runs the fault replay test against the last two phone builds; a change of the exact-match protocol number makes the candidate "phone first"; a refused phone is told "Update your phone first". Before the first TestFlight build, "the last two phone builds" are the phone code of the last two accepted `main` commits.
+3. *The Mac holds an update that would strand an old phone.* Read as a check in the sync gate: every candidate runs the fault replay test against the last two phone builds; a change of the exact-match protocol number holds the candidate until a phone build that speaks both numbers is installed (D37); a refused phone is told "Update your phone first". Before the first TestFlight build, "the last two phone builds" are the phone code of the last two accepted `main` commits.
 4. *Replay the real hooks across three stable releases in M0.* In M0 only rules and the first few hooks exist. WP-02 and WP-03 replay what exists, and the replay is rerun when the real seams land (WP-09, WP-17) and on every sync.
 
 **Evidence: what a hook costs.** A one-line insertion was replayed at up to 60 random positions in eleven likely seam files across nine consecutive stable releases (`v0.1.8` to `v0.1.17`) with a three-way merge. It conflicted in 1% to 9% of releases depending on the file (worst `apps/server/src/ws.ts` at 8.9% and `ProviderTurnStartService.ts` at 7.2%; best the phone's `app.config.ts` at 1.1% and `Stack.tsx` at 2.2%). An import line conflicted 4 times in 74 changed merges. No seam file was removed or renamed; one (`usageLimitRecovery.ts`) has existed only since `v0.1.16`. With twenty hooks that is about one conflict per release, each a one-line fix. It measures text only, so every hook keeps a test at its caller.
@@ -481,6 +482,26 @@ The flagship designs were challenged by an independent auditor before any was bu
 **Changes our mind.** The replay of the real hooks goes over the budgets on two syncs: the seam is redesigned before any new feature.
 
 ---
+
+
+## D37. Rulings on the foundation audit
+
+**Decision.** The audit of M0, WP-08, WP-09 and the architecture rules said NO-GO with ten blockers. All ten were accepted and are written into the packages. What changed:
+
+1. **Hand-off.** Tooling and rules merge to `main` package by package. The generated tree stays on `candidate/<tag>` until M0 has a GO, then is promoted once.
+2. **Base identity** covers the pin, `fork/tool/transform/`, `fork/rules/`, `fork/identity.json` and the formatter in `fork/toolchain/`. Changing a gate or CI does not change a base.
+3. **Pruning** first removes the live links to what is deleted (`vite.config.ts`, `check-changed`, the workspace list).
+4. **The formatter is a pinned outside program** with static settings, version `oxfmt` 0.81.0, the one upstream's toolchain resolves at the pin. Upstream's own configuration is code, so the transform does not load it.
+5. **Artwork** is matched by content hash everywhere in the raw tree, not by a list of folders.
+6. **The gate has exact allowed contexts**; no whole folder is exempt.
+7. **A review covers the full candidate tree** and the `main` commit it was checked against, and is stored outside the candidate.
+8. **The app backs up both stores itself** before a first migration, on every start path.
+9. **A composition root per app** is the only place that binds features; the manifest is data.
+10. **A new protocol number waits for a phone build that speaks both.**
+
+**Cut to keep M0 small:** the separate `doctor` command, hook installation and the worktree mode of `verify`; the authorship check on patches.
+
+**Function length and formatting use pinned `oxlint` and `oxfmt`** rather than a parser of our own.
 
 ## Corrections to the research
 

@@ -18,12 +18,13 @@ screens  ->  client state  ->  contract  <-  server module  ->  ports  <-  adapt
 | Adapter | The only code that touches upstream T3, a CLI, GitHub or Apple | Its port, and the outside thing |
 | Client state | Caches and selectors shared by phone and Mac | Contracts |
 | Screens | Layout and gestures. No rules, no counting | Client state, the component kit |
+| Composition root | One file per app (server, web, phone). Binds modules, adapters and screens. No logic | The entries for its own app |
 
-Only adapter folders may import upstream code (`@t3tools/*` or upstream app paths). The phone's engine adapters and the one composition file per app are the same kind of adapter. **Check:** an import-boundary test over every owned file, and no import cycles.
+Only adapter folders may import upstream code (`@t3tools/*` or upstream app paths). **Check:** an import-boundary test over every owned file, and no import cycles.
 
 ## 2. A feature is a folder
 
-Each feature has one manifest: its name, contract, server module, routes with the role each needs, screens, settings with defaults, stored data with its version, and what it needs from a provider. Adding it is one folder and one line in the registry. Every feature has an off switch.
+Each feature has one manifest, which is data only: its id, routes with the role each needs, settings with defaults, stored data with its version, and what it needs from a provider. It has one entry per app it appears in. Adding it is one folder, one id in the registry, and one line in the composition root of each app that shows it. Every feature has an off switch.
 
 **Check:** for each feature, the app builds and its core tests pass with that registry line removed. If removing one feature breaks another, the boundary is wrong.
 
@@ -47,10 +48,10 @@ This covers code we own. Generated files, fixtures and upstream files are exempt
 
 Upstream already gives every stream a sequence and an event log id, cached snapshots, and a durable outbox. We use those and do not write a second sync engine. We add:
 
-1. **Every command has an id and a receipt.** Received, applied, expired or unknown. Sending it twice does nothing the second time. A tap is never redirected to a newer run.
+1. **Every command has an id and a receipt.** Received, applied, expired or unknown; without an answer the app says unknown and never guesses. Sending it twice does nothing the second time. A tap is never redirected to a newer run.
 2. **Gaps are found, not hoped for.** A missing sequence or a changed event log id fetches a fresh snapshot. When a phone returns to the foreground it compares a short digest of its thread list with the Mac's and refetches on a mismatch.
 3. **One set of selectors.** Phone, Mac, widget and Lock Screen use the same functions for buckets and counts.
-4. **Old phones keep working.** Upstream refuses to connect unless both sides have exactly the same protocol number, and has no check for smaller changes. So every Mac update is tested against the last two phone builds. If an update would lock out the installed phone, the Mac holds it and says "Update your phone first".
+4. **Old phones keep working.** Upstream refuses to connect unless both sides have exactly the same protocol number, and has no check for smaller changes. So every Mac update is tested against the last two phone builds. An update that changes the number waits until the phone runs a build that speaks both; the Mac holds it and says "Update your phone first".
 5. **Our own endpoints only grow.** Fields are added, never renamed or repurposed. Unknown fields are ignored and unknown events show as a plain row.
 
 **Check:** one replay test drops, delays, repeats and reorders messages, sleeps the Mac, switches networks and restarts each side at random points, then requires identical state and no command applied twice. It runs with fixed seeds in CI and with new random seeds nightly.
@@ -59,7 +60,7 @@ Upstream already gives every stream a sequence and an event log id, cached snaps
 
 The app starts the CLIs already installed, with the setup they already have. It keeps no copies and needs no import.
 
-- Whatever a CLI loads in the terminal for a project, it also loads here. **Check:** for each provider, compare the skills, plugins, MCP servers and hooks reported in the terminal with those reported in the app. The lists must match.
+- Whatever a CLI loads in the terminal for a project, it also loads here. **Check:** for each provider, compare the skills, plugins, MCP servers and hooks reported in the terminal with those reported in the app. The lists must match, and the expected test entries must be in both, because two empty lists also match.
 - Accounts with separate home folders can have different tools. The Accounts screen shows the difference, and an automatic move prefers an account that has the tools the thread has used.
 - The Tools screen reads what is really loaded. Turning something on or off uses that CLI's own setting.
 
@@ -74,7 +75,7 @@ Two inputs, never mixed:
 
 **Budgets, reported on every sync:** at most 20 upstream files patched and 150 lines in total; at most 5 adapter files changed for an ordinary T3 release; no feature module changed. Two syncs in a row over budget means the seam is wrong and gets fixed before new features.
 
-**Proof before we rely on it:** in M0 the real hooks are replayed across the last three stable T3 releases. Until then the cost of an update is an estimate.
+**Proof before we rely on it:** the real rules are replayed across the last three stable T3 releases in M0, and the real hooks as soon as they exist. Until then the cost of an update is an estimate.
 
 ## 8. Everyday rules
 

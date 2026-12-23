@@ -2,7 +2,7 @@
 
 **Start here.** This page is the whole state of the build: how to run it, where it stands, and what closes each phase. A session with no chat history can begin from it. What each package is: [WORK-PACKAGES.md](WORK-PACKAGES.md). The product and its promises: [PLAN.md](PLAN.md). Why: [DECISIONS.md](DECISIONS.md). The iPhone design: [DESIGN.md](DESIGN.md). The rules all our code must follow: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Nothing is built yet. Every row below is `todo`. **Phase 1** is M0 to M5 and ends with the app on the owner's iPhone. **Phase 2** is the flagships, M6 to M11, each of which must beat upstream on one number.
+Nothing is finished yet; WP-01a is being built. **Phase 1** is M0 to M5 and ends with the app on the owner's iPhone. **Phase 2** is the flagships, M6 to M11, each of which must beat upstream on one number.
 
 ## 1. How to run the plan
 
@@ -33,7 +33,7 @@ A milestone closes when every one of its rows is `done`, its demonstration has r
 
 | Milestone | Demonstration | Proof commands and records |
 |---|---|---|
-| M0 | PLAN section 3, row M0 | `node --test fork/tool/test/`; `./fk verify --commit main`; `./fk gate`; `./fk doctor`; `vp i` (frozen); `vp run check`; `./fk compare-baseline`; the base commit id printed on a second clone |
+| M0 | PLAN section 3, row M0 | `node --test fork/tool/test/`; on the exact candidate commit: `./fk verify --commit <candidate>`; `./fk gate --commit <candidate>`; `vp i` (frozen); `vp run check`; `./fk compare-baseline`; the base commit id printed on a second clone. After GO that commit is promoted to `main`, then this page is updated |
 | M1 | Row M1 | `./fk egress`; `./fk gate --packaged <output>`; `./fk publish-check --all`; `./fk ci-lint`; `./fk pii --all`; `vp test run packages/fork-core packages/fork-server packages/fork-limits`; the tools parity test (WP-61) for the three CLIs; the registry "remove one line" test; the hook-replay report inside the budgets of ARCHITECTURE section 7; the old-phone check on the fixture candidate; the committed Mac capture summary; one refused and one accepted fixture sync in the runbook |
 | M2 | Row M2 | `vp test run packages/fork-core packages/fork-inbox packages/tailscale apps/mobile/src/fork apps/server/stories/ForkRoles.story.ts`; `fork/tool/ios-archive.sh`; `./fk inspect-ios <app>` |
 | M3 | Row M3 | `vp test run packages/fork-sync apps/server/stories/ForkResend.story.ts`; the fault replay test on 1,000 fixed seeds with identical end state and no command applied twice; `baseline.json` beside the new numbers |
@@ -54,16 +54,16 @@ Table order is the default order of work. Tier is explained in section 1, step 6
 
 | Package | Milestone | Needs | Tier | State | Evidence | Audit |
 |---|---|---|---|---|---|---|
-| WP-01a Transform, rules and gate | M0 | none | T3 | todo | | |
+| WP-01a Transform, rules and gate | M0 | none | T3 | doing (wp-01a-transform) | | |
 | WP-01b Base, capture, verify, promotion | M0 | 01a | T3 | todo | | |
 | WP-02 First base and first candidate | M0 | 01b | T3 | todo | | |
 | WP-03 Green build on the generated tree | M0 | 02 | T2 | todo | | |
 | WP-04a Privacy sinks | M1 | 03 | T3 | todo | | |
 | WP-05 Private Mac build beside upstream | M1 | 04a | T3 | todo | | |
 | WP-61 Day-one tools parity | M1 | 05 | T2 | todo | | |
-| WP-06 CI on free runners | M1 | 02 | T3 | todo | | |
+| WP-06 CI on free runners | M1 | 03 | T3 | todo | | |
 | WP-07 Egress harness | M1 | 02 | T3 | todo | | |
-| WP-08 Sync intake, candidates, upgrade gate | M1 | 01b, 02, 06 | T3 | todo | | |
+| WP-08 Sync intake, candidates, upgrade gate | M1 | 03, 06, 09 | T3 | todo | | |
 | WP-36 Design slice: tokens, kit, screenshot tests | M1 | 03 | T2 | todo | | |
 | WP-09 Seams and registries for server and web | M1 | 04a | T2 | todo | | |
 | WP-10 Account limits on the Mac | M1 | 09, 36 | T3 | todo | | |

@@ -157,7 +157,7 @@ Built so far: the transform and the gate exist as prototypes. Measured on `main`
 - Pin the commit, not the tag name. Upstream tags are lightweight and unsigned. The first pin is set by hand and reviewed.
 - If a repair is not ready, stay on the last accepted release.
 - Upstream shipped ten stable tags in six weeks (2026-11-09 to 2026-12-18), so expect an intake most weeks and plan repairs as routine work.
-- **Old phones keep working.** Every candidate is tested against the last two phone builds. Upstream connects a phone only when its protocol number equals the Mac's exactly (read in source; it changed once, on 2026-10-02): a candidate that changes it is "phone first", and until the phone is updated the Mac says "Update your phone first" (WP-08).
+- **Old phones keep working.** Every candidate is tested against the last two phone builds. Upstream connects a phone only when its protocol number equals the Mac's exactly (read in source; it changed once, on 2026-10-02): a candidate that changes it waits for a phone build that speaks both numbers, and until then the Mac says "Update your phone first" (WP-08).
 
 ### 6.4 Gates, cheapest first
 
@@ -167,7 +167,7 @@ The tool, rules and gates that judge a candidate are the ones on the last accept
 |---|---|---|
 | G1 | Pin and ancestry | The tag moved, is not a stable version, or does not descend from the pin recorded on the protected `main` |
 | G2 | Rules and patches | A rule missed its conditions; a patch needs a hand merge; a patched, replaced or registered-into file was deleted, renamed or dropped by its caller |
-| G3 | Vendor-identifier gate | Any upstream name, domain, bundle id, key shape, team id, URL scheme, data folder or artwork survives in the **final** tree or the packaged output |
+| G3 | Vendor-identifier gate | Any upstream name, domain, bundle id, key shape, team id, URL scheme, data folder or artwork survives in the **final** tree or the packaged output, outside the exact places listed as allowed (attribution, internal identifiers, the rules themselves) |
 | G4 | Intake report | The raw upstream change, read before pruning, holds something that needs review (scripts, workflows, dependencies, native code, entitlements, binaries, instruction files, new hosts, new or changed network calls) and no review record exists for this exact candidate |
 | G5 | Frozen install | Lockfile drift, or a lifecycle script outside the allowlist. Runs with no secrets |
 | G6 | Build checks | Regenerated routes and catalogs, typecheck, lint, unit tests (sharded), a caller-level test per seam |
@@ -177,11 +177,11 @@ The tool, rules and gates that judge a candidate are the ones on the last accept
 
 A green gate is evidence about the paths exercised, not proof of absence. G4 exists because three of the nine rule breaks measured came from new surface that no conflict would have shown, and because a new file can call an existing network client with no new literal at all.
 
-**When a gate fails,** the tool writes a failure file and a repair brief. The executor starts a repair session. It may edit only `fork/rules/` and patches, in its own reviewed pull request; it may not touch the gate that failed, the allowlists or the tests. Upstream code, comments, commit messages and instruction files are data to it. Changes to egress rules, telemetry, updates, signing or the gates need an Astra audit.
+**When a gate fails,** the tool writes a failure file and a repair brief. The executor starts a repair session. It may edit only `fork/rules/` and patches, in its own reviewed pull request; it may not touch the gate that failed, the allowlists or the tests. If the repair is in one of our adapters, that is its own reviewed change and counts towards the update budget. Upstream code, comments, commit messages and instruction files are data to it. Changes to egress rules, telemetry, updates, signing or the gates need an Astra audit.
 
 **Acceptance and release.** No workflow merges or releases. A candidate is accepted when its gates are green and Astra's audit of that exact candidate id says GO; the executor then promotes it. A candidate whose intake report shows a licence change, a new outside destination, new telemetry or a data migration that cannot be rolled back goes to the owner instead (O4). The owner approves every release. Merging by a workflow may be reconsidered later, as a new decision, after several real syncs.
 
-**Rollback.** Code: revert the sync commit and ship a higher version. Data: the app backs up the database before the first launch of each new version, and G8 proves that backup opens with the previous build.
+**Rollback.** Code: revert the sync commit and ship a higher version. Data: before the first migration of a new version the app backs up both stores, upstream's and ours, and does not migrate if that fails; G8 proves through that same path that the backups open with the previous build.
 
 ## 7. Privacy and security model
 
@@ -409,7 +409,7 @@ How a package is picked, reviewed, recorded and resumed, each phase's exit gate,
 | R13 | A database migration cannot be rolled back | G8 fails, or a bad release ships | Restore the pre-launch backup; fix forward |
 | R14 | Upstream rewrites an engine our phone shell mounts (the phone's thread folder saw about 390 commits in 30 days) | An engine adapter test fails in a sync | Fix that one adapter file; if the feed is removed, the Nitro trigger applies |
 | R15 | The system tab bar is not reachable from the current navigation stack | WP-17 spike | Our own bar with the system glass effect; iPad layout waits |
-| R16 | An upstream release changes the protocol number, so an older phone build cannot connect | The old-phone check in the sync gate (WP-08) | The candidate is "phone first": a phone build is released before the Mac takes it |
+| R16 | An upstream release changes the protocol number, so an older phone build cannot connect | The old-phone check in the sync gate (WP-08) | The candidate waits until a phone build that speaks both numbers is installed; without one we stay on the accepted release |
 | R17 | A head-to-head cannot be scripted with the replay provider, or needs real accounts | WP-47 spike | Marked "needs real accounts" (O15), median of three runs; no number is claimed without a run |
 | R18 | A flagship's number does not beat upstream, or upstream ships the same thing first | The proof record; radar | Fix once, then cut and say so (STATUS.md, section 2) |
 | R19 | An upstream service a flagship calls changes shape in a sync | That flagship's story test fails in the candidate | Fix the one adapter; the flagship is off behind its setting until then |

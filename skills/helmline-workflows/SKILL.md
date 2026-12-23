@@ -1,5 +1,5 @@
 ---
-name: t3-workflows
+name: helmline-workflows
 description: Author, edit, run, and debug durable Helmline workflows (`~/.helmline/workflows/*.ts`). Use when asked to build or change a multi-step Helmline automation tying together agent threads, code steps, schedules, webhooks, issue/PR trackers, or human approvals, or to inspect, resume, signal, or cancel workflow runs.
 ---
 

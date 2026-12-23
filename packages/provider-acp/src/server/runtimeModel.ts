@@ -1077,12 +1077,12 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
 
 // Known Helmline inventory gates matches, so server-name separators can stay loose. Kiro titles "@helmline/<tool>".
 const HELMLINE_MCP_TITLE_CALL =
-  /^(?:@|mcp[-_]{1,2})?t3[-_ ]?code[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
+  /^(?:@|mcp[-_]{1,2})?helmline(?:_alias)?[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 
 const HELMLINE_MCP_COMMAND_CALL = /^\s*(?<program>mcp__[A-Za-z0-9_.-]+)(?<args>(?:\s[\s\S]*)?)$/;
 
 const HELMLINE_MCP_TITLE_SUFFIX_CALL =
-  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(t3[-_ ]?code MCP Server\)(?::|$)|[-_.]t3[-_ ]?code$)/i;
+  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(helmline(?:_alias)? MCP Server\)(?::|$)|[-_.]helmline(?:_alias)?$)/i;
 
 /**
  * glm and Kimi use bare names. Kimi appends streamed JSON arguments. Require a
@@ -1100,7 +1100,10 @@ function unwrapT3ToolCallProxy(
   identity: AcpMcpToolCallIdentity,
   rawInput: Record<string, unknown> | undefined,
 ): AcpMcpToolCallIdentity {
-  if (!/^t3[-_ ]?code$/i.test(identity.server) || identity.tool !== HELMLINE_MCP_TOOL_CALL_PROXY) {
+  if (
+    !/^helmline(?:_alias)?$/i.test(identity.server) ||
+    identity.tool !== HELMLINE_MCP_TOOL_CALL_PROXY
+  ) {
     return identity;
   }
   // Native MCP wrappers pass `{ name, arguments }` directly; `is_mcp_tool_call` nests them under `arguments`.
@@ -1173,7 +1176,7 @@ export function extractMcpToolCallIdentity(
     : undefined;
   const metaServerId = typeof meta?.serverId === "string" ? meta.serverId.trim() : "";
   const metaToolName = typeof meta?.toolName === "string" ? meta.toolName.trim() : "";
-  if (/^t3[-_ ]?code$/i.test(metaServerId) && metaToolName.length > 0) {
+  if (/^helmline(?:_alias)?$/i.test(metaServerId) && metaToolName.length > 0) {
     if (
       metaToolName === HELMLINE_MCP_TOOL_CALL_PROXY ||
       metaToolName.endsWith(`_${HELMLINE_MCP_TOOL_CALL_PROXY}`) ||
@@ -1199,8 +1202,8 @@ export function extractMcpToolCallIdentity(
   const gooseExtension =
     typeof gooseToolCall?.extensionName === "string" ? gooseToolCall.extensionName.trim() : "";
   const assertsForeignOrigin =
-    (metaServerId.length > 0 && !/^t3[-_ ]?code$/i.test(metaServerId)) ||
-    (gooseExtension.length > 0 && !/^t3[-_ ]?code$/i.test(gooseExtension));
+    (metaServerId.length > 0 && !/^helmline(?:_alias)?$/i.test(metaServerId)) ||
+    (gooseExtension.length > 0 && !/^helmline(?:_alias)?$/i.test(gooseExtension));
   // goose metadata also tags built-ins; retain their command/file projections instead of classifying as MCP.
   if (assertsForeignOrigin) {
     if (metaServerId.length === 0 || metaToolName.length === 0) return undefined;
@@ -1220,7 +1223,7 @@ export function extractMcpToolCallIdentity(
       return { server: "helmline", tool: deviceTool, ...(input === undefined ? {} : { input }) };
     }
   }
-  // Agents may expose MCP tools as shell commands named after the tool (`mcp__t3_code_<tool> args`);
+  // Agents may expose MCP tools as shell commands named after the tool (`mcp__helmline_<tool> args`);
   // checked before titles so a `__` inside an argument cannot pass for a foreign server name.
   const commandCall = HELMLINE_MCP_COMMAND_CALL.exec(toolCall.command ?? "")?.groups;
   if (commandCall?.program !== undefined && !/^\s*(?:--help|-h)\s*$/.test(commandCall.args ?? "")) {
@@ -1248,7 +1251,7 @@ export function extractMcpToolCallIdentity(
     ) {
       return { server: "helmline", tool: qualified[2] };
     }
-    if (qualified?.[1] && qualified[2] && !/^t3[-_ ]?code$/i.test(qualified[1]))
+    if (qualified?.[1] && qualified[2] && !/^helmline(?:_alias)?$/i.test(qualified[1]))
       return { server: qualified[1], tool: qualified[2] };
     const name = ANTIGRAVITY_TOOL_TITLE.exec(trimmed)?.groups?.name ?? trimmed;
     const qualifiedMatch =

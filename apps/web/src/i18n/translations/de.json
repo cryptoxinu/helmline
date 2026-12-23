@@ -7459,19 +7459,19 @@
   "bc8ab792af1d656f": "Auf deinem Computer ausführen:",
   "0ba14e4e920cfa00": "Oder lade die Desktop-App herunter",
   "0e79b7a6508a6286": "Dann",
-  "363b9991fa23d36b": [
+  "0744f98244c34668": [
     "Überspringe die Installation, wenn du ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "helmline"
     },
     " bereits hast. Wenn",
     " ",
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "helmline"
     },
     " nach der Installation nicht gefunden wird, füge den Ordner, den das Installationsprogramm nennt, zu deinem PATH hinzu."
   ],
@@ -13517,7 +13517,7 @@
     "in diesem Terminal aus."
   ],
   "9d9b9624c7bd95df": "Andere Ordner",
-  "cf0f6af764c149e2": [
+  "3cba3881d309435c": [
     "Zu ",
     {
       "i": 1,
@@ -13528,16 +13528,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "helmline"
     },
     " zu verwenden."
   ],
-  "aa11fcec9c893353": [
+  "5a51c8188698724c": [
     "Verwende ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "helmline"
     },
     " in jedem Terminal. Fügt eine Zeile zu",
     " ",
@@ -16145,7 +16145,7 @@
   "5247ed94e26abd56": "Branch-Benennung auf Standard zurücksetzen",
   "9a835a956650e76e": "Benennung von Worktree-Branches",
   "74676ac4a7cd9524": "Branch-Präfix",
-  "19d337d9daa26d6c": "Zum Beispiel ergibt t3 oder t3/ den Namen t3/add-search. Leer lassen für kein Präfix.",
+  "a550fe451ba5be13": "Zum Beispiel ergibt helmline oder helmline/ den Namen helmline/add-search. Leer lassen für kein Präfix.",
   "d6f4fc131b68cf58": "Branch-Präfix auf Standard zurücksetzen",
   "b61b6fd318d4cd4c": "Kein Präfix",
   "ea59a37d51ad7dd7": "Anweisungen zur Branch-Benennung",
@@ -16375,8 +16375,8 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "helmline konnte nicht installiert werden",
-  "53d25c6a8148e181": "helmline konnte nicht entfernt werden",
+  "ddac225bb3bd6b9d": "helmline konnte nicht installiert werden",
+  "74eeb4e1d1d3cc49": "helmline konnte nicht entfernt werden",
   "2f6e19999d1354c2": "helmline konnte nicht zu PATH hinzugefügt werden",
   "910202b961f8f755": [
     "Ein anderes helmline unter ",

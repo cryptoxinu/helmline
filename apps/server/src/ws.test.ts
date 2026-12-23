@@ -4912,7 +4912,7 @@ it.effect(
         parentCheckpointId: null,
         ordinalWithinScope: 1,
         appRunOrdinal: 1,
-        ref: CheckpointRef.make("refs/t3/1"),
+        ref: CheckpointRef.make("refs/helmline/1"),
         status: "ready",
         files: [{ path: "src/index.ts", kind: "modified", additions: 10, deletions: 2 }],
         capturedAt: now,

@@ -12,13 +12,13 @@ describe("resolveT3McpToolPresentation", () => {
       const presentation = resolveT3McpToolPresentation(tool);
       for (const prefix of [
         "mcp__helmline__",
-        "mcp__t3_code__",
+        "mcp__helmline_alias__",
         "mcp__helmline__",
         "Helmline-code.",
         "helmline.",
         "helmline-direct.",
-        "mcp__t3_code_direct__",
-        "t3_code/",
+        "mcp__helmline_direct__",
+        "helmline/",
         "helmline:",
         "mcp_helmline_",
         "Helmline ",

@@ -15,8 +15,8 @@ import { SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
 const FAILURE_TITLES = {
-  install: msg("Could not install t3"),
-  uninstall: msg("Could not remove t3"),
+  install: msg("Could not install helmline"),
+  uninstall: msg("Could not remove helmline"),
   addToPath: msg("Could not add helmline to PATH"),
 } as const;
 

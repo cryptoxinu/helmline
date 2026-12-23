@@ -146,18 +146,18 @@ export function t3AcpPromptWithInstructions(input: {
         ]
       : []),
   ];
-  return `<t3_code_instructions>\n${instructions.join("\n\n")}\n</t3_code_instructions>\n\n<user_request>\n${input.prompt}\n</user_request>`;
+  return `<helmline_instructions>\n${instructions.join("\n\n")}\n</helmline_instructions>\n\n<user_request>\n${input.prompt}\n</user_request>`;
 }
 
 const T3_PROMPT_INSTRUCTIONS_ENVELOPE =
-  /^<t3_code(?:_orchestration)?_instructions>[\s\S]*?<\/t3_code(?:_orchestration)?_instructions>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
+  /^<helmline(?:_orchestration)?_instructions>[\s\S]*?<\/helmline(?:_orchestration)?_instructions>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
 // buildRuntimeInstructions' block always opens with this and is always the prompt's last block.
 const T3_RUNTIME_INSTRUCTIONS =
   /^\s*<runtime_info>In case you're asked: you are running in Helmline/;
 
 /** Whether text opens like Helmline's prompt envelope, before its end has been seen. */
 export function startsWithT3PromptInstructions(text: string): boolean {
-  return /^<t3_code(?:_orchestration)?_instructions>/.test(text);
+  return /^<helmline(?:_orchestration)?_instructions>/.test(text);
 }
 
 /** Unwraps Helmline's prompt envelope and drops its runtime block when a provider echoes or replays a user prompt. */
@@ -174,7 +174,7 @@ const orchestrationInstructions = (hasDeviceTools: boolean, hasBrowserTools: boo
   (hasDeviceTools ? `\n${T3_CODE_DEVICE_TOOL_INSTRUCTIONS}\n` : "");
 
 function prependT3OrchestrationInstructions(prompt: string, instructions: string): string {
-  return `<t3_code_orchestration_instructions>${instructions.trim()}</t3_code_orchestration_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
+  return `<helmline_orchestration_instructions>${instructions.trim()}</helmline_orchestration_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
 }
 
 /** For providers whose instructions ride on the prompt, so a compacted conversation loses them. */

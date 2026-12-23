@@ -236,7 +236,7 @@ if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $version)) {
 Step "Setting up the helmline command..."
 New-Item -ItemType Directory -Force -Path $binDir | Out-Null
 $shim = Join-Path $binDir "helmline.cmd"
-# Replace only a shim that runs a version in this home; never the desktop app's or another t3.
+# Replace only a shim that runs a version in this home; never the desktop app's or another helmline.
 if (Test-Path -LiteralPath $shim) {
   $existingTarget = ""
   # The shim is UTF-8 without a BOM; Windows PowerShell 5.1 reads files as ANSI by default.
@@ -248,7 +248,7 @@ if (Test-Path -LiteralPath $shim) {
   if ($existingTarget) { $existingTarget = [System.IO.Path]::GetFullPath($existingTarget) }
   # Exactly <version>\helmline.exe, never another program inside a version.
   $owned = $existingTarget.StartsWith($ownedPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and
-    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\/]+\\t3\.exe$')
+    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\/]+\\helmline\.exe$')
   if (-not $owned) {
     Fail "another helmline is already at $shim. Remove it and run this again, or run $(Join-Path $targetDir 'helmline.exe') directly."
   }
@@ -271,15 +271,15 @@ if ($binDir.Contains(";")) {
   # Either side may end in a separator. Trim only here: a drive root keeps its `\` for Join-Path.
   $added = ($env:PATH -split ";" | ForEach-Object { $_.TrimEnd('\', '/') }) -notcontains $binDir.TrimEnd('\', '/')
   # `irm | iex` runs in the user's own session, so helmline works in this window right away.
-  # Last, so it never shadows another t3.
+  # Last, so it never shadows another helmline.
   if ($added) { $env:Path = "$env:Path;$binDir" }
   # A helmline earlier on PATH runs instead, so name this one in full.
   $first = Get-Command helmline -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($first -and [System.IO.Path]::GetFullPath($first.Source) -ne [System.IO.Path]::GetFullPath($shimPath)) {
     Write-Host "  Another helmline at $($first.Source) runs first, so run ${bold}& '$($shim.Replace("'", "''"))'$reset to use this one.`n"
   } elseif ($added) {
-    Write-Host "  Run ${bold}t3$reset to get started. For new windows, add $binDir to your PATH.`n"
+    Write-Host "  Run ${bold}helmline$reset to get started. For new windows, add $binDir to your PATH.`n"
   } else {
-    Write-Host "  Run ${bold}t3$reset to use Helmline here, or ${bold}helmline up$reset to use it from your other devices.`n"
+    Write-Host "  Run ${bold}helmline$reset to use Helmline here, or ${bold}helmline up$reset to use it from your other devices.`n"
   }
 }

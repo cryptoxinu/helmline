@@ -7394,19 +7394,19 @@
   "bc8ab792af1d656f": "Ejecuta en tu equipo:",
   "0ba14e4e920cfa00": "O descarga la app de escritorio",
   "0e79b7a6508a6286": "Después",
-  "363b9991fa23d36b": [
+  "0744f98244c34668": [
     "Omite la instalación si ya tienes ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "helmline"
     },
     ". Si no se encuentra",
     " ",
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "helmline"
     },
     " después de instalarlo, añade a tu PATH la carpeta que indique el instalador."
   ],
@@ -9202,7 +9202,7 @@
   "1db011556ef33d67": "Se añadió la transcripción original.",
   "6efe47ed9a984825": "Falló la limpieza de la transcripción",
   "7bbb352a701e5d4a": "El comando helmline no está disponible.",
-  "5ae482cabd04b1f4": "No se pudo cargar el estado del comando t3.",
+  "5ae482cabd04b1f4": "No se pudo cargar el estado del comando helmline.",
   "9b0bc9933df21dd0": "El acceso a la red del escritorio no está disponible.",
   "cd762e21e23327b2": "No se pudo cargar el estado de exposición del servidor de escritorio.",
   "fdc822182cb2f080": "No se pudieron cargar los endpoints anunciados del escritorio.",
@@ -13384,7 +13384,7 @@
     "en esta terminal."
   ],
   "9d9b9624c7bd95df": "Otras carpetas",
-  "cf0f6af764c149e2": [
+  "3cba3881d309435c": [
     "Añadido a ",
     {
       "i": 1,
@@ -13395,16 +13395,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "helmline"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "5a51c8188698724c": [
     "Usa ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "helmline"
     },
     " desde cualquier terminal. Añade una línea a",
     " ",
@@ -16083,7 +16083,7 @@
   "5247ed94e26abd56": "Restablecer la nomenclatura de ramas al valor predeterminado",
   "9a835a956650e76e": "Nombres de ramas de los worktrees",
   "74676ac4a7cd9524": "Prefijo de rama",
-  "19d337d9daa26d6c": "Por ejemplo, t3 o t3/ produce t3/add-search. Déjalo vacío para no usar prefijo.",
+  "a550fe451ba5be13": "Por ejemplo, helmline o helmline/ produce helmline/add-search. Déjalo vacío para no usar prefijo.",
   "d6f4fc131b68cf58": "Restablecer el prefijo de ramas al valor predeterminado",
   "b61b6fd318d4cd4c": "Sin prefijo",
   "ea59a37d51ad7dd7": "Instrucciones para nombrar ramas",
@@ -16307,8 +16307,8 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "No se pudo instalar t3",
-  "53d25c6a8148e181": "No se pudo quitar t3",
+  "ddac225bb3bd6b9d": "No se pudo instalar helmline",
+  "74eeb4e1d1d3cc49": "No se pudo quitar helmline",
   "2f6e19999d1354c2": "No se pudo añadir helmline al PATH",
   "910202b961f8f755": [
     "Otro helmline en ",
@@ -21365,7 +21365,7 @@
   "d503b7b5c884e329": "títulos de hilos generados prompt estilo personalizado nombres renombrar regenerar",
   "4a586e2689f2d497": "acerca de buscar actualizaciones descargar instalar actualizar versión",
   "44d8a71d6a8af6ff": "canal de versiones estable latest nightly preliminar",
-  "2d0a6ef1f91551e6": "Comando t3",
+  "2d0a6ef1f91551e6": "Comando helmline",
   "53950e7deed2d40e": "cli terminal shell ruta instalar línea de comandos",
   "91b2507cf21becbe": "App móvil",
   "9fd00997254ee3c0": "teléfono tableta iPhone iPad iOS Android App Store Google Play QR",

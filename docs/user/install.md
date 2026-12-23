@@ -24,7 +24,7 @@ Set `HELMLINE_CHANNEL=nightly` for nightly builds or `HELMLINE_VERSION=<ver>` to
 
 | Task                          | Command                                                                       |
 | ----------------------------- | ----------------------------------------------------------------------------- |
-| Start server and open web app | `helmline` (or `t3 ./my-project`)                                             |
+| Start server and open web app | `helmline` (or `helmline ./my-project`)                                       |
 | Start server without browser  | `helmline serve`                                                              |
 | Set up remote access          | `helmline up` ([Remote access](./remote-access.md))                           |
 | Run in the background         | `helmline service install` ([Background service](./background-service.md))    |
@@ -75,7 +75,7 @@ Select a WSL distro in **Settings → Sharing & access** to run agents and proje
 
 ## Mobile app
 
-Install from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.example.helmline) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
+Install from the [App Store](https://github.com/example/helmline) or [Google Play](https://github.com/example/helmline) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
 
 - Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/example/helmline/releases?q=android-beta-).
 - If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.

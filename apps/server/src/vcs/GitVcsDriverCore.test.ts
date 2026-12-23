@@ -6661,7 +6661,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
           let snapshot = yield* readPoll();
           const digest = yield* driver.readRefSnapshot(linked);
-          yield* git(cwd, ["update-ref", "refs/t3/checkpoints/thread/turn", next]);
+          yield* git(cwd, ["update-ref", "refs/helmline/checkpoints/thread/turn", next]);
           assert.notEqual(yield* driver.readRefSnapshot(linked), digest);
           assert.equal(yield* readPoll(), snapshot);
           assert.notEqual(
@@ -6730,7 +6730,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           const local = yield* pollLocal;
           assert.isNotNull(local);
           assert.equal(local?.details.aheadCount, 1);
-          yield* git(cwd, ["update-ref", "refs/t3/checkpoints/thread/unrelated", initial]);
+          yield* git(cwd, ["update-ref", "refs/helmline/checkpoints/thread/unrelated", initial]);
           assert.equal((yield* pollLocal)?.inputStamp, local?.inputStamp);
           const featureHead = yield* git(localWorktree, ["rev-parse", "HEAD"]);
           yield* git(cwd, ["update-ref", "refs/heads/local-base", featureHead]);
@@ -6776,7 +6776,11 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           }),
         );
         assert.equal(traced, initial);
-        yield* git(cwd, ["update-ref", "refs/t3/orchestration-v2/checkpoints/thread/turn", "HEAD"]);
+        yield* git(cwd, [
+          "update-ref",
+          "refs/helmline/orchestration-v2/checkpoints/thread/turn",
+          "HEAD",
+        ]);
         assert.equal(yield* snapshot, initial);
         yield* git(cwd, ["fetch", "origin"]);
         assert.equal(yield* snapshot, initial);
@@ -7531,11 +7535,11 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         for (let suffix = 1; suffix <= 100; suffix += 1) {
           yield* git(cwd, ["branch", `t3/run-nightly-sync-${suffix}`]);
         }
-        yield* git(cwd, ["checkout", "-b", "t3/5d81e54a"]);
+        yield* git(cwd, ["checkout", "-b", "helmline/5d81e54a"]);
 
         const renamed = yield* driver.renameBranch({
           cwd,
-          oldBranch: "t3/5d81e54a",
+          oldBranch: "helmline/5d81e54a",
           newBranch: "t3/run-nightly-sync",
         });
 
@@ -7551,12 +7555,12 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const driver = yield* GitVcsDriver.GitVcsDriver;
         // A local `helmline` branch is why launches start on the flat `t3-<hex>` temporary branch.
         yield* git(cwd, ["branch", parent]);
-        yield* git(cwd, ["checkout", "-b", "t3-abcd1234"]);
+        yield* git(cwd, ["checkout", "-b", "helmline-abcd1234"]);
         yield* git(cwd, ["branch", "t3-fix-login"]);
 
         const renamed = yield* driver.renameBranch({
           cwd,
-          oldBranch: "t3-abcd1234",
+          oldBranch: "helmline-abcd1234",
           newBranch: "t3/fix-login",
         });
 
@@ -8119,7 +8123,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const driver = yield* GitVcsDriver.GitVcsDriver;
         // A multi-model send launches one worktree per model with the same message, so their
         // generated names often match and the renames can land together.
-        const temporaryBranches = ["t3/aaaa1111", "t3/bbbb2222", "t3/cccc3333"];
+        const temporaryBranches = ["helmline/aaaa1111", "helmline/bbbb2222", "helmline/cccc3333"];
         yield* Effect.forEach(temporaryBranches, (branch) =>
           driver.createWorktree({
             cwd,

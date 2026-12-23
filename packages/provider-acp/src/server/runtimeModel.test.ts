@@ -1508,7 +1508,7 @@ describe("extractMcpToolCallIdentity", () => {
     for (const title of [
       "helmline___delegate_task",
       "helmline-delegate_task",
-      'mcp__t3_code__delegate_task: {"mode":"async"}',
+      'mcp__helmline_alias__delegate_task: {"mode":"async"}',
       'helmline__delegate_task: {"mode":"async"}',
       "delegate_task_helmline",
       "helmline/delegate_task",

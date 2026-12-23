@@ -118,10 +118,10 @@ function tool(
 // Codex registers "helmline-direct" for Helmline tools kept out of Code Mode.
 const HELMLINE_MCP_SERVER_ALIASES = new Set([
   "helmline",
-  "t3_code",
+  "helmline_alias",
   "helmline",
   "helmline-direct",
-  "t3_code_direct",
+  "helmline_direct",
 ]);
 
 // `server: null` removes the server, so that call reads as a removal.
@@ -537,14 +537,14 @@ function parseT3McpToolName(value: string): string | null {
   }
 
   const namespaceMatch =
-    /^(?<server>t3[-_]code[-_]direct|helmline|t3_code|helmline)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
+    /^(?<server>helmline[-_]direct|helmline|helmline|helmline)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
       label,
     );
   if (namespaceMatch?.groups) {
     return namespaceMatch.groups.tool ?? null;
   }
 
-  const prefixed = /^(?:mcp[-_]{1,2})?t3[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
+  const prefixed = /^(?:mcp[-_]{1,2})?helmline(?:_alias)?(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
   const candidate = prefixed?.groups?.tool ?? label;
   if (Object.hasOwn(HELMLINE_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.

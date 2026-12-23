@@ -7262,19 +7262,19 @@
   "bc8ab792af1d656f": "Run on your computer:",
   "0ba14e4e920cfa00": "Or download the desktop app",
   "0e79b7a6508a6286": "Then",
-  "363b9991fa23d36b": [
+  "0744f98244c34668": [
     "Skip the install if you already have ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "helmline"
     },
     ". If",
     " ",
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "helmline"
     },
     " is not found after installing, add the folder the installer names to your PATH."
   ],
@@ -13171,7 +13171,7 @@
     "in this terminal."
   ],
   "9d9b9624c7bd95df": "Other folders",
-  "cf0f6af764c149e2": [
+  "3cba3881d309435c": [
     "Added to ",
     {
       "i": 1,
@@ -13182,16 +13182,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "helmline"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "5a51c8188698724c": [
     "Use ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "helmline"
     },
     " from any terminal. Adds one line to",
     " ",
@@ -15894,7 +15894,7 @@
   "5247ed94e26abd56": "Reset branch naming to default",
   "9a835a956650e76e": "Worktree branch naming",
   "74676ac4a7cd9524": "Branch prefix",
-  "19d337d9daa26d6c": "For example, t3 or t3/ produces t3/add-search. Leave empty for no prefix.",
+  "a550fe451ba5be13": "For example, helmline or helmline/ produces helmline/add-search. Leave empty for no prefix.",
   "d6f4fc131b68cf58": "Reset branch prefix to default",
   "b61b6fd318d4cd4c": "No prefix",
   "ea59a37d51ad7dd7": "Branch naming instructions",
@@ -16119,8 +16119,8 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Could not install t3",
-  "53d25c6a8148e181": "Could not remove t3",
+  "ddac225bb3bd6b9d": "Could not install helmline",
+  "74eeb4e1d1d3cc49": "Could not remove helmline",
   "2f6e19999d1354c2": "Could not add helmline to PATH",
   "910202b961f8f755": [
     "Another helmline at ",

@@ -666,7 +666,10 @@ it.effect("scrubs the caller's private values and sends only the event contract"
           source: "cli",
         },
       ]);
-      yield* feedback.submit({ ...input, subject: "mcp__t3_code__t3_thread_read" }, fromThread);
+      yield* feedback.submit(
+        { ...input, subject: "mcp__helmline_alias__t3_thread_read" },
+        fromThread,
+      );
       // Codex's second server, for Helmline tools kept out of Code Mode, in both of its forms.
       for (const subject of [
         "helmline-direct.t3_thread_read",

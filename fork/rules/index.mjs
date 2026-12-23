@@ -1,5 +1,8 @@
 // Everything that turns upstream's tree into our base. The rule kinds are described in README.md.
+import * as accent from "./accent.mjs";
 import * as artwork from "./artwork.mjs";
+import { edits as crewEdits } from "./crew.mjs";
+import { edits as defaultEdits } from "./defaults.mjs";
 import * as egress from "./egress.mjs";
 import { edits as identityEdits } from "./identity-edits.mjs";
 import { edits as testEdits } from "./identity-tests.mjs";
@@ -19,13 +22,16 @@ export default function rules(values) {
       ...egress.edits(names),
       ...privacyEdits(names),
       ...phoneEdits(names),
+      ...defaultEdits,
+      ...crewEdits,
+      ...accent.edits,
       ...identityEdits(names),
       ...testEdits(names),
     ],
     jsonSet: structure.jsonSet(names),
     relocate: structure.relocate(names),
     prune: structure.prune,
-    literals: identity.literals(names),
+    literals: [...identity.literals(names), ...accent.literals],
     scope: identity.scope,
     catalogs: CATALOGS,
     joins: ["Deregister it in"],

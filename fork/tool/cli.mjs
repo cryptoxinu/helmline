@@ -267,13 +267,14 @@ const COMMANDS = {
   },
 
   ios: {
-    help: "--out <folder> [--simulator]   build the unsigned iPhone app",
+    help: "--out <folder> [--simulator] [--demo]   build the unsigned iPhone app",
     run(argv) {
-      const { values } = parse(argv, ["out"], ["simulator"]);
+      const { values } = parse(argv, ["out"], ["simulator", "demo"]);
       if (!values.out) throw new Error("ios needs --out <folder>");
       const { cli, defaultPort: port } = readIdentity();
       const out = path.resolve(values.out);
-      return ios({ repo: REPO, port, cli, out, isSimulator: values.simulator });
+      const { simulator: isSimulator, demo: isDemo } = values;
+      return ios({ repo: REPO, port, cli, out, isSimulator, isDemo });
     },
   },
 

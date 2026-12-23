@@ -7,15 +7,19 @@ import { cacheDir } from "./toolchain.mjs";
 
 const APP = "apps/mobile";
 
-/** @returns the exit code; the app is in `out` */
-export async function ios({ repo, port, cli, out, isSimulator = false }) {
+/**
+ * @param isDemo upstream's screenshot mode: the app pairs with the addresses it is started with
+ * @returns the exit code; the app is in `out`
+ */
+export async function ios({ repo, port, cli, out, isSimulator = false, isDemo = false }) {
   const app = path.join(repo, APP);
   const native = path.join(app, "ios");
   // One folder that the next build reuses; a build from nothing takes many times longer.
   const derived = path.join(cacheDir(process.env), "ios-derived");
+  const mode = isDemo ? ["EXPO_PUBLIC_SHOWCASE=1"] : [];
   const run = (argv, cwd = app) =>
     runIsolated({
-      argv: ["APP_VARIANT=production", "EXPO_NO_GIT_STATUS=1", ...argv],
+      argv: ["APP_VARIANT=production", "EXPO_NO_GIT_STATUS=1", ...mode, ...argv],
       port,
       cli,
       cwd,
@@ -30,12 +34,16 @@ export async function ios({ repo, port, cli, out, isSimulator = false }) {
   const workspace = fs.readdirSync(native).find((name) => name.endsWith(".xcworkspace"));
   const scheme = path.basename(workspace, ".xcworkspace");
   const sdk = isSimulator ? "iphonesimulator" : "iphoneos";
+  // The keychain needs a signature: on a simulator one without an identity is enough.
+  const signing = isSimulator
+    ? ["CODE_SIGN_IDENTITY=-", "AD_HOC_CODE_SIGNING_ALLOWED=YES", "CODE_SIGNING_REQUIRED=NO"]
+    : ["CODE_SIGNING_ALLOWED=NO"];
   const built = await run(
     [
       "xcodebuild",
       ...["-workspace", workspace, "-scheme", scheme, "-configuration", "Release"],
       ...["-sdk", sdk, "-destination", `generic/platform=iOS${isSimulator ? " Simulator" : ""}`],
-      ...["-derivedDataPath", derived, "-quiet", "CODE_SIGNING_ALLOWED=NO", "build"],
+      ...["-derivedDataPath", derived, "-quiet", ...signing, "build"],
     ],
     native,
   );

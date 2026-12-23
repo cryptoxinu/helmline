@@ -1,0 +1,46 @@
+# The iPhone app, unsigned: proof that it builds. Weekly, by hand, and when its own parts change.
+name: iPhone app
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 6 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - packages/fork-core/**
+      - fork/UPSTREAM
+      - fork/tool/ios.mjs
+      - .github/workflows/fork-ios.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Upstream's Swift packages need Xcode 27; this is GitHub's free image that has it.
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: package.json
+      - run: npm install --global "$(node -p "require('./package.json').packageManager.split('+')[0]")"
+      - run: ./fk install
+      - run: ./fk ios --out "$RUNNER_TEMP/app"
+      - if: always()
+        run: df -h / | tail -1
+      - run: ditto -c -k --keepParent "$RUNNER_TEMP"/app/*.app "$RUNNER_TEMP/app.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iphone-app-unsigned
+          path: ${{ runner.temp }}/app.zip
+          retention-days: 7

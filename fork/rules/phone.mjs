@@ -2,8 +2,20 @@
 import { anchored } from "./identity-edits.mjs";
 
 const CONFIG = "apps/mobile/app.config.ts";
+const TAB_BAR = "apps/mobile/modules/t3-native-controls/ios/T3SidebarTabBarView.swift";
+
+// The bar is drawn by iOS and holds its own names and pictures. Ours says what each tab is.
+const tabBar = [
+  anchored("tab-home", TAB_BAR, `"threads": "Chats"`, `"threads": "Home"`),
+  anchored("tab-accounts", TAB_BAR, `"usage": "Usage"`, `"usage": "Accounts"`),
+  anchored("tab-home-icon", TAB_BAR, `"threads": "text.bubble"`, `"threads": "house"`),
+  anchored("tab-home-chosen", TAB_BAR, `"text.bubble.fill"`, `"house.fill"`),
+  anchored("tab-accounts-icon", TAB_BAR, `"chart.bar.xaxis"`, `"gauge.medium"`),
+  anchored("tab-titles", TAB_BAR, "UITabBarItem(title: nil,", "UITabBarItem(title: label,"),
+];
 
 export const edits = (n) => [
+  ...tabBar,
   // The team that signs is given at build time and never stored here.
   anchored(
     "phone-team",

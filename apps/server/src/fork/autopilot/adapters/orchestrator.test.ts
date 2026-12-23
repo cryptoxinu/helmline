@@ -129,15 +129,16 @@ const startThread = Effect.fnUntraced(function* (cwd: string) {
   });
 });
 
+type Projection = Effect.Success<
+  ReturnType<Orchestrator.OrchestratorV2["Service"]["getThreadProjection"]>
+>;
+
 const waitFor = Effect.fnUntraced(function* (
-  isThere: (
-    thread: Effect.Success<
-      ReturnType<Orchestrator.OrchestratorV2["Service"]["getThreadProjection"]>
-    >,
-  ) => boolean,
+  threadId: ThreadId,
+  isThere: (thread: Projection) => boolean,
 ) {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
-  const read = orchestrator.getThreadProjection(THREAD);
+  const read = orchestrator.getThreadProjection(threadId);
   if (isThere(yield* read)) return;
   yield* orchestrator.streamDomainEventsFrom(0).pipe(
     Stream.mapEffect(() => read),
@@ -146,11 +147,15 @@ const waitFor = Effect.fnUntraced(function* (
   );
 });
 
+const isRunning = ({ providerTurns }: Projection) =>
+  providerTurns.some(({ status }) => status === "running");
+
 /** The provider ends the running turn because the account is empty for the next hour. */
 const hitLimit = Effect.fnUntraced(function* (started: McpToolkitSupport.ScriptedStartedTurn) {
-  yield* waitFor(({ providerTurns }) => providerTurns.some(({ status }) => status === "running"));
+  const { threadId } = started.turn;
+  yield* waitFor(threadId, isRunning);
   const orchestrator = yield* Orchestrator.OrchestratorV2;
-  const [providerTurn] = (yield* orchestrator.getThreadProjection(THREAD)).providerTurns;
+  const [providerTurn] = (yield* orchestrator.getThreadProjection(threadId)).providerTurns;
   assert.isDefined(providerTurn);
   const now = yield* DateTime.now;
   yield* Queue.offer(started.events, {
@@ -175,41 +180,116 @@ const hitLimit = Effect.fnUntraced(function* (started: McpToolkitSupport.Scripte
     },
     threadDisposition: "reusable",
   });
-  yield* waitFor(({ runs }) => runs[0]?.status === "failed");
+  yield* waitFor(threadId, ({ runs }) => runs[0]?.status === "failed");
 });
 
+const drain = EffectWorker.OrchestrationEffectWorkerV2.use((worker) => worker.drain());
+
+const accountsUsed = Effect.fnUntraced(function* (threadId: ThreadId) {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  const { runs } = yield* orchestrator.getThreadProjection(threadId);
+  return runs.map(({ modelSelection }) => modelSelection.instanceId);
+});
+
+/** What a person may do to the thread around the moment its limit lands. */
+const actions = {
+  nothing: (_thread: Projection) => Effect.void,
+  stops: (thread: Projection) =>
+    Orchestrator.OrchestratorV2.use((orchestrator) =>
+      orchestrator.dispatch({
+        type: "run.interrupt",
+        commandId: CommandId.make("stop"),
+        threadId: THREAD,
+        runId: thread.runs[0]!.id,
+      }),
+    ),
+  settles: (_thread: Projection) =>
+    Orchestrator.OrchestratorV2.use((orchestrator) =>
+      orchestrator.dispatch({
+        type: "thread.settle",
+        commandId: CommandId.make("settle"),
+        threadId: THREAD,
+      }),
+    ),
+};
+
 it.effect.each([
-  { isOn: true, accounts: [FIRST, SECOND] },
-  { isOn: false, accounts: [FIRST] },
-])("a thread that hits its limit runs on $accounts when switching is $isOn", ({ isOn, accounts }) =>
+  { isOn: true, before: "nothing", after: "nothing", accounts: [FIRST, SECOND] },
+  { isOn: false, before: "nothing", after: "nothing", accounts: [FIRST] },
+  { isOn: true, before: "stops", after: "nothing", accounts: [FIRST] },
+  { isOn: true, before: "nothing", after: "settles", accounts: [FIRST] },
+] as const)(
+  "switching $isOn, a person $before before the limit and $after after it: $accounts",
+  ({ isOn, before, after, accounts }) =>
+    Effect.gen(function* () {
+      const { cwd, turns, work, layer } = yield* makeApp(isOn);
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const thread = orchestrator.getThreadProjection(THREAD);
+        yield* startThread(cwd);
+        yield* drain;
+        yield* waitFor(THREAD, isRunning);
+        yield* actions[before](yield* thread);
+        yield* hitLimit(turns[0]!);
+        yield* drain;
+        yield* actions[after](yield* thread);
+
+        const look = work.get("autopilot")!;
+        yield* look;
+        yield* drain;
+        // The second look finds the thread running and leaves it alone.
+        yield* look;
+        yield* drain;
+
+        assert.deepEqual(yield* accountsUsed(THREAD), [...accounts]);
+        assert.lengthOf(turns, accounts.length);
+        const written = JSON.stringify((yield* thread).turnItems);
+        const hasMoved = accounts.length === 2;
+        assert.equal(written.includes("Work reached its limit. Continuing with Home."), hasMoved);
+      }).pipe(Effect.provide(layer));
+    }),
+);
+
+it.effect.each([
+  { parent: "waits", accounts: [FIRST, SECOND] },
+  { parent: "is archived", accounts: [FIRST] },
+] as const)("a subagent at its limit whose parent $parent runs on $accounts", (row) =>
   Effect.gen(function* () {
-    const { cwd, turns, work, layer } = yield* makeApp(isOn);
+    const { cwd, turns, work, layer } = yield* makeApp(true);
     yield* Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
-      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
       yield* startThread(cwd);
-      yield* worker.drain();
-      const [first] = turns;
-      assert.isDefined(first);
-      yield* hitLimit(first);
-      yield* worker.drain();
+      yield* drain;
+      yield* waitFor(THREAD, isRunning);
+      const [run] = (yield* orchestrator.getThreadProjection(THREAD)).runs;
+      yield* orchestrator.dispatch({
+        type: "delegated_task.request",
+        commandId: CommandId.make("delegate"),
+        parentThreadId: THREAD,
+        parentRunId: run!.id,
+        parentNodeId: run!.rootNodeId!,
+        task: "Review the change",
+        modelSelection: { instanceId: FIRST, model: MODEL },
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        completionWake: "always",
+        createdBy: "agent",
+        creationSource: "mcp",
+      });
+      yield* drain;
+      const child = turns.find(({ turn }) => turn.threadId !== THREAD)!;
+      yield* hitLimit(child);
+      yield* drain;
+      if (row.parent === "is archived") {
+        const commandId = CommandId.make("archive");
+        yield* orchestrator.dispatch({ type: "thread.archive", commandId, threadId: THREAD });
+      }
+      yield* work.get("autopilot")!;
+      yield* drain;
 
-      const look = work.get("autopilot");
-      assert.isDefined(look);
-      yield* look;
-      yield* worker.drain();
-      // The second look finds the thread running and leaves it alone.
-      yield* look;
-      yield* worker.drain();
-
-      const thread = yield* orchestrator.getThreadProjection(THREAD);
-      assert.deepEqual(
-        thread.runs.map((run) => run.modelSelection),
-        accounts.map((instanceId) => ({ instanceId, model: MODEL })),
-      );
-      assert.lengthOf(turns, accounts.length);
-      const written = JSON.stringify(thread.turnItems);
-      assert.equal(written.includes("Work reached its limit. Continuing with Home."), isOn);
+      assert.deepEqual(yield* accountsUsed(child.turn.threadId), [...row.accounts]);
+      const [task] = (yield* orchestrator.getThreadProjection(THREAD)).subagents;
+      if (row.parent === "waits") assert.equal(task?.status, "running");
     }).pipe(Effect.provide(layer));
   }),
 );

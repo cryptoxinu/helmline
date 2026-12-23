@@ -8419,7 +8419,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         latestExecutedRun(projection.runs)?.id !== source.id ||
         projection.thread.archivedAt !== null ||
         projection.thread.deletedAt !== null ||
-        projection.runtimeRequests.some((request) => request.status === "pending")
+        projection.runtimeRequests.some((request) => request.status === "pending") ||
+        // Autopilot, which brings its own notification, never overrides what a person just did.
+        (command.notification !== undefined &&
+          (projection.thread.settledOverride === "settled" ||
+            projection.thread.providerInstanceId !== source.providerInstanceId ||
+            DateTime.isGreaterThan(
+              projection.thread.snoozedUntil ?? source.requestedAt,
+              yield* DateTime.now,
+            ) ||
+            (yield* stopReachedRun(command, command.threadId, source.id))))
       ) {
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,

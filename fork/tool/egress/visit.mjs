@@ -16,7 +16,7 @@ const PAGES = [
 ];
 
 /** @returns `[{ host, page }]` for every request that left this computer */
-export async function visit(repo, pairingUrl) {
+export async function visit(repo, pairingUrl, seconds) {
   // Where `./fk run` keeps the browser that the tests use.
   process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(cacheDir(process.env), "browsers");
   // The browser driver is the app's own, installed for its tests; the tool itself depends on nothing.
@@ -45,6 +45,8 @@ export async function visit(repo, pairingUrl) {
       await page.goto(new URL(target, pairingUrl).href);
       await page.waitForTimeout(SETTLE_MS);
     }
+    // The page stays open for what it asks for later.
+    await page.waitForTimeout(seconds * 1000);
     return asked;
   } finally {
     await browser.close();

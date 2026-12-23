@@ -126,7 +126,7 @@ const command = (n) => [
     to: `Reinstall $1${n.cli}$1 if it is missing`,
     min: 2,
   },
-  { id: "cli-npx", find: /npx t3(?=(?:@latest)?\\?`| [a-z])/g, to: n.cli, min: 3 },
+  { id: "cli-npx", find: /(?<!sudo |PATH" )npx t3(?=(?:@latest)?\\?`| [a-z])/g, to: n.cli, min: 3 },
   { id: "cli-npx-tag", find: re(`(\`${n.cli})@latest(?=\\\\?\`)`), to: "$1", min: 1 },
   {
     id: "cli-text",

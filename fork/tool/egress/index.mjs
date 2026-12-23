@@ -67,8 +67,7 @@ export async function egress({ repo, port, cli, allow, seconds }) {
     signal: stop.signal,
   }).finally(() => ended.abort());
   try {
-    const asked = await visit(repo, await pairingUrl(log, ended.signal));
-    await sleep(seconds * 1000);
+    const asked = await visit(repo, await pairingUrl(log, ended.signal), seconds);
     return judge([...readLog(attempts), ...asked], allow);
   } finally {
     stop.abort();

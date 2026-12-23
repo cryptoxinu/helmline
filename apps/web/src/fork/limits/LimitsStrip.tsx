@@ -5,8 +5,6 @@ import { Hint } from "../kit/Hint";
 import { ProviderIcon } from "../kit/ProviderIcon";
 import { type AccountRow, accountRows, type LimitedAccount, until } from "./contract";
 
-const MOST_ROWS = 5;
-
 function describe(row: AccountRow, now: number): string {
   if (row.state === "usedUp")
     return row.backAt === null ? "Used up" : `Back in ${until(row.backAt, now)}`;
@@ -53,18 +51,18 @@ export function AccountList(props: {
   const { accounts, now, onOpen } = props;
   const rows = accountRows(accounts, now);
   if (rows.length === 0) return null;
-  const more = rows.length - MOST_ROWS;
   return (
-    <button
-      type="button"
-      aria-label="Account limits. Open usage"
-      onClick={onOpen}
-      className="flex w-full flex-col rounded-md px-2 py-1 text-left text-xs text-muted-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    >
-      {rows.slice(0, MOST_ROWS).map((row) => (
-        <Account key={row.key} row={row} now={now} />
-      ))}
-      {more > 0 ? <span className="h-6 content-center ps-6">{`${more} more`}</span> : null}
-    </button>
+    <div className="max-h-48 overflow-y-auto">
+      <button
+        type="button"
+        aria-label="Account limits. Open usage"
+        onClick={onOpen}
+        className="flex w-full flex-col rounded-md px-2 py-1 text-left text-xs text-muted-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        {rows.map((row) => (
+          <Account key={row.key} row={row} now={now} />
+        ))}
+      </button>
+    </div>
   );
 }

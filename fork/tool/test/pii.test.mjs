@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
-import { scanCommits, scanFiles } from "../pii.mjs";
-import { FORK } from "./fixture.mjs";
+import { readHistory, scanCommits, scanFiles } from "../pii.mjs";
+import { Git } from "../git/git.mjs";
+import { FORK, scratch } from "./fixture.mjs";
 
 const { rules, authors } = JSON.parse(fs.readFileSync(path.join(FORK, "gates/pii.json"), "utf8"));
 const file = (text, name = "docs/a.md") => ({ path: name, data: Buffer.from(text) });
@@ -39,12 +40,39 @@ test("upstream's files are searched for the private words only", () => {
 test("a commit by a real address, or with one in its message, is caught", () => {
   const bot = at("1+bot", "users.noreply.github.com");
   const commits = [
-    { id: "1".repeat(40), emails: [bot, bot], message: "fix: a thing" },
-    { id: "2".repeat(40), emails: [bot, samples.email], message: "fix: a thing" },
-    { id: "3".repeat(40), emails: [bot, bot], message: `thanks ${samples.email}` },
+    { id: "1".repeat(40), names: ["bot"], emails: [bot, bot], message: "fix: a thing" },
+    { id: "2".repeat(40), names: ["bot"], emails: [bot, samples.email], message: "fix: a thing" },
+    { id: "3".repeat(40), names: ["bot"], emails: [bot, bot], message: `thanks ${samples.email}` },
   ];
   assert.deepEqual(scanCommits(commits, { rules, words: [], authors }), [
     { rule: "author", where: "commit 2222222222" },
     { rule: "email", where: "commit 3333333333, in its message" },
   ]);
+});
+
+test("a name with an accent is caught in a file and as a commit's author", () => {
+  const words = ["Zo\u00eb"];
+  const said = "by Zoe\u0308 today";
+  assert.deepEqual(rulesHit(said, { words }), ["private-word"]);
+  const emails = [at("1+bot", "users.noreply.github.com")];
+  const commits = [{ id: "4".repeat(40), names: ["Zo\u00eb"], emails, message: "fix: a thing" }];
+  assert.deepEqual(scanCommits(commits, { rules, words, authors }), [
+    { rule: "private-word", where: "commit 4444444444, in its author" },
+  ]);
+});
+
+test("a file that a later commit took out is still read", (t) => {
+  const git = new Git(scratch(t));
+  git.bytes(["init", "-q"]);
+  const commit = (text, parents) => {
+    const entries = [["a.md", { mode: "100644", id: git.writeBlob(Buffer.from(text)) }]];
+    return git.commitTree(git.writeTree(entries), {
+      message: "x",
+      date: "1700000000 +0000",
+      parents,
+    });
+  };
+  const last = commit("new", [commit("old", [])]);
+  const past = readHistory(git, last, [file("new", "a.md")]);
+  assert.deepEqual(past, [{ path: "a.md", data: Buffer.from("old") }]);
 });

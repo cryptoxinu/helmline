@@ -214,12 +214,14 @@ const COMMANDS = {
       const isOurs = (file) => classify(file) === "owned";
       const files = values.commit ? readCommit(REPO, values.commit) : readWorktree(REPO);
       const commits = pii.readCommits(git, values.commit ?? "HEAD");
+      const past = pii.readHistory(git, values.commit ?? "HEAD", files);
       const hits = [
-        ...pii.scanFiles(files, { rules, words, isOurs }),
+        ...pii.scanFiles(files.concat(past), { rules, words, isOurs }),
         ...pii.scanCommits(commits, { rules, words, authors }),
       ];
       for (const { rule, where } of hits) console.error(`${where}  [${rule}]`);
-      console.log(`pii: ${hits.length} hits in ${files.length} files, ${commits.length} commits`);
+      const looked = `${files.length} files, ${past.length} earlier versions, ${commits.length} commits`;
+      console.log(`pii: ${hits.length} hits in ${looked}`);
       return hits.length === 0 ? 0 : 1;
     },
   },

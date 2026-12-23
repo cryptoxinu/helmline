@@ -1,8 +1,26 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 9f573f2ea9f1c731b6a3253e909d79e3c86b694f..7f4890f408f5896e9a1b28918a757ded9542bc88 100644
+index 9f573f2ea9f1c731b6a3253e909d79e3c86b694f..a0c3ce86ae94a8c1bb8d9dc6e584d108295c3e1b 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -8880,8 +8880,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8419,7 +8419,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         latestExecutedRun(projection.runs)?.id !== source.id ||
+         projection.thread.archivedAt !== null ||
+         projection.thread.deletedAt !== null ||
+-        projection.runtimeRequests.some((request) => request.status === "pending")
++        projection.runtimeRequests.some((request) => request.status === "pending") ||
++        // Autopilot, which brings its own notification, never overrides what a person just did.
++        (command.notification !== undefined &&
++          (projection.thread.settledOverride === "settled" ||
++            projection.thread.providerInstanceId !== source.providerInstanceId ||
++            DateTime.isGreaterThan(
++              projection.thread.snoozedUntil ?? source.requestedAt,
++              yield* DateTime.now,
++            ) ||
++            (yield* stopReachedRun(command, command.threadId, source.id))))
+       ) {
+         return yield* new OrchestratorDispatchError({
+           commandId: command.commandId,
+@@ -8880,8 +8889,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          (command.creationSource !== "server" && command.creationSource !== "provider") ||
          (dispatchMode.type !== "queue_after_active" &&
            !(
@@ -13,7 +31,7 @@ index 9f573f2ea9f1c731b6a3253e909d79e3c86b694f..7f4890f408f5896e9a1b28918a757ded
            )))
      ) {
        return yield* new OrchestratorDispatchError({
-@@ -9039,11 +9039,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -9039,11 +9048,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      const notification =
        command.manualContinuationOfRunId === undefined
          ? command.notification

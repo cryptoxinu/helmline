@@ -49,4 +49,18 @@ export const edits = (n) => [
     "`t3@0.0.45 pair --base-dir",
     `\`${n.cli} pair --base-dir`,
   ),
+  anchored(
+    "test-release-name",
+    "apps/desktop/src/app/DesktopAppIdentity.test.ts",
+    "?.applicationName, `T3 Code (${stage})`)",
+    `?.applicationName, "${n.name}")`,
+  ),
+  // `no-npm-advice-global` in privacy.mjs takes out the command that these lines expect.
+  anchored(
+    "test-npm-advice",
+    "apps/web/src/versionSkew.test.ts",
+    /^ {4}expect\(\n? *manualServerUpdateCommand\("0\.0\.45", \{ kind: "npm-global"[^;]*;\n/gm,
+    "",
+    2,
+  ),
 ];

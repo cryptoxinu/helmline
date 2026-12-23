@@ -20,6 +20,8 @@ type Candidate = Effect.Success<
 function toStopped(row: Candidate, now: DateTime.Utc): ReadonlyArray<StoppedThread> {
   const isSnoozed = row.snoozedUntil != null && DateTime.isGreaterThan(row.snoozedUntil, now);
   if (row.archivedAt !== null || row.settledOverride === "settled" || isSnoozed) return [];
+  // Stopped by a person, or told to stay stopped.
+  if (row.limitRecovery?.runId === row.latestRunId && !row.limitRecovery.autoResume) return [];
   if (row.pendingRuntimeRequest !== null || !row.latestRunId || !row.providerInstanceId) return [];
   return [
     {
@@ -83,8 +85,15 @@ const makePort = Effect.gen(function* () {
   const read = Effect.fnUntraced(function* (thread: StoppedThread) {
     const shell = yield* projections.getThreadShell(ThreadId.make(thread.threadId));
     if (shell === null) return yield* Effect.die(new Error(`no thread ${thread.threadId}`));
+    const { relationshipToParent, parentThreadId } = shell.lineage;
+    const parent =
+      relationshipToParent === "subagent" && parentThreadId !== null
+        ? yield* projections.getThreadShell(parentThreadId)
+        : shell;
     return {
       shell,
+      // Nobody waits for a subagent once the thread that started it is put aside.
+      isWanted: parent !== null && !parent.archivedAt && parent.settledOverride !== "settled",
       providers: yield* registry.getProviders,
       settings: yield* settings.getSettings,
     };
@@ -111,13 +120,15 @@ const makePort = Effect.gen(function* () {
     stoppedThreads,
     accountsFor: (thread) =>
       read(thread).pipe(
-        Effect.map(({ shell, providers, settings }) =>
-          toAccounts({
-            providers,
-            settings,
-            projectId: shell.projectId,
-            thread: shell.modelSelection,
-          }),
+        Effect.map(({ shell, isWanted, providers, settings }) =>
+          isWanted
+            ? toAccounts({
+                providers,
+                settings,
+                projectId: shell.projectId,
+                thread: shell.modelSelection,
+              })
+            : [],
         ),
         inOurWords,
       ),

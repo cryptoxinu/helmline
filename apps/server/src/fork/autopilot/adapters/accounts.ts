@@ -8,7 +8,7 @@ import {
   type ServerProvider,
   type ServerSettings,
 } from "@t3tools/contracts";
-import { planUsageWindows, windowLimitsModel } from "@t3tools/shared/usageLimits";
+import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { MOVES_BETWEEN_ACCOUNTS } from "../capabilities/vendors.ts";
 import type { Account } from "../contract.ts";
 
@@ -29,10 +29,19 @@ export function selectionOn(
 }
 
 function windowsFor(provider: ServerProvider, model: string): Account["windows"] {
-  const windows = planUsageWindows(provider.driver, provider.usageLimits?.windows ?? []);
-  return windows
-    .filter((window) => windowLimitsModel(window, model))
-    .filter(({ modelIds }) => modelIds === undefined || modelIds.includes(model))
+  const limits = provider.usageLimits;
+  if (!limits) return [];
+  // Upstream knows which limits stop a model, so it is asked about each as if that one were used up.
+  const stopsModel = (id: string) => {
+    const windows = limits.windows.map((window) => ({
+      ...window,
+      usedPercent: window.id === id ? 100 : 0,
+      resetsAt: undefined,
+    }));
+    return exhaustedUsageWindow({ ...provider, usageLimits: { ...limits, windows } }, 0, model);
+  };
+  return limits.windows
+    .filter(({ id }) => stopsModel(id))
     .map(({ usedPercent, resetsAt, windowDurationMins }) => ({
       usedPercent,
       resetsAt: resetsAt === undefined ? null : Date.parse(resetsAt),
@@ -62,7 +71,8 @@ export function toAccounts(input: {
         auth.status !== "unauthenticated" &&
         isProviderAvailable(provider) &&
         resolveProjectProviderInstanceEnabled(settings, projectId, instanceId),
-      takesFromSameVendor: MOVES_BETWEEN_ACCOUNTS.has(driver),
+      // Another model would be a surprise that no message explains.
+      takesFromSameVendor: MOVES_BETWEEN_ACCOUNTS.has(driver) && selection.model === thread.model,
       windows: windowsFor(provider, selection.model),
     };
   });

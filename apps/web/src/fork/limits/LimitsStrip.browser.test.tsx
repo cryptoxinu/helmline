@@ -32,7 +32,7 @@ it("shows what is left on each account and opens the usage page", async () => {
 it("keeps its size with a long name and many accounts", async () => {
   const names = ["A very long account name that does not fit", "B", "C", "D", "E", "F", "G"];
   await using _screen = await show(names.map((name) => account(name, 10)));
-  await expect.element(page.getByText("2 more")).toBeVisible();
+  await expect.element(page.getByText("90% left").nth(6)).toBeInTheDocument();
   const strip = page.getByRole("button").element();
   expect(strip.scrollWidth).toBeLessThanOrEqual(strip.clientWidth);
 });

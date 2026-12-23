@@ -14,7 +14,11 @@ The first start of a downloaded copy needs one step, because the app is not sign
 
 ## Several accounts
 
-Settings, Providers: add another account of the same kind and sign in to it. What is left on each account is at the bottom of the sidebar.
+Helmline starts with one account of each kind: the one that the agent's own program is signed in to. It does not look for others, and it does not read T3 Code's settings, so each further account is added once.
+
+Settings, Providers, Add provider: choose the kind and give it a name. For Claude, fill in **CLAUDE_CONFIG_DIR path**, the folder that holds that account's sign-in. For an account that T3 Code already uses, copy the path from its settings exactly as it is written there, and no new sign-in is needed. For a new one, name a new folder, such as `~/.claude_work`, and sign in. Each account needs a folder of its own.
+
+What is left on each account is at the bottom of the sidebar and under Usage, Limits.
 
 When an account runs out in the middle of a thread, the thread goes on with another account by itself. Settings, Threads, Usage limits has two switches for it, both on:
 

@@ -18,6 +18,8 @@ Two things changed on 23 December 2026, and this section goes before anything ol
 | What is left on every account, on the phone and in the Mac's sidebar       | `apps/mobile/src/fork/accounts`, `apps/web/src/fork/limits` |
 | Carrying on with another account at a limit                                | `apps/server/src/fork/autopilot`                            |
 | Telling the phone, straight from the Mac through Apple                     | `apps/server/src/fork/push`                                 |
+| The work on the Lock Screen and in the Home Screen widget                  | `packages/fork-core/src/card.ts`, `apps/mobile/src/fork`    |
+| Signing and TestFlight from the Mac, so that no key leaves it              | `fork/tool/testflight`                                      |
 | Plan, build, and an audit by another company's model, as one word: crew    | `fork/rules/crew.mjs`                                       |
 | Usage and context beside every thread, workflows and review guides on      | `fork/rules/defaults.mjs`                                   |
 | Black and white instead of blue; colour only says something about the work | `fork/rules/accent.mjs`                                     |

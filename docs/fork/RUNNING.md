@@ -14,9 +14,9 @@ The first start of a downloaded copy needs one step, because the app is not sign
 
 ## Several accounts
 
-Helmline starts with one account of each kind: the one that the agent's own program is signed in to. It does not look for others, and it does not read T3 Code's settings, so each further account is added once.
+Helmline starts with one account of each kind: the one that the agent's own program is signed in to. It does not look for others, and it does not read the settings of upstream's app, so each further account is added once.
 
-Settings, Providers, Add provider: choose the kind and give it a name. For Claude, fill in **CLAUDE_CONFIG_DIR path**, the folder that holds that account's sign-in. For an account that T3 Code already uses, copy the path from its settings exactly as it is written there, and no new sign-in is needed. For a new one, name a new folder, such as `~/.claude_work`, and sign in. Each account needs a folder of its own.
+Settings, Providers, Add provider: choose the kind and give it a name. For Claude, fill in **CLAUDE_CONFIG_DIR path**, the folder that holds that account's sign-in. For an account that upstream's app already uses, copy the path from its settings exactly as it is written there, and no new sign-in is needed. For a new one, name a new folder, such as `~/.claude_work`, and sign in. Each account needs a folder of its own.
 
 What is left on each account is at the bottom of the sidebar and under Usage, Limits.
 

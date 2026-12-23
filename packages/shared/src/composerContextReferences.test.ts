@@ -535,7 +535,7 @@ describe("threadLinkContextReferences", () => {
     expect(pasted.records).toEqual([
       threadContextRecord(thread("env-1", "t1"), "Title t1"),
       threadContextRecord(thread("env-1", "t2"), "Title t2"),
-      threadContextRecord(thread("env-2", "helmline"), "Written"),
+      threadContextRecord(thread("env-2", "t3"), "Written"),
     ]);
   });
 

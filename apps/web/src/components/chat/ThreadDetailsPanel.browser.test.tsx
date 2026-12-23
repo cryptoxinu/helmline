@@ -226,8 +226,6 @@ function setup(input: {
           scratchWorkspaceRoot: SCRATCH_ROOT,
           environment: { capabilities: { pullRequests: true } },
           settings: {},
-          providers: [],
-          usageLimitSources: [],
         }
       : undefined,
   );
@@ -368,7 +366,7 @@ function Panel({
           onAddProjectScript={scriptResult}
           onUpdateProjectScript={scriptResult}
           onDeleteProjectScript={scriptResult}
-          usage={{} as never}
+          usage={{ providerInstanceId: null, providers: [], sources: [] } as never}
           taskList={null}
         />
       </ChatCanvasContext>

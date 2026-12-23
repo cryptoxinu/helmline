@@ -590,7 +590,7 @@ const decodeHostSetup = (reason: string): PreviewStreamHostSetup => {
       return { need: value.need, command: value.command };
     }
   } catch {}
-  return { need: "sandbox", command: "sudo npx helmline browser setup" };
+  return { need: "sandbox", command: "sudo helmline browser setup" };
 };
 
 export const previewStreamHostSetupMessage = (

@@ -50,8 +50,9 @@ const PHASES: Readonly<Record<CardPhase, string>> = {
 };
 const ORDER = Object.keys(PHASES);
 const ROWS = 4;
-/** With this many rows, Apple's limit of 4 KB holds whatever the titles are written in. */
 const LONGEST_TITLE = 48;
+/** Apple takes 4 KB; the rest is for what goes around the card. */
+const MOST_BYTES = 3700;
 export const ENDED_STAYS_FOR_MS = 10 * 60_000;
 
 const isActive = ({ phase }: CardThread) => phase !== "completed" && phase !== "failed";
@@ -94,13 +95,28 @@ export function cardThread(
   };
 }
 
+/** The card as text inside a message, where every quote takes two characters. */
+const bytesOf = (card: Card) =>
+  new TextEncoder().encode(JSON.stringify(JSON.stringify(card))).length;
+
+/** Threads that an agent started have long ids; the last rows go when all do not fit. */
+function fitting(card: Card): Card {
+  if (card.activities.length === 0 || bytesOf(card) <= MOST_BYTES) return card;
+  return fitting({ ...card, activities: card.activities.slice(0, -1) });
+}
+
 /** @param name the app's name */
 export function makeCard(name: string, threads: ReadonlyArray<CardThread>, now: number): Card {
   const shown = threads
     .filter((thread) => isActive(thread) || now - thread.at < ENDED_STAYS_FOR_MS)
-    .sort((left, right) => place(left) - place(right) || right.at - left.at);
+    .sort(
+      (left, right) =>
+        place(left) - place(right) ||
+        right.at - left.at ||
+        (left.threadId < right.threadId ? -1 : 1),
+    );
   const activeCount = shown.filter(isActive).length;
-  return {
+  return fitting({
     title: name,
     subtitle: activeCount === 0 ? "Nothing is running" : `${activeCount} working or waiting`,
     activeCount,
@@ -117,5 +133,5 @@ export function makeCard(name: string, threads: ReadonlyArray<CardThread>, now: 
       updatedAt: iso(thread.at),
       deepLink: threadLink(thread.environmentId, thread.threadId),
     })),
-  };
+  });
 }

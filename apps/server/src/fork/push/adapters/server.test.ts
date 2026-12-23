@@ -3,6 +3,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
+  CommandId,
   EnvironmentId,
   ProjectId,
   ProviderInstanceId,
@@ -59,6 +60,18 @@ const child = thread({
   activityRunStatus: "running",
   pendingRuntimeRequest: request("command"),
 });
+const ID_OF_PHONE = "p1";
+const ENTRY = {
+  name: "Phone",
+  token: "aabb",
+  app: "com.example.helmline",
+  sandbox: false,
+  results: true,
+  card: null,
+};
+
+const PHONE = { id: ID_OF_PHONE, ...ENTRY };
+
 const later = DateTime.add(NOW, { hours: 1 });
 
 it.each([
@@ -102,20 +115,30 @@ it("the card says who waits, who works, and what ended", () => {
   assert.deepStrictEqual(rows(thread(), child), [`${ID} waiting_for_approval`]);
 });
 
+it("a thread without its own name yet does not tell the person's message", () => {
+  const titleRegeneration = { requestId: CommandId.make("command:1"), startedAt: NOW };
+  const unnamed = thread({ title: "rm -rf build", titleRegeneration, status: "completed" });
+  const [row] = Push.toCardThreads([unnamed], EnvironmentId.make("mac"), NOW);
+  assert.strictEqual(row?.title, "New thread");
+  assert.strictEqual(Push.toMoments([unnamed], NOW)[0]?.title, "New thread");
+});
+
+it.effect("two phones that change at the same time both stay", () =>
+  Effect.gen(function* () {
+    const settings = yield* ServerSettings.ServerSettingsService;
+    const change = (id: string, card: string) =>
+      settings.updateSettings({ phones: { [id]: { ...ENTRY, card } } });
+    yield* Effect.all([change("one", "c1"), change("two", "c2")], { concurrency: 2 });
+    const { phones } = yield* settings.updateSettings({ phones: { one: ENTRY } });
+    assert.deepStrictEqual(phones, { one: ENTRY, two: { ...ENTRY, card: "c2" } });
+  }).pipe(Effect.provide(ServerSettings.layerTest())),
+);
+
 it("work that goes on does not change the card", () => {
   const at = (updatedAt: DateTime.Utc) =>
     Push.toCardThreads([thread({ updatedAt })], EnvironmentId.make("mac"), NOW);
   assert.deepStrictEqual(at(NOW), at(later));
 });
-
-const PHONE = {
-  id: "p1",
-  name: "Phone",
-  token: "aabb",
-  app: "com.example.helmline",
-  sandbox: false,
-  results: true,
-};
 
 /** The port on a made-up Mac with one phone and no key yet. */
 const withPort = <A, E, R>(use: (port: PushPort) => Effect.Effect<A, E, R>) => {
@@ -126,7 +149,7 @@ const withPort = <A, E, R>(use: (port: PushPort) => Effect.Effect<A, E, R>) => {
   }).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        ServerSettings.layerTest({ phones: [PHONE] }),
+        ServerSettings.layerTest({ phones: { [ID_OF_PHONE]: ENTRY } }),
         ServerConfig.layerTest(process.cwd(), { prefix: "push-" }),
         Layer.succeed(ThreadManagement.ThreadManagementService, {
           streamDomainEvents: Stream.empty,
@@ -160,6 +183,9 @@ it.live("phones can be told once the Apple key is in its folder", () =>
       yield* files.writeFileString(path.join(folder, "AuthKey_KEY0000000.p8"), pem);
       assert.deepStrictEqual(yield* port.phones, [PHONE]);
       assert.isTrue((yield* settings.getSettings).canTellPhones);
+      // It came back with another address while Apple said that the old one is gone.
+      yield* port.forget({ ...PHONE, token: "older" });
+      assert.lengthOf(yield* port.phones, 1);
       yield* port.forget(PHONE);
       assert.lengthOf(yield* port.phones, 0);
     }),

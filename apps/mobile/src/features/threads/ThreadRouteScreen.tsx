@@ -1346,7 +1346,10 @@ function ThreadRouteContent(
     worktreeSetup !== null
       ? worktreeSetup.phase === "running" && !worktreeSetupAgentStarted(worktreeSetup)
       : (selectedThreadDetail?.runs.some((run) => run.status === "preparing") ?? false);
-  const cancelWorktreeSetup = useAtomCommand(vcsEnvironment.cancelWorktreeSetup);
+  const cancelWorktreeSetup = useToldCommand(
+    vcsEnvironment.cancelWorktreeSetup,
+    "cancel worktree setup",
+  );
   const handleCancelWorktreeSetup = () => {
     if (!selectedThread) return;
     return cancelWorktreeSetup({

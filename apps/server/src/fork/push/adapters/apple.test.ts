@@ -14,6 +14,7 @@ const PHONE: Phone = {
   app: "com.example.helmline",
   sandbox: false,
   results: true,
+  card: null,
 };
 const NOTE = { title: "Fix the login", body: "Has a question for you", threadId: "t 1" };
 
@@ -45,6 +46,7 @@ const message = {
   phone: PHONE,
   token: "signed",
   body: payload(NOTE, "mac"),
+  isUrgent: true,
   now: 1000,
 };
 const only = (host: string) => ({ live: host, sandbox: host });
@@ -94,12 +96,13 @@ it.live("a card goes to its own address, in the shape that the app reads", () =>
     };
     const phone = { ...PHONE, token: "ccdd" };
     const body = cardPayload(card, 1000);
-    const show = { ...message, phone, kind: "liveactivity" as const, body };
+    const show = { ...message, phone, kind: "liveactivity" as const, body, isUrgent: false };
     assert.strictEqual(yield* Effect.promise(() => send(show, only(host))), "sent");
     const [{ headers, body: text } = { headers: {}, body: "{}" }] = seen;
     assert.strictEqual(headers[":path"], "/3/device/ccdd");
     assert.strictEqual(headers["apns-topic"], `${PHONE.app}.push-type.liveactivity`);
     assert.strictEqual(headers["apns-push-type"], "liveactivity");
+    assert.strictEqual(headers["apns-priority"], "5");
     const { aps } = JSON.parse(text);
     assert.strictEqual(aps.event, "update");
     assert.strictEqual(aps["stale-date"], 1600);

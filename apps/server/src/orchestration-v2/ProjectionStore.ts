@@ -1639,6 +1639,7 @@ export type AgentAwarenessThread = ProjectThreadAwarenessV2Input["thread"] &
     | "activeRunId"
     | "latestRunId"
     | "hasActionableProposedPlan"
+    | "titleRegeneration"
   >;
 
 type ShellThreadRow = {
@@ -13107,6 +13108,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               latestRunId: state.latestRunId,
               hasActionableProposedPlan: state.hasActionableProposedPlan,
               title: state.thread.title,
+              titleRegeneration: state.thread.titleRegeneration ?? null,
               lineage: state.thread.lineage,
               ...(state.thread.delegatedFrom == null
                 ? {}

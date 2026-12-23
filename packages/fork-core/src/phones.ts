@@ -1,17 +1,20 @@
-// The phones that a Mac tells. Each phone keeps its own entry in the settings of every Mac.
+// The phones that a Mac tells, by their id. Each phone changes only its own entry in the settings
+// of every Mac, so two of them never undo each other.
 
-export interface TellPhone {
-  readonly id: string;
+export interface PhoneEntry {
   readonly name: string;
   readonly token: string;
   readonly app: string;
   readonly sandbox: boolean;
   readonly results: boolean;
   /** Where Apple finds this Mac's card on the phone's Lock Screen, while there is one. */
-  readonly card?: string;
+  readonly card: string | null;
 }
 
-const isSame = (one: TellPhone, other: TellPhone): boolean =>
+/** Null is a phone that left. */
+export type Phones = Readonly<Record<string, PhoneEntry | null>>;
+
+const isSame = (one: PhoneEntry, other: PhoneEntry): boolean =>
   one.name === other.name &&
   one.token === other.token &&
   one.app === other.app &&
@@ -20,20 +23,19 @@ const isSame = (one: TellPhone, other: TellPhone): boolean =>
   one.card === other.card;
 
 /**
- * @param mine this phone, or only its id when it wants no messages
- * @returns the list to save, or null when it is right as it is
+ * @param mine this phone, or null when it wants no messages
+ * @returns what to change, or null when all is right as it is
  */
-export function withPhone(
-  phones: ReadonlyArray<TellPhone>,
-  mine: TellPhone | { readonly id: string },
-): ReadonlyArray<TellPhone> | null {
-  const [entry, ...copies] = phones.filter(({ id }) => id === mine.id);
+export function phoneChange(phones: Phones, id: string, mine: PhoneEntry | null): Phones | null {
+  const entry = phones[id] ?? null;
+  const isRight = mine === null || entry === null ? mine === entry : isSame(entry, mine);
   // A reinstalled app may have another id and the same place at Apple.
-  const others = phones.filter(
-    ({ id, token }) => id !== mine.id && !("token" in mine && token === mine.token),
+  const copies = Object.entries(phones).filter(
+    ([other, phone]) => other !== id && phone !== null && phone.token === mine?.token,
   );
-  if (!("token" in mine)) return entry === undefined ? null : others;
-  const isAlone = copies.length === 0 && others.length === phones.length - 1;
-  if (entry !== undefined && isAlone && isSame(entry, mine)) return null;
-  return [...others, mine];
+  if (isRight && copies.length === 0) return null;
+  return Object.fromEntries([
+    ...copies.map(([other]) => [other, null] as const),
+    ...(isRight ? [] : [[id, mine] as const]),
+  ]);
 }

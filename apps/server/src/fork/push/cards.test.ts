@@ -7,14 +7,14 @@ import { makeCards } from "./cards.ts";
 import type { Phone } from "./contract.ts";
 import { PushError } from "./port.ts";
 
-const phone = (card?: string): Phone => ({
+const phone = (card: string | null = null): Phone => ({
   id: "p1",
   name: "Phone",
   token: "aa",
   app: "com.example.helmline",
   sandbox: false,
   results: true,
-  ...(card === undefined ? {} : { card }),
+  card,
 });
 
 /** A made-up Mac with one thread, and what each card was made to show. */
@@ -22,6 +22,7 @@ function setUp(...phones: ReadonlyArray<Phone>) {
   const mac = {
     phones,
     phase: "running" as CardPhase | null,
+    read: 0,
     changed: true,
     shown: [] as Array<string>,
     answer: Effect.succeed("sent") as Effect.Effect<"sent" | "gone", PushError>,
@@ -35,15 +36,16 @@ function setUp(...phones: ReadonlyArray<Phone>) {
     send: () => Effect.never,
     forget: () => Effect.never,
     card: Effect.gen(function* () {
+      mac.read += 1;
       const now = yield* Clock.currentTimeMillis;
       const thread = { environmentId: "mac", threadId: "t1", title: "Fix the login" };
       const { phase } = mac;
       const threads = phase === null ? [] : [{ ...thread, project: null, phase, at: 0 }];
       return makeCard("App", threads, now);
     }),
-    showCard: ({ card: address }, card) =>
+    showCard: ({ card: address }, card, isNews) =>
       Effect.suspend(() => {
-        mac.shown.push(`${address}: ${inWords(card)}`);
+        mac.shown.push(`${address}: ${inWords(card)}${isNews ? "" : " again"}`);
         return mac.answer;
       }),
   });
@@ -71,7 +73,34 @@ it.effect("long work is said again before iOS greys the card out", () =>
     assert.lengthOf(mac.shown, 1);
     yield* TestClock.adjust("4 minutes");
     yield* look();
-    assert.lengthOf(mac.shown, 2);
+    assert.deepStrictEqual(mac.shown, ["c1: running", "c1: running again"]);
+  }),
+);
+
+it.effect("a card that is ahead of this Mac waits for the work to arrive", () =>
+  Effect.gen(function* () {
+    const { mac, look } = setUp(phone("c1"));
+    mac.phase = null;
+    yield* look();
+    assert.lengthOf(mac.shown, 0);
+    mac.phase = "running";
+    yield* look();
+    assert.deepStrictEqual(mac.shown, ["c1: running"]);
+  }),
+);
+
+it.effect("a card whose work never arrives goes away", () =>
+  Effect.gen(function* () {
+    const { mac, look } = setUp(phone("c1"));
+    mac.phase = null;
+    yield* look();
+    yield* TestClock.adjust("5 minutes");
+    yield* look();
+    assert.deepStrictEqual(mac.shown, ["c1: end"]);
+    yield* TestClock.adjust("5 minutes");
+    yield* look();
+    // Nothing is read for a card that is over.
+    assert.strictEqual(mac.read, 2);
   }),
 );
 

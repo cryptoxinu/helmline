@@ -20,7 +20,14 @@ export interface PushPort {
   readonly send: (phone: Phone, note: Note) => Effect.Effect<"sent" | "gone", PushError>;
   /** What this Mac's threads look like now, for the Lock Screen. */
   readonly card: Effect.Effect<Card, PushError>;
-  /** @param card null takes it off the Lock Screen */
-  readonly showCard: (phone: Phone, card: Card | null) => Effect.Effect<"sent" | "gone", PushError>;
+  /**
+   * @param card null takes it off the Lock Screen
+   * @param isNews whether it says something new, which Apple delivers at once
+   */
+  readonly showCard: (
+    phone: Phone,
+    card: Card | null,
+    isNews: boolean,
+  ) => Effect.Effect<"sent" | "gone", PushError>;
   readonly forget: (phone: Phone) => Effect.Effect<void, PushError>;
 }

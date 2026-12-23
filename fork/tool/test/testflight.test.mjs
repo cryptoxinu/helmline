@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { connect, signedToken } from "../testflight/apple.mjs";
 import * as bundles from "../testflight/bundles.mjs";
 import { NO_TEAM, problemsOf } from "../testflight/check.mjs";
-import { prepare } from "../testflight/index.mjs";
+import { newestRun, prepare } from "../testflight/index.mjs";
 
 const APP = "com.example.app";
 const TEAM = "ABCDE12345";
@@ -99,6 +99,17 @@ test("the identifier of a missing app is registered once", async () => {
   assert.deepEqual(seen.splice(0), ["GET apps", "GET bundleIds", "POST bundleIds"]);
   await assert.rejects(apple([APP]).appId(APP, "App"), /Make it there once/);
   assert.deepEqual(seen, ["GET apps", "GET bundleIds"]);
+});
+
+test("the archive is the newest one of main, whatever else was built since", () => {
+  const made = (id, day, branch = "main", expired = false) => ({
+    expired,
+    created_at: `2026-01-${day}T00:00:00Z`,
+    workflow_run: { id, head_branch: branch, head_sha: `sha${id}` },
+  });
+  const all = [made(1, "01"), made(2, "02"), made(3, "03", "other"), made(4, "04", "main", true)];
+  assert.deepEqual(newestRun(all), { id: 2, headSha: "sha2" });
+  assert.throws(() => newestRun([]), /no iPhone archive/);
 });
 
 test("an upload that Apple refuses is an error", async () => {

@@ -37,7 +37,7 @@ This needs a paid Apple Developer membership, because Apple delivers the message
 2. Put it on the Mac in `~/.helmline/push/<your team id>/`, with the name it came with, and start the Mac app again.
 3. On the phone: Settings, Notifications, switch on what you want to hear about.
 
-The switch "Show work on the Lock Screen" adds a card with the threads at work. The phone puts it there when you open the app while something runs; after that the Mac keeps it current, and takes it away five minutes after the last work ends. The Home Screen widget shows the same list and is refreshed while the app is open.
+The switch "Show work on the Lock Screen" adds a card with the threads at work. The phone puts it there when you open the app while something runs; after that the Mac keeps it current, and takes it away five minutes after the last work ends. The Home Screen widget shows the same list and is refreshed while the app is open. A card that you swipe away stays away until new work starts.
 
 The key stays on the Mac. It is never in this repository, on the phone or on GitHub.
 

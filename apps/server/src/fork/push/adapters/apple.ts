@@ -84,6 +84,8 @@ interface Message {
   readonly kind: "alert" | "liveactivity";
   readonly token: string;
   readonly body: object;
+  /** Apple allows only so many of these for a card. */
+  readonly isUrgent: boolean;
   /** In epoch seconds. */
   readonly now: number;
 }
@@ -103,7 +105,7 @@ export async function send(
 
 function sendTo(
   host: string,
-  { phone, kind, token, body, now }: Message,
+  { phone, kind, token, body, isUrgent, now }: Message,
 ): Promise<"sent" | "gone" | "elsewhere"> {
   return new Promise((resolve, reject) => {
     const session = NodeHttp2.connect(host);
@@ -119,7 +121,7 @@ function sendTo(
       authorization: `bearer ${token}`,
       "apns-topic": kind === "alert" ? phone.app : `${phone.app}.push-type.liveactivity`,
       "apns-push-type": kind,
-      "apns-priority": "10",
+      "apns-priority": isUrgent ? "10" : "5",
       "apns-expiration": String(now + KEEP_FOR_SECONDS),
     });
     let status = 0;

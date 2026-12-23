@@ -2,6 +2,7 @@
 // phone fills the widget while the app is open. It only starts a card; its Mac keeps it current.
 import { cardThread, makeCard, type Card, type CardThread } from "@t3tools/fork-core/card";
 import type { EnvironmentId } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import type { LiveActivity } from "expo-widgets";
 import { useEffect } from "react";
@@ -10,11 +11,15 @@ import {
   getAgentLiveActivities,
   startAgentLiveActivity,
 } from "../../features/agent-awareness/agentLiveActivity";
+import { useThreadListNow } from "../../features/threads/use-thread-list-now";
 import { appAtomRegistry } from "../../state/atom-registry";
+import { useProjects } from "../../state/entities";
+import { connectedEnvironmentIdsAtom } from "../../state/presentation";
+import { searchThreadShellsAtom } from "../../state/threads";
 import type { AgentActivityProps } from "../../widgets/AgentActivity";
 import type { AgentActivityWidgetSource } from "../../widgets/agentActivityWidgetTimeline";
 import { publishAgentActivityWidget } from "../../widgets/publishAgentActivityWidget";
-import { factsOf, type HomeProps } from "./threads";
+import { factsOf } from "./threads";
 
 type Shown = LiveActivity<AgentActivityProps>;
 type Snapshot = Extract<AgentActivityWidgetSource, { kind: "snapshot" }>;
@@ -22,6 +27,8 @@ type Snapshot = Extract<AgentActivityWidgetSource, { kind: "snapshot" }>;
 const NAME = "Helmline";
 /** Without news for this long, iOS greys a card out. */
 const GREYS_OUT_AFTER_MS = 10 * 60_000;
+/** The widget calls itself out of date after as long; while the app is open it is said again. */
+const WIDGET_AGAIN_AFTER_MS = 8 * 60_000;
 
 /** Where Apple finds the card of each Mac. The Macs are told together with the phone's address. */
 export const cardAddressesAtom = Atom.make<ReadonlyMap<EnvironmentId, string>>(new Map()).pipe(
@@ -65,63 +72,92 @@ function dropCard(environmentId: EnvironmentId): void {
   setAddress(environmentId, null);
 }
 
-function keepCards(rows: ReadonlyArray<CardThread>, macs: ReadonlySet<EnvironmentId>): void {
-  const alive = new Set(getAgentLiveActivities().map((one) => one.getId()));
+interface Row extends CardThread {
+  /** One stretch of work in a thread, or null when it is over. */
+  readonly work: string | null;
+}
+
+/** What was under way on each Mac when its card was last seen. */
+const seenWork = new Map<EnvironmentId, ReadonlySet<string>>();
+/** The same for a card that is gone. Swiped away, only other work brings one back. */
+const leftWork = new Map<EnvironmentId, ReadonlySet<string>>();
+
+function endUnwanted(macs: ReadonlySet<EnvironmentId>): void {
   for (const [environmentId, shown] of cards) {
-    const isWanted = macs.has(environmentId);
-    if (isWanted && alive.has(shown.getId())) continue;
-    if (!isWanted) void shown.end("immediate").catch(() => undefined);
+    if (macs.has(environmentId)) continue;
+    void shown.end("immediate").catch(() => undefined);
     dropCard(environmentId);
-  }
-  for (const environmentId of macs) {
-    if (cards.has(environmentId)) continue;
-    // What Apple gets to see later has no project in it, so the first card has none either.
-    const own = rows
-      .filter((row) => row.environmentId === environmentId)
-      .map((row) => ({ ...row, project: null }));
-    const card = makeCard(NAME, own, Date.now());
-    if (card.activeCount > 0) startCard(environmentId, card);
   }
 }
 
-let published = "";
+function keepCard(environmentId: EnvironmentId, rows: ReadonlyArray<Row>, isShown: boolean): void {
+  const work = new Set(rows.flatMap((row) => (row.work === null ? [] : [row.work])));
+  if (isShown) return void seenWork.set(environmentId, work);
+  if (cards.has(environmentId)) {
+    leftWork.set(environmentId, seenWork.get(environmentId) ?? new Set());
+    dropCard(environmentId);
+  }
+  const left = leftWork.get(environmentId);
+  if ([...work].every((one) => left?.has(one) === true)) return;
+  // What Apple gets to see later has no project in it, so the first card has none either.
+  startCard(
+    environmentId,
+    makeCard(
+      NAME,
+      rows.map((row) => ({ ...row, project: null })),
+      Date.now(),
+    ),
+  );
+  if (cards.has(environmentId)) seenWork.set(environmentId, work);
+}
+
+let published = { text: "", at: 0 };
 
 function fillWidget(rows: ReadonlyArray<CardThread>): void {
-  const card = makeCard(NAME, rows, Date.now());
+  const now = Date.now();
+  const card = makeCard(NAME, rows, now);
   const text = JSON.stringify(card);
-  if (text === published) return;
-  published = text;
+  if (text === published.text && now - published.at < WIDGET_AGAIN_AFTER_MS) return;
+  published = { text, at: now };
   // The same shape; upstream's type only adds brands to the ids.
   const aggregate = card as unknown as Snapshot["aggregate"];
   void publishAgentActivityWidget({ kind: "snapshot", aggregate }).catch((error: unknown) => {
-    published = "";
+    published = { text: "", at: 0 };
     console.warn("[widget] could not be filled", error);
   });
 }
 
 /** Mounted once, with the first tab. @param macs those that may keep a card current */
-export function useShowOutside(home: HomeProps, macs: ReadonlySet<EnvironmentId>): void {
-  const { threads, projects } = home;
+export function useShowOutside(macs: ReadonlySet<EnvironmentId>): void {
+  const threads = useAtomValue(searchThreadShellsAtom);
+  const projects = useProjects();
+  const connected = useAtomValue(connectedEnvironmentIdsAtom);
+  const now = useThreadListNow(threads);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- iOS draws the widget and the cards; this hands it what the threads say now.
   useEffect(() => {
-    const now = new Date().toISOString();
-    const all = threads
-      .filter((thread) => thread.archivedAt === null)
-      .map((thread) => {
-        const project = projects.find(
-          ({ environmentId, id }) =>
-            environmentId === thread.environmentId && id === thread.projectId,
-        );
-        return { thread, facts: factsOf(thread, project?.title ?? null, now) };
-      });
+    endUnwanted(macs);
     // Out of reach is not the same as at rest: what was last known stays until it greys out.
-    const reached = all.filter(({ facts }) => facts.status !== "offline");
-    if (reached.length === 0) return;
-    const rows = reached.flatMap(({ thread, facts }) => {
-      const row = cardThread(facts, thread.environmentId, thread.id);
-      return row === null ? [] : [row];
+    if (connected.length === 0) return;
+    const rows = threads.flatMap((thread): ReadonlyArray<Row> => {
+      const { environmentId } = thread;
+      if (thread.archivedAt !== null || !connected.includes(environmentId)) return [];
+      const project = projects.find(
+        (one) => one.environmentId === environmentId && one.id === thread.projectId,
+      );
+      const facts = factsOf(thread, project?.title ?? null, now);
+      const row = cardThread(facts, environmentId, thread.id);
+      if (row === null) return [];
+      const isOver = row.phase === "completed" || row.phase === "failed";
+      // Until a thread has its own name, it is called after the person's message.
+      const title = thread.titleRegeneration == null ? row.title : "New thread";
+      return [{ ...row, title, work: isOver ? null : `${thread.id} ${facts.startedAt}` }];
     });
     fillWidget(rows);
-    keepCards(rows, macs);
-  }, [threads, projects, macs]);
+    const alive = new Set(getAgentLiveActivities().map((one) => one.getId()));
+    for (const environmentId of connected.filter((id) => macs.has(id))) {
+      const shown = cards.get(environmentId);
+      const own = rows.filter((row) => row.environmentId === environmentId);
+      keepCard(environmentId, own, shown !== undefined && alive.has(shown.getId()));
+    }
+  }, [threads, projects, connected, macs, now]);
 }

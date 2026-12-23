@@ -11,6 +11,7 @@ const phone = (more: Partial<Phone> = {}): Phone => ({
   app: "com.example.helmline",
   sandbox: false,
   results: true,
+  card: null,
   ...more,
 });
 const moment = (kind: Moment["kind"], id: string = kind): Moment => ({

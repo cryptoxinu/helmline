@@ -1,6 +1,6 @@
 // iOS's say on notifications, and this phone's entry in the settings of every connected Mac.
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { withPhone, type TellPhone } from "@t3tools/fork-core/phones";
+import { phoneChange, type PhoneEntry, type Phones } from "@t3tools/fork-core/phones";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { AsyncResult, type Atom } from "effect/reactivity";
 import Constants from "expo-constants";
@@ -18,7 +18,7 @@ import { environmentServerConfigsAtom, serverEnvironment } from "../../state/ser
 import { useAtomCommand } from "../../state/use-atom-command";
 import { cardAddressesAtom } from "./cards";
 
-type Address = Pick<TellPhone, "id" | "name" | "token" | "app" | "sandbox">;
+type Address = Pick<PhoneEntry, "name" | "token" | "app" | "sandbox">;
 
 /** What iOS allows; with `on`, where Apple finds this phone. */
 type Permission =
@@ -32,7 +32,6 @@ async function readAddress(): Promise<Address | null> {
   const token = await Notifications.getDevicePushTokenAsync().catch(() => null);
   if (typeof token?.data !== "string") return null;
   return {
-    id: await loadOrCreateAgentAwarenessDeviceId(),
     name: Constants.deviceName ?? "iPhone",
     token: token.data,
     app,
@@ -78,30 +77,27 @@ export function useMacsWithCards(): ReadonlySet<EnvironmentId> {
   );
 }
 
-/** What each Mac was told and has not shown yet. One that loses it later is told again. */
+/** What is on its way to each Mac. One that loses it later is told again. */
 const sent = new Map<string, string>();
 
 type Macs = Atom.Type<typeof environmentServerConfigsAtom>;
 
 function tellMacs(
   configs: Macs,
-  mineOn: (environmentId: EnvironmentId) => TellPhone | { readonly id: string },
-  save: (
-    environmentId: EnvironmentId,
-    phones: ReadonlyArray<TellPhone>,
-  ) => Promise<AsyncResult.AsyncResult<unknown, unknown>>,
+  id: string,
+  mineOn: (environmentId: EnvironmentId) => PhoneEntry | null,
+  save: (environmentId: EnvironmentId, phones: Phones) => Promise<unknown>,
 ): void {
   for (const [environmentId, { settings }] of configs) {
     const mine = mineOn(environmentId);
     const entry = JSON.stringify(mine);
-    const phones = withPhone(settings.phones, mine);
-    if (phones === null) sent.delete(environmentId);
+    const phones = phoneChange(settings.phones, id, mine);
     if (phones === null || sent.get(environmentId) === entry) continue;
     if (!appAtomRegistry.get(serverEnvironment.updateSettings.permissionAtom(environmentId)))
       continue;
     sent.set(environmentId, entry);
-    void save(environmentId, phones).then((answer) => {
-      if (!AsyncResult.isSuccess(answer)) sent.delete(environmentId);
+    void save(environmentId, phones).finally(() => {
+      if (sent.get(environmentId) === entry) sent.delete(environmentId);
     });
   }
 }
@@ -122,12 +118,11 @@ export function useKeepMacsInformed(): void {
     if (permission.is === "on" && permission.address === null) return;
     void loadOrCreateAgentAwarenessDeviceId().then((id) => {
       const mineOn = (environmentId: EnvironmentId) => {
-        if (permission.is !== "on" || permission.address === null) return { id };
-        const card = cards.get(environmentId);
-        return { ...permission.address, results, ...(card === undefined ? {} : { card }) };
+        if (permission.is !== "on" || permission.address === null) return null;
+        return { ...permission.address, results, card: cards.get(environmentId) ?? null };
       };
-      tellMacs(configs, mineOn, (environmentId, phones) =>
-        update({ environmentId, input: { patch: { phones: [...phones] } } }),
+      tellMacs(configs, id, mineOn, (environmentId, phones) =>
+        update({ environmentId, input: { patch: { phones } } }),
       );
     });
   }, [permission, results, configs, cards, update]);

@@ -263,6 +263,8 @@ const config: ExpoConfig = {
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
     appleTeamId: repoEnv.HELMLINE_APPLE_TEAM_ID ?? "TEAMID0000",
     entitlements: {
+      // The widget plugin would say `development` before the notification plugin has its turn.
+      "aps-environment": APP_VARIANT === "development" ? "development" : "production",
       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
     },
     infoPlist: {

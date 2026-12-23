@@ -13,7 +13,7 @@ export interface Phone {
   /** Also when a thread finishes, not only when it needs the person. */
   readonly results: boolean;
   /** Where Apple finds this Mac's card on the phone's Lock Screen, while there is one. */
-  readonly card?: string;
+  readonly card: string | null;
 }
 
 export type Kind = "permission" | "question" | "failed" | "finished";

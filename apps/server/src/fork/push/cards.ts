@@ -16,23 +16,23 @@ const LOOKS_AGAIN_MS = 60_000;
 const textOf = (card: Card) => JSON.stringify(card);
 
 interface Shown {
-  readonly text: string;
+  /** What this Mac last put on it, or null while it is as the phone made it. */
+  readonly text: string | null;
   readonly at: number;
   /** Since when nothing is under way. */
   readonly idleSince: number | null;
-  /** Taken off the Lock Screen, or no longer there. The phone says so later. */
+  /** Taken off the Lock Screen, or no longer there. The phone makes another when it is time. */
   readonly over: boolean;
 }
 
-/** What to do with one phone's card: show this one, take it away, or leave it. */
-export function nextStep(card: Card, shown: Shown | undefined, now: number): Card | "end" | "keep" {
-  if (shown?.over === true) return "keep";
-  if (card.activeCount === 0) {
-    if (shown === undefined) return "end";
-    if (shown.idleSince !== null && now - shown.idleSince >= LEAVES_AFTER_MS) return "end";
+function nextStep(card: Card, shown: Shown, now: number): "show" | "repeat" | "end" | "keep" {
+  if (shown.idleSince !== null) {
+    if (now - shown.idleSince >= LEAVES_AFTER_MS) return "end";
+    // The phone may know of work that has not arrived here yet.
+    if (shown.text === null && card.activities.length === 0) return "keep";
   }
-  if (shown === undefined || shown.text !== textOf(card)) return card;
-  return card.activeCount > 0 && now - shown.at >= SAY_AGAIN_MS ? card : "keep";
+  if (shown.text !== textOf(card)) return "show";
+  return card.activeCount > 0 && now - shown.at >= SAY_AGAIN_MS ? "repeat" : "keep";
 }
 
 /** @returns one look at the threads and the cards */
@@ -43,17 +43,15 @@ export function makeCards(port: PushPort) {
 
   const show = Effect.fnUntraced(function* (phone: Phone, address: string, card: Card) {
     const now = yield* Clock.currentTimeMillis;
-    const shown = cards.get(address);
+    const known = cards.get(address) ?? { text: null, at: now, idleSince: null, over: false };
+    const shown = { ...known, idleSince: card.activeCount > 0 ? null : (known.idleSince ?? now) };
+    cards.set(address, shown);
     const step = nextStep(card, shown, now);
     if (step === "keep") return;
     const isEnd = step === "end";
-    const answer = yield* port.showCard(phone, isEnd ? null : step);
-    cards.set(address, {
-      text: textOf(card),
-      at: now,
-      idleSince: card.activeCount > 0 ? null : (shown?.idleSince ?? now),
-      over: isEnd || answer === "gone",
-    });
+    const answer = yield* port.showCard(phone, isEnd ? null : card, step !== "repeat");
+    const over = isEnd || answer === "gone";
+    cards.set(address, { ...shown, text: textOf(card), at: now, over });
   });
 
   return Effect.fnUntraced(function* () {
@@ -61,15 +59,18 @@ export function makeCards(port: PushPort) {
     const now = yield* Clock.currentTimeMillis;
     if (!hasChanged && now - lookedAt < LOOKS_AGAIN_MS) return;
     lookedAt = now;
-    const phones = (yield* port.phones).filter(({ card }) => card !== undefined);
-    const addresses = new Set(phones.map(({ card }) => card));
+    const shown = (yield* port.phones).flatMap((phone) =>
+      phone.card === null ? [] : [{ phone, address: phone.card }],
+    );
+    const addresses = new Set(shown.map(({ address }) => address));
     for (const address of cards.keys()) if (!addresses.has(address)) cards.delete(address);
-    if (phones.length === 0) return;
+    const open = shown.filter(({ address }) => cards.get(address)?.over !== true);
+    if (open.length === 0) return;
     const card = yield* port.card;
     yield* Effect.forEach(
-      phones,
-      (phone) =>
-        show(phone, phone.card ?? "", card).pipe(
+      open,
+      ({ phone, address }) =>
+        show(phone, address, card).pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning("a card could not be changed", { phone: phone.name, cause }),
           ),

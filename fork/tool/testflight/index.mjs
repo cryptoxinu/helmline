@@ -10,22 +10,30 @@ import { connect } from "./apple.mjs";
 import * as bundles from "./bundles.mjs";
 import { NO_TEAM, problemsOf } from "./check.mjs";
 
-const WORKFLOW = "fork-ios.yml";
 const ARTIFACT = "iphone-archive";
 const KEY_FILE = /^AuthKey_([A-Z0-9]+)\.p8$/;
 const TEAM = /^[A-Z0-9]{10}$/;
+/** The exit code of a command that Ctrl-C ended. */
+const STOPPED = 130;
 /** For a rehearsal: nothing leaves this Mac, so any will do. */
 const REHEARSAL = { team: "REHEARSAL0", build: 1 };
 
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
 
-/** The newest archive of `main` on GitHub, which made it from exactly that commit. */
+/** @returns the build that made the newest archive of `main` that GitHub still has */
+export function newestRun(artifacts) {
+  const [newest] = artifacts
+    .filter(({ expired, workflow_run: run }) => !expired && run?.head_branch === "main")
+    .sort((left, right) => right.created_at.localeCompare(left.created_at));
+  if (!newest) throw new Error("GitHub has no iPhone archive of main; start the iPhone app build");
+  return { id: newest.workflow_run.id, headSha: newest.workflow_run.head_sha };
+}
+
+/** The archive that GitHub made from exactly one commit of `main`. */
 function download(repo, folder) {
-  const only = ["-w", WORKFLOW, "-b", "main", "-s", "success", "-L", "1"];
-  const found = gh("run", "list", "-R", repo, ...only, "--json", "databaseId,headSha");
-  const [run] = JSON.parse(found);
-  if (!run) throw new Error(`GitHub has no finished iPhone build of ${repo}`);
-  gh("run", "download", String(run.databaseId), "-R", repo, "-n", ARTIFACT, "-D", folder);
+  const list = gh("api", `repos/${repo}/actions/artifacts?name=${ARTIFACT}&per_page=100`);
+  const run = newestRun(JSON.parse(list).artifacts);
+  gh("run", "download", String(run.id), "-R", repo, "-n", ARTIFACT, "-D", folder);
   execFileSync("ditto", ["-xk", path.join(folder, "archive.zip"), folder]);
   console.log(`archive: GitHub's build of ${run.headSha.slice(0, 10)}`);
   return path.join(folder, ARCHIVE);
@@ -82,6 +90,10 @@ function readKey(file, issuer) {
 export async function testflight({ identity, values }) {
   const { name, bundleId, repo, cli, defaultPort: port } = identity;
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "fork-release-"));
+  const clean = () => fs.rmSync(folder, { recursive: true, force: true });
+  // Ctrl-C while Apple looks through the app. During the upload `./fk run` passes it on and waits.
+  const stop = () => process.exit(STOPPED);
+  process.once("exit", clean).once("SIGINT", stop);
   const fetchArchive = () => {
     if (!values.archive) return download(repo, folder);
     // A copy, so that the same archive can be used again.
@@ -103,13 +115,16 @@ export async function testflight({ identity, values }) {
     const build = await apple.nextBuild(app);
     const archive = fetchArchive();
     const version = prepare(archive, { bundleId, team, build });
+    process.off("SIGINT", stop);
     const code = await upload({ archive, folder, team, key, port, cli });
+    process.once("SIGINT", stop);
     if (code !== 0) return code;
     console.log(`sent ${version} (${build}); Apple looks through it, which takes some minutes`);
     await apple.untilReady(app, build);
     console.log(`TestFlight has ${version} (${build})`);
     return 0;
   } finally {
-    fs.rmSync(folder, { recursive: true, force: true });
+    process.off("exit", clean).off("SIGINT", stop);
+    clean();
   }
 }

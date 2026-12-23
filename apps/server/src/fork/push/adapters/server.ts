@@ -1,9 +1,5 @@
 // Telling phones, on upstream's thread store, settings and scheduler.
-import {
-  type EnvironmentId,
-  type OrchestrationV2DomainEvent,
-  type ServerSettings as Settings,
-} from "@t3tools/contracts";
+import { type EnvironmentId, type OrchestrationV2DomainEvent } from "@t3tools/contracts";
 import { type Card, type CardPhase, type CardThread, makeCard } from "@t3tools/fork-core/card";
 import { projectThreadAwarenessV2, subagentUserWait } from "@t3tools/shared/agentAwareness";
 import * as DateTime from "effect/DateTime";
@@ -45,6 +41,10 @@ const KINDS: Readonly<Record<string, Kind>> = {
 
 const inOurWords = Effect.mapError((cause: unknown) => new PushError({ cause }));
 
+/** Until a thread has its own name, it is called after the person's message, which stays here. */
+const nameOf = ({ title, titleRegeneration }: AgentAwarenessThread) =>
+  titleRegeneration == null ? title : "New thread";
+
 const isQuiet = ({ archivedAt, snoozedUntil }: AgentAwarenessThread, now: DateTime.Utc) =>
   archivedAt !== null || (snoozedUntil != null && DateTime.isGreaterThan(snoozedUntil, now));
 
@@ -60,9 +60,9 @@ export function toMoments(
     if (wait !== null) {
       const speaker = byId.get(thread.lineage.parentThreadId ?? thread.id) ?? thread;
       if (isQuiet(speaker, now)) return [];
-      const { id, title } = speaker;
       const kind = wait.waitsForInput ? "question" : "permission";
-      return [{ id: `${thread.id} ${wait.id}`, kind, threadId: id, title }];
+      const { id: threadId } = speaker;
+      return [{ id: `${thread.id} ${wait.id}`, kind, threadId, title: nameOf(speaker) }];
     }
     const state = projectThreadAwarenessV2({
       environmentId: "" as never,
@@ -73,7 +73,7 @@ export function toMoments(
     if (kind === undefined) return [];
     const about = thread.pendingRuntimeRequest?.id ?? thread.latestRunId ?? "";
     return [
-      { id: `${thread.id} ${kind} ${about}`, kind, threadId: thread.id, title: thread.title },
+      { id: `${thread.id} ${kind} ${about}`, kind, threadId: thread.id, title: nameOf(thread) },
     ];
   });
 }
@@ -116,10 +116,10 @@ export function toCardThreads(
     });
     const phase = PHASES[state?.phase ?? ""];
     if (state === null || phase === undefined) return [];
-    const { id: threadId, title } = thread;
+    const { id: threadId } = thread;
     // A thread at work changes all the time; its row says only that it works.
     const at = phase === "running" ? 0 : Date.parse(state.updatedAt);
-    return [{ environmentId, threadId, title, project: null, phase, at }];
+    return [{ environmentId, threadId, title: nameOf(thread), project: null, phase, at }];
   });
 }
 
@@ -154,26 +154,33 @@ function makeTokens() {
   };
 }
 
+/** Counts what matters in the threads; everyone who asks sees each change once. */
+const makeCounter = Effect.fnUntraced(function* <E, R>(
+  events: Stream.Stream<Pick<OrchestrationV2DomainEvent, "type">, E, R>,
+) {
+  let changes = 0;
+  const count = ({ type }: Pick<OrchestrationV2DomainEvent, "type">) =>
+    Effect.sync(() => {
+      if (TELLING.has(type)) changes += 1;
+    });
+  yield* Stream.runForEach(events, count).pipe(Effect.forkScoped);
+  return () => {
+    let seen = -1;
+    return Effect.sync(() => {
+      const answer = seen !== changes;
+      seen = changes;
+      return answer;
+    });
+  };
+});
+
 const makePort = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const settings = yield* ServerSettings.ServerSettingsService;
   const environment = yield* ServerEnvironment.ServerEnvironmentIdentity;
   const readKey = yield* makeReadKey;
   const tokenFor = makeTokens();
-  let changes = 0;
-
-  yield* Stream.runForEach(threads.streamDomainEvents, ({ type }) =>
-    Effect.sync(() => {
-      if (TELLING.has(type)) changes += 1;
-    }),
-  ).pipe(Effect.forkScoped);
-
-  const update = (change: (phones: Settings["phones"]) => Settings["phones"]) =>
-    settings.getSettings.pipe(
-      Effect.flatMap(({ phones }) => settings.updateSettings({ phones: change(phones) })),
-      Effect.asVoid,
-      inOurWords,
-    );
+  const makeTakeChange = yield* makeCounter(threads.streamDomainEvents);
 
   const recentThreads = Effect.gen(function* () {
     const now = yield* DateTime.now;
@@ -186,11 +193,12 @@ const makePort = Effect.gen(function* () {
     phone: Phone,
     kind: "alert" | "liveactivity",
     toBody: (now: number) => object,
+    isUrgent = true,
   ) {
     const key = yield* readKey;
     if (key === null) return yield* Effect.fail("the Apple key is gone");
     const now = Math.floor(DateTime.toEpochMillis(yield* DateTime.now) / 1000);
-    const message = { phone, kind, token: tokenFor(key, now), body: toBody(now), now };
+    const message = { phone, kind, token: tokenFor(key, now), body: toBody(now), isUrgent, now };
     return yield* Effect.tryPromise({
       try: () => send(message),
       catch: (cause) => new PushError({ cause }),
@@ -198,20 +206,16 @@ const makePort = Effect.gen(function* () {
   });
 
   return {
-    makeTakeChange: () => {
-      let seen = -1;
-      return Effect.sync(() => {
-        const answer = seen !== changes;
-        seen = changes;
-        return answer;
-      });
-    },
+    makeTakeChange,
     phones: Effect.gen(function* () {
       const { phones, canTellPhones } = yield* settings.getSettings;
       const hasKey = (yield* readKey) !== null;
       // The phone shows whether this Mac can reach it.
       if (hasKey !== canTellPhones) yield* settings.updateSettings({ canTellPhones: hasKey });
-      return hasKey ? phones : [];
+      if (!hasKey) return [];
+      return Object.entries(phones).flatMap(([id, phone]) =>
+        phone === null ? [] : [{ id, ...phone }],
+      );
     }).pipe(inOurWords),
     moments: recentThreads.pipe(
       Effect.map(({ list, now }) => toMoments(list, now)),
@@ -226,11 +230,18 @@ const makePort = Effect.gen(function* () {
       const rows = toCardThreads(list, yield* environment.getEnvironmentId, now);
       return makeCard("Helmline", rows, DateTime.toEpochMillis(now));
     }).pipe(inOurWords),
-    showCard: (phone: Phone, card: Card | null) =>
-      deliver({ ...phone, token: phone.card ?? "" }, "liveactivity", (now) =>
-        cardPayload(card, now),
+    showCard: (phone: Phone, card: Card | null, isNews: boolean) =>
+      deliver(
+        { ...phone, token: phone.card ?? "" },
+        "liveactivity",
+        (now) => cardPayload(card, now),
+        isNews,
       ).pipe(inOurWords),
-    forget: ({ token }) => update((phones) => phones.filter((phone) => phone.token !== token)),
+    forget: Effect.fnUntraced(function* ({ id, token }: Phone) {
+      const { phones } = yield* settings.getSettings;
+      // It may have come back with another address by now.
+      if (phones[id]?.token === token) yield* settings.updateSettings({ phones: { [id]: null } });
+    }, inOurWords),
   } satisfies PushPort;
 });
 

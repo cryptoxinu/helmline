@@ -50,10 +50,10 @@ export function useAskInWords(thread: Thread, ask: Ask | null): string | null {
   );
   if (pending === null) return null;
   // After a reconnect the list is current before the loaded thread is; an older question of the
-  // same thread must not show as the one that waits.
+  // same thread must not show as the one that waits. Nor may one while a subagent asks.
   const id = thread.source.pendingRuntimeRequest?.id;
   const isAsked = (request: { readonly requestId: string }) =>
-    id === undefined || request.requestId === id;
+    id !== undefined && request.requestId === id;
   const text =
     ask === "command"
       ? pending.approvals.find(isAsked)?.detail

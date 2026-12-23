@@ -1,8 +1,6 @@
 import { Fragment, type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { useKeepMacsInformed, useMacsWithCards } from "../adapters/notifications";
-import { useShowOutside } from "../adapters/cards";
 import { useHomeScope } from "../adapters/scope";
 import { factsOf, threadKey, useHomeClock, type HomeProps, type Thread } from "../adapters/threads";
 import { Card, CardLine, FoldTitle, Text } from "../kit/Card";
@@ -11,6 +9,7 @@ import { useHasLargeText } from "../kit/largeText";
 import { BucketMark } from "../kit/Marks";
 import { ThreadList } from "../kit/ThreadList";
 import { groupThreads, headline, type Bucket, type HomeRow } from "@t3tools/fork-core/threads";
+import { Outside } from "./Outside";
 import { ScopeMenu } from "./ScopeMenu";
 import { ThreadRow } from "./ThreadRow";
 
@@ -38,9 +37,12 @@ function usesFullList(home: HomeProps): boolean {
 /** @param notice what another feature has to say here, above the threads */
 export function HomeScreen(props: { readonly home: HomeProps; readonly notice: ReactNode }) {
   const { home, notice } = props;
-  useKeepMacsInformed();
-  useShowOutside(home, useMacsWithCards());
-  return usesFullList(home) ? <ThreadList {...home} /> : <Buckets home={home} notice={notice} />;
+  return (
+    <>
+      <Outside />
+      {usesFullList(home) ? <ThreadList {...home} /> : <Buckets home={home} notice={notice} />}
+    </>
+  );
 }
 
 function UnsentTasks(props: { readonly home: HomeProps }) {

@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
-index 3c51e330f368c1717121121b794930c256671898..86f7a3dc08dd88aab62dd8a8449beb36dc86d06a 100644
+index 3c51e330f368c1717121121b794930c256671898..606cbc1fb72354993f31d9c12bf666238ddd0859 100644
 --- a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
 @@ -110,6 +110,7 @@ import { GitOverviewSheet } from "./git/GitOverviewSheet";
@@ -19,3 +19,15 @@ index 3c51e330f368c1717121121b794930c256671898..86f7a3dc08dd88aab62dd8a8449beb36
    const resumeThreadQueue = useAtomCommand(threadEnvironment.resumeThreadQueue, {
      label: "resume queue",
      reportFailure: false,
+@@ -1345,7 +1346,10 @@ function ThreadRouteContent(
+     worktreeSetup !== null
+       ? worktreeSetup.phase === "running" && !worktreeSetupAgentStarted(worktreeSetup)
+       : (selectedThreadDetail?.runs.some((run) => run.status === "preparing") ?? false);
+-  const cancelWorktreeSetup = useAtomCommand(vcsEnvironment.cancelWorktreeSetup);
++  const cancelWorktreeSetup = useToldCommand(
++    vcsEnvironment.cancelWorktreeSetup,
++    "cancel worktree setup",
++  );
+   const handleCancelWorktreeSetup = () => {
+     if (!selectedThread) return;
+     return cancelWorktreeSetup({

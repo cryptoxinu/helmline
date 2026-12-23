@@ -1476,17 +1476,22 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
-/** The phones that a Mac tells when a thread needs its person; see `fork/push` in the server. */
-export const PhonesToTell = Schema.Array(
-  Schema.Struct({
-    id: Schema.String,
-    name: Schema.String,
-    token: Schema.String,
-    app: Schema.String,
-    sandbox: Schema.Boolean,
-    results: Schema.Boolean,
-    card: Schema.optionalKey(Schema.String),
-  }),
+/**
+ * The phones that a Mac tells when a thread needs its person, by their id; see `fork/push` in the
+ * server. A patch names only the phones it changes, and null is one that left.
+ */
+export const PhonesToTell = Schema.Record(
+  Schema.String,
+  Schema.NullOr(
+    Schema.Struct({
+      name: Schema.String,
+      token: Schema.String,
+      app: Schema.String,
+      sandbox: Schema.Boolean,
+      results: Schema.Boolean,
+      card: Schema.NullOr(Schema.String),
+    }),
+  ),
 );
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
@@ -1600,7 +1605,7 @@ export const ServerSettings = Schema.Struct({
   autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   switchAccountsAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  phones: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  phones: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   canTellPhones: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   snoozePresets: SnoozePresetSettings.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),

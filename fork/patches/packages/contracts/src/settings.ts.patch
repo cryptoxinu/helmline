@@ -1,27 +1,32 @@
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index c674dd631519b688b2c95ccf399def58aebfdb7c..0ca93eb2974da7a6e88fb732b412247d21256b37 100644
+index c674dd631519b688b2c95ccf399def58aebfdb7c..7f32225bc92a8385d1e2e431f80e5a07abeba3ed 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
-@@ -1476,6 +1476,18 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
+@@ -1476,6 +1476,23 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
    return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
  }
  
-+/** The phones that a Mac tells when a thread needs its person; see `fork/push` in the server. */
-+export const PhonesToTell = Schema.Array(
-+  Schema.Struct({
-+    id: Schema.String,
-+    name: Schema.String,
-+    token: Schema.String,
-+    app: Schema.String,
-+    sandbox: Schema.Boolean,
-+    results: Schema.Boolean,
-+    card: Schema.optionalKey(Schema.String),
-+  }),
++/**
++ * The phones that a Mac tells when a thread needs its person, by their id; see `fork/push` in the
++ * server. A patch names only the phones it changes, and null is one that left.
++ */
++export const PhonesToTell = Schema.Record(
++  Schema.String,
++  Schema.NullOr(
++    Schema.Struct({
++      name: Schema.String,
++      token: Schema.String,
++      app: Schema.String,
++      sandbox: Schema.Boolean,
++      results: Schema.Boolean,
++      card: Schema.NullOr(Schema.String),
++    }),
++  ),
 +);
  export const ServerSettings = Schema.Struct({
    // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
    favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
-@@ -1585,7 +1597,11 @@ export const ServerSettings = Schema.Struct({
+@@ -1585,7 +1602,11 @@ export const ServerSettings = Schema.Struct({
    ),
    idleCompaction: Schema.optionalKey(IdleCompactionMode),
    snoozeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -29,12 +34,12 @@ index c674dd631519b688b2c95ccf399def58aebfdb7c..0ca93eb2974da7a6e88fb732b412247d
 +  autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
 +  switchAccountsAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
 +  switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-+  phones: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
++  phones: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
 +  canTellPhones: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
    snoozePresets: SnoozePresetSettings.pipe(
      Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
    ),
-@@ -2381,6 +2397,10 @@ export const ServerSettingsPatch = Schema.Struct({
+@@ -2381,6 +2402,10 @@ export const ServerSettingsPatch = Schema.Struct({
    sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
    sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
    autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),

@@ -3,6 +3,8 @@ import { anchored } from "./identity-edits.mjs";
 
 const SETTINGS = "packages/contracts/src/settings.ts";
 
+const SAVING_TEST = "apps/web/src/components/settings/scopedSettings.test.ts";
+
 const on = (key) =>
   anchored(
     `default ${key}`,
@@ -18,4 +20,18 @@ export const edits = [
   on("workflowsEnabled"),
   // A tour of a pull request, written only when someone asks for it.
   on("reviewGuidesEnabled"),
+  // This test saves the value that is not the default, and then the one that is.
+  anchored(
+    "test-same-value",
+    SAVING_TEST,
+    /\{ reviewGuidesEnabled: false \}\),(\s+)upgradedLaptop\(\{\}\)/,
+    "{ reviewGuidesEnabled: true }),$1upgradedLaptop({})",
+  ),
+  anchored(
+    "test-other-value",
+    SAVING_TEST,
+    /\{ reviewGuidesEnabled: true \}\),(\s+)upgradedLaptop\(\{ reviewGuidesEnabled: true \}\)/,
+    "{ reviewGuidesEnabled: false }),$1upgradedLaptop({ reviewGuidesEnabled: false })",
+    2,
+  ),
 ];

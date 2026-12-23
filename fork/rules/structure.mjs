@@ -205,6 +205,13 @@ const tests = [
     /^ {2}it\.effect\("packages the macOS preview's PR bundle as untrusted"[^]*?^ {2}\);\n\n/m,
     "",
   ),
+  anchored(
+    "workflow-test-imports",
+    "scripts/build-desktop-artifact.test.ts",
+    /^import (?:\* as Schema|\{ fromYaml \}) from [^\n]*\n/gm,
+    "",
+    2,
+  ),
 ];
 
 const pictures = [

@@ -33,6 +33,8 @@ const analytics = (n) => {
         ),
       ],
     },
+    // The switch above was the only user of this import.
+    pattern("telemetry-import", file, "import { isCiEnvironment, ", "import { "),
     pattern("telemetry-key", file, /Config\.withDefault\("phc_\w+"\)/, `Config.withDefault("")`),
     critical(
       "telemetry-host",

@@ -179,14 +179,14 @@ const wordmarks = (n) => [
   anchored(
     "wordmark-sidebar",
     "apps/web/src/components/sidebar/SidebarChrome.tsx",
-    `{"Code"}`,
+    /\{\/\* oxlint-disable-next-line [^\n]* product wordmark \*\/\}\n\s*\{"Code"\}/,
     `{"${n.name}"}`,
   ),
   anchored(
     "wordmark-page",
     "apps/web/src/components/ui/standalone-page.tsx",
-    ">Code</span>",
-    `>${n.name}</span>`,
+    /\{\/\* oxlint-disable-next-line [^\n]* product wordmark \*\/\}\n\s*([^\n]*)>Code<\/span>/,
+    `$1>${n.name}</span>`,
   ),
   anchored(
     "wordmark-phone",
@@ -259,9 +259,7 @@ const commandEdits = (n) => [
   ),
 ];
 
-export const edits = (n) => [
-  ...wordmarks(n),
-  ...commandEdits(n),
+const lintFits = (n) => [
   // The copy lint exempts upstream's names by their text; ours replace them there.
   anchored(
     "copy-lint-names",
@@ -269,4 +267,28 @@ export const edits = (n) => [
     `"T3 Code",\n  "T3 Connect",`,
     `"${n.name}",\n  "${n.name} Connect",`,
   ),
+  // With our longer name these lines wrap, so the exemption moves to the line that needs it.
+  anchored(
+    "widget-fallback",
+    "apps/mobile/src/widgets/SubscriptionUsage.android.tsx",
+    /(\/\/ oxlint-disable-next-line [^\n]*)\n\s*(\{ name: "\w+",) (detail: )/g,
+    "$2\n$1\n$3",
+    2,
+  ),
+  // Shortening the text instead would lose its translations.
+  anchored(
+    "guest-links-length",
+    "apps/web/src/components/settings/LabsSettingsPanel.tsx",
+    /description=\{(?=\s*<T>\s*Share a thread with a guest who)/,
+    "// oxlint-disable-next-line t3code/max-settings-description-length -- our name is longer\ndescription={",
+  ),
+  // The fork tool is plain Node without Effect, like the launcher that upstream exempts.
+  anchored(
+    "tool-imports",
+    "vite.config.ts",
+    `files: ["scripts/npm-launcher/**"],`,
+    `files: ["scripts/npm-launcher/**", "fork/tool/**"],`,
+  ),
 ];
+
+export const edits = (n) => [...wordmarks(n), ...commandEdits(n), ...lintFits(n)];

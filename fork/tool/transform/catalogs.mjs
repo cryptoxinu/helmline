@@ -63,13 +63,16 @@ function identify(key, source, contexts) {
 }
 
 /** `["in", " ", {…}]` becomes `["in ", {…}]`. */
-const joinText = (message) =>
-  !Array.isArray(message)
-    ? message
-    : message.reduce((parts, part) => {
-        if (typeof part !== "string" || typeof parts.at(-1) !== "string") return [...parts, part];
-        return [...parts.slice(0, -1), parts.at(-1) + part];
-      }, []);
+function joinText(message) {
+  if (!Array.isArray(message)) return message;
+  const parts = [];
+  for (const part of message) {
+    if (typeof part === "string" && typeof parts.at(-1) === "string")
+      parts.push(parts.pop() + part);
+    else parts.push(part);
+  }
+  return parts;
+}
 
 function renamedKeys(english, { contexts, rename, joins }) {
   const keys = new Map();

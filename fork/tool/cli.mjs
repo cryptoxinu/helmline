@@ -1,4 +1,5 @@
 // The `./fk` command line. Each command prints what it did and exits non-zero when it failed.
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
@@ -32,6 +33,13 @@ function parse(args, names, flags = []) {
     ...flags.map((name) => [name, { type: "boolean" }]),
   ]);
   return parseArgs({ args, options, allowPositionals: true });
+}
+
+/** A committed report, formatted like every other file. */
+function writeReport(file, value) {
+  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+  const [command, ...args] = loadFormatter(FORK).command;
+  execFileSync(command, [...args, file], { stdio: "ignore" });
 }
 
 const gateHits = (files) => gate(files, { forkDir: FORK, linter: loadLinter(FORK) });
@@ -149,7 +157,7 @@ const COMMANDS = {
       if (positionals.length === 0) throw new Error("replay needs at least one release tag");
       const upstream = upstreamFrom(values.upstream);
       const result = await replay(git, { upstream, tags: positionals });
-      if (values.report) fs.writeFileSync(values.report, `${JSON.stringify(result, null, 2)}\n`);
+      if (values.report) writeReport(values.report, result);
       for (const { tag, rulesToRepair, picturesChangedByUpstream } of result.releases) {
         const pictures = `${picturesChangedByUpstream} replaced pictures changed`;
         console.log(`${tag}: ${rulesToRepair.length} rules to repair, ${pictures}`);

@@ -174,11 +174,6 @@
       "why": "the rule that takes it out"
     },
     {
-      "rule": "third-party-telemetry",
-      "path": "fork/gates/vendor.json",
-      "why": "the pattern itself"
-    },
-    {
       "rule": "vendor-keys",
       "path": "fork/gates/vendor.json",
       "why": "the pattern itself"

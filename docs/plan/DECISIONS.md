@@ -3,7 +3,7 @@
 Each entry: what we decided, the evidence, what we rejected, and what would change our mind.
 Evidence labels: **measured** = an experiment was run on upstream's history. **source** = read in upstream's source at the pins named in WORK-PACKAGES.md. **assumed** = not tested yet.
 Nothing here was built, installed or run unless it says "measured". Companion files: [PLAN.md](PLAN.md), [WORK-PACKAGES.md](WORK-PACKAGES.md), [DESIGN.md](DESIGN.md).
-Version 3, 2026-12-23: revised after an independent plan audit and a build proof, then after the rulings on the flagship challenge. Revised entries say so. D28 to D30 are new. Phone entries follow design version 4 (DESIGN.md, owned by the design lead). D31 to D34 cover the flagship features; D35 records the rulings on their independent challenge, D36 the architecture rules and the measured cost of a hook. How the plan is executed and audited is in [STATUS.md](STATUS.md); results of spikes are recorded at the end of this file.
+Version 3, 2026-12-23: revised after an independent plan audit and a build proof, then after the rulings on the flagship challenge and on the app audit (D38). Revised entries say so. D28 to D30 are new. Phone entries follow design version 4 (DESIGN.md, owned by the design lead). D31 to D34 cover the flagship features; D35 records the rulings on their independent challenge, D36 the architecture rules and the measured cost of a hook. How the plan is executed and audited is in [STATUS.md](STATUS.md); results of spikes are recorded at the end of this file.
 
 ## Summary
 
@@ -46,6 +46,7 @@ Version 3, 2026-12-23: revised after an independent plan audit and a build proof
 | D35 | Rulings on the independent challenge of the flagships: what was taken, changed and rejected | Settled by the owner and the coordinator |
 | D36 | ARCHITECTURE.md binds all owned code; how the seams meet it; what a hook costs per release | Settled; four readings recorded |
 | D37 | Rulings on the foundation audit: what changes in M0, WP-08 and WP-09 | Settled |
+| D38 | Rulings on the app and flagship audit: what changes in M1 to M11 | Settled |
 
 ---
 
@@ -237,9 +238,9 @@ No release merged cleanly even with the small patch. The dangerous case was not 
 
 ## D16. Brand-neutral names for our code
 
-**Decision.** Our folders and packages are `fork/`, `packages/fork-*`, `apps/*/src/fork/`. The brand is written once, in `fork/identity.json`. Upstream's internal names (`@t3tools/*`, `T3CODE_*`, `T3*` modules) stay.
+**Decision.** Our folders and packages are `fork/`, `packages/fork-*`, `apps/*/src/fork/`. The brand is written once, in `fork/identity.json`. Upstream's internal names (`@t3tools/*`, `T3*` modules) stay. Two names are shared with an upstream install on the same Mac and are therefore renamed: the `T3CODE_*` environment prefix and the `t3` command (revised in WP-02).
 
-**Evidence.** The name is a working name. Measured: internal identifiers are numerous and renaming them would turn most of the tree into rule output. Users rarely see them; the audit found one place where a variable name is displayed, and such places get a wording rule.
+**Evidence.** The name is a working name. Measured: internal identifiers are numerous and renaming them would turn most of the tree into rule output. Users rarely see them; the audit found one place where a variable name is displayed, and such places get a wording rule. **Measured in WP-02:** upstream exports `T3CODE_CLI_PATH`, `T3CODE_THREAD_ID` and others into every agent's shell. Our app started from such a shell would use upstream's command and could open upstream's data folder. One literal rule each closes that, at no cost per sync.
 
 **Rejected.** Renaming everything; naming our packages after the brand.
 
@@ -477,12 +478,9 @@ The flagship designs were challenged by an independent auditor before any was bu
 
 **Evidence: what a hook costs.** A one-line insertion was replayed at up to 60 random positions in eleven likely seam files across nine consecutive stable releases (`v0.1.8` to `v0.1.17`) with a three-way merge. It conflicted in 1% to 9% of releases depending on the file (worst `apps/server/src/ws.ts` at 8.9% and `ProviderTurnStartService.ts` at 7.2%; best the phone's `app.config.ts` at 1.1% and `Stack.tsx` at 2.2%). An import line conflicted 4 times in 74 changed merges. No seam file was removed or renamed; one (`usageLimitRecovery.ts`) has existed only since `v0.1.16`. With twenty hooks that is about one conflict per release, each a one-line fix. It measures text only, so every hook keeps a test at its caller.
 
-**Consequences.** `ws.ts` is not used as a seam where another exists (no package uses it). Each hook is one import and one call. The autopilot hook is a single call in `ProviderTurnStartService.ts`.
+**Consequences.** `ws.ts` is not used as a seam where another exists (no package uses it). Each hook is one import and one call. Autopilot's admission is one call where a run is created; `ProviderTurnStartService.ts` only checks the reservation (D38).
 
 **Changes our mind.** The replay of the real hooks goes over the budgets on two syncs: the seam is redesigned before any new feature.
-
----
-
 
 ## D37. Rulings on the foundation audit
 
@@ -502,6 +500,39 @@ The flagship designs were challenged by an independent auditor before any was bu
 **Cut to keep M0 small:** the separate `doctor` command, hook installation and the worktree mode of `verify`; the authorship check on patches.
 
 **Function length and formatting use pinned `oxlint` and `oxfmt`** rather than a parser of our own.
+
+## D38. Rulings on the app and flagship audit
+
+**Decision.** The audit of M1 to M11 said NO-GO on every milestone, with 22 blockers. Each was checked against the source at the pin; all 22 are real defects and are written into the packages, mapped in the last table of WORK-PACKAGES.md. What changed:
+
+1. **Day-one tools** are proved by a witness from the running session, not by reading files (WP-61).
+2. **Pairing** checks the phone's signer before the code is sent. The Mac spends the code before it answers, so a wrong reply leaves no session and needs a new code (WP-15).
+3. **Operator** can type in a terminal; the list of privileged sends is generated from every write, of any scope (WP-14, WP-16).
+4. **Needs you** loads every open request, not the one summary a thread carries. The selector now comes before the shell and pairing screens (WP-37, 17, 15).
+5. **The pod lock** is ours, because upstream commits none (WP-13).
+6. **Receipts come from the Mac** and are tied to delivery; "Not sent" means nothing left the phone (WP-20).
+7. **Gaps** are found by a log identity and a digest per view, never by sequence numbers (WP-64, new).
+8. **The fault replay** drives the real stores and must show one effect per accepted action; old phones are tested through real decoders (WP-18, 64, 08).
+9. **Terminal sessions** are counted per project with upstream's import; a provider's own child agents are read-only (WP-44, 42).
+10. **Sends are bound to what was on screen** and refused by the Mac otherwise (WP-65, new).
+11. **A thread started from another** gets its own copy of the files and its account in the first message (WP-43).
+12. **Release:** inputs are final before the rehearsal; O19 before signing and O22 before upload; eight device lines must pass; names on a locked phone use a lookup-only key (WP-34a, 34b, 35, 33).
+13. **Head-to-head** runs on three commits and needs a strict win over the better baseline (WP-47).
+14. **Limits** are windows as each provider reports them, each with its own observed time (WP-10, 48).
+15. **Admission** happens where a run is created, not at turn start, which is too late (WP-62, new; replaces the single hook in D36).
+16. **One wake sweep** resumes parked starts; the record is seeded before the first launch (WP-49).
+17. **Check actions** go through a forge adapter with fixed ids; queued is not merged (WP-25a, 51).
+18. **The fix bound is durable** and an unknown failure asks; preflight and readiness are their own package (WP-52; WP-63, new).
+19. **An audit** is a fresh session; an unreported model gives no pass; findings have one path to the builder (WP-53, 26a).
+20. **Compaction** is marked on every path, with a receipt only when it was seen to apply (WP-55).
+21. **Tools** are checked at every run start, and a switch never overwrites someone else's edit (WP-57).
+22. **Capability checks** compare field shapes; restores and sandbox are scored on fixed cases (WP-29, 59, 60).
+
+**Taken in a smaller form.** A list of every terminal session: a count and upstream's import. Always a separate workspace: the default, with "same folder" kept as a labelled choice from the latest state. A replay-watermark protocol: the digests cover it. A sandbox before any automatic fix: the turn runs without merge, publish and raw-log tools, and where that cannot be shown the owner taps Fix This. Wider test matrices: one table-driven test each.
+
+**Declined.** Proof of the phone's key on the Mac before the code is spent: the code is shown to one phone, and the cost of a wrong reply is making a new code. Holding a run until a changed tool is reviewed: the notice comes before the run, and most changes are the owner's own. Never showing the question on a locked phone: the design keeps it, as plain text, and it can be turned off.
+
+**Moved, nothing dropped.** Create Pull Request on the phone arrives with the forge controls in M7. The Mac spec (WP-22) moves to M6. WP-23 and WP-27 become tier 3 because they send approvals.
 
 ## Corrections to the research
 
@@ -552,8 +583,10 @@ Not re-checked: figures from the merge and transform replay, the survey of other
 | Steps and files for a subagent with no thread of its own; retry through the main agent; stop where the provider reports it cannot close | WP-42 | What one subagent's page shows |
 | Cancel one background task, per provider | WP-45 | Stop for things running on the Mac |
 | What the server returns per project without opening a thread | WP-44 | Project page content |
-| How each CLI lists the skills, plugins, MCP servers and hooks it has loaded, without a model call | WP-61 | What the parity test and the toolbox can claim per kind |
-| Does upstream's switch service move a thread between two accounts of one vendor | WP-49 | How a same-vendor move works |
+| Which witness each CLI gives that a skill, plugin, MCP server or hook loaded, without a model call | WP-61 | What the parity test and the toolbox can claim per kind |
+| The fewest captured calls that cover every place a run is created | WP-62 | Which start paths are managed |
+| Check and dispatch as one step in upstream's command policy | WP-65 | Whether bound sends need a captured call |
+| Withholding merge, publish and raw-log tools for one turn | WP-52 | Whether a fix may start by itself |
 | Antigravity usage through the CLI's own output, with the account bound without touching credentials | WP-10 | Whether that account can take part in automatic choice |
 | Can the replay provider script a limit, a compaction and a subagent at the stable pin | WP-47 | Which head-to-heads need real accounts |
 | Can a crew be an upstream workflow plus our rules | WP-53 | Runner design |
@@ -561,11 +594,11 @@ Not re-checked: figures from the merge and transform replay, the survey of other
 | Each CLI's own on/off setting for a skill, plugin, MCP server or hook | WP-57 | Where the toolbox offers a switch |
 | Forge job to local command | WP-52 | Preflight |
 | Each CLI's sandbox options | WP-60 | What "sandboxed" can mean |
-| Which starting points the fork command supports | WP-43 | Choices in "From a thread" |
+| Which starting points of a fork can be given their own copy of the files | WP-43 | Choices in "From a thread" |
 | Read and write scopes in the source-control layer | WP-25a | Who may re-run |
 | Output shape of each CLI's own review command | WP-26a | Findings adapter |
 | Keychain access from the server process | WP-32b | Vault adapter |
-| Name lookup from a notification extension while locked | WP-33, WP-35 | Names on the Lock Screen (O7) |
+| Name lookup with the lookup-only key from a notification extension while locked | WP-33, WP-35 | Names on the Lock Screen (O7) |
 | Expo export with an ad-hoc identity; export with cloud-managed signing | WP-34a, WP-34b | Signing route |
 
 ## Spike results

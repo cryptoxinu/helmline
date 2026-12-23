@@ -21,7 +21,7 @@ Version 4, 2026-12-23. Version 1 was too busy, version 2 too plain, version 3 ha
 |---|---|
 | Home | A headline ("2 need you"), then the buckets. Done is a single row that expands. |
 | Projects | Each project with one line of status. One project: threads, what is running on the Mac, main branch checks. |
-| GitHub | Every pull request by what it needs: ready to merge, checks failing, waiting for review. Then issues, each with Start. Merge asks once before it happens. |
+| GitHub | Every pull request by what it needs: has conflicts, checks failing, checks running, waiting for review, ready to merge. Then issues, each with Start. Merge asks once before it happens. |
 | Accounts | One table: what is left now and this week, and when each refills. Then the switching rules and today's moves. |
 
 **Start something new** sits above the tabs on Home and Projects. Inside a project it starts there. Search is on Home and GitHub. Tools, Settings and paired Macs open from the Mac button at the top left.
@@ -60,7 +60,7 @@ Four sections in one fixed row: **Chat, Agents, Changes, Checks**. Counts and a 
 | Mode | For | Asks |
 |---|---|---|
 | New thread | A fresh task, or an open issue | What to do, project, crew or single model, account |
-| From a thread | Building on earlier work | Which thread, what next, which files to start from. The original thread is unchanged. |
+| From a thread | Building on earlier work | Which thread, what next, which files to start from. The original thread is unchanged. It works in its own copy of the files unless you choose the same folder. |
 | New project | From scratch, from GitHub, or a folder on the Mac | Name or source, an optional first task, Mac, account |
 
 Choices are remembered. "Automatic" account means the switching rules decide. The picker shows what is left, and an empty account cannot be picked by accident.
@@ -70,7 +70,7 @@ Choices are remembered. "Automatic" account means the switching rules decide. Th
 ## Accounts
 
 - One row per account: name, then "Used next", how many threads use it, or "Out until 2:00 PM" in red.
-- Two numbers, always what is **left**: now and this week. The refill time or day sits under each. Never mix used and left.
+- Two numbers, always what is **left**: now and this week. The refill time or day sits under each. Never mix used and left. An account that reports another window (a month, or one model) shows it under its own name; a window that is not reported is a dash.
 - Order is the order of use. An empty account goes last.
 - Switching has its own screen: on or off, which account first, how much to keep in reserve, whether the model must stay the same, and what to do when nothing is left.
 - Work can move between Claude accounts and to another company; both are on by default and each has a switch.

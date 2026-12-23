@@ -46,15 +46,15 @@ This covers code we own. Generated files, fixtures and upstream files are exempt
 
 ## 5. The phone and the Mac
 
-Upstream already gives every stream a sequence and an event log id, cached snapshots, and a durable outbox. We use those and do not write a second sync engine. We add:
+Upstream already gives every stream a sequence, cached snapshots, and a durable outbox. We use those and do not write a second sync engine. We add:
 
 1. **Every command has an id and a receipt.** Received, applied, expired or unknown; without an answer the app says unknown and never guesses. Sending it twice does nothing the second time. A tap is never redirected to a newer run.
-2. **Gaps are found, not hoped for.** A missing sequence or a changed event log id fetches a fresh snapshot. When a phone returns to the foreground it compares a short digest of its thread list with the Mac's and refetches on a mismatch.
+2. **Gaps are found, not hoped for.** Sequence numbers are global, so one phone's need not be adjacent. The Mac gives its log an identity that changes when the database is replaced, and a digest per view; the phone compares them on connect, on return to the foreground and while live, and refetches what differs.
 3. **One set of selectors.** Phone, Mac, widget and Lock Screen use the same functions for buckets and counts.
 4. **Old phones keep working.** Upstream refuses to connect unless both sides have exactly the same protocol number, and has no check for smaller changes. So every Mac update is tested against the last two phone builds. An update that changes the number waits until the phone runs a build that speaks both; the Mac holds it and says "Update your phone first".
 5. **Our own endpoints only grow.** Fields are added, never renamed or repurposed. Unknown fields are ignored and unknown events show as a plain row.
 
-**Check:** one replay test drops, delays, repeats and reorders messages, sleeps the Mac, switches networks and restarts each side at random points, then requires identical state and no command applied twice. It runs with fixed seeds in CI and with new random seeds nightly.
+**Check:** one replay test drops, delays, repeats and reorders messages, sleeps the Mac, switches networks and restarts each side at random points, then requires one effect per accepted action at its exact target, identical state and no command applied twice. It runs with fixed seeds in CI and with new random seeds nightly.
 
 ## 6. Your skills, plugins and MCP servers work on day one
 

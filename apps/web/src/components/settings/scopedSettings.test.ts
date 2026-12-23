@@ -268,8 +268,8 @@ describe("scoped settings writes", () => {
     it("reports a dropped toggle", async () => {
       expect(
         await outcome(
-          planScopedSettingsPatch(all, environments, { reviewGuidesEnabled: true }),
-          upgradedLaptop({ reviewGuidesEnabled: true }),
+          planScopedSettingsPatch(all, environments, { reviewGuidesEnabled: false }),
+          upgradedLaptop({ reviewGuidesEnabled: false }),
         ),
       ).toEqual({ saved: [laptop.label], failed: unsupported });
     });
@@ -284,8 +284,8 @@ describe("scoped settings writes", () => {
         },
       };
       const result = await outcome(
-        planScopedSettingsPatch(all, [laptop, newerServer], { reviewGuidesEnabled: true }),
-        upgradedLaptop({ reviewGuidesEnabled: true }),
+        planScopedSettingsPatch(all, [laptop, newerServer], { reviewGuidesEnabled: false }),
+        upgradedLaptop({ reviewGuidesEnabled: false }),
       );
       expect(result.failed).toHaveLength(1);
       expect(result.failed[0]!.message).not.toContain("Update Helmline on it");
@@ -294,7 +294,7 @@ describe("scoped settings writes", () => {
     it("accepts a write that matches what the environment already had", async () => {
       expect(
         await outcome(
-          planScopedSettingsPatch(all, environments, { reviewGuidesEnabled: false }),
+          planScopedSettingsPatch(all, environments, { reviewGuidesEnabled: true }),
           upgradedLaptop({}),
         ),
       ).toEqual({ saved: [laptop.label, server.label], failed: [] });

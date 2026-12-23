@@ -24,10 +24,23 @@ function checkName(source, layers) {
   return [{ rule: "names", text: `"${banned}" says nothing; name the file after what it does` }];
 }
 
-function firstMatch(code, pattern, flags) {
-  const match = new RegExp(pattern, flags).exec(code);
+function firstMatch(code, pattern) {
+  const match = new RegExp(pattern).exec(code);
   if (!match) return undefined;
   return { found: match[0], line: code.slice(0, match.index).split("\n").length };
+}
+
+/** The first provider name in code. `encodeXml` holds none; `claudeAgent` and "codex" do. */
+function findProvider(code, names) {
+  for (const word of code.matchAll(/[A-Za-z]+/g)) {
+    const parts = word[0]
+      .replaceAll("OpenAI", "Openai")
+      .split(/(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/);
+    if ([word[0], ...parts].some((part) => names.includes(part.toLowerCase()))) {
+      return { found: word[0], line: code.slice(0, word.index).split("\n").length };
+    }
+  }
+  return undefined;
 }
 
 /** Provider names and direct network calls, looked for in code and not in comments. */
@@ -36,14 +49,14 @@ function checkWords(source, layers) {
   const code = withoutComments(source.text);
   const problems = [];
   if (!matchesAny(source.path, layers.providerNamesAllowed)) {
-    const hit = firstMatch(code, layers.providerNames, "i");
+    const hit = findProvider(code, layers.providerNames);
     if (hit) {
       const text = `"${hit.found}": ask for a capability, not a provider`;
       problems.push({ rule: "provider-name", line: hit.line, text });
     }
   }
   if (layers.withoutIo.includes(source.layer)) {
-    const hit = firstMatch(code, layers.ioCalls, "");
+    const hit = firstMatch(code, layers.ioCalls);
     if (hit) {
       const text = `a ${source.layer} file must not call ${hit.found.replace(/\W+$/, "")}`;
       problems.push({ rule: "no-io", line: hit.line, text });
@@ -109,10 +122,6 @@ export function checkArchitecture(files, { classify, layers, linter }) {
       files.filter((file) => path.posix.basename(file.path) && classify(file.path) === "owned"),
       layers,
     ),
-    ...checkFunctions(
-      known.filter((source) => !source.test),
-      layers.limits.functionLines,
-      linter,
-    ),
+    ...checkFunctions(known, layers.limits.functionLines, linter),
   ];
 }

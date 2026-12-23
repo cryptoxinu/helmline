@@ -40,6 +40,10 @@ function problemWith(source, found, target, context) {
   if (!typeAllowed && !layers.mayImport[source.layer].includes(to)) {
     return ["layers", `a ${source.layer} file must not import ${to} code (${target.path})`];
   }
+  const scope = layers.compositionScopes.find((s) => source.path.startsWith(s.root));
+  if (source.layer === "composition" && !matchesAny(target.path, scope?.imports ?? [])) {
+    return ["layers", `a composition root binds only its own app, not ${target.path}`];
+  }
   const [from, other] = [featureOf(source.path, layers), featureOf(target.path, layers)];
   if (from && other && from !== other && source.layer === to && to !== "contract") {
     return ["features", `feature "${from}" reaches into "${other}"; go through its port`];

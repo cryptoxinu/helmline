@@ -12,7 +12,7 @@
 | `prune`    | patterns                                                          | A pattern matches nothing                                                                                          |
 | `literals` | `{ id, find: /…/g, to, min }`, over `scope: { include, exclude }` | Fewer than `min` hits, catalogs included                                                                           |
 | `catalogs` | folders with `en.json`                                            | No English catalog. A message whose key cannot be computed falls back to English and is reported                   |
-| `replace`  | `{ file, preimage, with? }`, content in `files/`                  | Upstream removed the file. A changed file is reported                                                              |
+| `replace`  | `{ file, preimage, with? }`, content in `files/`                  | Upstream removed the file or made it a symlink, or another rule moves or edits it. A changed file is reported      |
 | `limits`   | `{ id, files, find, max }`                                        | A changed file holds a longer string                                                                               |
 
 `edits` see upstream's text before any renaming, so a rule shows what upstream wrote.

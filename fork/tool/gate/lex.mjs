@@ -12,21 +12,24 @@ function endOfString(source, start) {
   return start + 1;
 }
 
+/** The index of the brace that closes a template's `${`, given the index after it. */
+function endOfExpression(source, start) {
+  let depth = 1;
+  for (let i = start; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}" && --depth === 0) return i;
+    else if (source[i] === "`") i = endOfTemplate(source, i) - 1;
+    else if (source[i] === '"' || source[i] === "'") i = endOfString(source, i) - 1;
+  }
+  return source.length;
+}
+
 /** A template may hold `${...}` with more templates inside. */
 function endOfTemplate(source, start) {
-  let depth = 0;
   for (let i = start + 1; i < source.length; i++) {
     if (source[i] === "\\") i++;
-    else if (depth === 0 && source[i] === "`") return i + 1;
-    else if (depth === 0 && source.startsWith("${", i)) {
-      depth = 1;
-      i++;
-    } else if (depth > 0) {
-      if (source[i] === "{") depth++;
-      else if (source[i] === "}") depth--;
-      else if (source[i] === "`") i = endOfTemplate(source, i) - 1;
-      else if (source[i] === '"' || source[i] === "'") i = endOfString(source, i) - 1;
-    }
+    else if (source[i] === "`") return i + 1;
+    else if (source.startsWith("${", i)) i = endOfExpression(source, i + 2);
   }
   return start + 1;
 }
@@ -62,8 +65,27 @@ function pieceAt(source, i, before) {
 }
 
 const blank = (text) => text.replace(/[^\n]/g, " ");
-const mask = (text) =>
-  text.length < 2 ? text : text[0] + text.slice(1, -1).replace(/[^\n]/g, "_") + text.at(-1);
+const hide = (text) => text.replace(/[^\n]/g, "_");
+
+/** Hides the words of a string. The code inside `${...}` of a template stays readable. */
+function mask(text) {
+  if (text.length < 2) return text;
+  if (text[0] !== "`") return text[0] + hide(text.slice(1, -1)) + text.at(-1);
+  let out = "`";
+  let i = 1;
+  while (i < text.length - 1) {
+    if (text.startsWith("${", i)) {
+      const end = endOfExpression(text, i + 2);
+      out += `  ${rewrite(text.slice(i + 2, end), mask)} `;
+      i = end + 1;
+    } else {
+      const length = text[i] === "\\" ? 2 : 1;
+      out += hide(text.slice(i, i + length));
+      i += length;
+    }
+  }
+  return `${out}\``;
+}
 
 /** Rewrites comments and strings; the result keeps its length and its lines. */
 function rewrite(source, onString) {

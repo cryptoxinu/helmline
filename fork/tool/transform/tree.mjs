@@ -34,6 +34,17 @@ export class DirTree {
     return files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   }
 
+  /** Refuses a path that is a symlink or lies behind one: a write there changes another file. */
+  requirePlain(file) {
+    let current = this.abs(file);
+    while (current !== this.root) {
+      if (fs.lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) {
+        throw new Error(`${file}: ${path.relative(this.root, current)} is a symlink`);
+      }
+      current = path.dirname(current);
+    }
+  }
+
   exists(file) {
     return fs.lstatSync(this.abs(file), { throwIfNoEntry: false }) !== undefined;
   }
@@ -63,17 +74,21 @@ export class DirTree {
 
   /** Keeps the file's mode when it exists. */
   write(file, data) {
+    this.requirePlain(file);
     const full = this.abs(file);
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, data);
   }
 
   remove(file) {
+    if (path.posix.dirname(file) !== ".") this.requirePlain(path.posix.dirname(file));
     fs.rmSync(this.abs(file), { recursive: true, force: true });
     this.removeEmptyParents(file);
   }
 
   move(from, to) {
+    this.requirePlain(path.posix.dirname(from) === "." ? to : path.posix.dirname(from));
+    this.requirePlain(to);
     const target = this.abs(to);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.renameSync(this.abs(from), target);

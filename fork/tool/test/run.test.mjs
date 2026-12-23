@@ -28,6 +28,16 @@ test("a run sees a temporary home and none of the caller's variables", (t) => {
   assert.deepEqual(fs.readdirSync(tmp), [], "the home is removed");
 });
 
+test("a process the command left behind is ended", (t) => {
+  const tmp = fs.realpathSync(scratch(t));
+  const file = path.join(scratch(t), "pid");
+  const child = `require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" })`;
+  const script = `const c = ${child}; require("node:fs").writeFileSync(${JSON.stringify(file)}, String(c.pid)); c.unref()`;
+  assert.equal(fk([process.execPath, "-e", script], {}, tmp).status, 0);
+  const pid = Number(fs.readFileSync(file, "utf8"));
+  assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+});
+
 test("the exit code is passed on and the home is removed after a failure", (t) => {
   const tmp = scratch(t);
   assert.equal(fk([process.execPath, "-e", "process.exit(7)"], {}, tmp).status, 7);

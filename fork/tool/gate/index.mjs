@@ -8,8 +8,9 @@ import { checkVendor } from "./vendor.mjs";
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
 function artworkHashes(forkDir) {
-  const file = path.join(forkDir, "gates/upstream-art.sha256");
-  return new Set(fs.existsSync(file) ? readPatternFile(file).map((l) => l.split(/\s/)[0]) : []);
+  const hashes = new Set(readPatternFile(path.join(forkDir, "gates/upstream-art.sha256")));
+  if (hashes.size === 0) throw new Error("upstream-art.sha256 lists nothing; it cannot be empty");
+  return hashes;
 }
 
 /** The gate's own rules come from `forkDir`, never from the files being judged. */

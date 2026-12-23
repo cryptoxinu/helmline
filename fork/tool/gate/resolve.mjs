@@ -35,18 +35,35 @@ const pickExport = (value) =>
     ? value
     : value && pickExport(value.import ?? value.default ?? value.types);
 
+/** The target of `subpath` in a package's `exports`; `./*` patterns fill in what `*` matched. */
+function exportTarget(exports, subpath) {
+  if (subpath in exports) return pickExport(exports[subpath]);
+  for (const [pattern, value] of Object.entries(exports)) {
+    const [before, after] = pattern.split("*");
+    if (after === undefined || subpath.length < before.length + after.length) continue;
+    if (!subpath.startsWith(before) || !subpath.endsWith(after)) continue;
+    const filled = subpath.slice(before.length, subpath.length - after.length);
+    return pickExport(value)?.replaceAll("*", filled);
+  }
+  return undefined;
+}
+
+/** `{ file }` of a package in the tree, `{ base }` when it names no file, undefined when outside. */
 function resolvePackage(paths, packages, specifier) {
   const parts = specifier.split("/");
   const name = parts.slice(0, specifier.startsWith("@") ? 2 : 1).join("/");
   const found = packages.get(name);
   if (!found) return undefined;
-  const rest = specifier.slice(name.length);
-  const exports = found.json.exports;
-  const target =
-    typeof exports === "string" || exports?.import ? !rest && exports : exports?.[`.${rest}`];
-  const picked = pickExport(target) ?? (rest ? `.${rest}` : (found.json.main ?? "./src/index.ts"));
-  const base = path.posix.join(found.dir, picked);
-  return resolveFile(paths, base) ?? base;
+  const subpath = `.${specifier.slice(name.length)}`;
+  let { exports } = found.json;
+  if (typeof exports === "string" || (exports && !Object.keys(exports)[0]?.startsWith("."))) {
+    exports = { ".": exports };
+  }
+  const fallback = subpath === "." ? (found.json.main ?? "./src/index.ts") : subpath;
+  const target = exports ? exportTarget(exports, subpath) : fallback;
+  if (!target) return { base: specifier };
+  const base = path.posix.join(found.dir, target);
+  return { base, file: resolveFile(paths, base) };
 }
 
 /** Returns `resolve(from, specifier)` giving `{ kind: "file" | "builtin" | "outside" | "missing" }`. */
@@ -63,7 +80,9 @@ export function createResolver(files, aliases) {
       const file = resolveFile(paths, base);
       return file ? { kind: "file", path: file } : { kind: "missing", path: base };
     }
-    const file = resolvePackage(paths, packages, specifier);
-    return file ? { kind: "file", path: file } : { kind: "outside", name: specifier };
+    const found = resolvePackage(paths, packages, specifier);
+    if (!found) return { kind: "outside", name: specifier };
+    if (found.file) return { kind: "file", path: found.file };
+    return { kind: "missing", path: found.base };
   };
 }

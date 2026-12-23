@@ -54,6 +54,8 @@ const UPSTREAM_IMPORTS = {
   directly: `import { usage } from "../../../../apps/server/src/usage.ts";\nexport const x = usage;\n`,
   "through a re-export": `export { usage } from "../../../../apps/server/src/usage.ts";\n`,
   "through a dynamic import": `export const x = () => import("../../../../apps/server/src/usage.ts");\n`,
+  "inside a template":
+    'export const x = () => `a ${import("../../../../apps/server/src/usage.ts")} b`;\n',
   "after a comment and a string with quotes": `const s = "it's // fine"; /* " */\nimport { usage } from "../../../../apps/server/src/usage.ts";\nexport const x = [s, usage];\n`,
   "by package name": `import { usage } from "@acme/server/usage";\nexport const x = usage;\n`,
 };
@@ -75,6 +77,31 @@ test("a screen may not import upstream through the web alias", () => {
     [file]: `import { s } from "~/store";\nexport const x = s;\n`,
   };
   expectOne(files, "layers", file);
+});
+
+test("a composition root binds its own app only", () => {
+  const file = "apps/web/src/fork/compose.tsx";
+  const own = `import { Home } from "./home/Home.tsx";\nexport const x = Home;\n`;
+  assert.deepEqual(check({ [file]: own }), []);
+  const store = { "apps/web/src/store.ts": "export const s = 1;\n" };
+  expectOne({ ...store, [file]: `import "~/store";\n` }, "layers", file);
+  const server = `import "../../../../packages/fork-server/src/limits/service.ts";\n`;
+  assert.match(expectOne({ [file]: server }, "layers", file).text, /only its own app/);
+});
+
+test("package exports with a pattern are followed, unknown ones are missing", () => {
+  const files = {
+    "packages/fork-core/package.json": `{ "name": "@fork/core", "exports": { "./*": "./src/*.ts" } }`,
+    "packages/fork-core/src/a.ts": `import "@fork/core/b";\n`,
+    "packages/fork-core/src/b.ts": `import "./a.ts";\n`,
+  };
+  expectOne(files, "cycles", "packages/fork-core/src/b.ts");
+  const file = "packages/fork-server/src/limits/bad.ts";
+  expectOne({ [file]: `import "@fork/core/gone";\n` }, "imports", file);
+});
+
+test("a story of ours belongs to the server layer", () => {
+  assert.deepEqual(check({ "apps/server/stories/ForkA.story.ts": "export const x = 1;\n" }), []);
 });
 
 test("a computed import and a missing file are reported", () => {
@@ -114,6 +141,9 @@ test("a provider name belongs in an adapter, not in a feature", () => {
     "provider-name",
     file,
   );
+  expectOne({ [file]: `export const p = "gemini";\n` }, "provider-name", file);
+  expectOne({ [file]: "export const useOpenAI = 1;\n" }, "provider-name", file);
+  assert.deepEqual(check({ [file]: "export const encodeXml = () => 1;\n" }), []);
   assert.deepEqual(check({ [file]: "// Claude reports this late.\nexport const x = 1;\n" }), []);
   const capabilities = "packages/fork-core/src/capabilities/list.ts";
   assert.deepEqual(check({ [capabilities]: `export const names = ["codex"];\n` }), []);
@@ -126,6 +156,8 @@ test("file sizes: 400 lines for a source file, 300 for a screen", () => {
   const screen = "apps/web/src/fork/home/Long.tsx";
   assert.deepEqual(check({ [source]: lines(400), [screen]: lines(300) }), []);
   assert.match(expectOne({ [source]: lines(401) }, "file-size", source).text, /401/);
+  const common = "packages/fork-server/src/limits/long.cts";
+  expectOne({ [common]: lines(401) }, "file-size", common);
   assert.match(expectOne({ [screen]: lines(301) }, "file-size", screen).text, /301/);
 });
 
@@ -134,6 +166,8 @@ test("a function may have 80 lines", () => {
   const body = (count) => `export function long() {\n${"  void 0;\n".repeat(count - 2)}}\n`;
   assert.deepEqual(check({ [file]: body(80) }), []);
   assert.equal(expectOne({ [file]: body(81) }, "function-size", file).line, 1);
+  const inTest = "packages/fork-server/src/limits/long.test.ts";
+  expectOne({ [inTest]: body(81) }, "function-size", inTest);
 });
 
 test("generated files, fixtures and upstream files are exempt", () => {
@@ -202,6 +236,34 @@ test("upstream's artwork is found by content, wherever it was copied", () => {
   assert.deepEqual(
     hits.map((h) => [h.rule, h.file]),
     [["upstream-artwork", "apps/x/copy.png"]],
+  );
+});
+
+test("the shipped rules know upstream's pictures and URL schemes", () => {
+  const run = (text) =>
+    gate(toFiles({ "apps/mobile/app.config.ts": text }), { forkDir: FORK, linter }).hits;
+  const [T3, FIELD] = ["t3" + "code", "scheme"];
+  for (const end of ["", "-dev", "-preview"]) {
+    assert.deepEqual(
+      run(`  ${FIELD}: "${T3}${end}",\n`).map((h) => h.rule),
+      ["vendor-scheme-field"],
+    );
+  }
+  assert.deepEqual(run(`const names = ["${T3}"];\n`), []);
+  const hashes = fs.readFileSync(path.join(FORK, "gates/upstream-art.sha256"), "utf8");
+  assert.ok(hashes.split("\n").filter((line) => /^[0-9a-f]{64}$/.test(line)).length > 100);
+});
+
+test("two names on one line are judged one by one", () => {
+  const rules = [{ id: "brand", pattern: "Acme (?:Code|Connect)" }];
+  const allow = [{ rule: "brand", path: "docs/*.md", match: "Acme Code", why: "the plan" }];
+  const files = toFiles({
+    "docs/a.md": "Acme Code and Acme Connect\n",
+    "docs/b.md": "Acme Code\n",
+  });
+  assert.deepEqual(
+    checkVendor(files, { rules, allow }).hits.map((h) => h.file),
+    ["docs/a.md"],
   );
 });
 

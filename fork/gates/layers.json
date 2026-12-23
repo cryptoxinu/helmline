@@ -1,10 +1,22 @@
 {
-  "$comment": "ARCHITECTURE.md sections 1 to 4 as data. A file takes the first layer whose paths match. `~` in same-feature rules means: the first folder below the root.",
-  "sources": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.mjs", "**/*.js", "**/*.jsx", "**/*.cjs"],
+  "$comment": "ARCHITECTURE.md sections 1 to 4 as data. A file takes the first layer whose paths match.",
+  "sources": [
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.mjs",
+    "**/*.js",
+    "**/*.jsx",
+    "**/*.cjs",
+    "**/*.cts"
+  ],
   "exempt": ["fork/tool/test/fixture-*/**", "**/fixtures/**", "**/*.generated.ts", "docs/**"],
   "tests": ["**/*.test.ts", "**/*.test.tsx", "**/*.test.mjs", "**/*.story.ts", "fork/tool/test/**"],
   "layers": [
-    { "name": "tool", "paths": ["fork/**"] },
+    {
+      "name": "tool",
+      "paths": ["fork/**"]
+    },
     {
       "name": "composition",
       "paths": [
@@ -14,13 +26,22 @@
         "apps/web/src/routes/**"
       ]
     },
-    { "name": "adapter", "paths": ["**/adapters/**"] },
-    { "name": "port", "paths": ["**/ports/**", "**/port.ts"] },
+    {
+      "name": "adapter",
+      "paths": ["**/adapters/**"]
+    },
+    {
+      "name": "port",
+      "paths": ["**/ports/**", "**/port.ts"]
+    },
     {
       "name": "contract",
       "paths": ["packages/fork-core/src/**", "**/contract/**", "**/contract.ts", "**/manifest.ts"]
     },
-    { "name": "kit", "paths": ["apps/*/src/fork/kit/**"] },
+    {
+      "name": "kit",
+      "paths": ["apps/*/src/fork/kit/**"]
+    },
     {
       "name": "state",
       "paths": [
@@ -30,9 +51,18 @@
         "apps/*/src/fork/**/state/**"
       ]
     },
-    { "name": "screen", "paths": ["apps/web/src/fork/**", "apps/mobile/src/fork/**"] },
-    { "name": "server", "paths": ["packages/fork-*/src/**", "packages/fork-*/*"] },
-    { "name": "native", "paths": ["apps/mobile/modules/fork-*/**"] }
+    {
+      "name": "screen",
+      "paths": ["apps/web/src/fork/**", "apps/mobile/src/fork/**"]
+    },
+    {
+      "name": "server",
+      "paths": ["packages/fork-*/src/**", "packages/fork-*/*", "apps/server/stories/Fork*.story.ts"]
+    },
+    {
+      "name": "native",
+      "paths": ["apps/mobile/modules/fork-*/**"]
+    }
   ],
   "mayImport": {
     "tool": ["tool"],
@@ -45,8 +75,7 @@
       "state",
       "screen",
       "server",
-      "native",
-      "upstream"
+      "native"
     ],
     "adapter": ["adapter", "port", "contract", "native", "upstream"],
     "port": ["port", "contract"],
@@ -57,7 +86,9 @@
     "server": ["server", "port", "contract"],
     "native": ["native"]
   },
-  "typesOnly": { "screen": ["contract", "port"] },
+  "typesOnly": {
+    "screen": ["contract", "port"]
+  },
   "withoutIo": ["contract", "port", "kit", "state", "screen"],
   "ioBuiltins": [
     "fs",
@@ -78,9 +109,47 @@
   "featureRoots": ["packages/fork-server/src/", "apps/web/src/fork/", "apps/mobile/src/fork/"],
   "sharedFolders": ["kit", "adapters", "ports", "state"],
   "readmeRoots": ["packages/fork-server/src/"],
-  "aliases": [{ "in": "apps/web/", "prefix": "~/", "to": "apps/web/src/" }],
-  "providerNames": "\\b\\w*(?:claude|codex|antigravity|opencode|anthropic|openai)\\w*\\b",
+  "aliases": [
+    {
+      "in": "apps/web/",
+      "prefix": "~/",
+      "to": "apps/web/src/"
+    }
+  ],
+  "providerNames": ["claude", "codex", "antigravity", "gemini", "opencode", "anthropic", "openai"],
   "providerNamesAllowed": ["**/adapters/**", "**/capabilities/**", "**/labels.ts"],
   "bannedNames": ["utils", "util", "helpers", "helper", "misc", "common"],
-  "limits": { "fileLines": 400, "screenLines": 300, "functionLines": 80, "readmeLines": 40 }
+  "limits": {
+    "fileLines": 400,
+    "screenLines": 300,
+    "functionLines": 80,
+    "readmeLines": 40
+  },
+  "compositionScopes": [
+    {
+      "root": "packages/fork-server/src/",
+      "imports": ["packages/fork-*/**"]
+    },
+    {
+      "root": "apps/web/src/",
+      "imports": [
+        "apps/web/src/fork/**",
+        "packages/fork-core/**",
+        "packages/fork-inbox/**",
+        "packages/fork-limits/**",
+        "packages/fork-sync/**"
+      ]
+    },
+    {
+      "root": "apps/mobile/src/",
+      "imports": [
+        "apps/mobile/src/fork/**",
+        "apps/mobile/modules/fork-*/**",
+        "packages/fork-core/**",
+        "packages/fork-inbox/**",
+        "packages/fork-limits/**",
+        "packages/fork-sync/**"
+      ]
+    }
+  ]
 }

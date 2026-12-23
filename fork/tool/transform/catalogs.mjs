@@ -65,10 +65,18 @@ function identify(key, source, contexts) {
 function renamedKeys(english, contexts, rename) {
   const keys = new Map();
   const unmatched = [];
+  const renamedContexts = contexts.filter((context) => rename(context) !== context);
   for (const [key, source] of Object.entries(english)) {
     const before = JSON.stringify(source);
     const after = rename(before);
-    if (after === before) continue;
+    if (after === before) {
+      // The text stays, but its key changes when the context in the source was renamed.
+      const found = renamedContexts.length > 0 && identify(key, source, renamedContexts);
+      if (found?.context !== undefined) {
+        keys.set(key, catalogKey(source, rename(found.context), found.format));
+      }
+      continue;
+    }
     const found = identify(key, source, contexts);
     if (!found) unmatched.push(key);
     else {

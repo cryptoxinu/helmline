@@ -41,7 +41,8 @@ export function applyRelocate(tree, report, rules) {
         continue;
       }
       tree.move(from, to);
-      if (report.changed.delete(from)) report.changed.add(to);
+      report.changed.delete(from);
+      report.changed.add(to);
       report.hit(rule.id, 1);
     }
   }
@@ -60,23 +61,34 @@ export function applyPrune(tree, report, patterns) {
   }
 }
 
-/** Hash upstream's version before any rule touches it, so a later upstream change is reported. */
+/**
+ * Hashes upstream's version before any rule touches it, so a later upstream change is reported.
+ * Returns the rules that can run, each with the hash it found.
+ */
 export function checkReplaceTargets(tree, report, rules) {
-  return rules.filter((rule) => {
+  return rules.flatMap((rule) => {
     if (!tree.exists(rule.file)) {
       report.fail("replace", "upstream no longer has this file", rule.file);
-      return false;
+      return [];
     }
-    const preimage = sha256(tree.read(rule.file));
-    if (rule.preimage !== preimage) {
-      report.notice("replace", `upstream changed the file we replace (now ${preimage})`, rule.file);
+    if (tree.isSymlink(rule.file)) {
+      report.fail("replace", "upstream's file is a symlink; replace what it points to", rule.file);
+      return [];
     }
-    return true;
+    const found = sha256(tree.read(rule.file));
+    if (rule.preimage !== found) {
+      report.notice("replace", `upstream changed the file we replace (now ${found})`, rule.file);
+    }
+    return [{ ...rule, found }];
   });
 }
 
 export function applyReplace(tree, report, rules, filesDir) {
   for (const rule of rules) {
+    if (!tree.exists(rule.file) || sha256(tree.read(rule.file)) !== rule.found) {
+      report.fail("replace", "another rule also moves, removes or edits this file", rule.file);
+      continue;
+    }
     const source = path.join(filesDir, rule.with ?? rule.file);
     if (!fs.existsSync(source)) {
       report.fail(
@@ -87,6 +99,7 @@ export function applyReplace(tree, report, rules, filesDir) {
       continue;
     }
     tree.write(rule.file, fs.readFileSync(source));
+    report.changed.add(rule.file);
     report.hit("replace", 1);
   }
 }

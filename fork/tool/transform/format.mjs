@@ -5,6 +5,7 @@ import * as path from "node:path";
 const FILES_PER_RUN = 400;
 
 const SETTINGS = ".fork-format.json";
+const EDITOR_SETTINGS = ".editorconfig";
 
 /**
  * `formatter` is `{ command: string[], version, extensions, config }`. The tree's own configuration
@@ -18,11 +19,17 @@ export function formatFiles(tree, report, { formatter, files }) {
       extensions.has(path.extname(file).slice(1)) && tree.exists(file) && !tree.isSymlink(file),
   );
   if (targets.length === 0) return;
+  // The formatter reads .editorconfig files upwards until one says it is the root. Say so in the
+  // tree, or a file in a parent folder of this machine would change the result.
+  const editor = tree.exists(EDITOR_SETTINGS) ? tree.read(EDITOR_SETTINGS) : undefined;
   tree.write(SETTINGS, JSON.stringify(formatter.config));
+  tree.write(EDITOR_SETTINGS, `root = true\n${editor ?? ""}`);
   try {
     runFormatter(tree, report, formatter, targets);
   } finally {
     tree.remove(SETTINGS);
+    if (editor === undefined) tree.remove(EDITOR_SETTINGS);
+    else tree.write(EDITOR_SETTINGS, editor);
   }
 }
 

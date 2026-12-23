@@ -17,7 +17,7 @@ export function compileVendorRules(config) {
         `vendor.json: ${entry.path} covers many files; add the exact text as "match"`,
       );
     }
-    const match = entry.match && new RegExp(entry.match, "u");
+    const match = entry.match && new RegExp(entry.match, "gu");
     return { ...entry, covers: globToRegExp(entry.path), match, used: false };
   });
   const rules = config.rules.map((rule) => ({
@@ -27,30 +27,37 @@ export function compileVendorRules(config) {
   return { rules, allow };
 }
 
-function isAllowed(allow, rule, file, line) {
-  const entry = allow.find(
-    (e) => e.rule === rule && e.covers.test(file) && (!e.match || e.match.test(line)),
-  );
+/** True when the found text itself, not just its line, lies inside an allowed text. */
+function isAllowed(allow, rule, file, { line, column, found }) {
+  const entry = allow.find((e) => {
+    if (e.rule !== rule || !e.covers.test(file)) return false;
+    if (!e.match) return true;
+    return [...line.matchAll(e.match)].some(
+      (m) => m.index <= column && column + found.length <= m.index + m[0].length,
+    );
+  });
   if (entry) entry.used = true;
   return entry !== undefined;
 }
 
-function* linesWithMatch(text, find) {
-  let last = -1;
+function* occurrences(text, find) {
   for (const match of text.matchAll(find)) {
     const start = text.lastIndexOf("\n", match.index) + 1;
-    if (start === last) continue;
-    last = start;
     const end = text.indexOf("\n", match.index);
-    yield { start, line: text.slice(start, end === -1 ? undefined : end), found: match[0] };
+    const line = text.slice(start, end === -1 ? undefined : end);
+    yield { start, line, column: match.index - start, found: match[0] };
   }
 }
 
+/** One hit per rule and line, at the first text there that is not allowed. */
 function scanText(text, file, compiled, binary) {
   const hits = [];
   for (const rule of compiled.rules) {
-    for (const { start, line, found } of linesWithMatch(text, rule.find)) {
-      if (isAllowed(compiled.allow, rule.id, file, binary ? found : line)) continue;
+    let reported = -1;
+    for (const occurrence of occurrences(text, rule.find)) {
+      const { start, line, found } = occurrence;
+      if (isAllowed(compiled.allow, rule.id, file, occurrence) || start === reported) continue;
+      reported = start;
       hits.push({
         rule: rule.id,
         file,

@@ -4,12 +4,15 @@ import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { cacheDir } from "./toolchain.mjs";
 
 /** Everything else is dropped, including any credential, CI or upstream variable. */
 const PASSED = ["LANG", "LC_ALL", "TERM", "COLUMNS", "LINES", "SHELL", "USER", "LOGNAME", "TZ"];
 const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
 const SIGNAL_EXIT_BASE = 128;
+const GRACE_MS = 3000;
+const POLL_MS = 50;
 
 export function isolatedEnvironment({ env, home, port, set = {} }) {
   const passed = Object.fromEntries(PASSED.filter((k) => env[k]).map((k) => [k, env[k]]));
@@ -44,6 +47,31 @@ export function parseCommand(argv) {
   return { set, command: argv.slice(i) };
 }
 
+/** Signals a process group; false when nothing is left in it. */
+function signalGroup(group, signal) {
+  try {
+    process.kill(-group, signal);
+    return true;
+  } catch (error) {
+    // EPERM on macOS means that only finished processes are left.
+    if (error.code === "ESRCH" || error.code === "EPERM") return false;
+    throw error;
+  }
+}
+
+/** Ends whatever the command left running, so that nothing still uses the deleted home. */
+async function endGroup(group) {
+  if (!signalGroup(group, "SIGTERM")) return;
+  const deadline = performance.now() + GRACE_MS;
+  while (signalGroup(group, 0)) {
+    if (performance.now() > deadline) {
+      signalGroup(group, "SIGKILL");
+      return;
+    }
+    await sleep(POLL_MS);
+  }
+}
+
 export async function runIsolated({ argv, port, cwd = process.cwd(), env = process.env }) {
   const { set, command } = parseCommand(argv);
   if (command.length === 0) throw new Error("usage: ./fk run [NAME=value ...] <command>");
@@ -51,24 +79,29 @@ export async function runIsolated({ argv, port, cwd = process.cwd(), env = proce
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "fork-home-")));
   fs.mkdirSync(path.join(home, "tmp"));
   const forwarders = [];
+  let group;
   try {
     const child = spawn(command[0], command.slice(1), {
       cwd,
       env: isolatedEnvironment({ env, home, port, set }),
-      stdio: "inherit",
+      // Its own process group, so that its whole family can be ended. It gets no input.
+      stdio: ["ignore", "inherit", "inherit"],
+      detached: true,
     });
+    group = child.pid;
     for (const signal of SIGNALS) {
-      const forward = () => child.kill(signal);
+      const forward = () => signalGroup(child.pid, signal);
       process.on(signal, forward);
       forwarders.push([signal, forward]);
     }
     return await new Promise((resolve, reject) => {
       child.once("error", reject);
-      child.once("close", (code, signal) =>
+      child.once("exit", (code, signal) =>
         resolve(signal ? SIGNAL_EXIT_BASE + os.constants.signals[signal] : code),
       );
     });
   } finally {
+    if (group !== undefined) await endGroup(group);
     for (const [signal, forward] of forwarders) process.off(signal, forward);
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 3 });
   }

@@ -59,6 +59,44 @@ test("names with spaces and umlauts, file modes and binaries survive", async (t)
   assert.deepEqual(tree.read("assets/logo.png"), fixture.REPLACEMENT_PNG);
 });
 
+test("a settings file in a parent folder changes nothing", async (t) => {
+  const files = { "apps/web/src/body.ts": `function f(){return "Acme Code"}\n` };
+  const hashes = [];
+  for (const size of [2, 6]) {
+    const built = fixture.buildFixture(t, { files });
+    const settings = `root = true\n[*]\nindent_style = space\nindent_size = ${size}\n`;
+    fs.writeFileSync(path.join(path.dirname(built.root), ".editorconfig"), settings);
+    fs.writeFileSync(path.join(path.dirname(built.root), ".gitignore"), size === 6 ? "*\n" : "");
+    assert.deepEqual(await failuresOf(built), []);
+    hashes.push(new DirTree(built.root).hash());
+  }
+  assert.equal(hashes[0], hashes[1]);
+});
+
+test("upstream's own editor settings apply and are left as they were", async (t) => {
+  const settings = "[*.ts]\nindent_style = space\nindent_size = 4\n";
+  const body = `function f(){return "Acme Code"}\n`;
+  const files = { ".editorconfig": settings, "apps/web/src/body.ts": body };
+  const built = fixture.buildFixture(t, { files });
+  assert.deepEqual(await failuresOf(built), []);
+  assert.match(built.read("apps/web/src/body.ts"), /\n {4}return/);
+  assert.equal(built.read(".editorconfig"), settings);
+});
+
+test("nothing is written through a symlink that a rule names", async (t) => {
+  const built = fixture.buildFixture(t);
+  const logo = path.join(built.root, "assets/logo.png");
+  fs.renameSync(logo, path.join(built.root, "assets/other.png"));
+  fs.symlinkSync("other.png", logo);
+  assert.match(only(await failuresOf(built), "replace").reason, /symlink/);
+  assert.deepEqual(new DirTree(built.root).read("assets/other.png"), fixture.UPSTREAM_PNG);
+
+  const tree = new DirTree(built.root);
+  fs.symlinkSync(path.dirname(built.root), path.join(built.root, "out"));
+  assert.throws(() => tree.write("out/file.txt", "x"), /out is a symlink/);
+  assert.throws(() => tree.remove("out/fork/identity.json"), /out is a symlink/);
+});
+
 test("a symlink is left as it is and never written through", async (t) => {
   const built = fixture.buildFixture(t);
   const outside = path.join(path.dirname(built.root), "outside.ts");
@@ -82,6 +120,22 @@ test("translations follow the renamed English text", async (t) => {
   assert.equal(german["1111111111111111"], "Unverändert");
   assert.equal(german["0000000000000000"], undefined, "no wrong text under an unknown key");
   assert.ok(report.notices.some((n) => n.rule === "catalogs" && n.reason.includes("English")));
+});
+
+test("a translation survives when only its context is renamed", async (t) => {
+  const key = catalogKey("Open", "Acme Code", "MESSAGE_TREE");
+  const dir = "apps/web/src/i18n/translations";
+  const files = {
+    [`${dir}/en.json`]: JSON.stringify({ [key]: "Open" }),
+    [`${dir}/fr.json`]: JSON.stringify({ [key]: "Ouvrir" }),
+    [`${dir}/de.json`]: undefined,
+    "apps/web/src/open.tsx": `gt("Open", { $context: "Acme Code" });\n`,
+  };
+  const rules = (r) => r.replace("min: 6", "min: 1");
+  const built = fixture.buildFixture(t, { files, rules });
+  assert.deepEqual(await failuresOf(built), []);
+  const renamed = catalogKey("Open", "Forklab", "MESSAGE_TREE");
+  assert.deepEqual(JSON.parse(built.read(`${dir}/fr.json`)), { [renamed]: "Ouvrir" });
 });
 
 test("a literal under its minimum fails", async (t) => {
@@ -122,6 +176,35 @@ test("replacing a file upstream removed fails; a changed one is reported", async
   const known = sha256(fixture.UPSTREAM_PNG);
   const same = await run(fixture.buildFixture(t, { rules: (r) => r.replace("PREIMAGE", known) }));
   assert.ok(!same.notices.some((n) => n.rule === "replace"));
+});
+
+test("a replaced file that another rule moves, prunes or edits fails", async (t) => {
+  const move = (r) =>
+    r.replace(
+      "relocate: [",
+      `relocate: [{ id: "m", from: "assets/logo.png", to: "assets/new.png" }, `,
+    );
+  const prune = (r) => r.replace("prune: [", `prune: ["assets/logo.png", `);
+  for (const rules of [move, prune]) {
+    const failure = only(await failuresOf(fixture.buildFixture(t, { rules })), "replace");
+    assert.match(failure.reason, /another rule/);
+  }
+});
+
+test("replaced and moved text files are formatted and measured", async (t) => {
+  const long = `export   const row = <SettingsRow description="${"x".repeat(41)}" />\n`;
+  const rules = (r) =>
+    r
+      .replace("relocate: [", `relocate: [{ id: "m", from: "apps/raw.txt", to: "apps/raw.tsx" }, `)
+      .replace("replace: [", `replace: [{ file: "apps/web/src/settings.tsx", preimage: "" }, `);
+  const built = fixture.buildFixture(t, { rules, files: { "apps/raw.txt": long } });
+  const replacement = path.join(built.forkDir, "rules/files/apps/web/src/settings.tsx");
+  fs.mkdirSync(path.dirname(replacement), { recursive: true });
+  fs.writeFileSync(replacement, long);
+  const failures = await failuresOf(built);
+  const files = ["apps/raw.tsx:1", "apps/web/src/settings.tsx:1"];
+  assert.deepEqual(failures.map((f) => f.file).sort(), files);
+  assert.match(built.read("apps/raw.tsx"), /^export const row/);
 });
 
 test("a pattern that prunes nothing fails", async (t) => {

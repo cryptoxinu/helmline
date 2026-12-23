@@ -100,7 +100,12 @@ const identifiers = (n) => [
   { id: "git-refs", find: /\brefs\/t3\//g, to: `refs/${n.cli}/`, min: 50 },
   { id: "branch-names", find: /(?<![\w@/.-])t3(?=[-/][0-9a-f]{8}\b)/g, to: n.cli, min: 10 },
   { id: "branch-metadata", find: /\bt3-merge-base/g, to: `${n.cli}-merge-base`, min: 25 },
-  { id: "capture-helpers", find: /\bt3-(?=(?:kde|hyprland)-snap-shot)/g, to: `${n.cli}-`, min: 2 },
+  {
+    id: "capture-helpers",
+    find: /\bt3-(?=(?:(?:kde|hyprland|\$\{input\.backend\})-)?snap-shot)/g,
+    to: `${n.cli}-`,
+    min: 5,
+  },
 ];
 
 /** Ports, moved together so that both apps and both development servers can run at once. */
@@ -144,10 +149,19 @@ const command = (n) => [
   {
     id: "cli-path",
     // `/env-2/t3` is a made-up thread in a link, as in `thread("env-2", "t3")` above.
-    find: /(?<!node_modules|\/|env-\d)\/t3(?=["'`\s;,)$]|\\[n"]|$)/gm,
+    find: /(?<!node_modules|\/|env-\d)\/t3(?=["'`\s;,)$]|\.\s|\\[n"]|$)/gm,
     to: `/${n.cli}`,
     min: 100,
   },
+  // The installer prints the name between two colour codes, or after a line break.
+  {
+    id: "cli-printed",
+    files: ["scripts/install.*", "apps/server/src/cliVersion.ts"],
+    find: /(?<=%s|\\n|\[1m)t3(?=%s| up%s| install:|\\x1b)/g,
+    to: n.cli,
+    min: 6,
+  },
+  { id: "installer-agent", find: /"t3-install"/g, to: `"${n.cli}-install"`, min: 2 },
   { id: "tailscale-service", find: /\bsvc:t3\b/g, to: `svc:${n.cli}`, min: 4 },
   {
     id: "cli-lookup",

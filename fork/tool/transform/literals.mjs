@@ -9,6 +9,10 @@ export const replaceLiterals = (text, literals, onHit = () => {}) =>
     return current.replace(rule.find, rule.to);
   }, text);
 
+/** Rules for one file: a rule with `files` applies to those files alone. */
+const literalsFor = (literals, file) =>
+  literals.filter((rule) => !rule.files || matchesAny(file, rule.files));
+
 export function applyLiterals(tree, report, { literals, scope, skip }) {
   for (const rule of literals) {
     if (!rule.find.global) report.fail(rule.id, "a literal rule needs the `g` flag");
@@ -18,7 +22,9 @@ export function applyLiterals(tree, report, { literals, scope, skip }) {
     if (!matchesAny(file, scope.include) || matchesAny(file, scope.exclude)) continue;
     const before = tree.readText(file);
     if (before === undefined) continue;
-    const after = replaceLiterals(before, literals, (id, count) => report.hit(id, count));
+    const after = replaceLiterals(before, literalsFor(literals, file), (id, count) =>
+      report.hit(id, count),
+    );
     if (after === before) continue;
     tree.write(file, after);
     report.changed.add(file);

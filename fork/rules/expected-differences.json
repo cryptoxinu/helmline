@@ -1,0 +1,56 @@
+{
+  "$comment": "Upstream's tests that may differ on our tree, each with the reason. Read by `./fk compare-baseline`.",
+  "differences": [
+    {
+      "kind": "missing",
+      "file": "apps/marketing/",
+      "why": "we leave out upstream's website"
+    },
+    {
+      "kind": "missing",
+      "file": "infra/",
+      "why": "we leave out upstream's hosted services"
+    },
+    {
+      "kind": "missing",
+      "file": "evals/",
+      "why": "we leave out upstream's model evaluations, which cost money to run"
+    },
+    {
+      "kind": "missing",
+      "file": "scripts/build-desktop-artifact.test.ts",
+      "count": 1,
+      "why": "checks an upstream workflow that we leave out"
+    },
+    {
+      "kind": "missing",
+      "file": "scripts/build-npm-launcher.test.ts",
+      "count": 1,
+      "why": "checks an upstream workflow that we leave out"
+    },
+    {
+      "kind": "missing",
+      "file": "scripts/notify-discord-release.test.ts",
+      "count": 6,
+      "why": "upstream's release announcements, which we leave out"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/provider/AgentContextBudget.test.ts",
+      "test": "AgentContextBudget agent context matches the committed budget",
+      "why": "our name is longer than upstream's, so the instructions for agents are a few bytes over its exact count"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/triage/triagePrompt.test.ts",
+      "test": "stays byte-identical to .github/triage/PLAYBOOK.md",
+      "why": "compares with a file of upstream's own issue triage, which we leave out"
+    },
+    {
+      "kind": "failed",
+      "file": "scripts/dev-runner.test.ts",
+      "test": "dev-runner runDevRunnerWithInput helmline home precedence seeds a worktree database from ~/.helmline only when it has none",
+      "why": "a development run never copies the real data folder unless asked"
+    }
+  ]
+}

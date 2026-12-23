@@ -122,6 +122,26 @@ test("translations follow the renamed English text", async (t) => {
   assert.ok(report.notices.some((n) => n.rule === "catalogs" && n.reason.includes("English")));
 });
 
+test("a message whose line wraps differently after a rename keeps its translation", async (t) => {
+  const message = (...parts) => [...parts, { i: 1, k: "name" }];
+  const key = catalogKey(message("Remove it in Acme Code", " "), undefined, "JSX");
+  const dir = "apps/web/src/i18n/translations";
+  const files = {
+    [`${dir}/en.json`]: JSON.stringify({ [key]: message("Remove it in Acme Code", " ") }),
+    [`${dir}/de.json`]: JSON.stringify({ [key]: message("In Acme Code entfernen", " ") }),
+  };
+  const withJoin = (find) => (r) =>
+    r.replace("min: 6", "min: 1").replace("replace: [", `joins: ["${find}"], replace: [`);
+  const built = fixture.buildFixture(t, { files, rules: withJoin("Remove it in") });
+  assert.deepEqual(await failuresOf(built), []);
+  const joined = catalogKey(message("Remove it in Forklab "), undefined, "JSX");
+  assert.deepEqual(JSON.parse(built.read(`${dir}/de.json`)), {
+    [joined]: message("In Forklab entfernen "),
+  });
+  const stale = fixture.buildFixture(t, { files, rules: withJoin("No such text") });
+  assert.match(only(await failuresOf(stale), "joins").reason, /0 messages match 1 rules/);
+});
+
 test("a translation survives when only its context is renamed", async (t) => {
   const key = catalogKey("Open", "Acme Code", "MESSAGE_TREE");
   const dir = "apps/web/src/i18n/translations";
@@ -141,6 +161,23 @@ test("a translation survives when only its context is renamed", async (t) => {
 test("a literal under its minimum fails", async (t) => {
   const built = fixture.buildFixture(t, { rules: (r) => r.replace("min: 6", "min: 60") });
   assert.match(only(await failuresOf(built), "name").reason, /expected at least 60/);
+});
+
+test("a literal with `files` changes those files alone, and no catalog", async (t) => {
+  const rules = (r) =>
+    r.replace(
+      '{ id: "name"',
+      '{ id: "owner", files: ["**/*.test.ts"], find: /Save/g, to: "Keep", min: 1 },\n    { id: "name"',
+    );
+  const files = {
+    "apps/web/src/a.test.ts": `const a = "Save";\n`,
+    "apps/web/src/a.ts": `const a = "Save";\n`,
+  };
+  const built = fixture.buildFixture(t, { rules, files });
+  assert.deepEqual(await failuresOf(built), []);
+  assert.equal(built.read("apps/web/src/a.test.ts"), `const a = "Keep";\n`);
+  assert.equal(built.read("apps/web/src/a.ts"), `const a = "Save";\n`);
+  assert.match(built.read("apps/web/src/i18n/translations/en.json"), /Save in Forklab/);
 });
 
 test("anyOf with no match and with two matches fails", async (t) => {

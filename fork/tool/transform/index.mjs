@@ -18,6 +18,7 @@ const EMPTY_RULES = {
   literals: [],
   scope: { include: [], exclude: [] },
   catalogs: [],
+  joins: [],
   relocate: [],
   prune: [],
   replace: [],
@@ -45,6 +46,9 @@ function checkOwnedPaths(tree, report, classify) {
 }
 
 function renameAndTranslate(tree, report, rules, replaced) {
+  // A rule limited to some files reaches the catalogs only when it names them.
+  const onCatalogs = ({ files }) =>
+    !files || rules.catalogs.some((dir) => matchesAny(`${dir}/en.json`, files));
   const isCatalog = (file) => rules.catalogs.some((dir) => file.startsWith(`${dir}/`));
   // Contexts are read before renaming: the old keys were made from the old text.
   const contexts = rules.catalogs.length
@@ -58,7 +62,12 @@ function renameAndTranslate(tree, report, rules, replaced) {
     scope: rules.scope,
     skip: (file) => isCatalog(file) || replaced.has(file),
   });
-  applyCatalogs(tree, report, { directories: rules.catalogs, literals: rules.literals, contexts });
+  applyCatalogs(tree, report, {
+    directories: rules.catalogs,
+    literals: rules.literals.filter(onCatalogs),
+    contexts,
+    joins: rules.joins,
+  });
   checkMinimums(report, rules.literals);
 }
 

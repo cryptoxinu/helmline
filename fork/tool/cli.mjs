@@ -1,14 +1,18 @@
 // The `./fk` command line. Each command prints what it did and exits non-zero when it failed.
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
+import { install, regenerate } from "./derived.mjs";
 import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
 import * as candidate from "./git/candidate.mjs";
 import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
+import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
 import { runIsolated } from "./run.mjs";
+import * as testing from "./tests/commands.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
 import { transform } from "./transform/index.mjs";
 
@@ -32,6 +36,15 @@ function parse(args, names, flags = []) {
   ]);
   return parseArgs({ args, options, allowPositionals: true });
 }
+
+/** A committed report, formatted like every other file. */
+function writeReport(file, value) {
+  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+  const [command, ...args] = loadFormatter(FORK).command;
+  execFileSync(command, [...args, file], { stdio: "ignore" });
+}
+
+const readIdentity = () => JSON.parse(fs.readFileSync(path.join(FORK, "identity.json"), "utf8"));
 
 const gateHits = (files) => gate(files, { forkDir: FORK, linter: loadLinter(FORK) });
 const gateCommit = (commit) => formatHits(gateHits(readCommit(REPO, commit)).hits);
@@ -141,6 +154,23 @@ const COMMANDS = {
     },
   },
 
+  replay: {
+    help: "<tag> [...] [--report <file>] [--upstream <folder>]   try today's rules on past releases",
+    async run(argv) {
+      const { values, positionals } = parse(argv, ["report", "upstream"]);
+      if (positionals.length === 0) throw new Error("replay needs at least one release tag");
+      const upstream = upstreamFrom(values.upstream);
+      const result = await replay(git, { upstream, tags: positionals });
+      if (values.report) writeReport(values.report, result);
+      for (const { tag, rulesToRepair, picturesChangedByUpstream } of result.releases) {
+        const pictures = `${picturesChangedByUpstream} replaced pictures changed`;
+        console.log(`${tag}: ${rulesToRepair.length} rules to repair, ${pictures}`);
+        for (const { rule, reason } of rulesToRepair) console.log(`  [${rule}] ${reason}`);
+      }
+      return 0;
+    },
+  },
+
   promote: {
     help: "<candidate> --expect <rev>   move main to a checked candidate, forward only",
     run(argv) {
@@ -171,9 +201,37 @@ const COMMANDS = {
   run: {
     help: "[NAME=value ...] <command>   run with a temporary home and a scrubbed environment",
     run(argv) {
-      const { defaultPort } = JSON.parse(fs.readFileSync(path.join(FORK, "identity.json"), "utf8"));
-      return runIsolated({ argv, port: defaultPort });
+      const { defaultPort, cli } = readIdentity();
+      return runIsolated({ argv, port: defaultPort, cli });
     },
+  },
+
+  install: {
+    help: "install the dependencies exactly as locked",
+    run: () => install(REPO, readIdentity()),
+  },
+
+  regen: {
+    help: "--derived   write the lockfile and the route tree again",
+    async run(argv) {
+      const { values } = parse(argv, [], ["derived"]);
+      if (!values.derived) throw new Error("regen needs --derived; ./fk rebase rebuilds the rest");
+      const { added, removed, changed } = await regenerate(REPO, readIdentity());
+      console.log(`regen: ${added.length} packages added, ${removed.length} removed`);
+      for (const name of added) console.log(`  + ${name}`);
+      for (const file of changed) console.log(`changed: ${file}`);
+      return 0;
+    },
+  },
+
+  tests: {
+    help: testing.testsHelp,
+    run: (argv) => testing.tests(argv, { repo: REPO, identity: readIdentity() }),
+  },
+
+  "compare-baseline": {
+    help: testing.compareHelp,
+    run: (argv) => testing.compareBaseline(argv, { repo: REPO }),
   },
 };
 

@@ -242,14 +242,18 @@ test("upstream's artwork is found by content, wherever it was copied", () => {
 test("the shipped rules know upstream's pictures and URL schemes", () => {
   const run = (text) =>
     gate(toFiles({ "apps/mobile/app.config.ts": text }), { forkDir: FORK, linter }).hits;
-  const [T3, FIELD] = ["t3" + "code", "scheme"];
+  const [T3, FIELD] = [["t3", "code"].join(""), "scheme"];
   for (const end of ["", "-dev", "-preview"]) {
     assert.deepEqual(
       run(`  ${FIELD}: "${T3}${end}",\n`).map((h) => h.rule),
-      ["vendor-scheme-field"],
+      ["vendor-scheme-field", "vendor-name"],
     );
   }
-  assert.deepEqual(run(`const names = ["${T3}"];\n`), []);
+  assert.deepEqual(
+    run(`const names = ["${T3}"];\n`).map((h) => h.rule),
+    ["vendor-name"],
+  );
+  assert.deepEqual(run(`// oxlint-disable-next-line ${T3}/no-inline-schema-compile\n`), []);
   const hashes = fs.readFileSync(path.join(FORK, "gates/upstream-art.sha256"), "utf8");
   assert.ok(hashes.split("\n").filter((line) => /^[0-9a-f]{64}$/.test(line)).length > 100);
 });

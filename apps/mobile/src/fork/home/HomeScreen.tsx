@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { useKeepMacsInformed } from "../adapters/notifications";
@@ -8,7 +8,6 @@ import { Card, CardLine, FoldTitle, Text } from "../kit/Card";
 import { ListScreen } from "../kit/ListScreen";
 import { BucketMark } from "../kit/Marks";
 import { ThreadList } from "../kit/ThreadList";
-import { AskForNotifications } from "../notifications/AskForNotifications";
 import { groupThreads, headline, type Bucket } from "@t3tools/fork-core/threads";
 import { ScopeMenu } from "./ScopeMenu";
 import { ThreadRow } from "./ThreadRow";
@@ -34,9 +33,11 @@ function usesFullList(home: HomeProps): boolean {
   );
 }
 
-export function HomeScreen(home: HomeProps) {
+/** @param notice what another feature has to say here, above the threads */
+export function HomeScreen(props: { readonly home: HomeProps; readonly notice: ReactNode }) {
+  const { home, notice } = props;
   useKeepMacsInformed();
-  return usesFullList(home) ? <ThreadList {...home} /> : <Buckets {...home} />;
+  return usesFullList(home) ? <ThreadList {...home} /> : <Buckets home={home} notice={notice} />;
 }
 
 function UnsentTasks(props: { readonly home: HomeProps }) {
@@ -74,7 +75,8 @@ function UnsentTasks(props: { readonly home: HomeProps }) {
   );
 }
 
-function Buckets(home: HomeProps) {
+function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }) {
+  const { home, notice } = props;
   const [toggled, setToggled] = useState<ReadonlySet<Bucket>>(new Set());
   const { now, rightsOn } = useHomeClock(home.threads);
   const scope = useHomeScope(home);
@@ -102,7 +104,7 @@ function Buckets(home: HomeProps) {
         </View>
         <ScopeMenu scope={scope} home={home} />
       </View>
-      <AskForNotifications />
+      {notice}
       <UnsentTasks home={home} />
       {groups.map(({ bucket, rows }) => {
         const open = FOLDED.has(bucket) === toggled.has(bucket);

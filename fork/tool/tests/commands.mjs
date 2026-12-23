@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
+import { parsePin, PIN_FILE } from "../git/pin.mjs";
 import { compare } from "./compare.mjs";
 import { runTests } from "./run.mjs";
 
@@ -55,7 +56,7 @@ export const compareHelp = "<our record>   our test record beside upstream's at 
 
 export function compareBaseline([record], { repo }) {
   if (!record) throw new Error("compare-baseline needs the record that `./fk tests` wrote");
-  const { tag } = readJson(path.join(repo, "fork/upstream.json"));
+  const { tag } = parsePin(fs.readFileSync(path.join(repo, PIN_FILE), "utf8"));
   const baseline = readJson(path.join(repo, REPORTS, `baseline-${tag}.json`));
   const { differences: expected } = readJson(
     path.join(repo, "fork/rules/expected-differences.json"),

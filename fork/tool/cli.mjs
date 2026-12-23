@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
+import { install, regenerate } from "./derived.mjs";
 import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
 import * as candidate from "./git/candidate.mjs";
@@ -202,6 +203,24 @@ const COMMANDS = {
     run(argv) {
       const { defaultPort, cli } = readIdentity();
       return runIsolated({ argv, port: defaultPort, cli });
+    },
+  },
+
+  install: {
+    help: "install the dependencies exactly as locked",
+    run: () => install(REPO, readIdentity()),
+  },
+
+  regen: {
+    help: "--derived   write the lockfile and the route tree again",
+    async run(argv) {
+      const { values } = parse(argv, [], ["derived"]);
+      if (!values.derived) throw new Error("regen needs --derived; ./fk rebase rebuilds the rest");
+      const { added, removed, changed } = await regenerate(REPO, readIdentity());
+      console.log(`regen: ${added.length} packages added, ${removed.length} removed`);
+      for (const name of added) console.log(`  + ${name}`);
+      for (const file of changed) console.log(`changed: ${file}`);
+      return 0;
     },
   },
 

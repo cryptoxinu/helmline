@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { install, regenerate } from "./derived.mjs";
+import { egress } from "./egress/index.mjs";
 import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
 import * as candidate from "./git/candidate.mjs";
@@ -11,10 +12,13 @@ import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
 import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
+import { mac } from "./mac.mjs";
+import * as pii from "./pii.mjs";
 import { runIsolated } from "./run.mjs";
 import * as testing from "./tests/commands.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
 import { transform } from "./transform/index.mjs";
+import { loadClassifier } from "./transform/paths.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
 const FORK = path.join(REPO, "fork");
@@ -198,11 +202,65 @@ const COMMANDS = {
     },
   },
 
+  pii: {
+    help: "[--commit <rev>]   personal details and keys in our files and commits",
+    run(argv) {
+      const { values } = parse(argv, ["commit"]);
+      const { rules, authors } = JSON.parse(
+        fs.readFileSync(path.join(FORK, "gates/pii.json"), "utf8"),
+      );
+      const words = pii.privateWords(process.env.FK_PII_WORDS);
+      const classify = loadClassifier(FORK);
+      const isOurs = (file) => classify(file) === "owned";
+      const files = values.commit ? readCommit(REPO, values.commit) : readWorktree(REPO);
+      const commits = pii.readCommits(git, values.commit ?? "HEAD");
+      const past = pii.readHistory(git, values.commit ?? "HEAD", files);
+      const hits = [
+        ...pii.scanFiles(files.concat(past), { rules, words, isOurs }),
+        ...pii.scanCommits(commits, { rules, words, authors }),
+      ];
+      for (const { rule, where } of hits) console.error(`${where}  [${rule}]`);
+      const looked = `${files.length} files, ${past.length} earlier versions, ${commits.length} commits`;
+      console.log(`pii: ${hits.length} hits in ${looked}`);
+      return hits.length === 0 ? 0 : 1;
+    },
+  },
+
   run: {
     help: "[NAME=value ...] <command>   run with a temporary home and a scrubbed environment",
     run(argv) {
       const { defaultPort, cli } = readIdentity();
       return runIsolated({ argv, port: defaultPort, cli });
+    },
+  },
+
+  egress: {
+    help: "[--seconds <n>]   use the app and fail when it reaches for a host that is not listed",
+    async run(argv) {
+      const { values } = parse(argv, ["seconds"]);
+      const { cli, defaultPort: port } = readIdentity();
+      const { allow } = JSON.parse(
+        fs.readFileSync(path.join(FORK, "gates/egress-allow.json"), "utf8"),
+      );
+      const seconds = Number(values.seconds ?? 30);
+      const { allowed, refused } = await egress({ repo: REPO, port, cli, allow, seconds });
+      for (const [host, { times }] of Object.entries(allowed))
+        console.log(`listed  ${host} x${times}`);
+      for (const [host, { times, from }] of Object.entries(refused))
+        console.log(`REFUSED ${host} x${times}\n  ${[from].flat().join("\n  ")}`);
+      const count = Object.keys(refused).length;
+      console.log(`egress: ${count} hosts that are not listed`);
+      return count === 0 ? 0 : 1;
+    },
+  },
+
+  mac: {
+    help: "--out <folder>   build the unsigned Mac app and start it once",
+    run(argv) {
+      const { values } = parse(argv, ["out"]);
+      if (!values.out) throw new Error("mac needs --out <folder>");
+      const { cli, defaultPort: port } = readIdentity();
+      return mac({ repo: REPO, port, cli, out: path.resolve(values.out) });
     },
   },
 
@@ -232,6 +290,11 @@ const COMMANDS = {
   "compare-baseline": {
     help: testing.compareHelp,
     run: (argv) => testing.compareBaseline(argv, { repo: REPO }),
+  },
+
+  "save-baseline": {
+    help: testing.saveBaselineHelp,
+    run: (argv) => testing.saveBaseline(argv, { repo: REPO }),
   },
 };
 

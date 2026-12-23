@@ -1,11 +1,14 @@
 // Names: ordered literal replacements over the whole tree. `identity-edits.mjs` has the few places
 // where a replacement is not enough.
+import { links } from "./links.mjs";
 import { MARK } from "./mark.mjs";
 
 const re = (source) => new RegExp(source, "g");
 
 /** What people read. */
 const displayed = (n) => [
+  // The release is just the name; `plain-name` in identity-edits.mjs does the same at run time.
+  { id: "name-release", find: /T3 Code \(Beta\)/g, to: n.name, min: 6 },
   { id: "name", find: /T3 Code/g, to: n.name, min: 4000 },
   { id: "name-in-url", find: /T3(?:\+|%20)Code/g, to: encodeURIComponent(n.name), min: 3 },
   // Codex writes the first letter of a tool server's name as a capital.
@@ -123,7 +126,7 @@ const command = (n) => [
     to: `Reinstall $1${n.cli}$1 if it is missing`,
     min: 2,
   },
-  { id: "cli-npx", find: /npx t3(?=(?:@latest)?\\?`| triage\b)/g, to: n.cli, min: 3 },
+  { id: "cli-npx", find: /npx t3(?=(?:@latest)?\\?`| [a-z])/g, to: n.cli, min: 3 },
   { id: "cli-npx-tag", find: re(`(\`${n.cli})@latest(?=\\\\?\`)`), to: "$1", min: 1 },
   {
     id: "cli-text",
@@ -250,6 +253,7 @@ const vendor = (n) => [
 ];
 
 export const literals = (n) => [
+  ...links(n),
   ...vendor(n),
   ...identifiers(n),
   ...ports(n),

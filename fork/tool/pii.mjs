@@ -1,0 +1,97 @@
+// `./fk pii`: finds text that names a person or is a key, in our files and in our commits. It says
+// which rule and where, never the text itself, since its output lands in public logs.
+import { createHash } from "node:crypto";
+import * as fs from "node:fs";
+
+const linesOf = (text, pattern) => {
+  const found = [];
+  for (const [index, line] of text.split("\n").entries())
+    if (pattern.test(line)) found.push(index + 1);
+  return found;
+};
+
+const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The owner's own list of names, hosts and addresses; one per line, kept outside the repository. */
+export function privateWords(file) {
+  if (!file) return [];
+  return fs
+    .readFileSync(file, "utf8")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"));
+}
+
+/** @param files `[{ path, data }]` @returns `[{ rule, where }]` */
+export function scanFiles(files, { rules, words, isOurs }) {
+  const patterns = rules.map(({ id, pattern }) => ({ id, pattern: new RegExp(pattern) }));
+  const listed =
+    words.length > 0 &&
+    new RegExp(words.map((word) => escape(word.normalize("NFC"))).join("|"), "iu");
+  const hits = [];
+  for (const { path, data } of files) {
+    const text = data.toString("utf8").normalize("NFC");
+    const active = [
+      ...(isOurs(path) ? patterns : []),
+      ...(listed ? [{ id: "private-word", pattern: listed }] : []),
+    ];
+    for (const { id, pattern } of active) {
+      if (pattern.test(path))
+        hits.push({ rule: id, where: `the name of a file in ${path.split("/")[0]}` });
+      for (const line of linesOf(text, pattern)) hits.push({ rule: id, where: `${path}:${line}` });
+    }
+  }
+  return hits;
+}
+
+/** Everyone a commit names, and what it says. */
+export function scanCommits(commits, { rules, words, authors }) {
+  const hits = [];
+  for (const { id, names, emails, message } of commits) {
+    const where = `commit ${id.slice(0, 10)}`;
+    if (emails.some((email) => !authors.some((end) => email.endsWith(end))))
+      hits.push({ rule: "author", where });
+    const find = (text) =>
+      scanFiles([{ path: "", data: Buffer.from(text) }], { rules, words, isOurs: () => true })[0];
+    const named = find(names.join("\n"));
+    if (named) hits.push({ rule: named.rule, where: `${where}, in its author` });
+    const said = find(message);
+    if (said) hits.push({ rule: said.rule, where: `${where}, in its message` });
+  }
+  return hits;
+}
+
+/** The commits of one revision, oldest included. */
+export function readCommits(git, revision) {
+  const text = git.text(["log", "--format=%H%x1f%an%x1f%cn%x1f%ae%x1f%ce%x1f%B%x1e", revision]);
+  return text
+    .split("\x1e")
+    .map((record) => record.trim())
+    .filter(Boolean)
+    .map((record) => {
+      const [id, author, committer, authorEmail, committerEmail, message] = record.split("\x1f");
+      const names = [author, committer];
+      return { id, names, emails: [authorEmail, committerEmail], message };
+    });
+}
+
+const blobId = (data) =>
+  createHash("sha1").update(`blob ${data.length}\0`).update(data).digest("hex");
+
+/** Files that an earlier commit held and `files` no longer does: a pushed history shows them too. */
+export function readHistory(git, revision, files) {
+  const current = new Set(files.map(({ data }) => blobId(data)));
+  const listed = new Map(
+    git
+      .text(["rev-list", "--objects", revision])
+      .split("\n")
+      .filter((line) => line.includes(" "))
+      .map((line) => [line.slice(0, line.indexOf(" ")), line.slice(line.indexOf(" ") + 1)]),
+  );
+  const older = [...listed.keys()].filter((id) => !current.has(id));
+  const input = `${older.join("\n")}\n`;
+  const types =
+    older.length === 0 ? [] : git.text(["cat-file", "--batch-check"], { input }).split("\n");
+  const blobs = older.filter((_, index) => types[index].split(" ")[1] === "blob");
+  return git.blobs(blobs).map((data, index) => ({ path: listed.get(blobs[index]), data }));
+}

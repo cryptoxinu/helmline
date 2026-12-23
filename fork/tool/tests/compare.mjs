@@ -34,3 +34,18 @@ export function compare(baseline, ours, expected) {
   const unexplained = differences(baseline, ours).filter((difference) => !explained(difference));
   return { unexplained, unused: expected.filter((entry) => !used.has(entry)) };
 }
+
+/** Joins the records of one run that was split over several machines. */
+export function mergeRecords(records) {
+  const [{ commit, platform }] = records;
+  const files = {};
+  for (const record of records) {
+    if (record.commit !== commit || record.platform !== platform)
+      throw new Error("the records are of different commits or systems");
+    for (const [file, result] of Object.entries(record.files)) {
+      if (Object.hasOwn(files, file)) throw new Error(`two records hold ${file}`);
+      files[file] = result;
+    }
+  }
+  return { commit, platform, files };
+}

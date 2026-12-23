@@ -21,6 +21,7 @@
       "name": "composition",
       "paths": [
         "packages/fork-server/src/compose.ts",
+        "apps/server/src/fork/compose.ts",
         "apps/web/src/fork/compose.tsx",
         "apps/mobile/src/fork/compose.tsx",
         "apps/web/src/routes/**"
@@ -36,7 +37,13 @@
     },
     {
       "name": "contract",
-      "paths": ["packages/fork-core/src/**", "**/contract/**", "**/contract.ts", "**/manifest.ts"]
+      "paths": [
+        "packages/fork-core/src/**",
+        "**/contract/**",
+        "**/contract.ts",
+        "**/capabilities/**",
+        "**/manifest.ts"
+      ]
     },
     {
       "name": "kit",
@@ -57,7 +64,12 @@
     },
     {
       "name": "server",
-      "paths": ["packages/fork-*/src/**", "packages/fork-*/*", "apps/server/stories/Fork*.story.ts"]
+      "paths": [
+        "apps/server/src/fork/**",
+        "packages/fork-*/src/**",
+        "packages/fork-*/*",
+        "apps/server/stories/Fork*.story.ts"
+      ]
     },
     {
       "name": "native",
@@ -80,14 +92,14 @@
     "adapter": ["adapter", "port", "contract", "native", "upstream"],
     "port": ["port", "contract"],
     "contract": ["contract"],
-    "kit": ["kit", "contract"],
+    "kit": ["kit", "contract", "upstream"],
     "state": ["state", "port", "contract"],
-    "screen": ["screen", "state", "kit"],
+    "screen": ["screen", "state", "kit", "contract", "adapter"],
     "server": ["server", "port", "contract"],
     "native": ["native"]
   },
   "typesOnly": {
-    "screen": ["contract", "port"]
+    "screen": ["port"]
   },
   "withoutIo": ["contract", "port", "kit", "state", "screen"],
   "ioBuiltins": [
@@ -106,9 +118,14 @@
     "cluster"
   ],
   "ioCalls": "\\b(?:fetch|WebSocket|XMLHttpRequest|EventSource)\\s*\\(",
-  "featureRoots": ["packages/fork-server/src/", "apps/web/src/fork/", "apps/mobile/src/fork/"],
+  "featureRoots": [
+    "packages/fork-server/src/",
+    "apps/server/src/fork/",
+    "apps/web/src/fork/",
+    "apps/mobile/src/fork/"
+  ],
   "sharedFolders": ["kit", "adapters", "ports", "state"],
-  "readmeRoots": ["packages/fork-server/src/"],
+  "readmeRoots": ["packages/fork-server/src/", "apps/server/src/fork/"],
   "aliases": [
     {
       "in": "apps/web/",
@@ -126,6 +143,10 @@
     "readmeLines": 40
   },
   "compositionScopes": [
+    {
+      "root": "apps/server/src/",
+      "imports": ["apps/server/src/fork/**", "packages/fork-*/**"]
+    },
     {
       "root": "packages/fork-server/src/",
       "imports": ["packages/fork-*/**"]

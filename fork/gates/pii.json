@@ -1,0 +1,22 @@
+{
+  "$comment": "Text that would name a person or open a door. Read in the files we own and in every commit of ours; the words in a private list (FK_PII_WORDS, a file outside the repository) are looked for everywhere.",
+  "rules": [
+    {
+      "id": "home-folder",
+      "pattern": "(?<![\\w.*-])/(?:Users|home)/(?!(?:me|you|user|alex|theo|runner|name|x)\\b|<|\\$|\\*)[A-Za-z][\\w.-]*"
+    },
+    {
+      "id": "email",
+      "pattern": "[\\w.+-]+@(?!(?:users\\.noreply\\.github\\.com|anthropic\\.com|example\\.(?:com|org)|[\\w.-]+\\.(?:invalid|example|test))\\b)[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.(?:com|org|net|io|dev|ai|app|me|health|co|edu|gov)\\b"
+    },
+    {
+      "id": "tailnet",
+      "pattern": "\\b(?!example\\b|tailnet\\b)[a-z0-9-]+\\.ts\\.net\\b|\\b100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.\\d{1,3}\\.\\d{1,3}\\b"
+    },
+    {
+      "id": "key",
+      "pattern": "\\b(?:sk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\\w{30,}|xox[abprs]-[\\w-]{16,}|AKIA[0-9A-Z]{16}|AIza[\\w-]{30,}|tskey-[\\w-]{16,})|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----"
+    }
+  ],
+  "authors": ["@users.noreply.github.com", "@example.invalid"]
+}

@@ -154,6 +154,13 @@ const lintFits = (n) => [
     `files: ["scripts/npm-launcher/**"],`,
     `files: ["scripts/npm-launcher/**", "fork/tool/**"],`,
   ),
+  // Our own screens are in English only.
+  anchored(
+    "copy-lint-ours",
+    "vite.config.ts",
+    `    "apps/mobile/src/features/development/**",\n`,
+    `    "apps/mobile/src/features/development/**",\n    "**/src/fork/**",\n`,
+  ),
   // Its tests run under Node's own runner.
   anchored(
     "tool-tests",
@@ -163,4 +170,20 @@ const lintFits = (n) => [
   ),
 ];
 
-export const edits = (n) => [...wordmarks(n), ...commandEdits(n), ...lintFits(n)];
+/** The release goes by the plain name; development and nightly builds keep their label. */
+const plainName = [
+  anchored(
+    "plain-name-desktop",
+    "apps/desktop/src/app/DesktopEnvironment.ts",
+    "displayName: `${APP_BASE_NAME} (${stageLabel})`,",
+    'displayName: stageLabel === "Beta" ? APP_BASE_NAME : `${APP_BASE_NAME} (${stageLabel})`,',
+  ),
+  anchored(
+    "plain-name-web",
+    "apps/web/src/branding.logic.ts",
+    'if (input.stageLabel.trim().toLowerCase() === "latest") {',
+    'if (["latest", "beta"].includes(input.stageLabel.trim().toLowerCase())) {',
+  ),
+];
+
+export const edits = (n) => [...plainName, ...wordmarks(n), ...commandEdits(n), ...lintFits(n)];

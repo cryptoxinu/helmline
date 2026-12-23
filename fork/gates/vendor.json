@@ -346,6 +346,38 @@
       "rule": "brand-name",
       "path": "fork/rules/identity-tests.mjs",
       "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-domain",
+      "path": "fork/rules/links.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-domain",
+      "path": "fork/rules/privacy.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-env",
+      "path": "fork/rules/privacy.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "brand-name",
+      "path": "docs/fork/PRIVACY.md",
+      "why": "attribution"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": ".github/workflows/fork-*.yml",
+      "match": "https://github\\.com/pingdotgg/t3code\\.git",
+      "why": "where upstream's releases are fetched from"
+    },
+    {
+      "rule": "vendor-name",
+      "path": ".github/workflows/fork-*.yml",
+      "match": "https://github\\.com/pingdotgg/t3code\\.git",
+      "why": "where upstream's releases are fetched from"
     }
   ]
 }

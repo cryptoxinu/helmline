@@ -13,6 +13,7 @@
 | `literals` | `{ id, find: /…/g, to, min }`, over `scope: { include, exclude }` | Fewer than `min` hits, catalogs included. With `files` it covers those files alone and no catalog                  |
 | `catalogs` | folders with `en.json`                                            | No English catalog. A message whose key cannot be computed falls back to English and is reported                   |
 | `joins`    | English fragments                                                 | The number of messages found differs. For a message whose source line wraps differently after a rename             |
+| `drops`    | English fragments                                                 | The number of messages found differs. For a message whose sentence an edit takes out of the source                 |
 | `replace`  | `{ file, preimage, with? }`, content in `files/`                  | Upstream removed the file or made it a symlink, or another rule moves or edits it. A changed file is reported      |
 | `limits`   | `{ id, files, find, max }`                                        | A changed file holds a longer string                                                                               |
 

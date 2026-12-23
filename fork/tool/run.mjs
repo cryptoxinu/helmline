@@ -30,6 +30,8 @@ export function isolatedEnvironment({ env, home, port, cli, set = {} }) {
     npm_config_store_dir: path.join(cacheDir(env), "pnpm-store"),
     npm_config_cache: path.join(cacheDir(env), "npm"),
     PLAYWRIGHT_BROWSERS_PATH: path.join(cacheDir(env), "browsers"),
+    // Downloaded crates, for the desktop app's native helpers.
+    CARGO_HOME: path.join(cacheDir(env), "cargo"),
     DO_NOT_TRACK: "1",
     FK_ISOLATED: "1",
     [`${cli.toUpperCase()}_PORT`]: String(port),
@@ -73,12 +75,16 @@ async function endGroup(group) {
   }
 }
 
-/** @param log a file for the command's output, which otherwise goes to the terminal */
+/**
+ * @param log a file for the command's output, which otherwise goes to the terminal
+ * @param signal ends the command from our own code
+ */
 export async function runIsolated({
   argv,
   port,
   cli,
   log,
+  signal,
   cwd = process.cwd(),
   env = process.env,
 }) {
@@ -99,20 +105,21 @@ export async function runIsolated({
       detached: true,
     });
     group = child.pid;
-    for (const signal of SIGNALS) {
-      const forward = () => signalGroup(child.pid, signal);
-      process.on(signal, forward);
-      forwarders.push([signal, forward]);
+    signal?.addEventListener("abort", () => signalGroup(child.pid, "SIGTERM"), { once: true });
+    for (const name of SIGNALS) {
+      const forward = () => signalGroup(child.pid, name);
+      process.on(name, forward);
+      forwarders.push([name, forward]);
     }
     return await new Promise((resolve, reject) => {
       child.once("error", reject);
-      child.once("exit", (code, signal) =>
-        resolve(signal ? SIGNAL_EXIT_BASE + os.constants.signals[signal] : code),
+      child.once("exit", (code, endedBy) =>
+        resolve(endedBy ? SIGNAL_EXIT_BASE + os.constants.signals[endedBy] : code),
       );
     });
   } finally {
     if (group !== undefined) await endGroup(group);
-    for (const [signal, forward] of forwarders) process.off(signal, forward);
+    for (const [name, forward] of forwarders) process.off(name, forward);
     if (log !== undefined) fs.closeSync(output);
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 3 });
   }

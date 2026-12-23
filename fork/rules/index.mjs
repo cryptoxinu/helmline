@@ -5,6 +5,7 @@ import { edits as identityEdits } from "./identity-edits.mjs";
 import { edits as testEdits } from "./identity-tests.mjs";
 import * as identity from "./identity.mjs";
 import { namesFrom } from "./names.mjs";
+import { drops, edits as privacyEdits } from "./privacy.mjs";
 import * as structure from "./structure.mjs";
 
 const CATALOGS = ["web", "mobile", "desktop"].map((app) => `apps/${app}/src/i18n/translations`);
@@ -15,6 +16,7 @@ export default function rules(values) {
     edits: [
       ...structure.edits,
       ...egress.edits(names),
+      ...privacyEdits(names),
       ...identityEdits(names),
       ...testEdits(names),
     ],
@@ -25,6 +27,7 @@ export default function rules(values) {
     scope: identity.scope,
     catalogs: CATALOGS,
     joins: ["Deregister it in"],
+    drops,
     replace: artwork.replace,
     limits: [
       {

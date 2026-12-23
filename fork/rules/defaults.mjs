@@ -36,11 +36,11 @@ export const edits = [
     "{ reviewGuidesEnabled: false }),$1upgradedLaptop({ reviewGuidesEnabled: false })",
     2,
   ),
-  // Usage is drawn in the panel this test renders, so its made-up server has to know about usage.
+  // Usage is drawn in the panel this test renders, for a thread that has none.
   anchored(
     "test-panel-usage",
     PANEL_TEST,
-    /^( *)settings: \{\},\n/m,
-    "$1settings: {},\n$1providers: [],\n$1usageLimitSources: [],\n",
+    "usage={{} as never}",
+    "usage={{ providerInstanceId: null, providers: [], sources: [] } as never}",
   ),
 ];

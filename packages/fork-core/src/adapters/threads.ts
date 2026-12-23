@@ -62,6 +62,9 @@ export function factsOf(thread: Thread, project: string | null, now: string): Th
     unseen: hasUnseenCompletion(thread),
     error: thread.runtime?.lastError ?? null,
     refillsAt: time(thread.runtime?.usageLimitResetAt),
+    askedAt: thread.source.pendingRuntimeRequest
+      ? DateTime.toEpochMillis(thread.source.pendingRuntimeRequest.createdAt)
+      : null,
     startedAt: time(
       thread.runtime?.activityStartedAt ??
         thread.latestRun?.startedAt ??

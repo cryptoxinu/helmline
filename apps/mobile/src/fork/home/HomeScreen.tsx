@@ -9,7 +9,7 @@ import { ListScreen } from "../kit/ListScreen";
 import { useHasLargeText } from "../kit/largeText";
 import { BucketMark } from "../kit/Marks";
 import { ThreadList } from "../kit/ThreadList";
-import { groupThreads, headline, type Bucket } from "@t3tools/fork-core/threads";
+import { groupThreads, headline, type Bucket, type HomeRow } from "@t3tools/fork-core/threads";
 import { ScopeMenu } from "./ScopeMenu";
 import { ThreadRow } from "./ThreadRow";
 
@@ -76,6 +76,41 @@ function UnsentTasks(props: { readonly home: HomeProps }) {
   );
 }
 
+interface Group {
+  readonly bucket: Bucket;
+  readonly rows: ReadonlyArray<HomeRow>;
+}
+
+function BucketSection(props: {
+  readonly group: Group;
+  readonly open: boolean;
+  readonly onFold: () => void;
+  readonly children: (row: HomeRow) => ReactNode;
+}) {
+  const { bucket, rows } = props.group;
+  return (
+    <>
+      <FoldTitle
+        mark={<BucketMark bucket={bucket} />}
+        title={BUCKET_TITLES[bucket]}
+        count={rows.length}
+        open={props.open}
+        onPress={bucket === "needsYou" ? null : props.onFold}
+      />
+      {props.open ? (
+        <Card>
+          {rows.map((row, index) => (
+            <Fragment key={row.key}>
+              {index === 0 ? null : <CardLine />}
+              {props.children(row)}
+            </Fragment>
+          ))}
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
 function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }) {
   const { home, notice } = props;
   const [toggled, setToggled] = useState<ReadonlySet<Bucket>>(new Set());
@@ -97,6 +132,21 @@ function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }
     if (!next.delete(bucket)) next.add(bucket);
     setToggled(next);
   };
+  const section = (group: Group) => (
+    <BucketSection
+      key={group.bucket}
+      group={group}
+      open={FOLDED.has(group.bucket) === toggled.has(group.bucket)}
+      onFold={() => toggle(group.bucket)}
+    >
+      {(row) => {
+        const thread = threads.get(row.key);
+        if (thread === undefined) return null;
+        const rights = rightsOn(thread.environmentId);
+        return <ThreadRow row={row} thread={thread} rights={rights} home={home} />;
+      }}
+    </BucketSection>
+  );
   return (
     <ListScreen>
       <View className={`${isLarge ? "items-start" : "flex-row items-start"} gap-3 px-1 pb-1 pt-2`}>
@@ -107,40 +157,9 @@ function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }
         <ScopeMenu scope={scope} home={home} />
       </View>
       {notice}
+      {groups.filter(({ bucket }) => bucket === "needsYou").map(section)}
       <UnsentTasks home={home} />
-      {groups.map(({ bucket, rows }) => {
-        const open = FOLDED.has(bucket) === toggled.has(bucket);
-        return (
-          <Fragment key={bucket}>
-            <FoldTitle
-              mark={<BucketMark bucket={bucket} />}
-              title={BUCKET_TITLES[bucket]}
-              count={rows.length}
-              open={open}
-              onPress={bucket === "needsYou" ? null : () => toggle(bucket)}
-            />
-            {open ? (
-              <Card>
-                {rows.map((row, index) => {
-                  const thread = threads.get(row.key);
-                  if (thread === undefined) return null;
-                  return (
-                    <Fragment key={row.key}>
-                      {index === 0 ? null : <CardLine />}
-                      <ThreadRow
-                        row={row}
-                        thread={thread}
-                        rights={rightsOn(thread.environmentId)}
-                        home={home}
-                      />
-                    </Fragment>
-                  );
-                })}
-              </Card>
-            ) : null}
-          </Fragment>
-        );
-      })}
+      {groups.filter(({ bucket }) => bucket !== "needsYou").map(section)}
     </ListScreen>
   );
 }

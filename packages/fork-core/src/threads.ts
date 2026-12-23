@@ -23,6 +23,8 @@ export interface ThreadFacts {
   readonly error: string | null;
   /** When the used-up limit refills. */
   readonly refillsAt: number | null;
+  /** When it began to wait for the person. */
+  readonly askedAt: number | null;
   readonly startedAt: number | null;
   readonly finishedAt: number | null;
 }
@@ -120,6 +122,9 @@ function bucketOf(facts: ThreadFacts): Bucket {
   return facts.ask === "plan" ? "needsYou" : "done";
 }
 
+/** A question keeps its age while the thread is opened, read and saved. */
+const lastMoved = (facts: ThreadFacts): number | null => facts.askedAt ?? facts.finishedAt;
+
 export function homeRow(facts: ThreadFacts, now: number): HomeRow {
   const bucket = bucketOf(facts);
   const ask = bucket === "needsYou" && facts.ask !== null ? ASKS[facts.ask] : null;
@@ -138,14 +143,14 @@ export function homeRow(facts: ThreadFacts, now: number): HomeRow {
     detail,
     ask: ask === null ? null : facts.ask,
     action: ask?.[1] ?? null,
-    time: shortAge(bucket === "working" ? facts.startedAt : facts.finishedAt, now),
+    time: shortAge(bucket === "working" ? facts.startedAt : lastMoved(facts), now),
     unseen: facts.unseen,
     reachable: facts.status !== "offline",
   };
 }
 
 function newest(facts: ThreadFacts): number {
-  return facts.finishedAt ?? facts.startedAt ?? 0;
+  return lastMoved(facts) ?? facts.startedAt ?? 0;
 }
 
 /** Every bucket in its fixed order, newest first. Empty ones are left out. */

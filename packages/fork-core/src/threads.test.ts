@@ -25,12 +25,18 @@ const facts = (over: Partial<ThreadFacts> = {}): ThreadFacts => ({
   unseen: false,
   error: null,
   refillsAt: null,
+  askedAt: null,
   startedAt: NOW - 10 * MINUTE,
   finishedAt: NOW - 5 * MINUTE,
   ...over,
 });
 
 const bucket = (over: Partial<ThreadFacts>) => homeRow(facts(over), NOW).bucket;
+
+it("a question shows how long it has waited, not when the thread was last touched", () => {
+  const row = homeRow(facts({ ask: "question", askedAt: NOW - 20 * MINUTE, finishedAt: NOW }), NOW);
+  expect(row.time).toBe("20m");
+});
 
 it("a row says the command or the question itself", () => {
   expect(askInWords("command", "\n git push origin main\n")).toBe(

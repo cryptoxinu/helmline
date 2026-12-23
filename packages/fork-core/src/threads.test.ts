@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { agentsInWords, firstLine, groupThreads, headline, homeRow, shortAge } from "./threads.ts";
+import {
+  agentsInWords,
+  askInWords,
+  firstLine,
+  groupThreads,
+  headline,
+  homeRow,
+  shortAge,
+} from "./threads.ts";
 import type { ThreadFacts } from "./threads.ts";
 
 const NOW = Date.parse("2026-12-23T12:00:00Z");
@@ -15,7 +23,6 @@ const facts = (over: Partial<ThreadFacts> = {}): ThreadFacts => ({
   settled: false,
   snoozedUntil: null,
   unseen: false,
-  lastWords: null,
   error: null,
   refillsAt: null,
   startedAt: NOW - 10 * MINUTE,
@@ -24,6 +31,15 @@ const facts = (over: Partial<ThreadFacts> = {}): ThreadFacts => ({
 });
 
 const bucket = (over: Partial<ThreadFacts>) => homeRow(facts(over), NOW).bucket;
+
+it("a row says the command or the question itself", () => {
+  expect(askInWords("command", "\n git push origin main\n")).toBe(
+    "Wants to run git push origin main",
+  );
+  expect(askInWords("question", "**Which** plan?\nMore.")).toBe("Which plan?");
+  expect(askInWords("files", "a.ts")).toBeNull();
+  expect(askInWords("command", null)).toBeNull();
+});
 
 it("a thread on a Mac that is away waits, and its subagents are not shown as working", () => {
   const row = homeRow(facts({ status: "offline" }), NOW);
@@ -61,9 +77,9 @@ describe("the words of a row", () => {
     expect(homeRow(facts({ status: "working" }), NOW).action).toBeNull();
   });
 
-  it("shows what a working agent last said, as plain text", () => {
-    const row = homeRow(facts({ status: "working", lastWords: "\n## **Running** `tests`" }), NOW);
-    expect(row.detail).toBe("Running tests");
+  it("says how long a thread has been at work, and nothing it cannot know", () => {
+    const row = homeRow(facts({ status: "working" }), NOW);
+    expect(row.detail).toBeNull();
     expect(row.time).toBe("10m");
   });
 
@@ -108,7 +124,7 @@ describe("Home", () => {
 
   it("says the strip in words", () => {
     expect(agentsInWords(["needsYou", "working", "working", "done"])).toBe(
-      "1 needs you, 2 working, 1 done",
+      "1 needs you, 2 agents working, 1 done",
     );
   });
 

@@ -39,11 +39,15 @@ function CellLine(props: {
 }) {
   const { label, share, now } = props;
   if (share === null) return null;
-  const refill = share.refillsAt === null ? "" : `, refills ${clockTime(share.refillsAt, now)}`;
   return (
-    <Text className="text-xs text-foreground-muted">
-      {`${label}: ${share.leftPercent}%${refill}`}
-    </Text>
+    <View className="pt-1">
+      <Text className="text-sm font-t3-semibold">{`${share.leftPercent}% left ${label}`}</Text>
+      {share.refillsAt === null ? null : (
+        <Text className="text-xs text-foreground-muted">
+          {`Refills ${clockTime(share.refillsAt, now)}`}
+        </Text>
+      )}
+    </View>
   );
 }
 
@@ -82,8 +86,8 @@ function AccountRow(props: { readonly account: AccountCells; readonly now: numbe
         </Text>
         {isLarge ? (
           <>
-            <CellLine label="Now" share={account.session} now={now} />
-            <CellLine label="This week" share={account.week} now={now} />
+            <CellLine label="now" share={account.session} now={now} />
+            <CellLine label="this week" share={account.week} now={now} />
           </>
         ) : null}
       </View>
@@ -98,7 +102,7 @@ function AccountRow(props: { readonly account: AccountCells; readonly now: numbe
 }
 
 function Note(props: { readonly children: ReactNode }) {
-  return <Text className="px-1 pb-4 pt-2 text-xs text-foreground-muted">{props.children}</Text>;
+  return <Text className="px-4 pb-4 pt-2 text-xs text-foreground-muted">{props.children}</Text>;
 }
 
 function TableHead() {

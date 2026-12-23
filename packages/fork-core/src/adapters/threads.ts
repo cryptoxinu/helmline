@@ -51,7 +51,6 @@ function askOf(thread: Thread): Ask | null {
 export const threadKey = (thread: Thread): string => `${thread.environmentId}:${thread.id}`;
 
 export function factsOf(thread: Thread, project: string | null, now: string): ThreadFacts {
-  const words = thread.source.latestVisibleMessage;
   return {
     key: threadKey(thread),
     title: thread.title,
@@ -61,7 +60,6 @@ export function factsOf(thread: Thread, project: string | null, now: string): Th
     settled: thread.settledOverride === "settled",
     snoozedUntil: effectiveSnoozed(thread, { now }) ? time(thread.snoozedUntil) : null,
     unseen: hasUnseenCompletion(thread),
-    lastWords: words?.role === "assistant" ? words.text : null,
     error: thread.runtime?.lastError ?? null,
     refillsAt: time(thread.runtime?.usageLimitResetAt),
     startedAt: time(

@@ -1,9 +1,10 @@
 // The phone's threads, their subagents, and what may be done to them.
 import { useAtomValue } from "@effect/atom-react";
 import { agentStates, time, type Thread } from "@t3tools/fork-core/adapters/threads";
-import type { AgentState } from "@t3tools/fork-core/threads";
+import { askInWords, type AgentState, type Ask } from "@t3tools/fork-core/threads";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentId } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 import type { ComponentProps } from "react";
 
 import { useThreadListNow } from "../../features/threads/use-thread-list-now";
@@ -11,7 +12,7 @@ import { useThreadListSnoozePresets } from "../../features/threads/useThreadList
 import type { HomeScreen } from "../../features/home/HomeScreen";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
 import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
-import { environmentThreadShells } from "../../state/threads";
+import { environmentThreadDetails, environmentThreadShells } from "../../state/threads";
 
 export { factsOf, threadKey, type Thread } from "@t3tools/fork-core/adapters/threads";
 /** What upstream hands its first tab: the threads and everything that can be done to them. */
@@ -29,6 +30,30 @@ export function useAgentStates(thread: Thread): ReadonlyArray<AgentState> {
     time(thread.latestRun?.requestedAt),
     thread.runningSubagentCount ?? 0,
   );
+}
+
+const NOTHING_ASKED = Atom.make(null);
+
+/**
+ * The command or the question that a thread waits with. The list leaves these texts out, so this
+ * loads the thread; only the few that wait for the person do.
+ */
+export function useAskInWords(thread: Thread, ask: Ask | null): string | null {
+  const needsText = ask === "command" || ask === "question";
+  const pending = useAtomValue(
+    needsText
+      ? environmentThreadDetails.pendingRequestsAtom({
+          environmentId: thread.environmentId,
+          threadId: thread.id,
+        })
+      : NOTHING_ASKED,
+  );
+  if (pending === null) return null;
+  const text =
+    ask === "command"
+      ? pending.approvals[0]?.detail
+      : pending.userInputs[0]?.questions[0]?.question;
+  return askInWords(ask, text ?? null);
 }
 
 export interface RowRights {

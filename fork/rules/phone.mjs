@@ -17,6 +17,16 @@ const tabBar = [
 const SETTINGS = "apps/mobile/src/features/settings/SettingsRouteScreen.tsx";
 
 export const edits = (n) => [
+  // Three buttons beside a thread's name leave room for one word of it.
+  anchored(
+    "thread-terminal-in-menu",
+    "apps/mobile/src/features/threads/ThreadHeader.tsx",
+    "const menus = [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);",
+    `const menus: AppBarMenu[] =
+    threadMenu && terminalMenu
+      ? [{ ...threadMenu, items: [...threadMenu.items, { id: "terminal", ...terminalMenu }] }]
+      : [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);`,
+  ),
   // Upstream lists notifications only for its own cloud. Ours come from the Mac itself.
   anchored(
     "settings-notifications",

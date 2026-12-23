@@ -38,7 +38,14 @@ export function NotificationsScreen() {
         />
       </SettingSection>
       {macs.length === 0 ? null : (
-        <SettingSection title="Your Macs">
+        <SettingSection
+          title="Your Macs"
+          footer={
+            macs.some(({ state }) => state === "noKey")
+              ? "A Mac needs a push key from your Apple developer account before it can send. Put the file in its Helmline folder, under push."
+              : undefined
+          }
+        >
           {macs.map(({ key, name, state }) => (
             <FactRow key={key} icon="desktopcomputer" label={name} value={REACH[state]} />
           ))}

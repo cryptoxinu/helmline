@@ -20,8 +20,6 @@ export interface ThreadFacts {
   readonly snoozedUntil: number | null;
   /** Finished or failed since the person last opened it. */
   readonly unseen: boolean;
-  /** The last thing the agent wrote. */
-  readonly lastWords: string | null;
   readonly error: string | null;
   /** When the used-up limit refills. */
   readonly refillsAt: number | null;
@@ -35,6 +33,8 @@ export interface HomeRow {
   readonly title: string;
   readonly project: string | null;
   readonly detail: string | null;
+  /** What it waits for, when it waits for the person. */
+  readonly ask: Ask | null;
   /** What the button says, on rows that wait for the person. */
   readonly action: string | null;
   readonly time: string;
@@ -58,6 +58,17 @@ const ASKS: Readonly<Record<Ask, readonly [detail: string, action: string]>> = {
   finish: ["Waits for you to finish a step", "Open"],
   plan: ["Has a plan ready", "Review"],
 };
+
+/**
+ * The question itself, once its text is known.
+ * @param text the command to run or the question to answer
+ */
+export function askInWords(ask: Ask | null, text: string | null): string | null {
+  const line = text?.split("\n").find((one) => one.trim() !== "");
+  if (line === undefined) return null;
+  if (ask === "command") return `Wants to run ${line.trim()}`;
+  return ask === "question" ? firstLine(text) : null;
+}
 
 /** "now", "4m", "2h", "3d". */
 export function shortAge(from: number | null, now: number): string {
@@ -118,15 +129,14 @@ export function homeRow(facts: ThreadFacts, now: number): HomeRow {
       ? (firstLine(facts.error) ?? "Stopped with an error")
       : bucket === "waiting"
         ? waitingFor(facts, now)
-        : bucket === "working"
-          ? firstLine(facts.lastWords)
-          : null);
+        : null);
   return {
     key: facts.key,
     bucket,
     title: facts.title,
     project: facts.project,
     detail,
+    ask: ask === null ? null : facts.ask,
     action: ask?.[1] ?? null,
     time: shortAge(bucket === "working" ? facts.startedAt : facts.finishedAt, now),
     unseen: facts.unseen,
@@ -188,7 +198,9 @@ export function agentsInWords(agents: ReadonlyArray<AgentState>): string {
   return [
     asking > 0 ? `${asking} ${asking === 1 ? "needs" : "need"} you` : null,
     count("failed") > 0 ? `${count("failed")} failed` : null,
-    count("working") > 0 ? `${count("working")} working` : null,
+    count("working") > 0
+      ? `${count("working")} ${count("working") === 1 ? "agent" : "agents"} working`
+      : null,
     count("done") > 0 ? `${count("done")} done` : null,
   ]
     .filter((part) => part !== null)

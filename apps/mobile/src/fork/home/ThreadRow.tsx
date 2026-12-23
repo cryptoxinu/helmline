@@ -1,6 +1,12 @@
 import { View } from "react-native";
 
-import { useAgentStates, type HomeProps, type RowRights, type Thread } from "../adapters/threads";
+import {
+  useAgentStates,
+  useAskInWords,
+  type HomeProps,
+  type RowRights,
+  type Thread,
+} from "../adapters/threads";
 import { Pill, Text } from "../kit/Card";
 import { useHasLargeText } from "../kit/largeText";
 import { AgentStrip } from "../kit/Marks";
@@ -61,6 +67,7 @@ export function ThreadRow(props: {
 }) {
   const { row, thread, rights, home } = props;
   const agents = useAgentStates(thread);
+  const detail = useAskInWords(thread, row.ask) ?? row.detail;
   const isLarge = useHasLargeText();
   const lines = isLarge ? 3 : 1;
   const place = [row.project, row.action === null ? null : row.time].filter(Boolean).join(" · ");
@@ -68,7 +75,7 @@ export function ThreadRow(props: {
     <RowActions
       rowKey={row.key}
       title={row.title}
-      label={[row.title, row.detail, row.project, row.time].filter(Boolean).join(", ")}
+      label={[row.title, detail, row.project, row.time].filter(Boolean).join(", ")}
       menu={menuFor(thread, rights)}
       onMenu={(id) => runMenu(id, thread, home)}
       onOpen={() => home.onSelectThread(thread)}
@@ -88,9 +95,12 @@ export function ThreadRow(props: {
               <Text className="text-xs text-foreground-muted">{row.time}</Text>
             ) : null}
           </View>
-          {row.detail === null ? null : (
-            <Text className={`text-sm ${DETAIL_COLOURS[row.bucket]}`} numberOfLines={lines}>
-              {row.detail}
+          {detail === null ? null : (
+            <Text
+              className={`text-sm ${DETAIL_COLOURS[row.bucket]}`}
+              numberOfLines={row.ask === null ? lines : lines + 1}
+            >
+              {detail}
             </Text>
           )}
           {row.bucket === "done" || !row.reachable ? null : <AgentStrip agents={agents} />}

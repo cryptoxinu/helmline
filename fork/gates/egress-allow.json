@@ -1,9 +1,17 @@
 {
-  "$comment": "Hosts outside this computer that a fresh, unconfigured copy may reach, and why. docs/fork/PRIVACY.md says it for people.",
+  "$comment": "Hosts outside this computer that a fresh copy may reach, and why. docs/fork/PRIVACY.md says it for people.",
   "allow": [
     {
       "host": "downloads.claude.ai",
       "why": "which version of the Claude command-line tool is the latest"
+    },
+    {
+      "host": "antigravity-cli-auto-updater-974169037036.us-central1.run.app",
+      "why": "the same for the Antigravity tool, when it is installed"
+    },
+    {
+      "host": "api.meta.ai",
+      "why": "the same for the Muse tool, when it is installed"
     }
   ]
 }

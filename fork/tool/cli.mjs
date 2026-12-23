@@ -12,8 +12,10 @@ import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
 import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
+import { ios } from "./ios.mjs";
 import { mac } from "./mac.mjs";
 import * as pii from "./pii.mjs";
+import { collect, digest } from "./radar.mjs";
 import { runIsolated } from "./run.mjs";
 import * as testing from "./tests/commands.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
@@ -265,6 +267,18 @@ const COMMANDS = {
     },
   },
 
+  ios: {
+    help: "--out <folder> [--simulator] [--demo]   build the unsigned iPhone app",
+    run(argv) {
+      const { values } = parse(argv, ["out"], ["simulator", "demo"]);
+      if (!values.out) throw new Error("ios needs --out <folder>");
+      const { cli, defaultPort: port } = readIdentity();
+      const out = path.resolve(values.out);
+      const { simulator: isSimulator, demo: isDemo } = values;
+      return ios({ repo: REPO, port, cli, out, isSimulator, isDemo });
+    },
+  },
+
   install: {
     help: "install the dependencies exactly as locked",
     run: () => install(REPO, readIdentity()),
@@ -279,6 +293,19 @@ const COMMANDS = {
       console.log(`regen: ${added.length} packages added, ${removed.length} removed`);
       for (const name of added) console.log(`  + ${name}`);
       for (const file of changed) console.log(`changed: ${file}`);
+      return 0;
+    },
+  },
+
+  radar: {
+    help: "[--days <n>]   what other coding tools released, as Markdown",
+    async run(argv) {
+      const { values } = parse(argv, ["days"]);
+      const sources = JSON.parse(fs.readFileSync(path.join(FORK, "radar/sources.json"), "utf8"));
+      const token = process.env.GH_TOKEN;
+      const days = Number(values.days ?? 7);
+      const collected = await collect(sources, { days, now: Date.now(), fetch, token });
+      process.stdout.write(digest(collected));
       return 0;
     },
   },

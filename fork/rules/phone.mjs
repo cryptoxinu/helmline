@@ -1,0 +1,70 @@
+// The phone app without upstream's company account: nothing that only its owner could sign.
+import { anchored } from "./identity-edits.mjs";
+
+const CONFIG = "apps/mobile/app.config.ts";
+const TAB_BAR = "apps/mobile/modules/t3-native-controls/ios/T3SidebarTabBarView.swift";
+
+// The bar is drawn by iOS and holds its own names and pictures. Ours says what each tab is.
+const tabBar = [
+  anchored("tab-home", TAB_BAR, `"threads": "Chats"`, `"threads": "Home"`),
+  anchored("tab-accounts", TAB_BAR, `"usage": "Usage"`, `"usage": "Accounts"`),
+  anchored("tab-home-icon", TAB_BAR, `"threads": "text.bubble"`, `"threads": "house"`),
+  anchored("tab-home-chosen", TAB_BAR, `"text.bubble.fill"`, `"house.fill"`),
+  anchored("tab-accounts-icon", TAB_BAR, `"chart.bar.xaxis"`, `"gauge.medium"`),
+  anchored("tab-titles", TAB_BAR, "UITabBarItem(title: nil,", "UITabBarItem(title: label,"),
+];
+
+const SETTINGS = "apps/mobile/src/features/settings/SettingsRouteScreen.tsx";
+
+export const edits = (n) => [
+  // Three buttons beside a thread's name leave room for one word of it.
+  anchored(
+    "thread-terminal-in-menu",
+    "apps/mobile/src/features/threads/ThreadHeader.tsx",
+    "const menus = [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);",
+    `const menus: AppBarMenu[] =
+    threadMenu && terminalMenu
+      ? [
+          {
+            ...threadMenu,
+            items: [
+              ...threadMenu.items,
+              { id: "terminal", title: terminalMenu.title, icon: "terminal", items: terminalMenu.items },
+            ],
+          },
+        ]
+      : [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);`,
+  ),
+  // Upstream lists notifications only for its own cloud. Ours come from the Mac itself.
+  anchored(
+    "settings-notifications",
+    SETTINGS,
+    "connections={[environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length)]}",
+    `connections={[
+        environmentsRow(gt\`Environments\`, Object.keys(savedConnectionsById).length),
+        {
+          id: "SettingsNotifications",
+          icon: "bell.badge",
+          label: gt\`Notifications\`,
+          target: "SettingsNotifications",
+        },
+      ]}`,
+  ),
+  ...tabBar,
+  // The team that signs is given at build time and never stored here.
+  anchored(
+    "phone-team",
+    CONFIG,
+    /appleTeamId: ("[A-Z0-9]{10}")/,
+    `appleTeamId: repoEnv.${n.envPrefix}APPLE_TEAM_ID ?? $1`,
+  ),
+  // Links on a website of upstream's, and signing in to it with an Apple account.
+  anchored("phone-domains", CONFIG, /^ {4}associatedDomains: \[\n[^\]]*\],\n/m, ""),
+  anchored("phone-sign-in", CONFIG, "appleSignIn: !isIosPersonalTeamBuild", "appleSignIn: false"),
+  anchored(
+    "test-phone-domains",
+    "apps/mobile/app.config.test.ts",
+    /^ *expect\(config\.ios\?\.associatedDomains\)[^\n]*\n/m,
+    "",
+  ),
+];

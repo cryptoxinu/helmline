@@ -1,0 +1,9 @@
+[
+  { "name": "Codex CLI", "github": "openai/codex" },
+  { "name": "Claude Code", "github": "anthropics/claude-code" },
+  { "name": "Cursor", "feed": "https://cursor.com/changelog/rss.xml" },
+  { "name": "OpenCode", "github": "sst/opencode" },
+  { "name": "Zed", "github": "zed-industries/zed" },
+  { "name": "Paseo", "github": "getpaseo/paseo" },
+  { "name": "Gemini CLI", "github": "google-gemini/gemini-cli" }
+]

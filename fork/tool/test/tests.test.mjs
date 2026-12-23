@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import * as path from "node:path";
 import { test } from "node:test";
+import { formatRecord } from "../tests/commands.mjs";
 import { compare, mergeRecords } from "../tests/compare.mjs";
 import { readReport } from "../tests/run.mjs";
 import { commandOf, SUITES } from "../tests/suites.mjs";
@@ -80,4 +81,16 @@ test("records of one run on several machines are joined, and others refused", ()
   assert.throws(() => mergeRecords([record("a"), record("b", "other")]), /different commits/);
   assert.throws(() => mergeRecords([record("a"), record("b", "a", "darwin")]), /or systems/);
   assert.throws(() => mergeRecords([record("a"), record("a")]), /two records hold a/);
+});
+
+test("a record that was read back is written as it was", () => {
+  const written = formatRecord({
+    commit: "c",
+    platform: "linux",
+    files: {
+      "a.test.ts": { ran: 2, skipped: 0, failed: [] },
+      "b.test.ts": { ran: 1, failed: ["x"] },
+    },
+  });
+  assert.equal(formatRecord(JSON.parse(written)), written);
 });

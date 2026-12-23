@@ -29,6 +29,10 @@
 | `identity-edits.mjs`                | The places where our name needs an edit instead of a replacement                  |
 | `egress.mjs`                        | Every address, key and default that sent something to upstream                    |
 | `structure.mjs`                     | What is left out or moved, and the links into it                                  |
+| `accent.mjs`                        | Ink and paper instead of upstream's blue                                          |
+| `defaults.mjs`                      | Upstream's switches that are on here                                              |
+| `crew.mjs`                          | What an agent is told when you say "crew"                                         |
+| `phone.mjs`                         | The phone's tab bar and settings rows                                             |
 | `artwork.mjs`, `mark.mjs`, `files/` | Pictures. `node fork/tool/artwork/draw.mjs <installed checkout>` draws them again |
 
 What the system, another program, an agent or a person can see is renamed, so that both apps run side by side on one Mac: every `t3code`, the command, folders, ports, variables, branch metadata and the name of our tools in an agent's list. What stays is seen by nobody: `@t3tools/*`, `T3*` modules, the workspace package `t3`, the lint plugin. `T3_PROJECT_ROOT`, `T3_WORKTREE_*` and the file name `t3.json` stay too, because people's own projects use them.

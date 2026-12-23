@@ -1,3 +1,6 @@
 # Rewritten by `./fk regen --derived`, never by hand.
 pnpm-lock.yaml
 apps/web/src/routeTree.gen.ts
+apps/mobile/generated-uniwind-themes.css
+apps/mobile/generated-uniwind-default-theme-variables.json
+apps/mobile/clerk-theme.json

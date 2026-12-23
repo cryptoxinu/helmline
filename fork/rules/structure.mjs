@@ -116,6 +116,13 @@ export const jsonSet = (n) => [
     expect: { t3: "./dist/bin.mjs" },
     value: { [n.cli]: "./dist/bin.mjs" },
   },
+  // What the Mac app and the phone app share of ours.
+  ...["web", "mobile"].map((app) => ({
+    id: `shared-package ${app}`,
+    file: `apps/${app}/package.json`,
+    path: ["dependencies", "@t3tools/fork-core"],
+    value: "workspace:*",
+  })),
   // Upstream's list of every setting an administrator can lock, with our two in it.
   ...["switchAccountsAtLimit", "switchProvidersAtLimit"].map((key) => ({
     id: `policy ${key}`,
@@ -123,6 +130,24 @@ export const jsonSet = (n) => [
     path: ["settings", key],
     value: { value: false, locked: true },
   })),
+];
+
+const phoneCode = [
+  anchored(
+    "phone-lint",
+    "vite.config.ts",
+    `          "packages/client-runtime/src/**",
+          "packages/contracts/src/**",
+          "packages/shared/src/**",
+        ],
+        excludeFiles`,
+    `          "packages/client-runtime/src/**",
+          "packages/contracts/src/**",
+          "packages/fork-core/src/**",
+          "packages/shared/src/**",
+        ],
+        excludeFiles`,
+  ),
 ];
 
 const taskCache = [
@@ -234,4 +259,12 @@ const pictures = [
   anchored(`pictures ${file}`, file, /!\[[^\]]*\]\(\.\/images\/[\w.-]+\)\n\n?/, "", sites),
 );
 
-export const edits = [...pictures, ...taskCache, ...workspace, ...ciChanges, ...knip, ...tests];
+export const edits = [
+  ...pictures,
+  ...phoneCode,
+  ...taskCache,
+  ...workspace,
+  ...ciChanges,
+  ...knip,
+  ...tests,
+];

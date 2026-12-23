@@ -32,6 +32,9 @@ export function isolatedEnvironment({ env, home, port, cli, set = {} }) {
     PLAYWRIGHT_BROWSERS_PATH: path.join(cacheDir(env), "browsers"),
     // Downloaded crates, for the desktop app's native helpers.
     CARGO_HOME: path.join(cacheDir(env), "cargo"),
+    // Downloaded native libraries, for the phone app.
+    CP_HOME_DIR: path.join(cacheDir(env), "cocoapods"),
+    COCOAPODS_DISABLE_STATS: "true",
     DO_NOT_TRACK: "1",
     FK_ISOLATED: "1",
     [`${cli.toUpperCase()}_PORT`]: String(port),

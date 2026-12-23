@@ -59,8 +59,8 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   const windows = platform === "win32";
   if (Option.isNone(runtime)) {
     const script = windows
-      ? "irm https://helmline.invalid/install.ps1 | iex"
-      : "curl -fsSL https://helmline.invalid/install.sh | sh";
+      ? "irm https://raw.githubusercontent.com/example/helmline/main/scripts/install.ps1 | iex"
+      : "curl -fsSL https://raw.githubusercontent.com/example/helmline/main/scripts/install.sh | sh";
     return yield* new CliInstallError({
       reason: `Only the standalone helmline can install itself. Use \`${script}\`, or Settings in the desktop app.`,
     });
@@ -294,7 +294,7 @@ const isForegroundPs = (output: string) => {
 };
 
 /**
- * A background job (`npx helmline serve &`) that reads the terminal is stopped by the shell, so only
+ * A background job (`helmline serve &`) that reads the terminal is stopped by the shell, so only
  * the terminal's foreground process group may prompt. Unknown counts as background.
  */
 export const inTerminalForeground = Effect.gen(function* () {

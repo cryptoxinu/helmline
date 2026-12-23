@@ -4,8 +4,8 @@ import type { CustomFrontendSource } from "../app/DesktopCustomFrontend.ts";
 import { m } from "../i18n/messages.ts";
 
 export const PICKER_ORIGIN = "https://frontend-picker.invalid";
-export const GUIDE = "https://helmline.invalid/docs/custom-frontends";
-export const TERMS = "https://helmline.invalid/terms-of-service#liability";
+export const GUIDE = "https://github.com/example/helmline/blob/main/docs/user/custom-frontends.md";
+export const TERMS = "https://github.com/example/helmline/blob/main/LICENSE";
 
 const escapeHtml = (value: string) =>
   value.replace(

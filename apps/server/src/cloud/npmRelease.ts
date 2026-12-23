@@ -128,4 +128,9 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
   });
 });
 
-export const layer = Layer.effect(NpmRelease, make()).pipe(Layer.provide(ProcessRunner.layer));
+export const layer = Layer.succeed(
+  NpmRelease,
+  NpmRelease.of({
+    get: () => Effect.fail(new ServerNpmReleaseError({ reason: "Helmline is not on npm." })),
+  }),
+);

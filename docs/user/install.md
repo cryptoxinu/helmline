@@ -12,12 +12,12 @@ Install the `helmline` command to `~/.local/bin`:
 
 ```bash
 # macOS / Linux
-curl -fsSL https://helmline.invalid/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/example/helmline/main/scripts/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://helmline.invalid/install.ps1 | iex
+irm https://raw.githubusercontent.com/example/helmline/main/scripts/install.ps1 | iex
 ```
 
 Set `HELMLINE_CHANNEL=nightly` for nightly builds or `HELMLINE_VERSION=<ver>` to pin a version. To try once without installing, run `helmline` (requires Node.js; always runs the latest stable release).
@@ -46,7 +46,7 @@ node apps/server/dist/bin.mjs
 
 ## Desktop app
 
-Choose your installer on the [download page](https://helmline.invalid/download) or install via a package manager:
+Choose your installer on the [download page](https://github.com/example/helmline/releases) or install via a package manager:
 
 | Platform                | Command                                                              |
 | ----------------------- | -------------------------------------------------------------------- |

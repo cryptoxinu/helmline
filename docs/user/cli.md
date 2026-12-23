@@ -2,7 +2,7 @@
 
 The `helmline` command runs and manages Helmline servers, background services, remote access, threads, workflows, and diagnostics. Run `helmline --help` or `helmline <command> --help` for full flags.
 
-See [Install Helmline](./install.md#command-line) for installation (`curl -fsSL https://helmline.invalid/install.sh | sh`, `irm https://helmline.invalid/install.ps1 | iex`, or `helmline`).
+See [Install Helmline](./install.md#command-line) for installation (`curl -fsSL https://raw.githubusercontent.com/example/helmline/main/scripts/install.sh | sh`, `irm https://raw.githubusercontent.com/example/helmline/main/scripts/install.ps1 | iex`, or `helmline`).
 
 ## Running and connecting
 

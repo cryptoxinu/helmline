@@ -105,8 +105,8 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
 
 export function desktopDownloadPage(channel: "latest" | "nightly"): string {
   return channel === "nightly"
-    ? "https://helmline.invalid/download?channel=nightly"
-    : "https://helmline.invalid/download";
+    ? "https://github.com/example/helmline/releases"
+    : "https://github.com/example/helmline/releases";
 }
 
 /**

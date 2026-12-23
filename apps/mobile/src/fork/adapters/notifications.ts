@@ -20,10 +20,8 @@ import { cardAddressesAtom } from "./cards";
 
 type Address = Pick<PhoneEntry, "name" | "token" | "app" | "sandbox">;
 
-/** What iOS allows; with `on`, where Apple finds this phone. */
-type Permission =
-  | { readonly is: "checking" | "unasked" | "off" }
-  | { readonly is: "on"; readonly address: Address | null };
+/** What iOS allows. */
+type Permission = "checking" | "unasked" | "off" | "on";
 
 async function readAddress(): Promise<Address | null> {
   const app = Constants.expoConfig?.ios?.bundleIdentifier;
@@ -39,18 +37,28 @@ async function readAddress(): Promise<Address | null> {
   };
 }
 
-async function toPermission(
+function toPermission(
   status: Pick<Notifications.NotificationPermissionsStatus, "granted" | "canAskAgain">,
-): Promise<Permission> {
-  if (status.granted) return { is: "on", address: await readAddress() };
-  return { is: status.canAskAgain ? "unasked" : "off" };
+): Permission {
+  if (status.granted) return "on";
+  return status.canAskAgain ? "unasked" : "off";
 }
 
 const permissionAtom = makePermissionStatusAtom<Permission>({
   label: "mobile:notifications",
-  initial: { is: "checking" },
+  initial: "checking",
   read: async () =>
-    Platform.OS === "ios" ? toPermission(await Notifications.getPermissionsAsync()) : { is: "off" },
+    Platform.OS === "ios" ? toPermission(await Notifications.getPermissionsAsync()) : "off",
+});
+
+/** Where Apple finds this phone. Offline, iOS gives no answer at all, so nothing waits for it. */
+const addressAtom = makePermissionStatusAtom<Address | null>({
+  label: "mobile:notifications:address",
+  initial: null,
+  read: async () => {
+    if (Platform.OS !== "ios") return null;
+    return (await Notifications.getPermissionsAsync()).granted ? readAddress() : null;
+  },
 });
 
 function useWantsResults(): boolean {
@@ -69,7 +77,7 @@ function useWantsCards(): boolean {
 export function useMacsWithCards(): ReadonlySet<EnvironmentId> {
   const permission = useAtomValue(permissionAtom);
   const configs = useAtomValue(environmentServerConfigsAtom);
-  const isWanted = useWantsCards() && permission.is === "on";
+  const isWanted = useWantsCards() && permission === "on";
   return new Set(
     isWanted
       ? [...configs].flatMap(([id, { settings }]) => (settings.canTellPhones ? [id] : []))
@@ -105,6 +113,7 @@ function tellMacs(
 /** Keeps every connected Mac's entry for this phone right. Mounted once, with the first tab. */
 export function useKeepMacsInformed(): void {
   const permission = useAtomValue(permissionAtom);
+  const address = useAtomValue(addressAtom);
   const results = useWantsResults();
   const configs = useAtomValue(environmentServerConfigsAtom);
   const cards = useAtomValue(cardAddressesAtom);
@@ -114,18 +123,18 @@ export function useKeepMacsInformed(): void {
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the settings on the Macs in step with iOS, whichever of them changes or connects.
   useEffect(() => {
-    if (permission.is === "checking" || permission.is === "unasked") return;
-    if (permission.is === "on" && permission.address === null) return;
+    if (permission === "checking" || permission === "unasked") return;
+    if (permission === "on" && address === null) return;
     void loadOrCreateAgentAwarenessDeviceId().then((id) => {
       const mineOn = (environmentId: EnvironmentId) => {
-        if (permission.is !== "on" || permission.address === null) return null;
-        return { ...permission.address, results, card: cards.get(environmentId) ?? null };
+        if (permission !== "on" || address === null) return null;
+        return { ...address, results, card: cards.get(environmentId) ?? null };
       };
       tellMacs(configs, id, mineOn, (environmentId, phones) =>
         update({ environmentId, input: { patch: { phonesToTell: phones } } }),
       );
     });
-  }, [permission, results, configs, cards, update]);
+  }, [permission, address, results, configs, cards, update]);
 }
 
 export interface MacReach {
@@ -136,7 +145,7 @@ export interface MacReach {
 }
 
 export function useNotifications(): {
-  readonly permission: Permission["is"];
+  readonly permission: Permission;
   readonly results: boolean;
   readonly onLockScreen: boolean;
   readonly macs: ReadonlyArray<MacReach>;
@@ -147,12 +156,13 @@ export function useNotifications(): {
 } {
   const permission = useAtomValue(permissionAtom);
   const setPermission = useAtomSet(permissionAtom);
+  const setAddress = useAtomSet(addressAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const identities = useAtomValue(environmentIdentitiesAtom);
   const connected = useAtomValue(connectedEnvironmentIdsAtom);
   const configs = useAtomValue(environmentServerConfigsAtom);
   return {
-    permission: permission.is,
+    permission,
     results: useWantsResults(),
     onLockScreen: useWantsCards(),
     macs: identities.map(({ environmentId, label }) => ({
@@ -165,10 +175,11 @@ export function useNotifications(): {
           : "noKey",
     })),
     change: () => {
-      if (permission.is !== "unasked") return void Linking.openSettings();
-      void Notifications.requestPermissionsAsync().then(async (answer) =>
-        setPermission(await toPermission(answer)),
-      );
+      if (permission !== "unasked") return void Linking.openSettings();
+      void Notifications.requestPermissionsAsync().then((answer) => {
+        setPermission(toPermission(answer));
+        if (answer.granted) void readAddress().then(setAddress);
+      });
     },
     setResults: (results) => void savePreferences({ notificationsOnlyWhenNeeded: !results }),
     setOnLockScreen: (liveActivitiesEnabled) => void savePreferences({ liveActivitiesEnabled }),

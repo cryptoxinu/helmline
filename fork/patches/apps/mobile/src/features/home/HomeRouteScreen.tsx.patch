@@ -1,0 +1,13 @@
+diff --git a/apps/mobile/src/features/home/HomeRouteScreen.tsx b/apps/mobile/src/features/home/HomeRouteScreen.tsx
+index b4ef79725b3e18df1f0cb0aba40941294b5975a3..5f3ed1edce7f7386994323ca047d85b621963219 100644
+--- a/apps/mobile/src/features/home/HomeRouteScreen.tsx
++++ b/apps/mobile/src/features/home/HomeRouteScreen.tsx
+@@ -30,7 +30,7 @@ import {
+   useAdaptiveWorkspaceLayout,
+   useWorkspacePaneState,
+ } from "../layout/AdaptiveWorkspaceLayout";
+-import { HomeScreen } from "./HomeScreen";
++import { HomeScreen } from "../../fork/compose.screens";
+ import { useHomeListOptions } from "./home-list-options";
+ import {
+   runWhenHomeCovered,

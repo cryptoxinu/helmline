@@ -2,7 +2,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 import { render } from "../../../test/render";
-import type { LimitedAccount } from "./contract";
+import type { LimitedAccount } from "@t3tools/fork-core/limits";
 import { AccountList } from "./LimitsStrip";
 
 const NOW = Date.parse("2026-12-23T12:00:00Z");
@@ -10,7 +10,7 @@ const account = (name: string, usedPercent: number): LimitedAccount => ({
   key: name,
   driver: "claudeAgent",
   name,
-  windows: [{ label: "Weekly", usedPercent, resetsAt: NOW + 3 * 3_600_000 }],
+  windows: [{ label: "Weekly", kind: "weekly", usedPercent, resetsAt: NOW + 3 * 3_600_000 }],
 });
 
 const show = (accounts: ReadonlyArray<LimitedAccount>, onOpen = () => {}) =>

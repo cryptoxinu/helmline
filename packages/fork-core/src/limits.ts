@@ -1,7 +1,8 @@
-// What the strip of accounts says. Pure, so that the phone can say exactly the same.
+// What is left on each account. The sidebar on the Mac and the Accounts tab on the phone say the same.
 
 export interface AccountWindow {
   readonly label: string;
+  readonly kind: "session" | "weekly" | "other";
   readonly usedPercent: number;
   /** Epoch milliseconds; null when the provider does not say. */
   readonly resetsAt: number | null;
@@ -57,6 +58,53 @@ export function accountRows(
       backAt: state === "usedUp" ? backAt(windows, now) : null,
     };
   });
+}
+
+export interface Share {
+  readonly leftPercent: number;
+  readonly refillsAt: number | null;
+}
+
+export interface AccountCells extends AccountRow {
+  /** The short limit, usually a few hours. */
+  readonly session: Share | null;
+  readonly week: Share | null;
+  /** Limits of any other length, under their own names. */
+  readonly others: ReadonlyArray<Share & { readonly label: string }>;
+}
+
+const share = (window: AccountWindow, now: number): Share => ({
+  leftPercent: left(window, now),
+  refillsAt: window.resetsAt !== null && window.resetsAt > now ? window.resetsAt : null,
+});
+
+/** The tightest limit of one kind, for the one cell it has. */
+function cell(windows: ReadonlyArray<AccountWindow>, kind: AccountWindow["kind"], now: number) {
+  const [tightest] = windows
+    .filter((window) => window.kind === kind)
+    .toSorted((a, b) => left(a, now) - left(b, now));
+  return tightest ? share(tightest, now) : null;
+}
+
+/** The table of accounts: those with room first, used-up ones last. */
+export function accountTable(
+  accounts: ReadonlyArray<LimitedAccount>,
+  now: number,
+): ReadonlyArray<AccountCells> {
+  const windowsOf = new Map(accounts.map(({ key, windows }) => [key, windows]));
+  return accountRows(accounts, now)
+    .map((row) => {
+      const windows = windowsOf.get(row.key) ?? [];
+      return {
+        ...row,
+        session: cell(windows, "session", now),
+        week: cell(windows, "weekly", now),
+        others: windows
+          .filter(({ kind }) => kind === "other")
+          .map((window) => ({ label: window.label, ...share(window, now) })),
+      };
+    })
+    .toSorted((a, b) => Number(a.state === "usedUp") - Number(b.state === "usedUp"));
 }
 
 const MINUTE = 60_000;

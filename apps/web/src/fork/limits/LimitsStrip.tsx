@@ -3,7 +3,12 @@ import { useLimitedAccounts, useMinute } from "../adapters/accounts";
 import { useOpenUsage } from "../adapters/navigation";
 import { Hint } from "../kit/Hint";
 import { ProviderIcon } from "../kit/ProviderIcon";
-import { type AccountRow, accountRows, type LimitedAccount, until } from "./contract";
+import {
+  type AccountRow,
+  accountRows,
+  type LimitedAccount,
+  until,
+} from "@t3tools/fork-core/limits";
 
 function describe(row: AccountRow, now: number): string {
   if (row.state === "usedUp")

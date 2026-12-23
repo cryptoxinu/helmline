@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { agentsInWords, firstLine, groupThreads, headline, homeRow, shortAge } from "./threads.ts";
+import type { ThreadFacts } from "./threads.ts";
+
+const NOW = Date.parse("2026-12-23T12:00:00Z");
+const MINUTE = 60_000;
+
+const facts = (over: Partial<ThreadFacts> = {}): ThreadFacts => ({
+  key: "t",
+  title: "Fix the flaky test",
+  project: "tidewater",
+  ask: null,
+  status: "idle",
+  settled: false,
+  snoozedUntil: null,
+  unseen: false,
+  lastWords: null,
+  error: null,
+  refillsAt: null,
+  startedAt: NOW - 10 * MINUTE,
+  finishedAt: NOW - 5 * MINUTE,
+  ...over,
+});
+
+const bucket = (over: Partial<ThreadFacts>) => homeRow(facts(over), NOW).bucket;
+
+describe("the bucket of a thread", () => {
+  it("puts whatever waits for an answer first, even while the thread works", () => {
+    expect(bucket({ ask: "command", status: "working" })).toBe("needsYou");
+    expect(bucket({ ask: "question", status: "failed" })).toBe("needsYou");
+  });
+
+  it("offers a plan only once the thread has stopped, and not after it is marked done", () => {
+    expect(bucket({ ask: "plan" })).toBe("needsYou");
+    expect(bucket({ ask: "plan", status: "working" })).toBe("working");
+    expect(bucket({ ask: "plan", settled: true })).toBe("done");
+  });
+
+  it("keeps a failure the person marked done out of Failed", () => {
+    expect(bucket({ status: "failed" })).toBe("failed");
+    expect(bucket({ status: "failed", settled: true })).toBe("done");
+  });
+
+  it("counts a used-up account, a lost Mac and a thread put off as waiting", () => {
+    expect(bucket({ status: "limited" })).toBe("waiting");
+    expect(bucket({ status: "offline" })).toBe("waiting");
+    expect(bucket({ snoozedUntil: NOW + MINUTE })).toBe("waiting");
+  });
+});
+
+describe("the words of a row", () => {
+  it("has a button only where the person is needed", () => {
+    expect(homeRow(facts({ ask: "question" }), NOW).action).toBe("Answer");
+    expect(homeRow(facts({ status: "working" }), NOW).action).toBeNull();
+  });
+
+  it("shows what a working agent last said, as plain text", () => {
+    const row = homeRow(facts({ status: "working", lastWords: "\n## **Running** `tests`" }), NOW);
+    expect(row.detail).toBe("Running tests");
+    expect(row.time).toBe("10m");
+  });
+
+  it("skips lines without words", () => {
+    expect(firstLine("---\n```\nHello")).toBe("Hello");
+    expect(firstLine("***")).toBeNull();
+    expect(firstLine(null)).toBeNull();
+  });
+});
+
+describe("Home", () => {
+  it("keeps the buckets in order, newest first, and leaves empty ones out", () => {
+    const groups = groupThreads(
+      [
+        facts({ key: "old", finishedAt: NOW - 9 * MINUTE }),
+        facts({ key: "new", finishedAt: NOW - MINUTE }),
+        facts({ key: "ask", ask: "command" }),
+      ],
+      NOW,
+    );
+    expect(groups.map((group) => [group.bucket, group.rows.map((row) => row.key)])).toEqual([
+      ["needsYou", ["ask"]],
+      ["done", ["new", "old"]],
+    ]);
+  });
+
+  it("lets old results go once they were opened", () => {
+    const old = { finishedAt: NOW - 3 * 24 * 60 * MINUTE };
+    expect(groupThreads([facts(old)], NOW)).toEqual([]);
+    expect(groupThreads([facts({ ...old, unseen: true })], NOW)).toHaveLength(1);
+    expect(groupThreads([facts({ ...old, unseen: true, settled: true })], NOW)).toEqual([]);
+  });
+
+  it("opens with what matters most", () => {
+    expect(headline({ needsYou: 2, failed: 1, working: 3 })).toEqual({
+      title: "2 need you",
+      rest: "1 failed · 3 working",
+    });
+    expect(headline({ failed: 1 })).toEqual({ title: "1 failed", rest: "Nothing is running" });
+    expect(headline({ working: 1 })).toEqual({ title: "All clear", rest: "1 working" });
+  });
+
+  it("says the strip in words", () => {
+    expect(agentsInWords(["needsYou", "working", "working", "done"])).toBe(
+      "1 needs you, 2 working, 1 done",
+    );
+  });
+
+  it("shortens ages", () => {
+    expect([5, 59, 60, 60 * 25].map((m) => shortAge(NOW - m * MINUTE, NOW))).toEqual([
+      "5m",
+      "59m",
+      "1h",
+      "1d",
+    ]);
+  });
+});

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { type NavigationTab } from "./navigation-tab-order";
 import { NativeStackScreenOptions } from "../../../native/StackHeader";
-import { UsageRouteScreen } from "../../usage/UsageRouteScreen";
+import { AccountsScreen } from "../../../fork/compose.screens";
 import { WorkflowsScreen } from "../../workflows/WorkflowsScreen";
 
 export function WorkspaceExtraTab(props: {
@@ -14,7 +14,7 @@ export function WorkspaceExtraTab(props: {
       {props.tab === "workflows" ? (
         <WorkflowsScreen />
       ) : (
-        <UsageRouteScreen workspace headerTrailing={props.headerTrailing} />
+        <AccountsScreen headerTrailing={props.headerTrailing} />
       )}
     </>
   );

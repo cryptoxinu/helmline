@@ -1,0 +1,13 @@
+diff --git a/apps/mobile/src/features/layout/workspace/WorkspaceNativeTabs.ios.tsx b/apps/mobile/src/features/layout/workspace/WorkspaceNativeTabs.ios.tsx
+index e620e645db753a5b6a57a1690df88d0230d90d94..04fd07d5bc6bf4ed1bfd5a957afbbc051564b022 100644
+--- a/apps/mobile/src/features/layout/workspace/WorkspaceNativeTabs.ios.tsx
++++ b/apps/mobile/src/features/layout/workspace/WorkspaceNativeTabs.ios.tsx
+@@ -268,7 +268,7 @@ export function WorkspaceNativeTabs(props: {
+                         : { type: "sfSymbol", name: NAVIGATION_TAB_ICONS[tab] },
+                   selectedIcon:
+                     !settings && tab === "threads"
+-                      ? { type: "sfSymbol", name: "text.bubble.fill" }
++                      ? { type: "sfSymbol", name: "house.fill" }
+                       : undefined,
+                   overrideScrollViewContentInsetAdjustmentBehavior: false,
+                 }}

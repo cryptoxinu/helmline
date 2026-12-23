@@ -3,7 +3,7 @@
   "cli": "helmline",
   "home": ".helmline",
   "defaultPort": 14773,
-  "bundleId": "com.example.helmline",
+  "bundleId": "com.cryptoxinu.helmline",
   "domain": "helmline.invalid",
-  "repo": "example/helmline"
+  "repo": "cryptoxinu/helmline"
 }

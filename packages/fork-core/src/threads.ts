@@ -1,0 +1,193 @@
+// Which bucket a thread belongs in, and the words its row says. The same answer everywhere.
+
+export const BUCKETS = ["needsYou", "failed", "working", "waiting", "done"] as const;
+export type Bucket = (typeof BUCKETS)[number];
+
+/** What a subagent is doing, as one piece of the strip. */
+export type AgentState = "needsYou" | "failed" | "working" | "done";
+
+/** What a thread wants from the person. */
+export type Ask = "command" | "files" | "permission" | "question" | "guest" | "finish" | "plan";
+
+export interface ThreadFacts {
+  readonly key: string;
+  readonly title: string;
+  readonly project: string | null;
+  readonly ask: Ask | null;
+  readonly status: "working" | "waiting" | "offline" | "limited" | "failed" | "idle";
+  readonly settled: boolean;
+  /** Put off until then, if it still is. */
+  readonly snoozedUntil: number | null;
+  /** Finished or failed since the person last opened it. */
+  readonly unseen: boolean;
+  /** The last thing the agent wrote. */
+  readonly lastWords: string | null;
+  readonly error: string | null;
+  /** When the used-up limit refills. */
+  readonly refillsAt: number | null;
+  readonly startedAt: number | null;
+  readonly finishedAt: number | null;
+}
+
+export interface HomeRow {
+  readonly key: string;
+  readonly bucket: Bucket;
+  readonly title: string;
+  readonly project: string | null;
+  readonly detail: string | null;
+  /** What the button says, on rows that wait for the person. */
+  readonly action: string | null;
+  readonly time: string;
+  readonly unseen: boolean;
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+/** Older results that were already opened leave Home. Search still finds them. */
+const DONE_STAYS_FOR = DAY;
+
+const ASKS: Readonly<Record<Ask, readonly [detail: string, action: string]>> = {
+  command: ["Wants to run a command", "Review"],
+  files: ["Wants to change files", "Review"],
+  permission: ["Wants permission", "Review"],
+  question: ["Has a question", "Answer"],
+  guest: ["A guest sent a message", "Review"],
+  finish: ["Waits for you to finish a step", "Open"],
+  plan: ["Has a plan ready", "Review"],
+};
+
+/** "now", "4m", "2h", "3d". */
+export function shortAge(from: number | null, now: number): string {
+  if (from === null) return "";
+  const age = Math.max(0, now - from);
+  if (age < MINUTE) return "now";
+  if (age < HOUR) return `${Math.floor(age / MINUTE)}m`;
+  if (age < DAY) return `${Math.floor(age / HOUR)}h`;
+  return `${Math.floor(age / DAY)}d`;
+}
+
+const inWords = (at: number, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(undefined, options).format(at);
+
+/** "2:00 PM" today, "Fri 2:00 PM" on another day. */
+export function clockTime(at: number, now: number): string {
+  const time = inWords(at, { hour: "numeric", minute: "2-digit" });
+  const isToday = inWords(at, { dateStyle: "short" }) === inWords(now, { dateStyle: "short" });
+  return isToday ? time : `${inWords(at, { weekday: "short" })} ${time}`;
+}
+
+/** The first line with words in it, without the marks that only matter to a formatter. */
+export function firstLine(text: string | null): string | null {
+  for (const line of text?.split("\n") ?? []) {
+    const plain = line
+      .replace(/^[\s#>*-]+/, "")
+      .replace(/[*_`]+/g, "")
+      .trim();
+    if (/[\p{L}\p{N}]/u.test(plain)) return plain;
+  }
+  return null;
+}
+
+function waitingFor(facts: ThreadFacts, now: number): string {
+  if (facts.snoozedUntil !== null) return `Later, ${clockTime(facts.snoozedUntil, now)}`;
+  if (facts.status === "offline") return "Your Mac is not connected";
+  if (facts.status !== "limited") return "Waiting for another thread";
+  if (facts.refillsAt === null) return "Its account has run out";
+  return `Its account refills ${clockTime(facts.refillsAt, now)}`;
+}
+
+function bucketOf(facts: ThreadFacts): Bucket {
+  if (facts.snoozedUntil !== null) return "waiting";
+  if (facts.ask !== null && facts.ask !== "plan") return "needsYou";
+  if (facts.status === "working") return "working";
+  if (facts.settled) return "done";
+  if (facts.status === "failed") return "failed";
+  if (facts.status !== "idle") return "waiting";
+  return facts.ask === "plan" ? "needsYou" : "done";
+}
+
+export function homeRow(facts: ThreadFacts, now: number): HomeRow {
+  const bucket = bucketOf(facts);
+  const ask = bucket === "needsYou" && facts.ask !== null ? ASKS[facts.ask] : null;
+  const detail =
+    ask?.[0] ??
+    (bucket === "failed"
+      ? (firstLine(facts.error) ?? "Stopped with an error")
+      : bucket === "waiting"
+        ? waitingFor(facts, now)
+        : bucket === "working"
+          ? firstLine(facts.lastWords)
+          : null);
+  return {
+    key: facts.key,
+    bucket,
+    title: facts.title,
+    project: facts.project,
+    detail,
+    action: ask?.[1] ?? null,
+    time: shortAge(bucket === "working" ? facts.startedAt : facts.finishedAt, now),
+    unseen: facts.unseen,
+  };
+}
+
+function newest(facts: ThreadFacts): number {
+  return facts.finishedAt ?? facts.startedAt ?? 0;
+}
+
+/** Every bucket in its fixed order, newest first. Empty ones are left out. */
+export function groupThreads(
+  threads: ReadonlyArray<ThreadFacts>,
+  now: number,
+): ReadonlyArray<{ readonly bucket: Bucket; readonly rows: ReadonlyArray<HomeRow> }> {
+  const rows = [...threads]
+    .sort((left, right) => newest(right) - newest(left))
+    .filter(
+      (facts) =>
+        bucketOf(facts) !== "done" ||
+        (facts.unseen && !facts.settled) ||
+        now - newest(facts) < DONE_STAYS_FOR,
+    )
+    .map((facts) => homeRow(facts, now));
+  return BUCKETS.map((bucket) => ({
+    bucket,
+    rows: rows.filter((row) => row.bucket === bucket),
+  })).filter((group) => group.rows.length > 0);
+}
+
+/** The top of Home: what matters most, then the rest in one line. */
+export function headline(counts: Readonly<Partial<Record<Bucket, number>>>): {
+  readonly title: string;
+  readonly rest: string;
+} {
+  const { needsYou = 0, failed = 0, working = 0, waiting = 0, done = 0 } = counts;
+  const title =
+    needsYou > 0
+      ? needsYou === 1
+        ? "1 needs you"
+        : `${needsYou} need you`
+      : failed > 0
+        ? `${failed} failed`
+        : "All clear";
+  const rest = [
+    needsYou > 0 && failed > 0 ? `${failed} failed` : null,
+    working > 0 ? `${working} working` : null,
+    waiting > 0 ? `${waiting} waiting` : null,
+    done > 0 ? `${done} done` : null,
+  ].filter((part) => part !== null);
+  return { title, rest: rest.length > 0 ? rest.join(" · ") : "Nothing is running" };
+}
+
+/** The strip in words: "1 needs you, 4 working, 2 done". */
+export function agentsInWords(agents: ReadonlyArray<AgentState>): string {
+  const count = (state: AgentState) => agents.filter((agent) => agent === state).length;
+  const asking = count("needsYou");
+  return [
+    asking > 0 ? `${asking} ${asking === 1 ? "needs" : "need"} you` : null,
+    count("failed") > 0 ? `${count("failed")} failed` : null,
+    count("working") > 0 ? `${count("working")} working` : null,
+    count("done") > 0 ? `${count("done")} done` : null,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+}

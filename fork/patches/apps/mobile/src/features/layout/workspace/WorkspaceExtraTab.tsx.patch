@@ -1,0 +1,22 @@
+diff --git a/apps/mobile/src/features/layout/workspace/WorkspaceExtraTab.tsx b/apps/mobile/src/features/layout/workspace/WorkspaceExtraTab.tsx
+index 71f4dcf4380f150e78641212562904fb5b3ae6e2..027870284d989eeb990bb13db6b2c1a58c4711c3 100644
+--- a/apps/mobile/src/features/layout/workspace/WorkspaceExtraTab.tsx
++++ b/apps/mobile/src/features/layout/workspace/WorkspaceExtraTab.tsx
+@@ -1,7 +1,7 @@
+ import type { ReactNode } from "react";
+ import { type NavigationTab } from "./navigation-tab-order";
+ import { NativeStackScreenOptions } from "../../../native/StackHeader";
+-import { UsageRouteScreen } from "../../usage/UsageRouteScreen";
++import { AccountsScreen } from "../../../fork/compose.screens";
+ import { WorkflowsScreen } from "../../workflows/WorkflowsScreen";
+ 
+ export function WorkspaceExtraTab(props: {
+@@ -14,7 +14,7 @@ export function WorkspaceExtraTab(props: {
+       {props.tab === "workflows" ? (
+         <WorkflowsScreen />
+       ) : (
+-        <UsageRouteScreen workspace headerTrailing={props.headerTrailing} />
++        <AccountsScreen headerTrailing={props.headerTrailing} />
+       )}
+     </>
+   );

@@ -1,0 +1,12 @@
+diff --git a/apps/web/package.json b/apps/web/package.json
+index 065bca228231ba645d97bffe8e243c5e872f0f37..bf82c3eda6acd9113087b1e07f39a9cae8c084fd 100644
+--- a/apps/web/package.json
++++ b/apps/web/package.json
+@@ -38,6 +38,7 @@
+     "@pierre/words": "file:deps/pierre-words-0.2.2-t3.8-5c62bf54.tgz",
+     "@t3tools/client-runtime": "workspace:*",
+     "@t3tools/contracts": "workspace:*",
++    "@t3tools/fork-core": "workspace:*",
+     "@t3tools/provider-core": "workspace:*",
+     "@t3tools/secret-provider-definitions": "workspace:*",
+     "@t3tools/secret-provider-onepassword": "workspace:*",

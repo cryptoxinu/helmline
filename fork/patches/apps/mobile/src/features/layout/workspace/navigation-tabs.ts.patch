@@ -1,0 +1,18 @@
+diff --git a/apps/mobile/src/features/layout/workspace/navigation-tabs.ts b/apps/mobile/src/features/layout/workspace/navigation-tabs.ts
+index 13a107435ef27a4e40ae1e72718e72cde066a0ee..0f44a4b19a546e6efb12b53fc90d6af299d7eb16 100644
+--- a/apps/mobile/src/features/layout/workspace/navigation-tabs.ts
++++ b/apps/mobile/src/features/layout/workspace/navigation-tabs.ts
+@@ -22,10 +22,12 @@ export const WORKSPACE_TAB_LABELS = {
+         pullRequests: msg({ context: "navigation tab, pull requests" })`PRs`,
+       }
+     : {}),
++  threads: "Home",
++  usage: "Accounts",
+ };
+ 
+ export const NAVIGATION_TAB_ICONS = {
+-  threads: "text.bubble",
++  threads: "house",
+   pullRequests: PullRequestGlyph.pullRequest,
+   issues: "git.issue",
+   workflows: "point.3.connected.trianglepath.dotted",

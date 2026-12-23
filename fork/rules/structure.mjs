@@ -116,6 +116,13 @@ export const jsonSet = (n) => [
     expect: { t3: "./dist/bin.mjs" },
     value: { [n.cli]: "./dist/bin.mjs" },
   },
+  // What the Mac app and the phone app share of ours.
+  ...["web", "mobile"].map((app) => ({
+    id: `shared-package ${app}`,
+    file: `apps/${app}/package.json`,
+    path: ["dependencies", "@t3tools/fork-core"],
+    value: "workspace:*",
+  })),
 ];
 
 const taskCache = [

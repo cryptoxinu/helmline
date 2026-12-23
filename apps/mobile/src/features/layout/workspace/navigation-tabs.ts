@@ -22,10 +22,12 @@ export const WORKSPACE_TAB_LABELS = {
         pullRequests: msg({ context: "navigation tab, pull requests" })`PRs`,
       }
     : {}),
+  threads: "Home",
+  usage: "Accounts",
 };
 
 export const NAVIGATION_TAB_ICONS = {
-  threads: "text.bubble",
+  threads: "house",
   pullRequests: PullRequestGlyph.pullRequest,
   issues: "git.issue",
   workflows: "point.3.connected.trianglepath.dotted",

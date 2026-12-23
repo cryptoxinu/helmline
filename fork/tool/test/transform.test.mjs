@@ -142,6 +142,22 @@ test("a message whose line wraps differently after a rename keeps its translatio
   assert.match(only(await failuresOf(stale), "joins").reason, /0 messages match 1 rules/);
 });
 
+test("the translations of a sentence that a rule takes out go with it", async (t) => {
+  const dir = "apps/web/src/i18n/translations";
+  const key = catalogKey("We collect data", undefined, "MESSAGE_TREE");
+  const files = {
+    [`${dir}/en.json`]: JSON.stringify({ [key]: "We collect data" }),
+    [`${dir}/de.json`]: JSON.stringify({ [key]: "Wir sammeln Daten" }),
+  };
+  const withDrop = (find) => (r) =>
+    r.replace("min: 6", "min: 1").replace("replace: [", `drops: ["${find}"], replace: [`);
+  const built = fixture.buildFixture(t, { files, rules: withDrop("We collect") });
+  assert.deepEqual(await failuresOf(built), []);
+  assert.deepEqual(JSON.parse(built.read(`${dir}/de.json`)), {});
+  const stale = fixture.buildFixture(t, { files, rules: withDrop("No such text") });
+  assert.match(only(await failuresOf(stale), "drops").reason, /0 messages match 1 rules/);
+});
+
 test("a translation survives when only its context is renamed", async (t) => {
   const key = catalogKey("Open", "Acme Code", "MESSAGE_TREE");
   const dir = "apps/web/src/i18n/translations";

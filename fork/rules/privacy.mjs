@@ -41,18 +41,22 @@ const usageData = () => {
   ];
 };
 
+/** The translations of the sentences that `usageData` takes out. */
+export const drops = [
+  "collects pseudonymous product usage data to improve",
+  `["See the"," ",{"t":"a","i":1,"c":"privacy policy"}`,
+  "How we handle your data, including",
+  "How we handle your data. ",
+];
+
 /** We publish on GitHub only. A package with our name on npm would be somebody else's. */
 const packages = (n) => [
   critical(
     "no-npm-lookup",
     "apps/server/src/cloud/npmRelease.ts",
     "export const layer = Layer.effect(NpmRelease, make()).pipe(Layer.provide(ProcessRunner.layer));",
-    `export const layer = Layer.succeed(
-  NpmRelease,
-  NpmRelease.of({
-    get: () => Effect.fail(new ServerNpmReleaseError({ reason: "${n.name} is not on npm." })),
-  }),
-);`,
+    `const notOnNpm = Effect.fail(new ServerNpmReleaseError({ reason: "${n.name} is not on npm." }));
+export const layer = Layer.succeed(NpmRelease, NpmRelease.of({ get: () => notOnNpm }));`,
   ),
   anchored(
     "no-npm-advice",

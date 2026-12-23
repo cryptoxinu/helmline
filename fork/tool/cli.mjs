@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { install, regenerate } from "./derived.mjs";
+import { egress } from "./egress/index.mjs";
 import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
 import * as candidate from "./git/candidate.mjs";
@@ -203,6 +204,26 @@ const COMMANDS = {
     run(argv) {
       const { defaultPort, cli } = readIdentity();
       return runIsolated({ argv, port: defaultPort, cli });
+    },
+  },
+
+  egress: {
+    help: "[--seconds <n>]   use the app and fail when it reaches for a host that is not listed",
+    async run(argv) {
+      const { values } = parse(argv, ["seconds"]);
+      const { cli, defaultPort: port } = readIdentity();
+      const { allow } = JSON.parse(
+        fs.readFileSync(path.join(FORK, "gates/egress-allow.json"), "utf8"),
+      );
+      const seconds = Number(values.seconds ?? 30);
+      const { allowed, refused } = await egress({ repo: REPO, port, cli, allow, seconds });
+      for (const [host, { times }] of Object.entries(allowed))
+        console.log(`listed  ${host} x${times}`);
+      for (const [host, { times, from }] of Object.entries(refused))
+        console.log(`REFUSED ${host} x${times}\n  ${[from].flat().join("\n  ")}`);
+      const count = Object.keys(refused).length;
+      console.log(`egress: ${count} hosts that are not listed`);
+      return count === 0 ? 0 : 1;
     },
   },
 

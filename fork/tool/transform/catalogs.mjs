@@ -103,10 +103,16 @@ function renamedKeys(english, { contexts, rename, joins }) {
   return { keys, unmatched, joined };
 }
 
-/** An entry whose key cannot be reproduced is dropped, so that language shows English there. */
-function rekey(catalog, { keys, unmatched, joined }) {
+/** The keys of messages whose sentence a rule took out of the source. */
+function droppedKeys(english, drops) {
+  const isDropped = (message) => drops.some((find) => JSON.stringify(message).includes(find));
+  return Object.keys(english).filter((key) => isDropped(english[key]));
+}
+
+/** An entry whose key cannot be reproduced is left out, so that language shows English there. */
+function rekey(catalog, { keys, unmatched, dropped, joined }) {
   const entries = Object.entries(catalog)
-    .filter(([key]) => !unmatched.includes(key))
+    .filter(([key]) => !unmatched.includes(key) && !dropped.includes(key))
     .map(([key, message]) => [keys.get(key) ?? key, joined.has(key) ? joinText(message) : message]);
   return Object.fromEntries(entries);
 }
@@ -114,9 +120,12 @@ function rekey(catalog, { keys, unmatched, joined }) {
 /**
  * @param joins English text of messages whose source line the formatter wraps differently once a
  * name in it is shorter or longer, which joins a separate space to the words before it
+ * @param drops English text of messages that a rule took out of the source
  */
-export function applyCatalogs(tree, report, { directories, literals, contexts, joins = [] }) {
+export function applyCatalogs(tree, report, rules) {
+  const { directories, literals, contexts, joins = [], drops = [] } = rules;
   let joinedMessages = 0;
+  let droppedMessages = 0;
   for (const directory of directories) {
     const files = tree.list().filter((f) => f.startsWith(`${directory}/`) && f.endsWith(".json"));
     const englishFile = `${directory}/en.json`;
@@ -127,7 +136,10 @@ export function applyCatalogs(tree, report, { directories, literals, contexts, j
     const count = (id, hits) => report.hit(id, hits);
     const rename = (text) => replaceLiterals(text, literals);
     const english = JSON.parse(tree.readText(englishFile));
-    const plan = renamedKeys(english, { contexts, rename, joins });
+    const plan = {
+      ...renamedKeys(english, { contexts, rename, joins }),
+      dropped: droppedKeys(english, drops),
+    };
     if (plan.unmatched.length > 0) {
       const reason = `${plan.unmatched.length} message(s) fall back to English: key not reproducible`;
       report.notice("catalogs", reason, englishFile);
@@ -140,8 +152,12 @@ export function applyCatalogs(tree, report, { directories, literals, contexts, j
     }
     report.hit(`rekeyed ${directory}`, plan.keys.size);
     joinedMessages += plan.joined.size;
+    droppedMessages += plan.dropped.length;
   }
   if (joinedMessages !== joins.length) {
     report.fail("joins", `${joinedMessages} messages match ${joins.length} rules`);
+  }
+  if (droppedMessages !== drops.length) {
+    report.fail("drops", `${droppedMessages} messages match ${drops.length} rules`);
   }
 }

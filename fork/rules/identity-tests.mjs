@@ -63,4 +63,12 @@ export const edits = (n) => [
     "",
     2,
   ),
+  // The words come from `detectCliRunner`, which these tests are about.
+  anchored(
+    "test-npx",
+    "apps/server/src/cli/invocation.test.ts",
+    /(sudo|"PATH=\$PATH") npx t3 browser setup/g,
+    `$1 npx ${n.cli} browser setup`,
+    2,
+  ),
 ];

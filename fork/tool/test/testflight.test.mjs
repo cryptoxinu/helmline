@@ -83,6 +83,24 @@ test("only the app itself counts, and a missing one says what to do", async () =
   await assert.rejects(connect(key, answering([], 401)).appId(APP), /does not accept this key/);
 });
 
+test("the identifier of a missing app is registered once", async () => {
+  const seen = [];
+  const apple = (ids) =>
+    connect(key, {
+      request: async (address, { method = "GET", body }) => {
+        const [where] = address.split("/v1/")[1].split("?");
+        seen.push(`${method} ${where}`);
+        if (body) assert.equal(JSON.parse(body).data.attributes.identifier, APP);
+        const known = ids.map((identifier) => ({ attributes: { identifier } }));
+        return new Response(JSON.stringify({ data: where === "bundleIds" ? known : [] }));
+      },
+    });
+  await assert.rejects(apple([`${APP}.widgets`]).appId(APP, "App"), /Make it there once/);
+  assert.deepEqual(seen.splice(0), ["GET apps", "GET bundleIds", "POST bundleIds"]);
+  await assert.rejects(apple([APP]).appId(APP, "App"), /Make it there once/);
+  assert.deepEqual(seen, ["GET apps", "GET bundleIds"]);
+});
+
 test("an upload that Apple refuses is an error", async () => {
   const state = (processingState) => answering([{ attributes: { processingState } }]);
   await connect(key, state("VALID")).untilReady("1", 7);

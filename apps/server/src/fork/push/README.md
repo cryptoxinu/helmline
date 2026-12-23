@@ -4,7 +4,8 @@ When a thread needs you, fails or finishes, your Mac tells your phone through Ap
 
 - **When.** A permission, a question, an error, or a result that is still there a few seconds later. The same question or result never buzzes twice. Snoozed and archived threads stay quiet, and so does everything that was already there when the Mac started.
 - **What it says.** The thread's name and a few fixed words, never a command, code or a message. Apple sees this text while it delivers it.
+- **The Lock Screen card.** With work under way, the phone shows one card for each Mac and tells it where Apple finds it (`phones[].card`). From then on `cards.ts` keeps it current, also while the app is closed: up to four threads, each with its name and one of Needs you, Failed, Working or Done. Five minutes after the last work the card goes away. iOS lets an app start a card only while it is open.
 - **Which phones.** `phones` in the server settings. The phone writes itself there and takes itself out; one that Apple reports as gone is removed.
 - **The key.** `push/<team id>/AuthKey_<key id>.p8` in the app's folder, as downloaded from Apple. Without it nothing is sent, and `canTellPhones` tells the phone so.
 
-Port: `port.ts`, answered by `adapters/server.ts`; `adapters/apple.ts` speaks to Apple. A message that fails is logged and not repeated.
+Port: `port.ts`, answered by `adapters/server.ts`; `adapters/apple.ts` speaks to Apple. A message that fails is logged and not repeated; a card that fails is tried again within a minute.

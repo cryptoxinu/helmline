@@ -25,22 +25,36 @@ export function signedToken({ keyId, issuer, pem }, seconds) {
 }
 
 export function connect(key, { request = fetch, now = Date.now } = {}) {
-  async function get(where, query) {
+  /** @param body with one, something new is made */
+  async function ask(where, body) {
     const token = signedToken(key, Math.floor(now() / 1000));
-    const headers = { authorization: `Bearer ${token}`, accept: "application/json" };
-    const answer = await request(`${API}/${where}?${new URLSearchParams(query)}`, { headers });
+    const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+    const making = body && { method: "POST", body: JSON.stringify({ data: body }) };
+    const answer = await request(`${API}/${where}`, { headers, ...making });
     if (answer.ok) return (await answer.json()).data;
     const text = (await answer.text()).slice(0, 300);
     if (answer.status === 401) throw new Error(`Apple does not accept this key: ${text}`);
     throw new Error(`App Store Connect answered ${answer.status} for ${where}: ${text}`);
   }
 
+  const get = (where, query) => ask(`${where}?${new URLSearchParams(query)}`);
+
+  /** Apple offers an identifier for a new app only once it is registered. */
+  async function register(bundleId, name) {
+    const known = await get("bundleIds", { "filter[identifier]": bundleId, limit: "200" });
+    if (known.some(({ attributes }) => attributes.identifier === bundleId)) return;
+    const attributes = { identifier: bundleId, name, platform: "IOS" };
+    await ask("bundleIds", { type: "bundleIds", attributes });
+    console.log(`registered ${bundleId} with Apple`);
+  }
+
   /** @returns Apple's id of the app */
-  async function appId(bundleId) {
+  async function appId(bundleId, name) {
     // Apple's filter also finds ids that only begin the same way.
     const apps = await get("apps", { "filter[bundleId]": bundleId });
     const app = apps.find(({ attributes }) => attributes.bundleId === bundleId);
     if (!app) {
+      await register(bundleId, name);
       throw new Error(
         `App Store Connect has no app ${bundleId}. Make it there once: Apps, +, New App; ` +
           `docs/fork/APPLE-SETUP.md has the steps`,

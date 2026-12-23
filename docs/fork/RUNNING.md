@@ -10,7 +10,7 @@ Helmline has two parts. The Mac app runs the agents and holds every thread. The 
 
 It runs beside upstream's app without touching it: another app name, another data folder (`~/.helmline`), another command (`helmline`) and another port (14773). Your existing logins for Claude, Codex and the others are used as they are, because the agents' own programs keep them. The same goes for skills, plugins and MCP servers that those programs already have.
 
-The first start of an unsigned app needs one step: right-click it and choose Open.
+The first start of a downloaded copy needs one step, because the app is not signed: right-click it and choose Open. A copy that you built yourself just opens.
 
 ## Several accounts
 
@@ -27,6 +27,8 @@ On the phone the same two switches are on the Accounts tab.
 
 The phone reaches the Mac over your own Tailscale network. No server of ours or of anyone else is in between. Pair it from Settings, Connections on the Mac.
 
+To put the app on your iPhone through TestFlight, follow [APPLE-SETUP.md](APPLE-SETUP.md).
+
 ### Messages when a thread needs you
 
 This needs a paid Apple Developer membership, because Apple delivers the messages.
@@ -34,6 +36,8 @@ This needs a paid Apple Developer membership, because Apple delivers the message
 1. On developer.apple.com, under Certificates, Identifiers & Profiles, Keys, make a key with the Apple Push Notifications service switched on and download it. It is a file named `AuthKey_XXXXXXXXXX.p8`.
 2. Put it on the Mac in `~/.helmline/push/<your team id>/`, with the name it came with, and start the Mac app again.
 3. On the phone: Settings, Notifications, switch on what you want to hear about.
+
+The switch "Show work on the Lock Screen" adds a card with the threads at work. The phone puts it there when you open the app while something runs; after that the Mac keeps it current, and takes it away five minutes after the last work ends. The Home Screen widget shows the same list and is refreshed while the app is open.
 
 The key stays on the Mac. It is never in this repository, on the phone or on GitHub.
 

@@ -80,7 +80,7 @@ function readKey(file, issuer) {
 
 /** @returns the exit code */
 export async function testflight({ identity, values }) {
-  const { bundleId, repo, cli, defaultPort: port } = identity;
+  const { name, bundleId, repo, cli, defaultPort: port } = identity;
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "fork-release-"));
   const fetchArchive = () => {
     if (!values.archive) return download(repo, folder);
@@ -99,7 +99,7 @@ export async function testflight({ identity, values }) {
     if (!TEAM.test(team ?? "")) throw new Error("testflight needs --team <the ten-letter team id>");
     const key = readKey(values.key, values.issuer);
     const apple = connect(key);
-    const app = await apple.appId(bundleId);
+    const app = await apple.appId(bundleId, name);
     const build = await apple.nextBuild(app);
     const archive = fetchArchive();
     const version = prepare(archive, { bundleId, team, build });

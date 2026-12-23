@@ -178,7 +178,7 @@ describe("DesktopAppIdentity", () => {
           assert.isDefined(runtimeName);
           assert.equal(runtimeName, `Helmline ${stage}`);
           assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
-          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, `Helmline (${stage})`);
+          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, "Helmline");
         }),
         { calls, environment },
       );

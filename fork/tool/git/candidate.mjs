@@ -1,14 +1,7 @@
 // `capture`, `rebase`, `sync` and `rederive`. None of them moves `main`.
 import { DirTree } from "../transform/tree.mjs";
 import { buildBase, inputDigest, tagBase } from "./base.mjs";
-import {
-  captureAll,
-  checkPatches,
-  compareWithBase,
-  isCaptured,
-  PATCH_DIR,
-  refresh,
-} from "./patches.mjs";
+import { captureAll, checkPatches, compareWithBase, PATCH_DIR, refresh } from "./patches.mjs";
 import { baseRef, formatPin, isStableTag, PIN_FILE, readPin } from "./pin.mjs";
 import { classifierOf, resolveBase } from "./verify.mjs";
 
@@ -43,8 +36,7 @@ export function capture(git) {
   const removed = [...entries.keys()].filter((f) => f.startsWith(PATCH_DIR) && !patches.has(f));
   // Look at everything first, so that a refusal leaves the folder as it was.
   for (const file of removed) {
-    if (isCaptured(file, git.blob(entries.get(file).id).toString("utf8"))) continue;
-    throw new Error(`${file} is not a patch of ours; move it out of ${PATCH_DIR}`);
+    if (!file.endsWith(".patch")) throw new Error(`${file} is not a patch; move it elsewhere`);
   }
   for (const file of [...patches.keys(), ...removed]) folder.requireFile(file);
   for (const file of removed) folder.remove(file);
@@ -55,7 +47,12 @@ export function capture(git) {
     const cause = "Git does not store the patches as written; look for a rule about them in";
     throw new Error(`${cause} .gitattributes or .gitignore:\n${lines(problems).join("\n")}`);
   }
-  return [...written.map(([file]) => file), ...removed.map((file) => `${file} (removed)`)];
+  // The snapshot stored every old version, so nothing that lay here is lost.
+  const old = (file) => entries.has(file) && `git show ${entries.get(file).id}`;
+  return [
+    ...written.map(([file]) => (old(file) ? `${file} (before: ${old(file)})` : file)),
+    ...removed.map((file) => `${file} (removed; before: ${old(file)})`),
+  ];
 }
 
 const sameEntry = (a, b) => a.id === b.id && a.mode === b.mode;

@@ -96,22 +96,29 @@ test("a patch or a pin with another mode fails", async (t) => {
   const { fork, working } = await captured(t);
   fs.chmodSync(path.join(fork.folder, PATCH), 0o755);
   assert.deepEqual(working(), [[PATCH, "a patch must be a plain file"]]);
-  assert.deepEqual(candidate.capture(fork.git), [PATCH]);
+  assert.ok(candidate.capture(fork.git)[0].startsWith(PATCH));
   assert.deepEqual(working(), []);
   fs.chmodSync(path.join(fork.folder, "fork/UPSTREAM"), 0o755);
   assert.throws(working, /fork\/UPSTREAM must be a plain file/);
 });
 
-test("capture refuses files in the patch folder that it did not write", async (t) => {
+test("whatever capture replaces or removes can be read back from Git", async (t) => {
   const { fork } = await withX(t);
   const draft = { "fork/patches/notes.md": "a draft\n" };
   fork.write(draft);
-  assert.throws(() => candidate.capture(fork.git), /notes\.md is not a patch of ours/);
+  assert.throws(() => candidate.capture(fork.git), /notes\.md is not a patch/);
   assert.equal(fork.read("fork/patches/notes.md"), "a draft\n");
   fork.remove("fork/patches/notes.md");
   fork.write({ [X]: OURS, [`${PATCH}/draft`]: "a draft\n" });
-  assert.throws(() => candidate.capture(fork.git), /x\.patch\/draft is not a patch of ours/);
+  assert.throws(() => candidate.capture(fork.git), /x\.patch\/draft is not a patch/);
   assert.equal(fork.read(`${PATCH}/draft`), "a draft\n");
+  fs.rmSync(path.join(fork.folder, PATCH), { recursive: true });
+  fork.write({ "fork/patches/é.patch": "my diff\n", [PATCH]: "my notes\n" });
+  const shown = candidate.capture(fork.git).map((line) => {
+    const id = /git show ([0-9a-f]{40})/.exec(line)[1];
+    return fork.git.blob(id).toString("utf8");
+  });
+  assert.deepEqual(shown, ["my notes\n", "my diff\n"]);
 });
 
 test("a same-size edit in the second of the last commit is seen", async (t) => {

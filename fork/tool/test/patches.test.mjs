@@ -42,7 +42,7 @@ test("undoing an edit removes its patch", async (t) => {
   candidate.capture(fork.git);
   fork.write({ [SERVER]: before });
   assert.match(working()[0][1], /unchanged/);
-  assert.deepEqual(candidate.capture(fork.git), [`${PATCH} (removed)`]);
+  assert.match(candidate.capture(fork.git)[0], /server\.ts\.patch \(removed; before: git show/);
   assert.deepEqual(working(), []);
 });
 

@@ -2,7 +2,7 @@
 
 **Start here.** This page is the whole state of the build: how to run it, where it stands, and what closes each phase. A session with no chat history can begin from it. What each package is: [WORK-PACKAGES.md](WORK-PACKAGES.md). The product and its promises: [PLAN.md](PLAN.md). Why: [DECISIONS.md](DECISIONS.md). The iPhone design: [DESIGN.md](DESIGN.md). The rules all our code must follow: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Nothing is finished yet; WP-01a is being built. **Phase 1** is M0 to M5 and ends with the app on the owner's iPhone. **Phase 2** is the flagships, M6 to M11, each of which must beat upstream on one number.
+WP-01a and WP-01b are done; WP-02 is being built. **Phase 1** is M0 to M5 and ends with the app on the owner's iPhone. **Phase 2** is the flagships, M6 to M11, each of which must beat upstream on one number.
 
 ## 1. How to run the plan
 
@@ -54,9 +54,9 @@ Table order is the default order of work. Tier is explained in section 1, step 6
 
 | Package | Milestone | Needs | Tier | State | Evidence | Audit |
 |---|---|---|---|---|---|---|
-| WP-01a Transform, rules and gate | M0 | none | T3 | doing (wp-01a-transform) | | |
-| WP-01b Base, capture, verify, promotion | M0 | 01a | T3 | todo | | |
-| WP-02 First base and first candidate | M0 | 01b | T3 | todo | | |
+| WP-01a Transform, rules and gate | M0 | none | T3 | done | `9257545` | [GO](../fork/audits/WP-01a.md) |
+| WP-01b Base, capture, verify, promotion | M0 | 01a | T3 | done | `9257545` | [GO](../fork/audits/WP-01b.md) |
+| WP-02 First base and first candidate | M0 | 01b | T3 | doing (wp-02-rules) | | |
 | WP-03 Green build on the generated tree | M0 | 02 | T2 | todo | | |
 | WP-04a Privacy sinks | M1 | 03 | T3 | todo | | |
 | WP-05 Private Mac build beside upstream | M1 | 04a | T3 | todo | | |

@@ -4,6 +4,9 @@ import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
+import * as candidate from "./git/candidate.mjs";
+import { Git } from "./git/git.mjs";
+import { verifyTree } from "./git/verify.mjs";
 import { runIsolated } from "./run.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
 import { transform } from "./transform/index.mjs";
@@ -11,6 +14,33 @@ import { transform } from "./transform/index.mjs";
 const REPO = path.resolve(import.meta.dirname, "../..");
 const FORK = path.join(REPO, "fork");
 const MIN_NODE_MAJOR = 24;
+
+const git = new Git(REPO);
+
+/** The read-only clone of upstream, which lives outside this repository. */
+function upstreamFrom(folder = process.env.FK_UPSTREAM) {
+  if (!folder)
+    throw new Error("say where the upstream clone is: --upstream <folder> or FK_UPSTREAM");
+  return new Git(path.resolve(folder));
+}
+
+function parse(args, names, flags = []) {
+  const options = Object.fromEntries([
+    ...names.map((name) => [name, { type: "string" }]),
+    ...flags.map((name) => [name, { type: "boolean" }]),
+  ]);
+  return parseArgs({ args, options, allowPositionals: true });
+}
+
+const gateHits = (files) => gate(files, { forkDir: FORK, linter: loadLinter(FORK) });
+const gateCommit = (commit) => formatHits(gateHits(readCommit(REPO, commit)).hits);
+
+function printCandidate({ name, candidate: commit, pin, report }) {
+  for (const notice of report.notices) console.log("note", notice);
+  console.log(`base      ${pin.base} (${pin.tag}, ${report.changed.size} files changed by rules)`);
+  console.log(`candidate ${name} ${commit}`);
+  return 0;
+}
 
 const COMMANDS = {
   setup: {
@@ -42,12 +72,92 @@ const COMMANDS = {
     },
   },
 
+  verify: {
+    help: "[--staged | --commit <rev>]   the tree is base + patches + our own paths, within budget",
+    run(argv) {
+      const { values } = parse(argv, ["commit"], ["staged"]);
+      const tree = values.commit
+        ? git.commitOf(values.commit)
+        : git.snapshot({ staged: Boolean(values.staged) });
+      if (!tree) throw new Error(`no commit called ${values.commit}`);
+      const { problems, pin, classes, patched } = verifyTree(git, tree);
+      const hits = gateCommit(tree);
+      for (const line of [...problems.map((p) => p.join(": ")), ...hits]) console.error(line);
+      console.log(
+        pin ? `pin:     ${pin.tag} ${pin.commit}\nbase:    ${pin.base}` : "pin:     none yet",
+      );
+      console.log(
+        `classes: ${Object.entries(classes)
+          .map((c) => c.join(" "))
+          .join(", ")}`,
+      );
+      if (patched) console.log(`patches: ${patched.files} files, ${patched.lines} lines`);
+      console.log(`verify:  ${problems.length} problems, ${hits.length} gate hits`);
+      return problems.length + hits.length === 0 ? 0 : 1;
+    },
+  },
+
+  capture: {
+    help: "write one patch per upstream file edited in place",
+    run() {
+      const changed = candidate.capture(git);
+      for (const file of changed) console.log(file);
+      console.log(`capture: ${changed.length} patches changed`);
+      return 0;
+    },
+  },
+
+  sync: {
+    help: "<tag> <sha> [--onto <rev>] [--replace] [--upstream <folder>]   candidate for a release",
+    async run(argv) {
+      const { values, positionals } = parse(argv, ["onto", "upstream"], ["replace"]);
+      const [tag, commit] = positionals;
+      if (!commit) throw new Error("sync needs a tag and the commit it must point to");
+      const upstream = upstreamFrom(values.upstream);
+      const { onto, replace } = values;
+      return printCandidate(await candidate.sync(git, { upstream, tag, commit, onto, replace }));
+    },
+  },
+
+  rebase: {
+    help: "[--replace] [--upstream <folder>]   candidate for changed rules, same upstream commit",
+    async run(argv) {
+      const { values } = parse(argv, ["upstream"], ["replace"]);
+      const upstream = upstreamFrom(values.upstream);
+      return printCandidate(await candidate.rebase(git, { upstream, replace: values.replace }));
+    },
+  },
+
+  rederive: {
+    help: "[--commit <rev>] [--rules <rev>] [--upstream <folder>]   build the base again and compare",
+    async run(argv) {
+      const { values } = parse(argv, ["commit", "rules", "upstream"]);
+      const upstream = upstreamFrom(values.upstream);
+      const { commit = "HEAD", rules } = values;
+      const result = await candidate.rederive(git, { upstream, commit, rules });
+      console.log(`pinned  ${result.expected}\nrebuilt ${result.rebuilt}`);
+      return result.matches ? 0 : 1;
+    },
+  },
+
+  promote: {
+    help: "<candidate> --expect <rev>   move main to a checked candidate, forward only",
+    run(argv) {
+      const { values, positionals } = parse(argv, ["expect"]);
+      if (!positionals[0] || !values.expect)
+        throw new Error("promote needs a candidate and --expect");
+      const options = { candidate: positionals[0], expect: values.expect, check: gateCommit };
+      console.log(`main is now ${candidate.promote(git, options)}`);
+      return 0;
+    },
+  },
+
   gate: {
     help: "[--commit <rev>]   vendor and architecture rules over the final tree",
     run(argv) {
       const { values } = parseArgs({ args: argv, options: { commit: { type: "string" } } });
       const files = values.commit ? readCommit(REPO, values.commit) : readWorktree(REPO);
-      const { hits, unusedAllowances } = gate(files, { forkDir: FORK, linter: loadLinter(FORK) });
+      const { hits, unusedAllowances } = gateHits(files);
       for (const line of formatHits(hits)) console.error(line);
       if (values.commit && unusedAllowances.length > 0) {
         console.log(`note: vendor.json allows text that is gone: ${unusedAllowances.join("; ")}`);

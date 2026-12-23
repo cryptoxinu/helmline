@@ -27,13 +27,13 @@ export function globToRegExp(glob) {
 
 export const matchesAny = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
 
-export function readPatternFile(file) {
-  return fs
-    .readFileSync(file, "utf8")
+export const parsePatterns = (text) =>
+  text
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"));
-}
+
+export const readPatternFile = (file) => parsePatterns(fs.readFileSync(file, "utf8"));
 
 /** `classify(path)` returns "owned", "derived" or "upstream"; a path in two classes throws. */
 export function createClassifier({ owned, derived }) {

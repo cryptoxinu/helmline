@@ -1,5 +1,6 @@
 {
   "commit": "7d83e0cad934e53da313b1e4e410695d9706669d",
+  "platform": "darwin",
   "files": {
     ".github/scripts/asc-next-build-number.test.mjs": { "ran": 0, "failed": ["(the file itself)"] },
     ".github/scripts/check-nightly-release.test.cjs": { "ran": 0, "failed": ["(the file itself)"] },

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as path from "node:path";
 import { test } from "node:test";
-import { compare } from "../tests/compare.mjs";
+import { compare, mergeRecords } from "../tests/compare.mjs";
 import { readReport } from "../tests/run.mjs";
 import { commandOf, SUITES } from "../tests/suites.mjs";
 
@@ -66,4 +66,18 @@ test("files that run again are not split into parts", () => {
   assert.ok(whole.includes("--shard"));
   assert.ok(!again.some((arg) => arg === "--shard" || /^\d+\/\d+$/.test(arg)));
   assert.equal(again.at(-1), "src/a.test.ts");
+});
+
+test("records of one run on several machines are joined, and others refused", () => {
+  const record = (file, commit = "a", platform = "linux") => ({
+    commit,
+    platform,
+    files: { [file]: ran(1) },
+  });
+  const joined = mergeRecords([record("a.test.ts"), record("b.test.ts")]);
+  assert.deepEqual(Object.keys(joined.files), ["a.test.ts", "b.test.ts"]);
+  assert.equal(joined.platform, "linux");
+  assert.throws(() => mergeRecords([record("a"), record("b", "other")]), /different commits/);
+  assert.throws(() => mergeRecords([record("a"), record("b", "a", "darwin")]), /or systems/);
+  assert.throws(() => mergeRecords([record("a"), record("a")]), /two records hold a/);
 });

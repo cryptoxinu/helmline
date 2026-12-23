@@ -12,10 +12,12 @@ import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
 import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
+import * as pii from "./pii.mjs";
 import { runIsolated } from "./run.mjs";
 import * as testing from "./tests/commands.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
 import { transform } from "./transform/index.mjs";
+import { loadClassifier } from "./transform/paths.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
 const FORK = path.join(REPO, "fork");
@@ -199,6 +201,28 @@ const COMMANDS = {
     },
   },
 
+  pii: {
+    help: "[--commit <rev>]   personal details and keys in our files and commits",
+    run(argv) {
+      const { values } = parse(argv, ["commit"]);
+      const { rules, authors } = JSON.parse(
+        fs.readFileSync(path.join(FORK, "gates/pii.json"), "utf8"),
+      );
+      const words = pii.privateWords(process.env.FK_PII_WORDS);
+      const classify = loadClassifier(FORK);
+      const isOurs = (file) => classify(file) === "owned";
+      const files = values.commit ? readCommit(REPO, values.commit) : readWorktree(REPO);
+      const commits = pii.readCommits(git, values.commit ?? "HEAD");
+      const hits = [
+        ...pii.scanFiles(files, { rules, words, isOurs }),
+        ...pii.scanCommits(commits, { rules, words, authors }),
+      ];
+      for (const { rule, where } of hits) console.error(`${where}  [${rule}]`);
+      console.log(`pii: ${hits.length} hits in ${files.length} files, ${commits.length} commits`);
+      return hits.length === 0 ? 0 : 1;
+    },
+  },
+
   run: {
     help: "[NAME=value ...] <command>   run with a temporary home and a scrubbed environment",
     run(argv) {
@@ -253,6 +277,11 @@ const COMMANDS = {
   "compare-baseline": {
     help: testing.compareHelp,
     run: (argv) => testing.compareBaseline(argv, { repo: REPO }),
+  },
+
+  "save-baseline": {
+    help: testing.saveBaselineHelp,
+    run: (argv) => testing.saveBaseline(argv, { repo: REPO }),
   },
 };
 

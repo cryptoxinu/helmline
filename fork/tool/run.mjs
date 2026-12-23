@@ -30,6 +30,9 @@ export function isolatedEnvironment({ env, home, port, cli, set = {} }) {
     npm_config_store_dir: path.join(cacheDir(env), "pnpm-store"),
     npm_config_cache: path.join(cacheDir(env), "npm"),
     PLAYWRIGHT_BROWSERS_PATH: path.join(cacheDir(env), "browsers"),
+    // A Rust compiler of the project's own, for the desktop app's native helpers.
+    RUSTUP_HOME: path.join(cacheDir(env), "rustup"),
+    CARGO_HOME: path.join(cacheDir(env), "cargo"),
     DO_NOT_TRACK: "1",
     FK_ISOLATED: "1",
     [`${cli.toUpperCase()}_PORT`]: String(port),

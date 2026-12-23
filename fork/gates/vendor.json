@@ -366,6 +366,18 @@
       "rule": "brand-name",
       "path": "docs/fork/PRIVACY.md",
       "why": "attribution"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": ".github/workflows/fork-*.yml",
+      "match": "https://github\\.com/pingdotgg/t3code\\.git",
+      "why": "where upstream's releases are fetched from"
+    },
+    {
+      "rule": "vendor-name",
+      "path": ".github/workflows/fork-*.yml",
+      "match": "https://github\\.com/pingdotgg/t3code\\.git",
+      "why": "where upstream's releases are fetched from"
     }
   ]
 }

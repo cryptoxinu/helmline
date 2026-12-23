@@ -1,0 +1,45 @@
+// What every workflow must keep to: this is a public repository that builds upstream's code.
+import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { test } from "node:test";
+
+const FOLDER = path.resolve(import.meta.dirname, "../../../.github/workflows");
+/** The jobs of these push a branch or open a pull request; nothing else may write. */
+const MAY_WRITE = ["fork-baseline.yml", "fork-sync.yml"];
+
+const workflows = fs.readdirSync(FOLDER).map((name) => ({
+  name,
+  text: fs.readFileSync(path.join(FOLDER, name), "utf8"),
+}));
+
+/** @returns what is wrong with one workflow */
+function problems({ name, text }) {
+  const found = [];
+  if (!/^fork-[\w-]+\.yml$/.test(name)) found.push("not one of ours");
+  for (const [, action] of text.matchAll(/uses: (\S+)/g)) {
+    if (!/@[0-9a-f]{40}$/.test(action)) found.push(`${action} is not pinned to a commit`);
+  }
+  if (/pull_request_target|workflow_run/.test(text)) found.push("runs with rights for a stranger");
+  if (!/^permissions:\n {2}contents: read\n/m.test(text)) found.push("does not start read-only");
+  if (/: write$/m.test(text) && !MAY_WRITE.includes(name)) found.push("asks for write access");
+  if (/\bsecrets\./.test(text)) found.push("uses a secret");
+  // Text from outside must reach a script as a variable, never as part of the script.
+  const scripts = text.match(/run: (?:\|\n(?: {10}.*\n?)+|.*)/g) ?? [];
+  if (scripts.some((script) => /\$\{\{(?!\s*(?:matrix|strategy)\.)/.test(script)))
+    found.push("puts outside text in a script");
+  return found;
+}
+
+for (const workflow of workflows) {
+  test(`${workflow.name} is safe to run in public`, () => {
+    assert.deepEqual(problems(workflow), []);
+  });
+}
+
+test("an unsafe workflow is caught", () => {
+  const text =
+    "on: pull_request_target\npermissions: write-all\n  contents: write\n" +
+    "uses: actions/checkout@v6\nrun: echo ${{ github.head_ref }} ${{ secrets.KEY }}\n";
+  assert.equal(problems({ name: "ci.yml", text }).length, 7);
+});

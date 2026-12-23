@@ -24,7 +24,15 @@ export const edits = (n) => [
     "const menus = [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);",
     `const menus: AppBarMenu[] =
     threadMenu && terminalMenu
-      ? [{ ...threadMenu, items: [...threadMenu.items, { id: "terminal", ...terminalMenu }] }]
+      ? [
+          {
+            ...threadMenu,
+            items: [
+              ...threadMenu.items,
+              { id: "terminal", title: terminalMenu.title, icon: "terminal", items: terminalMenu.items },
+            ],
+          },
+        ]
       : [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);`,
   ),
   // Upstream lists notifications only for its own cloud. Ours come from the Mac itself.

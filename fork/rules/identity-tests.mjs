@@ -55,6 +55,13 @@ export const edits = (n) => [
     "?.applicationName, `T3 Code (${stage})`)",
     `?.applicationName, "${n.name}")`,
   ),
+  // Linux only: the name that the server gives its own process.
+  anchored(
+    "test-process-name",
+    "apps/server/src/entrypoint.test.ts",
+    `expect(proc.comm).toBe("t3")`,
+    `expect(proc.comm).toBe("${n.cli}")`,
+  ),
   // `no-npm-advice-global` in privacy.mjs takes out the command that these lines expect.
   anchored(
     "test-npm-advice",

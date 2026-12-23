@@ -1,0 +1,19 @@
+diff --git a/apps/server/src/policy/fixtures/current.json b/apps/server/src/policy/fixtures/current.json
+index 3389f993db9faadd6f4764cf03c710ecc1ab20d7..a70f075861fb17310c09f972e83617e65fa554a1 100644
+--- a/apps/server/src/policy/fixtures/current.json
++++ b/apps/server/src/policy/fixtures/current.json
+@@ -470,6 +470,14 @@
+     "switchProvidersAtLimit": {
+       "value": false,
+       "locked": true
++    },
++    "phones": {
++      "value": [],
++      "locked": true
++    },
++    "canTellPhones": {
++      "value": false,
++      "locked": true
+     }
+   },
+   "limits": {

@@ -470,6 +470,14 @@
     "switchProvidersAtLimit": {
       "value": false,
       "locked": true
+    },
+    "phones": {
+      "value": [],
+      "locked": true
+    },
+    "canTellPhones": {
+      "value": false,
+      "locked": true
     }
   },
   "limits": {

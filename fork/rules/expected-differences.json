@@ -30,6 +30,12 @@
     },
     {
       "kind": "missing",
+      "file": "scripts/aur-release.test.ts",
+      "count": 5,
+      "why": "upstream's Linux package, which we leave out"
+    },
+    {
+      "kind": "missing",
       "file": "scripts/notify-discord-release.test.ts",
       "count": 6,
       "why": "upstream's release announcements, which we leave out"

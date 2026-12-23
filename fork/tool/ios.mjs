@@ -38,15 +38,10 @@ export async function ios({ repo, port, cli, out, isSimulator = false, isDemo = 
   const signing = isSimulator
     ? ["CODE_SIGN_IDENTITY=-", "AD_HOC_CODE_SIGNING_ALLOWED=YES", "CODE_SIGNING_REQUIRED=NO"]
     : ["CODE_SIGNING_ALLOWED=NO"];
-  const built = await run(
-    [
-      "xcodebuild",
-      ...["-workspace", workspace, "-scheme", scheme, "-configuration", "Release"],
-      ...["-sdk", sdk, "-destination", `generic/platform=iOS${isSimulator ? " Simulator" : ""}`],
-      ...["-derivedDataPath", derived, "-quiet", ...signing, "build"],
-    ],
-    native,
-  );
+  const what = ["-workspace", workspace, "-scheme", scheme, "-configuration", "Release"];
+  const target = `generic/platform=iOS${isSimulator ? " Simulator" : ""}`;
+  const where = ["-sdk", sdk, "-destination", target, "-derivedDataPath", derived];
+  const built = await run(["xcodebuild", ...what, ...where, "-quiet", ...signing, "build"], native);
   if (built !== 0) return built;
   const name = `${scheme}.app`;
   fs.rmSync(path.join(out, name), { recursive: true, force: true });

@@ -84,7 +84,7 @@ describe("DesktopPreReadyPlatform", () => {
   ])("prepares a $label Linux desktop entry before startup yields", ({ previousEntry }) => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     getSwitchValueMock.mockReturnValue("");
-    let desktopName = "t3code.desktop";
+    let desktopName = "helmline.desktop";
     let desktopEntry = previousEntry;
     let iconInstalled = false;
     let handler: string | undefined;
@@ -134,7 +134,7 @@ describe("DesktopPreReadyPlatform", () => {
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "HELMLINE_HOME='/home/alice/.t3-desktop'");
         assert.include(identity.desktopEntry ?? "", "Name=Helmline (Beta)");
-        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/t3code;");
+        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/helmline;");
         assert.include(
           identity.desktopEntry ?? "",
           "Icon=/xdg/icons/com.example.helmline.app.desktop.png",

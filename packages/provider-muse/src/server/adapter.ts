@@ -1891,7 +1891,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             ? {
                 mcpServers: {
                   // Muse's required default fails runs if Helmline tools are unreachable; make them optional.
-                  "t3-code": {
+                  helmline: {
                     transport: "streamableHttp",
                     mode: "optional",
                     url: mcpSession.endpoint,

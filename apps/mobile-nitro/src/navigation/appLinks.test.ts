@@ -4,7 +4,7 @@ import { parseAppLink } from "./appLinks.ts";
 import { notificationLinkFromBody } from "./notificationLinks.ts";
 
 describe("parseAppLink", () => {
-  it("maps apps/mobile paths across helmline-nitro, t3code, and https://app.helmline.invalid", () => {
+  it("maps apps/mobile paths across helmline-nitro, helmline, and https://app.helmline.invalid", () => {
     expect(parseAppLink("helmline-nitro://threads/env%201/thread-1")).toEqual({
       kind: "thread",
       environmentId: "env 1",

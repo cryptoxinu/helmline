@@ -6,8 +6,8 @@ import { type EnvironmentId, SourceControlProviderKind } from "@t3tools/contract
 const GITHUB_STAR_PROMPT_REPOSITORY = "example/helmline";
 export const GITHUB_STAR_PROMPT_URL = `https://github.com/${GITHUB_STAR_PROMPT_REPOSITORY}`;
 // Separate keys so a count written by another tab can never undo a dismissal.
-export const GITHUB_STAR_PROMPT_SENT_KEY = "t3code:github-star-prompt:sent";
-export const GITHUB_STAR_PROMPT_DISMISSED_KEY = "t3code:github-star-prompt:dismissed";
+export const GITHUB_STAR_PROMPT_SENT_KEY = "helmline:github-star-prompt:sent";
+export const GITHUB_STAR_PROMPT_DISMISSED_KEY = "helmline:github-star-prompt:dismissed";
 /** How long the focused page must go without input before asking. */
 export const GITHUB_STAR_PROMPT_IDLE_MS = 30_000;
 const PROMPTS_BEFORE_ASKING = 5;

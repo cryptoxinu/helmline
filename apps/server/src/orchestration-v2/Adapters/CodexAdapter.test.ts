@@ -968,14 +968,14 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
 
   it.effect.each([
     {
-      serverName: "t3-code",
+      serverName: "helmline",
       asked: true,
       runtimeMode: "auto-accept-edits" as const,
       decision: "accept" as const,
       expectedOwn: true,
     },
     {
-      serverName: "t3-code",
+      serverName: "helmline",
       asked: true,
       runtimeMode: "full-access" as const,
       decision: "decline" as const,
@@ -989,7 +989,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       expectedOwn: false,
     },
     {
-      serverName: "t3-code",
+      serverName: "helmline",
       asked: false,
       runtimeMode: "auto-accept-edits" as const,
       decision: "accept" as const,
@@ -1063,7 +1063,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
   );
 
   it.effect.each([
-    { serverName: "t3-code-direct", offersAlways: false },
+    { serverName: "helmline-direct", offersAlways: false },
     { serverName: "deploys", offersAlways: true },
   ])(
     "offers Always allow for $serverName tool approvals: $offersAlways",
@@ -1130,9 +1130,9 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
                   {
                     threadId,
                     turnId,
-                    serverName: "t3-code-direct",
+                    serverName: "helmline-direct",
                     mode: "form",
-                    message: `Allow the t3-code-direct MCP server to run tool "${toolName}"?`,
+                    message: `Allow the helmline-direct MCP server to run tool "${toolName}"?`,
                     _meta: {
                       codex_approval_kind: "mcp_tool_call",
                       tool_name: toolName,
@@ -1166,7 +1166,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       const saved = {
         projectId: first.thread.appThread.projectId,
         instanceId: CODEX_DEFAULT_INSTANCE_ID,
-        server: "t3-code-direct",
+        server: "helmline-direct",
         tool: "delegate_task",
       } as const;
       assert.deepEqual((yield* serverSettings.getSettings).codexMcpToolApprovals, [saved]);
@@ -1845,13 +1845,13 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       });
       assert.isUndefined(config.mcp_servers);
       assert.deepEqual(config.skills, { config: [{ name: "grill-me", enabled: false }] });
-      assert.deepEqual(config["mcp_servers.t3-code"], {
+      assert.deepEqual(config["mcp_servers.helmline"], {
         url: "http://127.0.0.1:43123/mcp",
         tool_timeout_sec: 3_900,
         http_headers: { Authorization: "Bearer secret-codex-token" },
         disabled_tools: ["t3_thread_wait", "delegate_task"],
       });
-      assert.deepEqual(config["mcp_servers.t3-code-direct"], {
+      assert.deepEqual(config["mcp_servers.helmline-direct"], {
         url: "http://127.0.0.1:43123/mcp",
         tool_timeout_sec: 3_900,
         http_headers: {
@@ -5492,7 +5492,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                   item: {
                     type: "mcpToolCall",
                     id: "completed-wait",
-                    server: "t3-code",
+                    server: "helmline",
                     tool: "t3_thread_wait",
                     status: "inProgress",
                     arguments: { threadId: "t-done" },
@@ -5505,7 +5505,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                   item: {
                     type: "mcpToolCall",
                     id: "completed-wait",
-                    server: "t3-code",
+                    server: "helmline",
                     tool: "t3_thread_wait",
                     status: "completed",
                     arguments: { threadId: "t-done" },
@@ -5519,7 +5519,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                   item: {
                     type: "mcpToolCall",
                     id: "orphan-wait",
-                    server: "t3-code",
+                    server: "helmline",
                     tool: "t3_thread_wait",
                     status: "inProgress",
                     arguments: { threadId: "t-orphan" },

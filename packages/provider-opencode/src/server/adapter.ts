@@ -860,7 +860,7 @@ function permissionRuleEquals(
  * has this permission, and an `ask` is neither forwarded to grandchildren nor an allow config adds.
  */
 const OPENCODE_CHILD_RULES_MARKER = {
-  permission: "t3code/child-rules",
+  permission: "helmline/child-rules",
   pattern: "*",
   action: "ask",
 } as const;
@@ -1238,7 +1238,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
         if (hasT3Mcp) {
           yield* OpenCodeRuntime.runOpenCodeSdk("mcp.add", () =>
             client.mcp.add({
-              name: "t3-code",
+              name: "helmline",
               config: {
                 type: "remote",
                 url: mcpSession.endpoint,

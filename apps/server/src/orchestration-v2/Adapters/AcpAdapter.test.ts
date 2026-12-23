@@ -2019,7 +2019,7 @@ describe("AcpAdapter", () => {
           (i) =>
             i.threadId === task?.childThreadId &&
             i.type === "dynamic_tool" &&
-            i.toolName === "t3-code.task_status",
+            i.toolName === "helmline.task_status",
         ),
       );
       for (const tid of [acp.threadId, task?.childThreadId]) {
@@ -2407,8 +2407,8 @@ describe("AcpAdapter", () => {
         assert.deepEqual(
           (acp.controller().attachedInput().mcpServers ?? []).map((s) => s.name),
           includeUnbridgedHttp
-            ? ["t3-code", "linear", "local", "sentry", "notes"]
-            : ["t3-code", "local", "notes"],
+            ? ["helmline", "linear", "local", "sentry", "notes"]
+            : ["helmline", "local", "notes"],
         );
         assert.deepEqual(
           acp
@@ -3666,7 +3666,7 @@ describe("AcpAdapter", () => {
       assert.equal(forked.forkedFrom?.providerThreadId, sourceProviderThread.id);
       assert.deepEqual(forkActivation?.mcpServers, [
         {
-          name: "t3-code",
+          name: "helmline",
           command: process.execPath,
           args: [
             process.argv[1] === undefined ? "t3" : NodePath.resolve(process.argv[1]),
@@ -3674,8 +3674,8 @@ describe("AcpAdapter", () => {
           ],
           env: [
             { name: "ELECTRON_RUN_AS_NODE", value: "1" },
-            { name: "T3_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:43123/mcp" },
-            { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer target-thread-token" },
+            { name: "HELMLINE_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:43123/mcp" },
+            { name: "HELMLINE_ACP_MCP_AUTHORIZATION", value: "Bearer target-thread-token" },
           ],
         },
       ]);
@@ -3694,14 +3694,14 @@ describe("AcpAdapter", () => {
       assert.equal(
         yield* runEnvTerminal(
           "mock-child-session-without-credential-scope",
-          "process.stdout.write(process.env.T3_ACP_MCP_AUTHORIZATION ?? '')",
+          "process.stdout.write(process.env.HELMLINE_ACP_MCP_AUTHORIZATION ?? '')",
         ),
         "",
       );
       assert.equal(
         yield* runEnvTerminal(
           `${SESSION_ID}-fork`,
-          "process.stdout.write(`${process.env.HELMLINE_THREAD_ID ?? ''}\n${process.env.T3_ACP_MCP_AUTHORIZATION ?? ''}`)",
+          "process.stdout.write(`${process.env.HELMLINE_THREAD_ID ?? ''}\n${process.env.HELMLINE_ACP_MCP_AUTHORIZATION ?? ''}`)",
         ),
         "thread-acp-native-fork-target\nBearer target-thread-token",
       );
@@ -3755,7 +3755,7 @@ describe("AcpAdapter", () => {
         flavor: { interruptPromptOnCancel: true },
         runtime: {
           onPrompt: Effect.fn("sseStop.onPrompt")(function* (_p, _o, ctrl) {
-            const conn = yield* ctrl.mcpConnect({ serverId: "t3-code" });
+            const conn = yield* ctrl.mcpConnect({ serverId: "helmline" });
             yield* ctrl
               .mcpMessage({
                 connectionId: conn.connectionId,
@@ -4018,7 +4018,7 @@ describe("AcpAdapter", () => {
       });
       assert.isString(rolledBack.providerThread.nativeThreadRef?.nativeId);
       assert.equal(
-        acp.runtimeInputs[1]?.processEnvironment?.T3_ACP_MCP_AUTHORIZATION,
+        acp.runtimeInputs[1]?.processEnvironment?.HELMLINE_ACP_MCP_AUTHORIZATION,
         "Bearer rollback-target-token",
       );
       assert.equal(
@@ -4028,7 +4028,7 @@ describe("AcpAdapter", () => {
       const mcp = acp.runtimeInputs[1]?.mcpServers?.[0];
       assert.equal(
         (mcp !== undefined && "env" in mcp && Array.isArray(mcp.env) ? mcp.env : undefined)?.find(
-          (v) => v.name === "T3_ACP_MCP_AUTHORIZATION",
+          (v) => v.name === "HELMLINE_ACP_MCP_AUTHORIZATION",
         )?.value,
         "Bearer rollback-target-token",
       );
@@ -5309,7 +5309,7 @@ describe("AcpAdapter", () => {
       assert.equal(lookups, 2);
       assert.deepEqual(
         opened.runtimeInputs[0]?.mcpServers?.flatMap((server) =>
-          "command" in server && server.name !== "t3-code" ? [server.command] : [],
+          "command" in server && server.name !== "helmline" ? [server.command] : [],
         ),
         ["/resolved/srv1-bin", "missing-bin"],
       );
@@ -5319,7 +5319,7 @@ describe("AcpAdapter", () => {
         command: process.execPath,
         args: [
           "-e",
-          "process.stdout.write(`${process.env.HELMLINE_THREAD_ID}|${process.env.T3_ACP_MCP_AUTHORIZATION}`)",
+          "process.stdout.write(`${process.env.HELMLINE_THREAD_ID}|${process.env.HELMLINE_ACP_MCP_AUTHORIZATION}`)",
         ],
       });
       yield* controller.terminalWaitForExit({

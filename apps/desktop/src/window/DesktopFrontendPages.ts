@@ -85,7 +85,7 @@ footer a:hover { color: var(--text); text-decoration: underline; }
 <code>vp run dev:web</code>
 </div>
 <div class="source">
-<input id="source" name="source" aria-invalid="${!!error}" ${error ? 'aria-describedby="error"' : ""} required autofocus autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:5733" value="${escapeHtml(source)}">
+<input id="source" name="source" aria-invalid="${!!error}" ${error ? 'aria-describedby="error"' : ""} required autofocus autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:16733" value="${escapeHtml(source)}">
 <button type="submit" form="browse">
 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v2M3 8v11m0 0 3-9h17l-3 9a2 2 0 0 1-2 1H5a2 2 0 0 1-2-1Z"/></svg>
 ${escapeHtml(m(msg("Browse…")))}

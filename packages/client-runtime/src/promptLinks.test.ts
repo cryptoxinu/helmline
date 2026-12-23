@@ -139,11 +139,11 @@ describe("parseNewThreadLink", () => {
   });
 
   it("reads a pull request by GitHub short form or by any known host's URL", () => {
-    const t3code = { repository: github("example/helmline"), number: 42 };
+    const helmline = { repository: github("example/helmline"), number: 42 };
     for (const [pr, pullRequest] of [
-      ["example/helmline/42", t3code],
-      ["example/helmline#42", t3code],
-      ["https://github.com/example/helmline/pull/42/files", t3code],
+      ["example/helmline/42", helmline],
+      ["example/helmline#42", helmline],
+      ["https://github.com/example/helmline/pull/42/files", helmline],
       [
         "https://bitbucket.org/atlassian/python-bitbucket/pull-requests/7/overview",
         {
@@ -213,7 +213,7 @@ describe("findPromptLinkProjects", () => {
     const projects = [
       {
         id: "fork",
-        repositoryIdentity: identity("github.com/example/helmline", "github.com/me/t3code"),
+        repositoryIdentity: identity("github.com/example/helmline", "github.com/me/helmline"),
       },
       { id: "none", repositoryIdentity: null },
       {
@@ -221,13 +221,13 @@ describe("findPromptLinkProjects", () => {
         archivedAt: "2026-12-01T00:00:00.000Z",
         repositoryIdentity: identity("github.com/example/helmline"),
       },
-      { id: "recent", repositoryIdentity: identity("github.com/PingDotGG/T3Code") },
+      { id: "recent", repositoryIdentity: identity("github.com/PingDotGG/Helmline") },
       { id: "older", repositoryIdentity: identity("github.com/example/helmline") },
     ];
     const ids = (path: string) =>
       findPromptLinkProjects(projects, github(path)).map((project) => project.id);
     expect(ids("example/helmline")).toEqual(["recent", "older"]);
-    expect(ids("me/t3code")).toEqual(["fork"]);
+    expect(ids("me/helmline")).toEqual(["fork"]);
     expect(ids("gitlab/x")).toEqual([]);
 
     expect(

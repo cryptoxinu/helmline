@@ -101,7 +101,7 @@ entitlement, and native Sign in with Apple entitlement; builds without this opt-
 
 ```bash
 HELMLINE_IOS_PERSONAL_TEAM=1 \
-HELMLINE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.t3code.dev \
+HELMLINE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.helmline.dev \
 vp run ios:dev
 ```
 
@@ -115,7 +115,7 @@ The Personal Team equivalent also needs a unique bundle identifier:
 
 ```bash
 HELMLINE_IOS_PERSONAL_TEAM=1 \
-HELMLINE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.t3code \
+HELMLINE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.helmline \
 vp run ios:release
 ```
 

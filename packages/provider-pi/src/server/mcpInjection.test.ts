@@ -2,11 +2,11 @@ import { assert, describe, expect, it } from "@effect/vitest";
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 
 import {
-  T3_MCP_BEARER_ENV,
-  T3_MCP_BROWSER_TOOLS_ENV,
-  T3_MCP_URL_ENV,
-  T3_PI_RUNTIME_MODE_ENV,
-  T3_PI_MCP_EXTENSION_PATH_ENV,
+  HELMLINE_MCP_BEARER_ENV,
+  HELMLINE_MCP_BROWSER_TOOLS_ENV,
+  HELMLINE_MCP_URL_ENV,
+  HELMLINE_PI_RUNTIME_MODE_ENV,
+  HELMLINE_PI_MCP_EXTENSION_PATH_ENV,
 } from "./mcpExtensionSource.ts";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -66,8 +66,8 @@ describe("pi Helmline MCP injection", () => {
       "/tmp/cache/pi-t3-mcp-extension.ts",
     ]);
     assert.notInclude(launch.args, "--no-extensions");
-    assert.equal(launch.env[T3_MCP_URL_ENV], "http://127.0.0.1:43123/mcp");
-    assert.equal(launch.env[T3_MCP_BEARER_ENV], "secret-pi-token");
+    assert.equal(launch.env[HELMLINE_MCP_URL_ENV], "http://127.0.0.1:43123/mcp");
+    assert.equal(launch.env[HELMLINE_MCP_BEARER_ENV], "secret-pi-token");
     for (const preview of [false, true]) {
       const gated = buildPiRpcLaunch({
         launchArgs: [],
@@ -75,18 +75,21 @@ describe("pi Helmline MCP injection", () => {
         extensionPath: "/tmp/extension.ts",
         mcpSession: { ...mcpSession, capabilities: new Set(preview ? ["preview" as const] : []) },
       });
-      assert.equal(gated.env[T3_MCP_BROWSER_TOOLS_ENV], preview ? "1" : "0");
+      assert.equal(gated.env[HELMLINE_MCP_BROWSER_TOOLS_ENV], preview ? "1" : "0");
     }
-    assert.equal(launch.env[T3_PI_RUNTIME_MODE_ENV], "approval-required");
-    assert.equal(launch.env[T3_PI_MCP_EXTENSION_PATH_ENV], "/tmp/cache/pi-t3-mcp-extension.ts");
+    assert.equal(launch.env[HELMLINE_PI_RUNTIME_MODE_ENV], "approval-required");
+    assert.equal(
+      launch.env[HELMLINE_PI_MCP_EXTENSION_PATH_ENV],
+      "/tmp/cache/pi-t3-mcp-extension.ts",
+    );
 
     const permissionOnly = buildPiRpcLaunch({
       launchArgs: [],
       environment: {
-        [T3_MCP_URL_ENV]: "http://127.0.0.1:9999/stale",
-        [T3_MCP_BEARER_ENV]: "stale-token",
-        [T3_MCP_BROWSER_TOOLS_ENV]: "1",
-        [T3_PI_MCP_EXTENSION_PATH_ENV]: "/stale/extension.ts",
+        [HELMLINE_MCP_URL_ENV]: "http://127.0.0.1:9999/stale",
+        [HELMLINE_MCP_BEARER_ENV]: "stale-token",
+        [HELMLINE_MCP_BROWSER_TOOLS_ENV]: "1",
+        [HELMLINE_PI_MCP_EXTENSION_PATH_ENV]: "/stale/extension.ts",
       },
       mcpSession: undefined,
       extensionPath: "/tmp/cache/pi-t3-mcp-extension.ts",
@@ -98,12 +101,12 @@ describe("pi Helmline MCP injection", () => {
       "--extension",
       "/tmp/cache/pi-t3-mcp-extension.ts",
     ]);
-    assert.isUndefined(permissionOnly.env[T3_MCP_URL_ENV]);
-    assert.isUndefined(permissionOnly.env[T3_MCP_BEARER_ENV]);
-    assert.isUndefined(permissionOnly.env[T3_MCP_BROWSER_TOOLS_ENV]);
-    assert.equal(permissionOnly.env[T3_PI_RUNTIME_MODE_ENV], "auto-accept-edits");
+    assert.isUndefined(permissionOnly.env[HELMLINE_MCP_URL_ENV]);
+    assert.isUndefined(permissionOnly.env[HELMLINE_MCP_BEARER_ENV]);
+    assert.isUndefined(permissionOnly.env[HELMLINE_MCP_BROWSER_TOOLS_ENV]);
+    assert.equal(permissionOnly.env[HELMLINE_PI_RUNTIME_MODE_ENV], "auto-accept-edits");
     assert.equal(
-      permissionOnly.env[T3_PI_MCP_EXTENSION_PATH_ENV],
+      permissionOnly.env[HELMLINE_PI_MCP_EXTENSION_PATH_ENV],
       "/tmp/cache/pi-t3-mcp-extension.ts",
     );
   });

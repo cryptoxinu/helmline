@@ -192,7 +192,7 @@ describe("pull request list answers across a reload", () => {
       provider: SourceControlProviderKind.make("github"),
       host: "github.com",
       projectId: ProjectId.make("project-1"),
-      projectTitle: "t3code",
+      projectTitle: "helmline",
       repository: "example/helmline",
       number,
       title: `Pull request ${number}`,
@@ -224,7 +224,9 @@ describe("pull request list answers across a reload", () => {
           detail: null,
         },
       ],
-      errors: [{ projectId: ProjectId.make("project-1"), projectTitle: "t3code", message: "boom" }],
+      errors: [
+        { projectId: ProjectId.make("project-1"), projectTitle: "helmline", message: "boom" },
+      ],
       truncated: true,
       nextCursors: { "example/helmline": "cursor-1" },
     }) as PullRequestListResult;
@@ -280,7 +282,7 @@ describe("pull request list answers across a reload", () => {
   const project: EnvironmentProject = {
     id: checkout.projectId,
     environmentId: gitlabEnvironment,
-    title: "t3code",
+    title: "helmline",
     workspaceRoot: "/repo",
     repositoryIdentity: {
       canonicalKey: "gitlab.com/example/helmline",

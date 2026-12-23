@@ -195,7 +195,7 @@ describe("CloudManagedEndpointRuntime", () => {
   it.effect("reads the public hostname and its origin from cloudflared's remote config", () =>
     Effect.gen(function* () {
       let ingress: unknown = [
-        { hostname: "env.example.helmline.invalid", service: "http://127.0.0.1:3773" },
+        { hostname: "env.example.helmline.invalid", service: "http://127.0.0.1:14773" },
         { service: "http_status:404" },
       ];
       const httpClient = HttpClient.make((request) =>
@@ -244,7 +244,7 @@ describe("CloudManagedEndpointRuntime", () => {
       expect(yield* runtime.inspectConnector).toMatchObject({
         readyConnections: 4,
         hostname: "env.example.helmline.invalid",
-        origin: "http://127.0.0.1:3773",
+        origin: "http://127.0.0.1:14773",
       });
       // Before the edge pushes a config, the origin is unknown rather than wrong.
       for (const missing of [null, undefined]) {
@@ -907,19 +907,19 @@ describe("CloudManagedEndpointRuntime", () => {
         providerKind: "cloudflare_tunnel",
         connectorToken: "token-1",
         tunnelId: "tunnel-1",
-        tunnelName: "t3-code-env-1",
+        tunnelName: "helmline-env-1",
       });
       yield* runtime.applyConfig({
         providerKind: "cloudflare_tunnel",
         connectorToken: "token-1",
         tunnelId: "tunnel-1",
-        tunnelName: "t3-code-env-1",
+        tunnelName: "helmline-env-1",
       });
       yield* runtime.applyConfig({
         providerKind: "cloudflare_tunnel",
         connectorToken: "token-2",
         tunnelId: "tunnel-1",
-        tunnelName: "t3-code-env-1",
+        tunnelName: "helmline-env-1",
       });
       const stopped = yield* runtime.applyConfig(null);
 

@@ -11239,9 +11239,8 @@
     " をこのデバイスから削除しますか？"
   ],
   "e4881cc289fa945c": "ここに保存されているペアリング、資格情報、キャッシュされたスレッドが削除されます。",
-  "a9e922ec424dbdc1": [
-    "Helmline Connect アカウントには残り、ホストの枠も使用し続けます。枠を空けるには",
-    " ",
+  "8b0660f7156de4c2": [
+    "Helmline Connect アカウントには残り、ホストの枠も使用し続けます。枠を空けるには ",
     {
       "i": 1,
       "v": "v"
@@ -12476,8 +12475,8 @@
   "6241613a3f318352": "Control UI を開き、[+]、[Plugins] の順に選んで、[Add MCP server] を選択します。",
   "32d4f2bfe10b233d": "URL を貼り付け、Streamable HTTP と OAuth を選択します。",
   "5788fa069068d1f3": "[Settings] → [MCP] で、そのサーバーの [Sign in] を選択します。",
-  "b1452506ac0b94fd": "~/.hermes/config.yaml の mcp_servers に、URL と auth: oauth を指定して t3code を追加します。",
-  "42134b796d771b20": "hermes mcp login t3code を実行します。",
+  "6c795146bbc40a36": "~/.hermes/config.yaml の mcp_servers に、URL と auth: oauth を指定して helmline を追加します。",
+  "a32bed8a841cc8d0": "hermes mcp login helmline を実行します。",
   "6ab787ab74ebe25a": "リモートホストの場合は、求められたら最終的な URL を貼り付けます。",
   "e6f1128f8a926ccc": "OAuth を使用するリモート MCP サーバーを追加します。",
   "40c30cb1f107e528": ["URL をコピーして ", ["app"], " を開く"],
@@ -17802,8 +17801,8 @@
   "217b8df0fc8e3f8c": "MCP の URL をコピーする際にクリップボード API を利用できませんでした。",
   "1cd9f4b9279781b9": "MCP の URL をクリップボードにコピーできませんでした。",
   "874677ba5dd6e121": "MCP URL をコピーしました",
-  "1c2db511899e1153": [
-    "エージェントに追加してください。例: claude mcp add --transport http t3 ",
+  "ea02fb00ac648d34": [
+    "エージェントに追加してください。例: claude mcp add --transport http helmline ",
     ["url"]
   ],
   "2fb402f2177b704f": "MCP URL をコピーできませんでした",

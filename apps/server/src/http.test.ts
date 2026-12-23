@@ -224,7 +224,7 @@ describe("browser API CORS", () => {
       ServerConfig.ServerConfig,
       Effect.map(ServerConfig.ServerConfig, (config) => ({
         ...config,
-        devUrl: new URL("http://127.0.0.1:5733"),
+        devUrl: new URL("http://127.0.0.1:16733"),
       })),
     ).pipe(Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "http-dev-cors-test-" })));
     const layerApp = Layer.merge(layerRoute, ServerHttp.layerBrowserApiCors).pipe(
@@ -251,10 +251,10 @@ describe("browser API CORS", () => {
       const allowed = await handler(
         new Request("https://dev.example/api/environment", {
           method: "GET",
-          headers: { origin: "http://127.0.0.1:5733" },
+          headers: { origin: "http://127.0.0.1:16733" },
         }),
       );
-      expect(allowed.headers.get("access-control-allow-origin")).toBe("http://127.0.0.1:5733");
+      expect(allowed.headers.get("access-control-allow-origin")).toBe("http://127.0.0.1:16733");
       expect(allowed.headers.get("access-control-allow-credentials")).toBe("true");
 
       const disallowed = await handler(
@@ -436,7 +436,7 @@ describe("desktop readiness proof", () => {
           (query: string) =>
             Effect.promise(() =>
               handler(
-                new Request(`http://172.20.84.98:3773${DESKTOP_READINESS_PROOF_PATH}${query}`),
+                new Request(`http://172.20.84.98:14773${DESKTOP_READINESS_PROOF_PATH}${query}`),
               ),
             ),
       ),

@@ -118,7 +118,7 @@ const ORIGIN_HOST = Host.define("environment-1", {
 });
 const LOCAL_HOST = Host.define("local-environment", {
   label: "Local",
-  httpBaseUrl: "http://localhost:3773",
+  httpBaseUrl: "http://localhost:14773",
 });
 const LOCAL_ORIGIN_HOST = Host.define("local-origin", {
   label: "Local origin",

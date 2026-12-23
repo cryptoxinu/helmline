@@ -32,7 +32,7 @@ import {
 } from "@t3tools/provider-opencode/testing";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
 import { makeProviderReplayGate } from "@t3tools/provider-testing/replayGate";
-import { T3_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
+import { HELMLINE_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
 import {
   htmlRenderFromToolItem,
   sentMessageFromToolItem,
@@ -112,8 +112,8 @@ const ev = (
 });
 
 const mcpRules = [
-  rule("t3-code-*", "*", "deny"),
-  rule("t3-code-c26f2f1fb6fbbcc2_*", "*", "allow"),
+  rule("helmline-*", "*", "deny"),
+  rule("helmline-c26f2f1fb6fbbcc2_*", "*", "allow"),
   rule("t3u-*", "*", "deny"),
 ];
 const t3Rules = [rule("*", "*", "allow"), ...mcpRules];
@@ -369,7 +369,7 @@ const withInstructions = (
         ...entries.slice(0, at),
         ...req("session.instructions.entry.put", {
           sessionID: SESSION,
-          key: "t3-code",
+          key: "helmline",
           value: "<any>",
         }),
         ...entries.slice(at),
@@ -723,7 +723,7 @@ const setMcpSession = (
     threadId,
     providerSessionId: "mcp:opencode2-adapter",
     providerInstanceId: instanceId,
-    endpoint: "http://127.0.0.1:3773/mcp",
+    endpoint: "http://127.0.0.1:14773/mcp",
     authorizationHeader: "Bearer thread-credential",
     browserToolsAvailable: false,
     ...(tools ? { tools } : {}),
@@ -2554,7 +2554,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     "keeps MCP %s as a dynamic tool through its lifecycle",
     (toolName) =>
       Effect.gen(function* () {
-        const name = toolName === "html_preview" ? `t3-code-web_${toolName}` : toolName;
+        const name = toolName === "html_preview" ? `helmline-web_${toolName}` : toolName;
         const input = { html: "<p>Preview</p>" };
         const { harness, thread } = yield* openResumed([
           ...promptSeq(),
@@ -2690,7 +2690,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const server = "t3-code-c26f2f1fb6fbbcc2";
+        const server = "helmline-c26f2f1fb6fbbcc2";
         const pages = [
           { html: "<p>orbits</p>", title: "Orbits", height: 480 },
           { html: "<p>scale</p>", title: "Scale", height: 1490 },
@@ -2767,7 +2767,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
                 tc("search", { query: "html" }),
                 tc(`${server}.html_preview`, { html: pages[0]!.html, width: 728 }),
                 tc(`${server}.html_render`, pages[0]!),
-                tc("t3-code-thread_other.html_render", pages[1]!),
+                tc("helmline-thread_other.html_render", pages[1]!),
                 tc(`${server}.html_render`, pages[1]!),
               ],
               truncated: false,
@@ -2907,13 +2907,13 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
         yield* setMcpSession(mcp);
-        const server = "t3-code-c26f2f1fb6fbbcc2";
+        const server = "helmline-c26f2f1fb6fbbcc2";
         const addT3 = out("mcp.add", {
           server,
           "location[directory]": WORK,
           config: {
             type: "remote",
-            url: "http://127.0.0.1:3773/mcp",
+            url: "http://127.0.0.1:14773/mcp",
             headers: { Authorization: "Bearer thread-credential" },
             oauth: false,
           },
@@ -2929,7 +2929,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             reply("mcp.add", { status: 500, body: { message: "MCP unavailable" } }),
             ...req("session.instructions.entry.put", {
               sessionID: SESSION,
-              key: "t3-code",
+              key: "helmline",
               value: buildRuntimeInstructions({ harness: "OpenCode", model: bigPickle.model }),
             }),
             ...promptSeq(),
@@ -2954,11 +2954,11 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         ];
         const names = yield* Effect.forEach(ids, t3McpServerName);
         for (const name of names) {
-          assert.match(name, /^t3-code-[0-9a-f]{16}$/);
-          for (const tool of T3_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
+          assert.match(name, /^helmline-[0-9a-f]{16}$/);
+          for (const tool of HELMLINE_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
         }
         assert.equal(new Set(names).size, ids.length);
-        assert.equal(names[0], "t3-code-63abb5df2b188bdd");
+        assert.equal(names[0], "helmline-63abb5df2b188bdd");
         assert.equal(yield* t3McpServerName(threadId), server);
       }),
   );
@@ -3012,7 +3012,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           ...addMcp("docs_wiki"),
           ...req("session.instructions.entry.put", {
             sessionID: SESSION,
-            key: "t3-code",
+            key: "helmline",
             value: "<any>",
           }),
           ...promptSeq(),
@@ -3087,7 +3087,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             ),
             ...req("session.instructions.entry.put", {
               sessionID: SESSION,
-              key: "t3-code",
+              key: "helmline",
               value: "<any>",
             }),
             ...promptSeq(),
@@ -3776,7 +3776,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         ...promptSeq("<any>", "msg_recorded_turn_a", SESSION),
         ...req("session.instructions.entry.put", {
           sessionID: OTHER,
-          key: "t3-code",
+          key: "helmline",
           value: "<any>",
         }),
         ...promptSeq("<any>", "msg_recorded_turn_b", OTHER),
@@ -3817,8 +3817,8 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             sessionID: FORK,
             permissions: [
               rule("*", "*", "allow"),
-              rule("t3-code-*", "*", "deny"),
-              rule("t3-code-7c81f4ba96860743_*", "*", "allow"),
+              rule("helmline-*", "*", "deny"),
+              rule("helmline-7c81f4ba96860743_*", "*", "allow"),
               rule("t3u-*", "*", "deny"),
             ],
           }),

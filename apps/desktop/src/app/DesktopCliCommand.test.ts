@@ -324,7 +324,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
     Effect.gen(function* () {
       if ((yield* HostProcess.Platform) !== "win32") return;
       // A throwaway HKCU subkey, never the real HKCU\Environment.
-      const subKey = `Software\\T3CodeCliPathTest_${yield* Random.nextIntBetween(0, 0xffffff)}`;
+      const subKey = `Software\\HelmlineCliPathTest_${yield* Random.nextIntBetween(0, 0xffffff)}`;
       const koffi = yield* Effect.promise(() => import("koffi"));
       const deleteKey = koffi
         .load("advapi32.dll")

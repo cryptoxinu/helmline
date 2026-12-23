@@ -28,7 +28,7 @@ Object.assign(process.env, repoEnv);
 // Signal single-origin dev explicitly; loadRepoEnv can restore deleted URL keys from .env.
 const isSingleOriginDev = process.env.HELMLINE_SINGLE_ORIGIN_DEV === "1";
 
-const port = Number(process.env.PORT ?? 5733);
+const port = Number(process.env.PORT ?? 16733);
 // The dev runner names the address its announced URL uses; a HOST from .env must not move the
 // bind elsewhere, where another account could serve that URL.
 const runnerHost = process.env.HELMLINE_DEV_WEB_HOST?.trim();
@@ -119,7 +119,7 @@ const browserTestApiPort = 20_000 + ((Hash.string(import.meta.dirname) >>> 0) % 
 // interception (Fetch.enable can reply before the test frame's requests pass through it).
 function pendingResponsePlugin(): Plugin {
   return {
-    name: "t3code:test-pending-response",
+    name: "helmline:test-pending-response",
     configureServer(server) {
       server.middlewares.use("/__test-pending/", () => {});
     },
@@ -237,7 +237,7 @@ const devProxyTarget = resolveDevProxyTarget(
 // Brotli quality 5 encodes in hundreds of ms; default quality 11 would replace transfer stalls with encode stalls.
 function devCompressionPlugin(): Plugin {
   return {
-    name: "t3code:dev-compression",
+    name: "helmline:dev-compression",
     apply: "serve",
     configureServer(server) {
       server.middlewares.use(
@@ -253,7 +253,7 @@ function devCompressionPlugin(): Plugin {
 // which blanks the app at boot. Fail the build instead of shipping it.
 function chunkCycleGuardPlugin(): Plugin {
   return {
-    name: "t3code:chunk-cycle-guard",
+    name: "helmline:chunk-cycle-guard",
     apply: "build",
     generateBundle(_options, bundle) {
       const done = new Set<string>();
@@ -278,7 +278,7 @@ function chunkCycleGuardPlugin(): Plugin {
 // only be loaded by output that spells it; unhashed ones (PDF.js decoders) are looked up by name.
 function dropUnreferencedAssetsPlugin(): Plugin {
   return {
-    name: "t3code:drop-unreferenced-assets",
+    name: "helmline:drop-unreferenced-assets",
     apply: "build",
     enforce: "post",
     generateBundle(_options, bundle) {
@@ -354,7 +354,7 @@ function dropUnreferencedAssetsPlugin(): Plugin {
 const CJK_SLICE_ENTRY = /^[ \t]*"[^"\n/]+\/[^"\n]*": \(\) => new URL\([^\n]*\),?[ \t]*$/gm;
 function wholeCjkFontsOnlyPlugin(): Plugin {
   return {
-    name: "t3code:whole-cjk-fonts-only",
+    name: "helmline:whole-cjk-fonts-only",
     transform(code, id) {
       if (!/[/\\]@betteroffice[/\\]fonts-cjk[/\\]dist[/\\]index\.js$/.test(id)) return;
       const stripped = code.replace(CJK_SLICE_ENTRY, "");
@@ -368,7 +368,7 @@ function wholeCjkFontsOnlyPlugin(): Plugin {
 // a copy of every changed chunk from every rebuild. Fixed names overwrite the previous copy.
 function bundledDevStableNamesPlugin(): Plugin {
   return {
-    name: "t3code:bundled-dev-stable-names",
+    name: "helmline:bundled-dev-stable-names",
     apply: "serve",
     outputOptions: (options) => ({
       ...options,
@@ -384,7 +384,7 @@ function bundledDevStableNamesPlugin(): Plugin {
 function bootstrapTitlePlugin(): Plugin {
   let development = false;
   return {
-    name: "t3code:bootstrap-title",
+    name: "helmline:bootstrap-title",
     configResolved(config) {
       // The same flag Vite exposes to the app as import.meta.env.DEV.
       development = !config.isProduction;

@@ -719,7 +719,7 @@ describe("pressure levels", () => {
 });
 
 describe("HostResources pressure on Linux", () => {
-  const scope = "/agents/owned/t3code-claude-0123abcd.scope";
+  const scope = "/agents/owned/helmline-claude-0123abcd.scope";
   const pressured = (
     overrides: Record<string, ReadonlyArray<string>>,
     probes: ReturnType<typeof makeHostProbes> = makeHostProbes(),

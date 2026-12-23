@@ -1,4 +1,4 @@
-export type T3McpToolLogo = "t3-code";
+export type T3McpToolLogo = "helmline";
 
 export interface T3McpToolPresentation {
   readonly displayName: string;
@@ -102,25 +102,25 @@ export type T3McpToolSummaryAction =
 export interface T3McpToolDefinition {
   readonly displayName: string;
   readonly labels: readonly [action: string, running: string, completed: string, detail: string];
-  readonly icon: "t3-code" | "browser" | "device" | "pull-request";
+  readonly icon: "helmline" | "browser" | "device" | "pull-request";
   readonly summaryAction: T3McpToolSummaryAction;
 }
 
 function tool(
   labels: T3McpToolDefinition["labels"],
   summaryAction: T3McpToolSummaryAction,
-  icon: T3McpToolDefinition["icon"] = "t3-code",
+  icon: T3McpToolDefinition["icon"] = "helmline",
   displayName = `${labels[0]} ${labels[3]}`,
 ): T3McpToolDefinition {
   return { displayName, labels, icon, summaryAction };
 }
 
-// Codex registers "t3-code-direct" for Helmline tools kept out of Code Mode.
-const T3_MCP_SERVER_ALIASES = new Set([
-  "t3-code",
+// Codex registers "helmline-direct" for Helmline tools kept out of Code Mode.
+const HELMLINE_MCP_SERVER_ALIASES = new Set([
+  "helmline",
   "t3_code",
-  "t3code",
-  "t3-code-direct",
+  "helmline",
+  "helmline-direct",
   "t3_code_direct",
 ]);
 
@@ -136,7 +136,7 @@ const PULL_REQUEST_SEARCH = tool(
   "pull-request",
 );
 
-const T3_MCP_TOOL_DEFINITIONS = {
+const HELMLINE_MCP_TOOL_DEFINITIONS = {
   link_pull_request: tool(
     ["Link", "Linking", "Linked", "a pull request"],
     "link-pr",
@@ -494,11 +494,14 @@ const T3_MCP_TOOL_DEFINITIONS = {
 } satisfies Record<string, T3McpToolDefinition>;
 
 /** Every Helmline MCP tool with row and summary copy; the server type-checks its toolkits against it. */
-export type T3McpToolId = keyof typeof T3_MCP_TOOL_DEFINITIONS;
+export type T3McpToolId = keyof typeof HELMLINE_MCP_TOOL_DEFINITIONS;
 
-const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = T3_MCP_TOOL_DEFINITIONS;
+const HELMLINE_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> =
+  HELMLINE_MCP_TOOL_DEFINITIONS;
 
-export const T3_MCP_TOOL_NAMES: ReadonlySet<string> = new Set(Object.keys(T3_MCP_TOOLS));
+export const HELMLINE_MCP_TOOL_NAMES: ReadonlySet<string> = new Set(
+  Object.keys(HELMLINE_MCP_TOOLS),
+);
 
 function normalizeT3McpToolLabel(value: string): string {
   return value.replace(/\s+(?:complete|completed)\s*$/i, "").trim();
@@ -528,13 +531,13 @@ function parseT3McpToolName(value: string): string | null {
     const { server, tool } = mcpMatch.groups;
     return server !== undefined &&
       tool !== undefined &&
-      T3_MCP_SERVER_ALIASES.has(server.toLowerCase())
+      HELMLINE_MCP_SERVER_ALIASES.has(server.toLowerCase())
       ? tool
       : null;
   }
 
   const namespaceMatch =
-    /^(?<server>t3[-_]code[-_]direct|t3-code|t3_code|t3code)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
+    /^(?<server>t3[-_]code[-_]direct|helmline|t3_code|helmline)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
       label,
     );
   if (namespaceMatch?.groups) {
@@ -543,23 +546,23 @@ function parseT3McpToolName(value: string): string | null {
 
   const prefixed = /^(?:mcp[-_]{1,2})?t3[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
   const candidate = prefixed?.groups?.tool ?? label;
-  if (Object.hasOwn(T3_MCP_TOOLS, candidate)) return candidate;
+  if (Object.hasOwn(HELMLINE_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
-  if (!/^t3-code-/i.test(label)) return null;
+  if (!/^helmline-/i.test(label)) return null;
   let longest: string | null = null;
-  for (const tool of Object.keys(T3_MCP_TOOLS)) {
+  for (const tool of Object.keys(HELMLINE_MCP_TOOLS)) {
     if (label.endsWith(`_${tool}`) && tool.length > (longest?.length ?? 0)) longest = tool;
   }
   return longest;
 }
 
 export function isT3McpServerName(server: string): boolean {
-  return T3_MCP_SERVER_ALIASES.has(server.toLowerCase());
+  return HELMLINE_MCP_SERVER_ALIASES.has(server.toLowerCase());
 }
 
 export function resolveT3McpToolId(toolName: string | null | undefined): string | null {
   const name = toolName == null ? null : resolveT3McpToolName(toolName);
-  return name !== null && Object.hasOwn(T3_MCP_TOOLS, name) ? name : null;
+  return name !== null && Object.hasOwn(HELMLINE_MCP_TOOLS, name) ? name : null;
 }
 
 type SummaryInput = Readonly<Record<string, unknown>>;
@@ -584,7 +587,7 @@ export function resolveT3McpToolDefinition(
   input?: unknown,
 ): T3McpToolDefinition | null {
   const name = toolName == null ? null : resolveT3McpToolName(toolName);
-  if (name === null || !Object.hasOwn(T3_MCP_TOOLS, name)) return null;
+  if (name === null || !Object.hasOwn(HELMLINE_MCP_TOOLS, name)) return null;
   const fields = asSummaryInput(input);
   if (name === "pull_request_list") {
     const query = fields?.query ?? asSummaryInput(fields?.args)?.query;
@@ -593,9 +596,9 @@ export function resolveT3McpToolDefinition(
   if (name === "t3_mcp_server_update" && fields?.server === null) return MCP_SERVER_REMOVE;
   const action = fields?.action;
   const actionTool = typeof action === "string" ? ACTION_TOOLS[name]?.(action) : undefined;
-  return actionTool !== undefined && Object.hasOwn(T3_MCP_TOOLS, actionTool)
-    ? T3_MCP_TOOLS[actionTool]!
-    : T3_MCP_TOOLS[name]!;
+  return actionTool !== undefined && Object.hasOwn(HELMLINE_MCP_TOOLS, actionTool)
+    ? HELMLINE_MCP_TOOLS[actionTool]!
+    : HELMLINE_MCP_TOOLS[name]!;
 }
 
 /** Tools whose summary depends on which fields a call sets. */
@@ -624,5 +627,5 @@ export function resolveT3McpToolPresentation(
   input?: unknown,
 ): T3McpToolPresentation | null {
   const definition = resolveT3McpToolDefinition(toolName, input);
-  return definition === null ? null : { displayName: definition.displayName, logo: "t3-code" };
+  return definition === null ? null : { displayName: definition.displayName, logo: "helmline" };
 }

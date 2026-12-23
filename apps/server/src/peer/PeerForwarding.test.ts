@@ -380,8 +380,8 @@ const seedBoxState = Layer.effectDiscard(
       type: "project.created",
       payload: {
         projectId: boxProject,
-        title: "t3code",
-        workspaceRoot: "/box/t3code",
+        title: "helmline",
+        workspaceRoot: "/box/helmline",
         defaultModelSelection: null,
         scripts: [],
         createdAt: "2026-10-18T00:00:00.000Z",
@@ -863,8 +863,8 @@ it.effect("brings a repository to a linked environment, only through full access
   Effect.scoped(
     Effect.gen(function* () {
       const { a, b, seen } = yield* setupLinked("full-access");
-      const clone = { repository: "example/helmline", destinationPath: "/home/box/t3code" };
-      const register = { title: "t3code", workspaceRoot: "/home/box/t3code" };
+      const clone = { repository: "example/helmline", destinationPath: "/home/box/helmline" };
+      const register = { title: "helmline", workspaceRoot: "/home/box/helmline" };
 
       const cloned = yield* a.call("thread:laptop-full", "t3_project_clone", {
         environmentId: box.environmentId,

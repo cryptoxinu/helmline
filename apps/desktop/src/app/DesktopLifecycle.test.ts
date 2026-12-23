@@ -265,16 +265,16 @@ describe("DesktopLifecycle", () => {
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),
-        Effect.provideService(HostProcess.ExecutablePath, "/opt/Helmline/t3code"),
+        Effect.provideService(HostProcess.ExecutablePath, "/opt/Helmline/helmline"),
         Effect.provideService(HostProcess.Arguments, [
-          "/opt/Helmline/t3code",
+          "/opt/Helmline/helmline",
           "--no-sandbox",
           "T3CODE://pair?token=spent",
           "helmline://new?prompt=hello",
         ]),
       );
 
-      assert.deepEqual(options, { execPath: "/opt/Helmline/t3code", args: ["--no-sandbox"] });
+      assert.deepEqual(options, { execPath: "/opt/Helmline/helmline", args: ["--no-sandbox"] });
     }),
   );
 

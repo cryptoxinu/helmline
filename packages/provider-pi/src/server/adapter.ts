@@ -91,7 +91,7 @@ import {
   PI_FILE_CHANGE_TOOLS,
   PI_T3_COMPACTION_EXTENSION_SOURCE,
   PI_T3_SUGGESTION_GUARD_EXTENSION_SOURCE,
-  T3_PI_CACHE_SESSION_ID_ENV,
+  HELMLINE_PI_CACHE_SESSION_ID_ENV,
   PI_T3_COMPACTION_POINT_COMMAND,
   PI_T3_COMPACTION_POINT_STATUS,
   PI_T3_PREPARED_COMPACTION_COMMAND,
@@ -3463,7 +3463,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             liveLike: true,
             ...(liveSessionId === undefined
               ? {}
-              : { environment: { [T3_PI_CACHE_SESSION_ID_ENV]: liveSessionId } }),
+              : { environment: { [HELMLINE_PI_CACHE_SESSION_ID_ENV]: liveSessionId } }),
           });
           yield* copy.request({ type: "prompt", message: PROMPT_SUGGESTION_INSTRUCTION });
           const replyText = (yield* Deferred.await(reply)) ?? "";

@@ -78,7 +78,7 @@ export interface HandoffExtra {
 }
 
 /** Branches a move makes there for work that came from a subagent's own checkout. */
-export const MOVED_BRANCH_PREFIX = "t3code/moved/";
+export const MOVED_BRANCH_PREFIX = "helmline/moved/";
 
 /** `cwd` has no commit to hand off. */
 export class HandoffNotARepositoryError extends Schema.TaggedError<HandoffNotARepositoryError>()(
@@ -359,7 +359,8 @@ const withGitConfigs = (
   return env;
 };
 
-const handoffRef = (handoffId: string, name: string) => `refs/t3code/handoff/${handoffId}/${name}`;
+const handoffRef = (handoffId: string, name: string) =>
+  `refs/helmline/handoff/${handoffId}/${name}`;
 
 /**
  * The checkout holds what another machine sent, and a repository can keep its hooks in the

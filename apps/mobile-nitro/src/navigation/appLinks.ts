@@ -117,7 +117,7 @@ export type SettingsLinkScreen =
       >;
     };
 
-/** Custom schemes (`helmline-nitro`, `helmline-nitro-dev`, `t3code`, `helmline-dev`, `helmline-preview`) and hosted universal links. */
+/** Custom schemes (`helmline-nitro`, `helmline-nitro-dev`, `helmline`, `helmline-dev`, `helmline-preview`) and hosted universal links. */
 const APP_SCHEME = /^(?:helmline-nitro(?:-dev)?|helmline(?:-dev|-preview)?):\/*/i;
 const HOSTED_UNIVERSAL_LINK = /^https:\/\/app\.helmline\.invalid(?:\/|$|\?|#)/i;
 const IGNORED_LIFECYCLE_LINK =

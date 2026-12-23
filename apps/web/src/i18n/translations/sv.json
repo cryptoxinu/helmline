@@ -11727,9 +11727,8 @@
     " från den här enheten?"
   ],
   "e4881cc289fa945c": "Det här glömmer dess parkoppling, autentiseringsuppgifter och cachade trådar här.",
-  "a9e922ec424dbdc1": [
-    "Den finns kvar på ditt Helmline Connect-konto och behåller sin värdplats. Avregistrera den under",
-    " ",
+  "8b0660f7156de4c2": [
+    "Den finns kvar på ditt Helmline Connect-konto och behåller sin värdplats. Avregistrera den under ",
     {
       "i": 1,
       "v": "v"
@@ -12982,8 +12981,8 @@
   "6241613a3f318352": "Öppna Control UI, sedan + och Plugins, och välj Add MCP server.",
   "32d4f2bfe10b233d": "Klistra in URL:en och välj Streamable HTTP och OAuth.",
   "5788fa069068d1f3": "Välj Sign in för den under Settings → MCP.",
-  "b1452506ac0b94fd": "Lägg till t3code under mcp_servers i ~/.hermes/config.yaml, med URL:en och auth: oauth.",
-  "42134b796d771b20": "Kör hermes mcp login t3code.",
+  "6c795146bbc40a36": "Lägg till helmline under mcp_servers i ~/.hermes/config.yaml, med URL:en och auth: oauth.",
+  "a32bed8a841cc8d0": "Kör hermes mcp login helmline.",
   "6ab787ab74ebe25a": "Klistra in den slutliga URL:en när du blir ombedd, om du är på en fjärrvärd.",
   "e6f1128f8a926ccc": "Lägg till en fjärr-MCP-server med OAuth.",
   "40c30cb1f107e528": ["Kopiera URL och öppna ", ["app"]],
@@ -18588,8 +18587,8 @@
   "217b8df0fc8e3f8c": "Urklipps-API:t är inte tillgängligt vid kopiering av MCP-URL:en.",
   "1cd9f4b9279781b9": "Kunde inte kopiera MCP-URL:en till urklipp.",
   "874677ba5dd6e121": "MCP-URL kopierad",
-  "1c2db511899e1153": [
-    "Lägg till den i en agent, t.ex. claude mcp add --transport http t3 ",
+  "ea02fb00ac648d34": [
+    "Lägg till den i en agent, t.ex. claude mcp add --transport http helmline ",
     ["url"]
   ],
   "2fb402f2177b704f": "Kunde inte kopiera MCP-URL",

@@ -55,7 +55,7 @@ import {
   antigravityExpandsSkillsConfigHome,
   antigravityModelOptions,
   AntigravityProviderCapabilities,
-  antigravityServesT3Code,
+  antigravityServesHelmline,
   antigravitySessionMode,
   isAntigravityTextGenerationAvailable,
   legacyAntigravityFamily,
@@ -722,7 +722,7 @@ export const AntigravityDriver: ProviderDriver<
         action,
       });
       if (refused) return refused;
-      if (!antigravityServesT3Code(version)) {
+      if (!antigravityServesHelmline(version)) {
         return new ProviderSetupError({
           instanceId,
           operation: "runtime",

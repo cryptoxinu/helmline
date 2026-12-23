@@ -1002,8 +1002,8 @@ describe("KiroAdapter early Stop", () => {
 });
 
 describe("KiroAdapter MCP tools", () => {
-  // Probed live on Kiro 2.33.1 against a stdio MCP server named t3-code, without
-  // the permission round trip. Kiro titles the call "@t3-code/html_render", names
+  // Probed live on Kiro 2.33.1 against a stdio MCP server named helmline, without
+  // the permission round trip. Kiro titles the call "@helmline/html_render", names
   // it in `tool_id`, and keeps only the result's text.
   it.effect(
     "shows Helmline's html_render as Helmline's tool with the page Helmline published",
@@ -1012,8 +1012,8 @@ describe("KiroAdapter MCP tools", () => {
         const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
         const toolCallId = "tooluse_4N3LnlI9PRlphUtzdBQGDD";
         const args = { html: "<p>hi</p>", title: "Probe", height: 120 };
-        const rawInput = { tool_id: "t3-code::html_render", arguments: args };
-        const kiroMeta = { kiro: { serverName: "t3-code", toolOrigin: "default" } };
+        const rawInput = { tool_id: "helmline::html_render", arguments: args };
+        const kiroMeta = { kiro: { serverName: "helmline", toolOrigin: "default" } };
         const page = { attachmentId: "kiro-mcp-html-render-page", title: "Probe", height: 120 };
         yield* runKiroScript({
           scenario: "mcp-html-render",
@@ -1026,7 +1026,7 @@ describe("KiroAdapter MCP tools", () => {
             update({
               sessionUpdate: "tool_call",
               toolCallId,
-              title: "@t3-code/html_render",
+              title: "@helmline/html_render",
               kind: "other",
               status: "pending",
               rawInput,
@@ -1043,7 +1043,7 @@ describe("KiroAdapter MCP tools", () => {
               sessionUpdate: "tool_call_update",
               toolCallId,
               status: "completed",
-              title: "@t3-code/html_render",
+              title: "@helmline/html_render",
               rawInput,
               rawOutput: { response: "Rendered.", imageBase64Urls: [], message: "Rendered." },
               content: [{ type: "content", content: { type: "text", text: "Rendered." } }],
@@ -1072,7 +1072,7 @@ describe("KiroAdapter MCP tools", () => {
               const completed = items.at(-1);
               assert.deepEqual(
                 items.map((item) => item.toolName),
-                items.map(() => "t3-code.html_render"),
+                items.map(() => "helmline.html_render"),
               );
               assert.equal(completed?.status, "completed");
               assert.deepEqual(completed?.input, args);

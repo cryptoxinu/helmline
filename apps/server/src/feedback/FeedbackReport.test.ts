@@ -29,11 +29,11 @@ describe("resolveFeedbackSubject", () => {
   it("resolves an unlisted Helmline tool under single- or double-underscore prefixes", () => {
     const tools = ["t3_feedback", "tool_search", "tool_call"];
     for (const [name, subject] of [
-      ["mcp_t3-code_tool_search", "tool_search"],
-      ["t3-code_t3_feedback", "t3_feedback"],
-      ["t3-code-direct.tool_call", "tool_call"],
-      ["mcp_t3-code_not_a_tool", "general"],
-      ["t3-code-thread_1_not_a_tool", "general"],
+      ["mcp_helmline_tool_search", "tool_search"],
+      ["helmline_t3_feedback", "t3_feedback"],
+      ["helmline-direct.tool_call", "tool_call"],
+      ["mcp_helmline_not_a_tool", "general"],
+      ["helmline-thread_1_not_a_tool", "general"],
     ] as const) {
       expect(resolveFeedbackSubject(name, tools), name).toBe(subject);
     }

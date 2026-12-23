@@ -283,7 +283,7 @@ describe("merged pull request cleanup", () => {
     expect(
       storageCleanupPullRequestMerged(pullRequest({ headRef: "contributor/fix" }), {
         ...squashed,
-        branch: "t3code/pr-7/contributor/fix",
+        branch: "helmline/pr-7/contributor/fix",
         checkedOut: true,
       }),
     ).toBe(true);

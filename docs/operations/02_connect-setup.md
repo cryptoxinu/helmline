@@ -28,7 +28,7 @@ Create a public OAuth application in Clerk (authorization code + PKCE):
 
 ### JWT template
 
-Create a Clerk JWT template named `t3-relay` with `{ "aud": "t3-code-relay" }`. Set `HELMLINE_CLERK_JWT_TEMPLATE=t3-relay` on clients and `CLERK_JWT_AUDIENCE=t3-code-relay` on the relay.
+Create a Clerk JWT template named `t3-relay` with `{ "aud": "helmline-relay" }`. Set `HELMLINE_CLERK_JWT_TEMPLATE=t3-relay` on clients and `CLERK_JWT_AUDIENCE=helmline-relay` on the relay.
 
 ### Desktop OAuth redirects
 
@@ -74,6 +74,6 @@ For a signed macOS build (`com.example.helmline`):
 Unsigned `dev:desktop` cannot exercise passkeys. For renderer HMR with passkeys, launch an installed signed build against `vp run dev:web`:
 
 ```sh
-VITE_DEV_SERVER_URL=http://127.0.0.1:5733 HELMLINE_PORT=13773 \
+VITE_DEV_SERVER_URL=http://127.0.0.1:16733 HELMLINE_PORT=15773 \
   "/Applications/Helmline (Alpha).app/Contents/MacOS/Helmline (Alpha)"
 ```

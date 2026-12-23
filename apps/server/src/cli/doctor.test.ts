@@ -129,7 +129,7 @@ it.effect("doctor --dry-run leaves the data directory and uploads alone", () =>
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              HELMLINE_PORT: "3773",
+              HELMLINE_PORT: "14773",
               HELMLINE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
             },
           }),
@@ -169,7 +169,7 @@ it.effect("doctor names a settings file the server rejects, and why", () =>
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              HELMLINE_PORT: "3773",
+              HELMLINE_PORT: "14773",
               HELMLINE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
             },
           }),
@@ -259,7 +259,7 @@ it.effect(
       calls.length = 0;
       const state = yield* makePersistedServerRuntimeState({
         config: { host: undefined, devUrl: undefined },
-        port: 3773,
+        port: 14773,
       });
       const refused = yield* Effect.scoped(
         acquireServerOwnership(serverRuntimeStatePath).pipe(

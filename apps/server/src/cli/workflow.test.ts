@@ -78,7 +78,7 @@ const runCli = (args: ReadonlyArray<string>, call: McpToolSession["call"]) =>
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { HELMLINE_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { HELMLINE_PORT: "14773" } })),
       ),
     ),
   );

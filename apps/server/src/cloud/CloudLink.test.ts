@@ -62,7 +62,7 @@ const layerTestServerEnvironment = Layer.succeed(
 const layerTestHttpServer = Layer.succeed(
   HttpServer.HttpServer,
   HttpServer.HttpServer.of({
-    address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
+    address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 14773),
     serve: () => Effect.void,
   }),
 );
@@ -426,8 +426,8 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
               environmentId: "environment-1",
               cloudUserId: "cloud-user-2",
               endpoint: {
-                httpBaseUrl: "http://127.0.0.1:3773",
-                wsBaseUrl: "ws://127.0.0.1:3773",
+                httpBaseUrl: "http://127.0.0.1:14773",
+                wsBaseUrl: "ws://127.0.0.1:14773",
                 providerKind: "manual",
               },
               endpointRuntime: null,
@@ -465,7 +465,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
 
         // An in-flight host enrollment step that lost the race to unlink must not contact the relay.
         assert.isFalse(
-          yield* linkFromHostRequest("http://127.0.0.1:3773", {
+          yield* linkFromHostRequest("http://127.0.0.1:14773", {
             relayUrl: "https://relay.test",
             requestId: "hr_pending_1",
             challenge: "stale-challenge",
@@ -476,7 +476,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
         // If unlink removes the request while `/link` is in flight, local credentials must not be installed.
         yield* secrets.set(CLOUD_HOST_REQUEST_SECRET, makeRecord("hr_pending_2"));
         assert.isFalse(
-          yield* linkFromHostRequest("http://127.0.0.1:3773", {
+          yield* linkFromHostRequest("http://127.0.0.1:14773", {
             relayUrl: "https://relay.test",
             requestId: "hr_pending_2",
             challenge: "in-flight-challenge",

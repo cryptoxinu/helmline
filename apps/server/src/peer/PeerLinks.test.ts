@@ -569,7 +569,7 @@ it.effect(
         // Plain http to a LAN address would carry the code and token in clear.
         const lan = yield* a.links
           .link({
-            url: "http://192.168.1.20:3773",
+            url: "http://192.168.1.20:14773",
             pairingCode: pairing.credential,
             access: "auto",
           })
@@ -578,7 +578,7 @@ it.effect(
         const lanAlternate = yield* a.links
           .link({
             url: b.url,
-            alternateUrls: ["http://192.168.1.20:3773"],
+            alternateUrls: ["http://192.168.1.20:14773"],
             pairingCode: pairing.credential,
             access: "auto",
           })

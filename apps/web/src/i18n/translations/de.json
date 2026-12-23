@@ -11899,9 +11899,8 @@
     " von diesem Gerät entfernen?"
   ],
   "e4881cc289fa945c": "Dadurch werden Kopplung, Anmeldedaten und zwischengespeicherte Threads hier vergessen.",
-  "a9e922ec424dbdc1": [
-    "Es bleibt in deinem Helmline-Connect-Konto und belegt weiter seinen Host-Platz. Melde es unter",
-    " ",
+  "8b0660f7156de4c2": [
+    "Es bleibt in deinem Helmline-Connect-Konto und belegt weiter seinen Host-Platz. Melde es unter ",
     {
       "i": 1,
       "v": "v"
@@ -13170,8 +13169,8 @@
   "6241613a3f318352": "Öffne die Control UI, dann + und „Plugins“, und wähle „Add MCP server“.",
   "32d4f2bfe10b233d": "Füge die URL ein und wähle Streamable HTTP und OAuth.",
   "5788fa069068d1f3": "Wähle dafür „Sign in“ unter Settings → MCP.",
-  "b1452506ac0b94fd": "Füge t3code unter mcp_servers in ~/.hermes/config.yaml hinzu, mit der URL und auth: oauth.",
-  "42134b796d771b20": "Führe hermes mcp login t3code aus.",
+  "6c795146bbc40a36": "Füge helmline unter mcp_servers in ~/.hermes/config.yaml hinzu, mit der URL und auth: oauth.",
+  "a32bed8a841cc8d0": "Führe hermes mcp login helmline aus.",
   "6ab787ab74ebe25a": "Auf einem Remote-Host füge die finale URL wieder ein, wenn du danach gefragt wirst.",
   "e6f1128f8a926ccc": "Füge einen Remote-MCP-Server mit OAuth hinzu.",
   "40c30cb1f107e528": ["URL kopieren und ", ["app"], " öffnen"],
@@ -18752,8 +18751,8 @@
   "217b8df0fc8e3f8c": "Die Zwischenablage-API ist beim Kopieren der MCP-URL nicht verfügbar.",
   "1cd9f4b9279781b9": "Die MCP-URL konnte nicht in die Zwischenablage kopiert werden.",
   "874677ba5dd6e121": "MCP-URL kopiert",
-  "1c2db511899e1153": [
-    "Füge sie zu einem Agenten hinzu, z. B. claude mcp add --transport http t3 ",
+  "ea02fb00ac648d34": [
+    "Füge sie zu einem Agenten hinzu, z. B. claude mcp add --transport http helmline ",
     ["url"]
   ],
   "2fb402f2177b704f": "MCP-URL konnte nicht kopiert werden",

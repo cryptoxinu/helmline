@@ -231,11 +231,11 @@ export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
   baseDir === null
     ? m(
         msg(
-          "Another Helmline server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `helmline update`. If the older launcher cannot update, run `helmline service uninstall` and optionally reinstall with `helmline service install` from a current CLI. Use `helmline` if `helmline` is missing or outdated, and pass `--base-dir` with the service's Helmline home to each command. Then reopen Helmline. You can also set a separate HELMLINE_HOME and pair with the running server.",
+          "Another Helmline server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `helmline update`. If the older launcher cannot update, run `helmline service uninstall` and optionally reinstall with `helmline service install` from a current CLI. Reinstall `helmline` if it is missing or outdated, and pass `--base-dir` with the service's Helmline home to each command. Then reopen Helmline. You can also set a separate HELMLINE_HOME and pair with the running server.",
         ),
       )
     : m(
-        msg`Another Helmline server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`helmline update\`. If the older launcher cannot update, run \`helmline service uninstall\` and optionally reinstall with \`helmline service install\` from a current CLI. Use \`npx t3@latest\` if \`helmline\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Helmline. You can also set a separate HELMLINE_HOME and pair with the running server.`,
+        msg`Another Helmline server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`helmline update\`. If the older launcher cannot update, run \`helmline service uninstall\` and optionally reinstall with \`helmline service install\` from a current CLI. Reinstall \`helmline\` if it is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Helmline. You can also set a separate HELMLINE_HOME and pair with the running server.`,
       );
 
 /** `baseDir` is the Helmline home itself, not its `userdata` state directory. */

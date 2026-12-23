@@ -284,7 +284,7 @@ it.effect(
             scenario,
           );
         }
-        assert.equal(yield* branchConfig("t3-merge-base"), expected.base, scenario);
+        assert.equal(yield* branchConfig("helmline-merge-base"), expected.base, scenario);
       }
     }).pipe(Effect.provide(layerTest)),
 );

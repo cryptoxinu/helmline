@@ -44,9 +44,9 @@
   "561541a5b33c6026": "Helmline will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "4e198a25a5285046": "Falling back to the Windows backend so Helmline can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "c2ba432da6b7f4cb": "Another Helmline server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `helmline update`. If the older launcher cannot update, run `helmline service uninstall` and optionally reinstall with `helmline service install` from a current CLI. Use `helmline` if `helmline` is missing or outdated, and pass `--base-dir` with the service's Helmline home to each command. Then reopen Helmline. You can also set a separate HELMLINE_HOME and pair with the running server.",
-  "d4560f16b978120b": [
-    "Another Helmline server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `helmline update`. If the older launcher cannot update, run `helmline service uninstall` and optionally reinstall with `helmline service install` from a current CLI. Use `helmline` if `helmline` is missing or outdated, and pass `",
+  "abb3784ca19ec196": "Another Helmline server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `helmline update`. If the older launcher cannot update, run `helmline service uninstall` and optionally reinstall with `helmline service install` from a current CLI. Reinstall `helmline` if it is missing or outdated, and pass `--base-dir` with the service's Helmline home to each command. Then reopen Helmline. You can also set a separate HELMLINE_HOME and pair with the running server.",
+  "f9bc9b1ef1879b61": [
+    "Another Helmline server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `helmline update`. If the older launcher cannot update, run `helmline service uninstall` and optionally reinstall with `helmline service install` from a current CLI. Reinstall `helmline` if it is missing or outdated, and pass `",
     ["flag"],
     "` to each command. Then reopen Helmline. You can also set a separate HELMLINE_HOME and pair with the running server."
   ],

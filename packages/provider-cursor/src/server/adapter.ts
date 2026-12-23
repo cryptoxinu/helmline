@@ -119,7 +119,7 @@ export function cursorRuntimeAgentPolicy(
   };
 }
 
-const T3_MCP_SERVER = "t3-code";
+const T3_MCP_SERVER = "helmline";
 
 export function cursorMcpServers(
   session: McpProviderSession.McpProviderSessionConfig | undefined,
@@ -295,7 +295,7 @@ function cursorBlockedMcpServersNotice(servers: ReadonlyArray<string>): string {
   return [
     ...(servers.includes(T3_MCP_SERVER)
       ? [
-          "Your Grok Build team's MCP policy blocks Helmline's MCP server, so Grok Build runs in this thread without Helmline tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the t3-code server.",
+          "Your Grok Build team's MCP policy blocks Helmline's MCP server, so Grok Build runs in this thread without Helmline tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the helmline server.",
         ]
       : []),
     ...(others.length === 0

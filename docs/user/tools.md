@@ -70,8 +70,8 @@ With **Settings → Labs → MCP gateway** on, Helmline signs in to such servers
 that gets your servers reaches them through Helmline, which keeps the sign-in out of the agent's
 config. With it off, only Claude and Codex use `oauth`; other agents connect without it.
 
-Set `"enabled": false` on a server to switch it off without removing it. The names `t3-code` and
-`t3-code-direct` are taken by Helmline's own servers.
+Set `"enabled": false` on a server to switch it off without removing it. The names `helmline` and
+`helmline-direct` are taken by Helmline's own servers.
 
 These servers come on top of the ones each agent loads from its own config, which Helmline never
 edits. Claude, Codex, Grok Build, OpenCode and the ACP agents (such as Kiro and Antigravity) get

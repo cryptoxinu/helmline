@@ -11855,9 +11855,8 @@
     " de cet appareil ?"
   ],
   "e4881cc289fa945c": "Cela oublie ici son appairage, ses identifiants et ses fils en cache.",
-  "a9e922ec424dbdc1": [
-    "Il reste sur votre compte Helmline Connect et conserve son emplacement d’hôte. Désinscrivez-le dans",
-    " ",
+  "8b0660f7156de4c2": [
+    "Il reste sur votre compte Helmline Connect et conserve son emplacement d’hôte. Désinscrivez-le dans ",
     {
       "i": 1,
       "v": "v"
@@ -13115,8 +13114,8 @@
   "6241613a3f318352": "Ouvrez la Control UI, puis + et Plugins, et choisissez Add MCP server.",
   "32d4f2bfe10b233d": "Collez l’URL, puis choisissez Streamable HTTP et OAuth.",
   "5788fa069068d1f3": "Sélectionnez Sign in pour ce serveur dans Settings → MCP.",
-  "b1452506ac0b94fd": "Ajoutez t3code sous mcp_servers dans ~/.hermes/config.yaml, avec l’URL et auth: oauth.",
-  "42134b796d771b20": "Exécutez hermes mcp login t3code.",
+  "6c795146bbc40a36": "Ajoutez helmline sous mcp_servers dans ~/.hermes/config.yaml, avec l’URL et auth: oauth.",
+  "a32bed8a841cc8d0": "Exécutez hermes mcp login helmline.",
   "6ab787ab74ebe25a": "Sur un hôte distant, recollez l’URL finale quand elle vous est demandée.",
   "e6f1128f8a926ccc": "Ajoutez un serveur MCP distant avec OAuth.",
   "40c30cb1f107e528": ["Copier l’URL et ouvrir ", ["app"]],
@@ -18787,8 +18786,8 @@
   "217b8df0fc8e3f8c": "L’API Presse-papiers n’est pas disponible pour copier l’URL MCP.",
   "1cd9f4b9279781b9": "Impossible de copier l’URL MCP dans le presse-papiers.",
   "874677ba5dd6e121": "URL MCP copiée",
-  "1c2db511899e1153": [
-    "Ajoutez-la à un agent, par ex. claude mcp add --transport http t3 ",
+  "ea02fb00ac648d34": [
+    "Ajoutez-la à un agent, par ex. claude mcp add --transport http helmline ",
     ["url"]
   ],
   "2fb402f2177b704f": "Impossible de copier l’URL MCP",

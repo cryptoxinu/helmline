@@ -40,7 +40,7 @@ There is no standalone `helmline` binary for Intel Macs—use the desktop app, o
 
 ```bash
 git clone https://github.com/example/helmline
-cd t3code && vp i && vp run build:desktop
+cd helmline && vp i && vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 
@@ -48,20 +48,20 @@ node apps/server/dist/bin.mjs
 
 Choose your installer on the [download page](https://helmline.invalid/download) or install via a package manager:
 
-| Platform                | Command                                                          |
-| ----------------------- | ---------------------------------------------------------------- |
-| macOS                   | `brew install --cask t3-code`                                    |
-| Windows                 | `winget install T3Tools.T3Code` or `scoop install extras/t3code` |
-| Debian / Ubuntu         | `sudo apt install ./Helmline-*.deb`                              |
-| Arch Linux              | `yay -S t3code-bin` (or `yay -S t3code-nightly-bin`)             |
-| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`     |
+| Platform                | Command                                                              |
+| ----------------------- | -------------------------------------------------------------------- |
+| macOS                   | `brew install --cask helmline`                                       |
+| Windows                 | `winget install T3Tools.Helmline` or `scoop install extras/helmline` |
+| Debian / Ubuntu         | `sudo apt install ./Helmline-*.deb`                                  |
+| Arch Linux              | `yay -S helmline-bin` (or `yay -S helmline-nightly-bin`)             |
+| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#helmline`       |
 
 If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
 
 - **Ubuntu and Debian**: Install the `.deb` package. Helmline asks for your password when it installs an update.
 - **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./Helmline-*.AppImage && ./Helmline-*.AppImage`). Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
 - **Arch Linux**: Update AUR packages with your AUR helper (`yay -Syu`).
-- **NixOS / Home Manager**: Add `pkgs.t3code` to `environment.systemPackages` or `home.packages` (`t3code-desktop` launches the app; `helmline` is included). Update via Nix rather than the in-app updater.
+- **NixOS / Home Manager**: Add `pkgs.helmline` to `environment.systemPackages` or `home.packages` (`helmline-desktop` launches the app; `helmline` is included). Update via Nix rather than the in-app updater.
 
 ### The `helmline` command
 

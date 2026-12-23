@@ -674,7 +674,7 @@ it.live(
 it.live("refuses a new worktree whose explicit branch already exists", () =>
   withGitRepo("launch-branch-exists-", ({ tmp, repo, git }) =>
     Effect.gen(function* () {
-      const temporaryBranch = "t3code/0b5e7a1c-3f2d-4e8a-9b6c-1d2e3f4a5b6c";
+      const temporaryBranch = "helmline/0b5e7a1c-3f2d-4e8a-9b6c-1d2e3f4a5b6c";
       const command = (args: ReadonlyArray<string>) =>
         git.execute({ operation: "launch-test", cwd: repo, args });
       yield* command(["branch", "feature/idle"]);

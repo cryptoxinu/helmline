@@ -49,7 +49,7 @@ function mockProcess(exit: number | PlatformError.PlatformError) {
 }
 
 // The runner locks its home on disk, so tests never point it at a shared path.
-const devServerHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3code-dev-runner-"));
+const devServerHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "helmline-dev-runner-"));
 afterAll(() => NodeFS.rmSync(devServerHome, { recursive: true, force: true }));
 
 const devServerInput = {
@@ -88,7 +88,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             devUrl: undefined,
           });
           assert.equal(env.HELMLINE_DEV_WEB_HOST, "127.0.0.1");
-          assert.equal(env.VITE_DEV_SERVER_URL, "http://127.0.0.1:5733");
+          assert.equal(env.VITE_DEV_SERVER_URL, "http://127.0.0.1:16733");
         }),
     );
 
@@ -138,9 +138,9 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
 
         assert.equal(env.VITE_HTTP_URL, undefined);
         assert.equal(env.VITE_WS_URL, undefined);
-        assert.equal(env.HELMLINE_PORT, "14773");
+        assert.equal(env.HELMLINE_PORT, "15773");
         // Vite binds 127.0.0.1; a `localhost` pairing link could open another account's ::1.
-        assert.equal(env.VITE_DEV_SERVER_URL, "http://127.0.0.1:5733");
+        assert.equal(env.VITE_DEV_SERVER_URL, "http://127.0.0.1:16733");
         // Vite binds this even when a HOST from .env would point it elsewhere.
         assert.equal(env.HELMLINE_DEV_WEB_HOST, "127.0.0.1");
         assert.equal(env.HELMLINE_SINGLE_ORIGIN_DEV, "1");
@@ -153,7 +153,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         Effect.gen(function* () {
           const env = yield* createDevRunnerEnv({
             mode: "dev",
-            baseEnv: { HELMLINE_PORT: "3773", HELMLINE_HOST: "0.0.0.0", HELMLINE_LAN: "true" },
+            baseEnv: { HELMLINE_PORT: "14773", HELMLINE_HOST: "0.0.0.0", HELMLINE_LAN: "true" },
             serverOffset: 0,
             webOffset: 0,
             t3Home: undefined,
@@ -165,7 +165,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             devUrl: undefined,
           });
 
-          assert.equal(env.HELMLINE_PORT, "14773");
+          assert.equal(env.HELMLINE_PORT, "15773");
           assert.equal(env.HELMLINE_HOST, undefined);
           assert.equal(env.HELMLINE_LAN, undefined);
         }),
@@ -175,7 +175,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
   describe("resolveModePortOffsets", () => {
     it.effect("uses a shared fallback offset for dev mode", () =>
       Effect.gen(function* () {
-        const taken = new Set([14773, 5733]);
+        const taken = new Set([15773, 16733]);
         const offsets = yield* resolveModePortOffsets({
           mode: "dev",
           startOffset: 0,

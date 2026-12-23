@@ -60,7 +60,7 @@ export class OlderBootServiceError extends Schema.TaggedError<OlderBootServiceEr
   override readonly [Runtime.errorExitCode] = SERVER_EXIT_CODE_STATE_DIR_OWNED;
 
   override get message(): string {
-    return `A Helmline background service set up for ${this.baseDir} may still run a release without the ownership lock. On that machine, try \`helmline update\` and let it restart (or run \`helmline service restart\` if the update is already installed). If the older launcher cannot update, run \`helmline service uninstall\`, then reinstall with \`helmline service install\` from a current CLI. You can also leave the service uninstalled. Pass \`--base-dir ${this.baseDir}\` to each command, and use \`npx t3@latest\` if \`helmline\` is not installed or is outdated. Then retry. No server was stopped.`;
+    return `A Helmline background service set up for ${this.baseDir} may still run a release without the ownership lock. On that machine, try \`helmline update\` and let it restart (or run \`helmline service restart\` if the update is already installed). If the older launcher cannot update, run \`helmline service uninstall\`, then reinstall with \`helmline service install\` from a current CLI. You can also leave the service uninstalled. Pass \`--base-dir ${this.baseDir}\` to each command, and use \`helmline\` if \`helmline\` is not installed or is outdated. Then retry. No server was stopped.`;
   }
 }
 

@@ -170,7 +170,7 @@ const makeBaseTurnItems = (): ReadonlyArray<OrchestrationV2TurnItem> => {
     ...[2, 3, 4, 5].map((turn) => userMessage(turn, `Ask ${turn}.`)),
     ...Array.from({ length: 100 }, () => commandExecution(3, 0)),
     assistantMessage(5, "Done in /srv/checkouts/acme-app-7."),
-    dynamicTool(6, "mcp__t3-code__t3_thread_read", {
+    dynamicTool(6, "mcp__helmline__t3_thread_read", {
       status: "failed",
       startedAt: at(0),
       completedAt: at(1_500),
@@ -188,12 +188,12 @@ const makeBaseTurnItems = (): ReadonlyArray<OrchestrationV2TurnItem> => {
     ...[2, 6].flatMap((turn) =>
       Array.from({ length: 6 }, () => assistantMessage(turn, "z".repeat(2_000))),
     ),
-    dynamicTool(6, "t3-code.t3_thread_read", { status: "running" }),
-    dynamicTool(5, "mcp__t3-code__t3_feedback", { status: "running" }),
-    dynamicTool(6, "mcp__t3-code__t3_feedback", { status: "failed" }),
+    dynamicTool(6, "helmline.t3_thread_read", { status: "running" }),
+    dynamicTool(5, "mcp__helmline__t3_feedback", { status: "running" }),
+    dynamicTool(6, "mcp__helmline__t3_feedback", { status: "failed" }),
     // The call making the card in the active run, as Claude names it and as OpenCode 2 does.
-    dynamicTool(6, "mcp__t3-code__t3_feedback", { status: "running" }),
-    dynamicTool(6, "t3-code-thread_1_t3_feedback", { status: "running" }),
+    dynamicTool(6, "mcp__helmline__t3_feedback", { status: "running" }),
+    dynamicTool(6, "helmline-thread_1_t3_feedback", { status: "running" }),
   ];
 };
 
@@ -607,7 +607,7 @@ it.effect("scrubs the caller's private values and sends only the event contract"
         cards,
         {
           kind: "other",
-          subject: "mcp__t3-code__t3_thread_read",
+          subject: "mcp__helmline__t3_thread_read",
           expected: `Reading /srv/checkouts/acme-app-7 on acme/secret-launch as ${NodeOS.userInfo().username}`,
           actual:
             "git@github.com:acme/payments.git in Acme Payments with sk-proj-abcdefghij1234567890",
@@ -669,8 +669,8 @@ it.effect("scrubs the caller's private values and sends only the event contract"
       yield* feedback.submit({ ...input, subject: "mcp__t3_code__t3_thread_read" }, fromThread);
       // Codex's second server, for Helmline tools kept out of Code Mode, in both of its forms.
       for (const subject of [
-        "t3-code-direct.t3_thread_read",
-        "mcp__t3-code-direct__t3_thread_read",
+        "helmline-direct.t3_thread_read",
+        "mcp__helmline-direct__t3_thread_read",
       ])
         yield* feedback.submit({ ...input, subject }, { source: "cli" });
       expect(

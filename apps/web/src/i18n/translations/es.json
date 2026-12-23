@@ -11775,9 +11775,8 @@
     " de este dispositivo?"
   ],
   "e4881cc289fa945c": "Esto olvida aquí su emparejamiento, sus credenciales y sus hilos en caché.",
-  "a9e922ec424dbdc1": [
-    "Sigue en tu cuenta de Helmline Connect y conserva su plaza de host. Dalo de baja en",
-    " ",
+  "8b0660f7156de4c2": [
+    "Sigue en tu cuenta de Helmline Connect y conserva su plaza de host. Dalo de baja en ",
     {
       "i": 1,
       "v": "v"
@@ -13039,8 +13038,8 @@
   "6241613a3f318352": "Abre la Control UI, luego + y Plugins, y elige Añadir servidor MCP.",
   "32d4f2bfe10b233d": "Pega la URL y elige Streamable HTTP y OAuth.",
   "5788fa069068d1f3": "Selecciona Iniciar sesión para él en Ajustes → MCP.",
-  "b1452506ac0b94fd": "Añade t3code en mcp_servers en ~/.hermes/config.yaml, con la URL y auth: oauth.",
-  "42134b796d771b20": "Ejecuta hermes mcp login t3code.",
+  "6c795146bbc40a36": "Añade helmline en mcp_servers en ~/.hermes/config.yaml, con la URL y auth: oauth.",
+  "a32bed8a841cc8d0": "Ejecuta hermes mcp login helmline.",
   "6ab787ab74ebe25a": "En un host remoto, pega la URL final cuando se te pida.",
   "e6f1128f8a926ccc": "Añade un servidor MCP remoto con OAuth.",
   "40c30cb1f107e528": ["Copiar la URL y abrir ", ["app"]],
@@ -18696,7 +18695,10 @@
   "217b8df0fc8e3f8c": "La API del portapapeles no está disponible al copiar la URL de MCP.",
   "1cd9f4b9279781b9": "No se pudo copiar la URL de MCP al portapapeles.",
   "874677ba5dd6e121": "URL de MCP copiada",
-  "1c2db511899e1153": ["Añádela a un agente, p. ej., claude mcp add --transport http t3 ", ["url"]],
+  "ea02fb00ac648d34": [
+    "Añádela a un agente, p. ej., claude mcp add --transport http helmline ",
+    ["url"]
+  ],
   "2fb402f2177b704f": "No se pudo copiar la URL de MCP",
   "98bf1d8f67015315": "No se pudo copiar el ID de traza",
   "5e7f506d8ccf54bb": "Reiniciando",

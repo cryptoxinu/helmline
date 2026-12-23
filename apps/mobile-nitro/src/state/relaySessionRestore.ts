@@ -5,7 +5,7 @@ import { t3Platform } from "../platform/native.ts";
 import { markPerf } from "../platform/startupTrace.ts";
 import { appAtomRegistry } from "./registry.ts";
 
-const RELAY_ACCOUNT_KEY = "t3code.cloud.relay-account";
+const RELAY_ACCOUNT_KEY = "helmline.cloud.relay-account";
 
 type ClerkTokenReader = () => Promise<string | null>;
 

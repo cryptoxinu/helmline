@@ -494,7 +494,7 @@ it.effect.each([
   {
     error: new PreviewBrowserHost.PreviewBrowserLibrariesError({
       setupCommand:
-        "sudo /home/a-long-username/.local/share/t3code/bin/helmline browser setup --base-dir /home/a-long-username/.helmline",
+        "sudo /home/a-long-username/.local/share/helmline/bin/helmline browser setup --base-dir /home/a-long-username/.helmline",
       libraries: ["libnss3.so"],
     }),
     need: "libraries",

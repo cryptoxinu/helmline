@@ -45,12 +45,12 @@ describe("add project shared logic", () => {
 
   it("clones the repository when given a page URL copied from the browser", () => {
     for (const [pageUrl, pageRoute, repository] of [
-      ["https://github.com/example/helmline/tree/main", "/tree/", "t3code"],
+      ["https://github.com/example/helmline/tree/main", "/tree/", "helmline"],
       ["https://gitlab.com/gitlab-org/gitlab-runner/-/tree/main", "/-/", "gitlab-runner"],
-      ["https://git.cafe/example/helmline/tree/main", "/tree/", "t3code"],
+      ["https://git.cafe/example/helmline/tree/main", "/tree/", "helmline"],
       ["https://gitlab.example.test/g/p/-/blob/main/src/branch/x", "/-/", "p"],
       ["https://code.company.test/g/p/-/tree/main", "/-/", "p"],
-      ["https://github.com/example/helmline/tree/release.git", "/tree/", "t3code"],
+      ["https://github.com/example/helmline/tree/release.git", "/tree/", "helmline"],
       ["https://github.com/example/pull/pull/3/files", "/pull/pull", "pull"],
     ] as const) {
       const cloneUrl = normalizePastedCloneUrl(pageUrl);

@@ -269,8 +269,8 @@ const runWslShell = (
 
 const shellQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
 
-const WSL_RUNTIME_READY_MARKER = ".t3code-wsl-runtime-ready";
-const WSL_RUNTIME_SELECTED_MARKER = ".t3code-wsl-runtime-selected";
+const WSL_RUNTIME_READY_MARKER = ".helmline-wsl-runtime-ready";
+const WSL_RUNTIME_SELECTED_MARKER = ".helmline-wsl-runtime-selected";
 const WSL_RUNTIME_SELECTION_GRACE_MINUTES = 5;
 /** Under the runtime parent: a link to the runtime the backend last started, for the helmline command. */
 export const WSL_RUNTIME_CURRENT_LINK = "current";

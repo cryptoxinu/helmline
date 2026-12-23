@@ -12,7 +12,7 @@ import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
 /**
  * MCP servers and skill switches that Helmline applies to every provider session.
  *
- * A server here is injected into each session next to the built-in `t3-code`
+ * A server here is injected into each session next to the built-in `helmline`
  * server; Helmline never writes a provider's own config files. Servers a provider
  * already loads from its own config keep working untouched.
  */
@@ -25,11 +25,11 @@ import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
 const MCP_SERVER_NAME_PATTERN = /^[a-z][a-z0-9_-]*$/;
 const MCP_SERVER_NAME_MAX_CHARS = 48;
 /** Helmline's own server, which every session already gets. */
-const T3_MCP_SERVER_NAME = "t3-code";
-/** Reserved for Helmline's own servers: Codex also gets a direct-only `t3-code-direct`. */
+const HELMLINE_MCP_SERVER_NAME = "helmline";
+/** Reserved for Helmline's own servers: Codex also gets a direct-only `helmline-direct`. */
 const RESERVED_MCP_SERVER_NAMES: ReadonlySet<string> = new Set([
-  T3_MCP_SERVER_NAME,
-  "t3-code-direct",
+  HELMLINE_MCP_SERVER_NAME,
+  "helmline-direct",
 ]);
 
 export const McpServerName = TrimmedNonEmptyString.check(

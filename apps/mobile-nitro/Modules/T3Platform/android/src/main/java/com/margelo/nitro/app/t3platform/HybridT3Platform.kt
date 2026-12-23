@@ -689,7 +689,7 @@ class HybridT3Platform : HybridT3PlatformSpec() {
       if (parts.isEmpty() || parts.any { it == "." || it == ".." }) {
         throw IllegalArgumentException("Invalid cache path $path")
       }
-      val base = File(AndroidHost.context.cacheDir, "t3code")
+      val base = File(AndroidHost.context.cacheDir, "helmline")
       return parts.fold(base) { acc, segment -> File(acc, segment) }
     }
 
@@ -725,7 +725,7 @@ class HybridT3Platform : HybridT3PlatformSpec() {
 }
 
 private object AndroidStartupPrefetch {
-  private const val CATALOG_KEY = "t3code.connection-catalog.v1"
+  private const val CATALOG_KEY = "helmline.connection-catalog.v1"
   private const val PREFETCH_TTL_MS = 5_000L
   private const val MAX_PREFETCH_HOSTS = 4
 

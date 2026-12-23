@@ -1338,14 +1338,14 @@ describe("extractMcpToolCallIdentity", () => {
       sessionUpdate: "tool_call",
       toolCallId: "exec-f4591587-0754-4bb4-990b-f2767894ba93",
       kind: "execute",
-      title: "mcp.t3-code.orchestrator_capabilities",
+      title: "mcp.helmline.orchestrator_capabilities",
       status: "in_progress",
-      rawInput: { server: "t3-code", tool: "orchestrator_capabilities", arguments: {} },
+      rawInput: { server: "helmline", tool: "orchestrator_capabilities", arguments: {} },
       _meta: { is_mcp_tool_call: true },
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "t3-code",
+      server: "helmline",
       tool: "orchestrator_capabilities",
     });
   });
@@ -1354,19 +1354,19 @@ describe("extractMcpToolCallIdentity", () => {
     // fx 0.0.20 names the call in `name` and `_meta.fx.toolCall.mcp`; `title` is for display.
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
-      toolCallId: "mcp_t3-code_html_render-1796988930686612895-11",
-      name: "mcp_t3-code_html_render",
+      toolCallId: "mcp_helmline_html_render-1796988930686612895-11",
+      name: "mcp_helmline_html_render",
       kind: "other",
       title: "Render HTML",
       status: "pending",
       rawInput: { path: "/tmp/demo.html", height: 720, title: "Demo" },
       _meta: {
-        fx: { toolCall: { internal: false, mcp: { server: "t3-code", tool: "html_render" } } },
+        fx: { toolCall: { internal: false, mcp: { server: "helmline", tool: "html_render" } } },
       },
     } as EffectAcpSchema.SessionNotification["update"]);
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "t3-code",
+      server: "helmline",
       tool: "html_render",
     });
   });
@@ -1375,8 +1375,8 @@ describe("extractMcpToolCallIdentity", () => {
     // Captured from fx 0.0.20 when it loads Helmline's tools lazily through tool_search.
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
-      toolCallId: "mcp_t3-code_tool_call-1796988930686612895-11",
-      name: "mcp_t3-code_tool_call",
+      toolCallId: "mcp_helmline_tool_call-1796988930686612895-11",
+      name: "mcp_helmline_tool_call",
       kind: "other",
       title: "tool_call",
       status: "pending",
@@ -1385,12 +1385,12 @@ describe("extractMcpToolCallIdentity", () => {
         name: "html_render",
       },
       _meta: {
-        fx: { toolCall: { internal: false, mcp: { server: "t3-code", tool: "tool_call" } } },
+        fx: { toolCall: { internal: false, mcp: { server: "helmline", tool: "tool_call" } } },
       },
     } as EffectAcpSchema.SessionNotification["update"]);
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "t3-code",
+      server: "helmline",
       tool: "html_render",
       input: { height: 109, title: "Counter Demo 2", path: "/tmp/demo2.html" },
     });
@@ -1427,13 +1427,13 @@ describe("extractMcpToolCallIdentity", () => {
       status: "in_progress",
     });
 
-    const call = '"$T3_ACP_MCP_NODE" acp-mcp-call';
+    const call = '"$HELMLINE_ACP_MCP_NODE" acp-mcp-call';
     const page = { path: "/tmp/p.html" };
-    const render = { server: "t3-code", tool: "html_render" };
+    const render = { server: "helmline", tool: "html_render" };
     const rows: ReadonlyArray<readonly [string, unknown]> = [
       [
         '/usr/bin/node /srv/t3/bin.ts acp-mcp-call delegate_task {"task":"x"}',
-        { server: "t3-code", tool: "delegate_task", input: { task: "x" } },
+        { server: "helmline", tool: "delegate_task", input: { task: "x" } },
       ],
       [`${call} html_render - <<'EOF'\n{"path":"/tmp/p.html"}\nEOF`, { ...render, input: page }],
       [
@@ -1451,7 +1451,7 @@ describe("extractMcpToolCallIdentity", () => {
       ],
       [
         `${call} orchestrator_capabilities '{}'\n${call} html_render '{}'`,
-        { server: "t3-code", tool: "orchestrator_capabilities", input: {} },
+        { server: "helmline", tool: "orchestrator_capabilities", input: {} },
       ],
       [
         `cat > p.html <<'END-HTML'\n<p>hi</p>\nEND-HTML\n${call} html_render '{"path":"p.html"}'`,
@@ -1485,7 +1485,7 @@ describe("extractMcpToolCallIdentity", () => {
       toolCallId: "call_JdxnvzjHHrbvyASTLVekLYWV|fc_08f5a805a7159aa6016a7ec4afad548191",
       kind: "execute",
       title:
-        '"$T3_ACP_MCP_NODE" "$T3_ACP_MCP_ENTRYPOINT" acp-mcp-call orchestrator_capabilities \'{}\'',
+        '"$HELMLINE_ACP_MCP_NODE" "$HELMLINE_ACP_MCP_ENTRYPOINT" acp-mcp-call orchestrator_capabilities \'{}\'',
       status: "in_progress",
       rawInput: null,
       content: [
@@ -1498,7 +1498,7 @@ describe("extractMcpToolCallIdentity", () => {
 
     expect(toolCall.title).toBe("Ran command");
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "t3-code",
+      server: "helmline",
       tool: "orchestrator_capabilities",
       input: {},
     });
@@ -1506,12 +1506,12 @@ describe("extractMcpToolCallIdentity", () => {
 
   it("recovers Helmline identity across the registry agents' naming conventions", () => {
     for (const title of [
-      "t3-code___delegate_task",
-      "t3-code-delegate_task",
+      "helmline___delegate_task",
+      "helmline-delegate_task",
       'mcp__t3_code__delegate_task: {"mode":"async"}',
-      't3-code__delegate_task: {"mode":"async"}',
-      "delegate_task_t3-code",
-      "t3-code/delegate_task",
+      'helmline__delegate_task: {"mode":"async"}',
+      "delegate_task_helmline",
+      "helmline/delegate_task",
       "delegate_task",
       'delegate_task: {"mode":"async"}',
       // Kimi retitles with partial JSON and middle-truncates args over 50 characters.
@@ -1519,8 +1519,8 @@ describe("extractMcpToolCallIdentity", () => {
       'delegate_task: {"mode":"async","task":"Ru...cho child-result-42\'"}',
       // Antigravity: "Running <tool>" before agy 1.5.8, "Run mcp_<server>_<tool>" since, "?" on prompts.
       "Running delegate_task",
-      "Run mcp_t3-code_delegate_task",
-      "Run mcp_t3-code_delegate_task?",
+      "Run mcp_helmline_delegate_task",
+      "Run mcp_helmline_delegate_task?",
     ]) {
       const toolCall = toolCallFromUpdate({
         sessionUpdate: "tool_call",
@@ -1530,7 +1530,7 @@ describe("extractMcpToolCallIdentity", () => {
         status: "pending",
       });
       expect(extractMcpToolCallIdentity(toolCall), title).toEqual({
-        server: "t3-code",
+        server: "helmline",
         tool: "delegate_task",
       });
     }
@@ -1544,13 +1544,13 @@ describe("extractMcpToolCallIdentity", () => {
           sessionUpdate: "tool_call",
           toolCallId: "proxy-1",
           kind: "other",
-          title: "Run mcp_t3-code_tool_call",
+          title: "Run mcp_helmline_tool_call",
           status: "pending",
           rawInput: { name: "html_render", arguments: htmlArgs },
         }),
       ),
     ).toEqual({
-      server: "t3-code",
+      server: "helmline",
       tool: "html_render",
       input: htmlArgs,
     });
@@ -1564,7 +1564,7 @@ describe("extractMcpToolCallIdentity", () => {
           title: "Running tool_call",
           status: "pending",
           rawInput: {
-            server: "t3-code",
+            server: "helmline",
             tool: "tool_call",
             arguments: { name: "t3_thread_read", arguments: { threadId: "thread-1" } },
           },
@@ -1572,7 +1572,7 @@ describe("extractMcpToolCallIdentity", () => {
         }),
       ),
     ).toEqual({
-      server: "t3-code",
+      server: "helmline",
       tool: "t3_thread_read",
       input: { threadId: "thread-1" },
     });
@@ -1584,16 +1584,16 @@ describe("extractMcpToolCallIdentity", () => {
           sessionUpdate: "tool_call_update",
           toolCallId: "toolu_015qVT6pRqPiJ5Q9ajFsmvjB",
           kind: "other",
-          title: "t3-code__tool_call",
+          title: "helmline__tool_call",
           rawInput: {
             variant: "UseTool",
-            tool_name: "t3-code__tool_call",
+            tool_name: "helmline__tool_call",
             tool_input: { name: "html_render", arguments: htmlArgs },
           },
         }),
       ),
     ).toEqual({
-      server: "t3-code",
+      server: "helmline",
       tool: "html_render",
       input: htmlArgs,
     });
@@ -1619,11 +1619,11 @@ describe("extractMcpToolCallIdentity", () => {
         sessionUpdate: "tool_call",
         toolCallId: "kiro-1",
         kind: "other",
-        title: `@t3-code/${tool}`,
+        title: `@helmline/${tool}`,
         status: "pending",
-        rawInput: { tool_id: `t3-code::${tool}`, arguments: { threadId: "thread-1" } },
+        rawInput: { tool_id: `helmline::${tool}`, arguments: { threadId: "thread-1" } },
       });
-      expect(extractMcpToolCallIdentity(toolCall), tool).toEqual({ server: "t3-code", tool });
+      expect(extractMcpToolCallIdentity(toolCall), tool).toEqual({ server: "helmline", tool });
     }
   });
 
@@ -1668,7 +1668,7 @@ describe("extractMcpToolCallIdentity", () => {
       title: "MCP Tool tool_call",
       status: "completed",
       rawInput: {
-        ServerName: "t3-code",
+        ServerName: "helmline",
         ToolName: "tool_call",
         Arguments: {
           name: "html_render",
@@ -1678,7 +1678,7 @@ describe("extractMcpToolCallIdentity", () => {
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "t3-code",
+      server: "helmline",
       tool: "html_render",
       input: { title: "Chart", html: "<p>hi</p>", height: 240 },
     });

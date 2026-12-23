@@ -101,12 +101,12 @@ describe("resolveBoundEndpoints", () => {
       resolveBoundEndpoints({
         platform: "linux",
         host: "0.0.0.0",
-        port: 3773,
+        port: 14773,
         interfaces: INTERFACES,
       }),
     ).toEqual([
-      { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
-      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:3773/" },
+      { kind: "lan", httpBaseUrl: "http://192.168.1.10:14773/" },
+      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:14773/" },
     ]);
   });
 
@@ -126,15 +126,15 @@ describe("resolveBoundEndpoints", () => {
       resolveBoundEndpoints({
         platform: "linux",
         host: "0.0.0.0",
-        port: 3773,
+        port: 14773,
         interfaces,
         isolatedBridges: new Set(["fhciowner"]),
       }),
     ).toEqual([
-      { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
-      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:3773/" },
-      { kind: "lan", httpBaseUrl: "http://192.168.10.20:3773/" },
-      { kind: "lan", httpBaseUrl: "http://192.168.1.20:3773/" },
+      { kind: "lan", httpBaseUrl: "http://192.168.1.10:14773/" },
+      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:14773/" },
+      { kind: "lan", httpBaseUrl: "http://192.168.10.20:14773/" },
+      { kind: "lan", httpBaseUrl: "http://192.168.1.20:14773/" },
     ]);
   });
 
@@ -145,10 +145,10 @@ describe("resolveBoundEndpoints", () => {
       tunl0: virtualInterface("10.234.5.1", "00:00:00:00:00:00"),
     };
     expect(
-      resolveBoundEndpoints({ platform: "linux", host: "0.0.0.0", port: 3773, interfaces }),
+      resolveBoundEndpoints({ platform: "linux", host: "0.0.0.0", port: 14773, interfaces }),
     ).toEqual([
-      { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
-      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:3773/" },
+      { kind: "lan", httpBaseUrl: "http://192.168.1.10:14773/" },
+      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:14773/" },
     ]);
   });
 
@@ -157,7 +157,7 @@ describe("resolveBoundEndpoints", () => {
       resolveBoundEndpoints({
         platform: "linux",
         host: "203.0.113.20",
-        port: 3773,
+        port: 14773,
         interfaces: INTERFACES,
       }),
     ).toEqual([]);
@@ -168,11 +168,11 @@ describe("resolveBoundEndpoints", () => {
       resolveBoundEndpoints({
         platform: "linux",
         host: "0.0.0.0",
-        port: 3773,
+        port: 14773,
         interfaces: INTERFACES,
         onCloudVm: true,
       }),
-    ).toEqual([{ kind: "tailnet", httpBaseUrl: "http://100.101.102.103:3773/" }]);
+    ).toEqual([{ kind: "tailnet", httpBaseUrl: "http://100.101.102.103:14773/" }]);
   });
 });
 
@@ -222,7 +222,7 @@ const layerServeConfig = (host: string) =>
     Effect.map(ServerConfig.ServerConfig, (config) => ({
       ...config,
       host,
-      port: 3773,
+      port: 14773,
       tailscaleServeEnabled: true,
       tailscaleServePort: 443,
     })),
@@ -278,7 +278,7 @@ describe("DirectEndpoints Tailscale Serve", () => {
         );
         const resolving = yield* Effect.forkScoped(service.resolve());
         yield* Deferred.await(probeStarted);
-        const bound = { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" };
+        const bound = { kind: "lan", httpBaseUrl: "http://192.168.1.10:14773/" };
         expect(yield* service.resolveAvailable()).toEqual([bound]);
         yield* Deferred.succeed(finishProbe, undefined);
         const validated = yield* Fiber.join(resolving);
@@ -358,13 +358,13 @@ describe("DirectEndpoints Tailscale Serve", () => {
         );
 
         const expectedSecond = [
-          { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
-          { kind: "lan", httpBaseUrl: "http://192.168.1.20:3773/" },
+          { kind: "lan", httpBaseUrl: "http://192.168.1.10:14773/" },
+          { kind: "lan", httpBaseUrl: "http://192.168.1.20:14773/" },
           { kind: "tailnet", httpBaseUrl: "https://bb-1.tail1234.ts.net/" },
         ];
         const expectedThird = [
-          { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
-          { kind: "lan", httpBaseUrl: "http://192.168.1.30:3773/" },
+          { kind: "lan", httpBaseUrl: "http://192.168.1.10:14773/" },
+          { kind: "lan", httpBaseUrl: "http://192.168.1.30:14773/" },
           { kind: "tailnet", httpBaseUrl: "https://bb-1.tail1234.ts.net/" },
         ];
 

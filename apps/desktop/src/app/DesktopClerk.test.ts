@@ -140,19 +140,19 @@ describe("DesktopClerk", () => {
       name: "packaged macOS",
       isDevelopment: false,
       platform: "darwin" as const,
-      userData: "/tmp/app-data/t3code-v2",
+      userData: "/tmp/app-data/helmline-v2",
     },
     {
       name: "packaged Windows",
       isDevelopment: false,
       platform: "win32" as const,
-      userData: "/tmp/app-data/t3code-v2",
+      userData: "/tmp/app-data/helmline-v2",
     },
     {
       name: "development",
       isDevelopment: true,
       platform: "win32" as const,
-      userData: "/tmp/app-data/t3code-dev",
+      userData: "/tmp/app-data/helmline-dev",
     },
   ])(
     "creates the bridge before startup can yield to the event loop ($name)",
@@ -249,7 +249,7 @@ describe("DesktopClerk", () => {
           revealed.resolve();
         }),
     } as unknown as ElectronWindow.ElectronWindow["Service"];
-    const launcher = { stageLabel: "Dev", execPath: "/opt/Helmline/t3code" };
+    const launcher = { stageLabel: "Dev", execPath: "/opt/Helmline/helmline" };
 
     return Effect.gen(function* () {
       const clerk = yield* DesktopClerk.DesktopClerk;
@@ -257,14 +257,14 @@ describe("DesktopClerk", () => {
       yield* clerk.configure();
       // A restart or update install also sets quitting, but keeps the window and owns the exit.
       yield* Ref.set(state.quitting, true);
-      listeners.get("second-instance")!({}, ["t3code"], "/tmp", launcher);
+      listeners.get("second-instance")!({}, ["helmline"], "/tmp", launcher);
       yield* Effect.promise(() => revealed.promise);
       assert.deepEqual(relaunches, []);
       assert.equal(reveal.mock.calls.length, 1);
 
       yield* Ref.set(state.quitClosedWindows, true);
-      listeners.get("second-instance")!({}, ["t3code", "--flag"], "/tmp", launcher);
-      listeners.get("second-instance")!({}, ["t3code", "--again"], "/tmp", launcher);
+      listeners.get("second-instance")!({}, ["helmline", "--flag"], "/tmp", launcher);
+      listeners.get("second-instance")!({}, ["helmline", "--again"], "/tmp", launcher);
 
       assert.deepEqual(relaunches, [{ execPath: launcher.execPath, args: ["--flag"] }]);
       assert.equal(reveal.mock.calls.length, 1);
@@ -352,7 +352,7 @@ describe("DesktopClerk", () => {
 
         assert.isTrue(Exit.hasInterrupts(exit));
         assert.deepEqual(events, [
-          "setPath:userData:/tmp/app-data/t3code-v2",
+          "setPath:userData:/tmp/app-data/helmline-v2",
           "requestSingleInstanceLock",
           "quit",
         ]);

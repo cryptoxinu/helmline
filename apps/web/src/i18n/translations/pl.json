@@ -12857,9 +12857,8 @@
     " z tego urządzenia?"
   ],
   "e4881cc289fa945c": "To usuwa tutaj jego parowanie, poświadczenia i zbuforowane wątki.",
-  "a9e922ec424dbdc1": [
-    "Pozostaje na Twoim koncie Helmline Connect i zachowuje swoje miejsce hosta. Wyrejestruj go w",
-    " ",
+  "8b0660f7156de4c2": [
+    "Pozostaje na Twoim koncie Helmline Connect i zachowuje swoje miejsce hosta. Wyrejestruj go w ",
     {
       "i": 1,
       "v": "v"
@@ -14152,8 +14151,8 @@
   "6241613a3f318352": "Otwórz Control UI, następnie + i Plugins, i wybierz Add MCP server.",
   "32d4f2bfe10b233d": "Wklej adres URL i wybierz Streamable HTTP oraz OAuth.",
   "5788fa069068d1f3": "Wybierz dla niego Sign in w Settings → MCP.",
-  "b1452506ac0b94fd": "Dodaj t3code pod mcp_servers w ~/.hermes/config.yaml, z adresem URL i auth: oauth.",
-  "42134b796d771b20": "Uruchom hermes mcp login t3code.",
+  "6c795146bbc40a36": "Dodaj helmline pod mcp_servers w ~/.hermes/config.yaml, z adresem URL i auth: oauth.",
+  "a32bed8a841cc8d0": "Uruchom hermes mcp login helmline.",
   "6ab787ab74ebe25a": "Na zdalnym hoście wklej ostateczny adres URL, gdy zostaniesz o to poproszony.",
   "e6f1128f8a926ccc": "Dodaj zdalny serwer MCP z OAuth.",
   "40c30cb1f107e528": ["Skopiuj adres URL i otwórz ", ["app"]],
@@ -20162,7 +20161,10 @@
   "217b8df0fc8e3f8c": "Schowek jest niedostępny podczas kopiowania adresu URL MCP.",
   "1cd9f4b9279781b9": "Nie udało się skopiować adresu URL MCP do schowka.",
   "874677ba5dd6e121": "Skopiowano adres URL MCP",
-  "1c2db511899e1153": ["Dodaj go do agenta, np. claude mcp add --transport http t3 ", ["url"]],
+  "ea02fb00ac648d34": [
+    "Dodaj go do agenta, np. claude mcp add --transport http helmline ",
+    ["url"]
+  ],
   "2fb402f2177b704f": "Nie udało się skopiować adresu URL MCP",
   "98bf1d8f67015315": "Nie udało się skopiować Trace ID",
   "5e7f506d8ccf54bb": "Ponowne uruchamianie",

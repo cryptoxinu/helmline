@@ -457,7 +457,7 @@ describe("Spec: RPC Session, Wire Protocol, and Server Config Stream", () => {
               version: 1,
               type: "discoveryUpdated",
               payload: {
-                directEndpoints: [{ httpBaseUrl: "http://192.168.1.99:3773", kind: "lan" }],
+                directEndpoints: [{ httpBaseUrl: "http://192.168.1.99:14773", kind: "lan" }],
               },
             },
           ],
@@ -491,7 +491,7 @@ describe("Spec: RPC Session, Wire Protocol, and Server Config Stream", () => {
               config: {
                 settings: nextSettings,
                 providers: [{ instanceId: "codex", checkedAt: T1, usageLimits: { checkedAt: T1 } }],
-                directEndpoints: [{ httpBaseUrl: "http://192.168.1.99:3773", kind: "lan" }],
+                directEndpoints: [{ httpBaseUrl: "http://192.168.1.99:14773", kind: "lan" }],
               },
             });
             expect(replayed[1]).toMatchObject({

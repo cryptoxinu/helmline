@@ -49,7 +49,7 @@ export function desktopFrontendPlugin(
   keyDirectory = NodePath.join(NodeOS.homedir(), ".helmline", "frontend-keys"),
 ): Plugin {
   return {
-    name: "t3code:desktop-frontend",
+    name: "helmline:desktop-frontend",
     apply: "serve",
     configureServer(server) {
       let identity: ReturnType<typeof worktreeKey> | undefined;

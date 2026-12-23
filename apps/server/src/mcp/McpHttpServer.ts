@@ -1585,7 +1585,7 @@ export const toolkitRegistration = <Tools extends Record<string, Tool.Any>, EX, 
     Layer.provide(McpToolAccess.HandlersLayer.layer(handlers)),
   );
 
-/** A served tool without work-log copy in `T3_MCP_TOOLS` fails to compile here. */
+/** A served tool without work-log copy in `HELMLINE_MCP_TOOLS` fails to compile here. */
 type RequirePresentation<Tools> = [Exclude<keyof Tools & string, T3McpToolId>] extends [never]
   ? unknown
   : { readonly missingT3McpToolPresentation: Exclude<keyof Tools & string, T3McpToolId> };
@@ -1761,7 +1761,7 @@ export const layerTools = Layer.mergeAll(
 const enabledWhenFallbackClient = {
   protocolVersion: "2025-06-18",
   capabilities: {},
-  clientInfo: { name: "t3-code", version: packageJson.version },
+  clientInfo: { name: "helmline", version: packageJson.version },
 } as const;
 
 const isToolRegistrationEnabled = (

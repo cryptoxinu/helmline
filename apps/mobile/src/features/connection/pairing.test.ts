@@ -5,8 +5,8 @@ import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from
 
 describe("buildPairingUrl", () => {
   it("uses HTTP for a schemeless IP address", () => {
-    expect(buildPairingUrl("192.168.1.100:3773", "pairing-token")).toBe(
-      "http://192.168.1.100:3773/#token=pairing-token",
+    expect(buildPairingUrl("192.168.1.100:14773", "pairing-token")).toBe(
+      "http://192.168.1.100:14773/#token=pairing-token",
     );
   });
 
@@ -32,7 +32,7 @@ describe("buildPairingUrl", () => {
 });
 
 describe("extractPairingUrlFromQrPayload", () => {
-  it.each(["t3code", "helmline-dev", "helmline-preview", "helmline-nitro", "helmline-nitro-dev"])(
+  it.each(["helmline", "helmline-dev", "helmline-preview", "helmline-nitro", "helmline-nitro-dev"])(
     "unwraps %s:// deep links that carry an encoded pairing url",
     (scheme) => {
       expect(

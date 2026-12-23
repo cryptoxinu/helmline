@@ -13,7 +13,7 @@ export interface PierreIconResolution {
   token?: string;
 }
 
-const PIERRE_ICON_SPRITE_ID = "t3code-pierre-file-icon-sprite";
+const PIERRE_ICON_SPRITE_ID = "helmline-pierre-file-icon-sprite";
 
 export { T3_PIERRE_ICONS };
 

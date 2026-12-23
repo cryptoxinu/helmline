@@ -49,8 +49,8 @@
   "561541a5b33c6026": "이번 실행에서는 Helmline가 Windows 백엔드를 사용하고, 다음에 앱을 시작할 때 WSL을 다시 시도합니다.",
   "1d2cdba7f33a334f": "WSL 백엔드를 시작할 수 없습니다",
   "4e198a25a5285046": "Helmline를 열 수 있도록 Windows 백엔드로 전환합니다. WSL 배포판을 고친 후 설정 > 공유 및 액세스에서 WSL 백엔드를 다시 켜세요.",
-  "c2ba432da6b7f4cb": "백그라운드 서비스 같은 다른 Helmline 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `helmline update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `helmline service uninstall`을 실행하고, 필요하면 최신 CLI에서 `helmline service install`로 다시 설치하세요. `helmline`이 없거나 오래되었으면 `helmline`를 사용하고, 각 명령에 서비스의 Helmline 홈과 함께 `--base-dir`을 전달하세요. 그런 다음 Helmline를 다시 여세요. 별도의 HELMLINE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다.",
-  "d4560f16b978120b": [
+  "abb3784ca19ec196": "백그라운드 서비스 같은 다른 Helmline 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `helmline update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `helmline service uninstall`을 실행하고, 필요하면 최신 CLI에서 `helmline service install`로 다시 설치하세요. `helmline`이 없거나 오래되었으면 `helmline`를 사용하고, 각 명령에 서비스의 Helmline 홈과 함께 `--base-dir`을 전달하세요. 그런 다음 Helmline를 다시 여세요. 별도의 HELMLINE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다.",
+  "f9bc9b1ef1879b61": [
     "백그라운드 서비스 같은 다른 Helmline 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `helmline update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `helmline service uninstall`을 실행하고, 필요하면 최신 CLI에서 `helmline service install`로 다시 설치하세요. `helmline`이 없거나 오래되었으면 `helmline`를 사용하고, 각 명령에 `",
     ["flag"],
     "`을 전달하세요. 그런 다음 Helmline를 다시 여세요. 별도의 HELMLINE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."

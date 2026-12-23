@@ -29,18 +29,18 @@ New services bind to localhost only. Run `helmline up --lan` (sets `HELMLINE_LAN
 Add `KEY=VALUE` entries to `service.env` in your Helmline home directory (`~/.helmline/service.env` by default). Values are literal (quote spaces or `#`; no shell expansion) and survive installs and updates.
 
 ```dotenv
-HELMLINE_PORT=3773
+HELMLINE_PORT=14773
 HELMLINE_HOST=127.0.0.1
 ```
 
-- `PATH`, `HELMLINE_HOME`, `T3_BOOT_SERVICE_UNIT`, and `T3_SERVICE_LAUNCHER_CONTEXT` cannot be overridden here.
+- `PATH`, `HELMLINE_HOME`, `HELMLINE_BOOT_SERVICE_UNIT`, and `HELMLINE_SERVICE_LAUNCHER_CONTEXT` cannot be overridden here.
 - Run `helmline service restart` after editing (and `chmod 600 ~/.helmline/service.env` if it holds secrets).
 
 ## Platform support
 
 - **Linux**: Requires systemd user services with lingering enabled so Helmline starts at boot and survives logout.
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `helmline` path in `~/Library/LaunchAgents/com.example.helmline.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
-- **Windows**: Runs windowless via Task Scheduler (`t3code-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
+- **Windows**: Runs windowless via Task Scheduler (`helmline-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
 
 > Note: Signing out of Helmline Connect does not stop or uninstall the background service.
 

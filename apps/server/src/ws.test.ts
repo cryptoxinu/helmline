@@ -1766,10 +1766,10 @@ it.effect.each([
       const targets = [{ kind: "mdns" as const, host: "test.local" }];
       const omitKeybindings = discovery === "omit-keybindings";
       const direct = discovery.startsWith("direct-");
-      const bound = [{ kind: "lan" as const, httpBaseUrl: "http://192.168.1.10:3773/" }];
+      const bound = [{ kind: "lan" as const, httpBaseUrl: "http://192.168.1.10:14773/" }];
       const fresherBound = [
         ...bound,
-        { kind: "lan" as const, httpBaseUrl: "http://192.168.1.20:3773/" },
+        { kind: "lan" as const, httpBaseUrl: "http://192.168.1.20:14773/" },
       ];
       const tailnet = { kind: "tailnet" as const, httpBaseUrl: "https://test.ts.net/" };
       const endpoints = [...bound, tailnet];
@@ -2022,7 +2022,7 @@ it.effect(
       const finishDirect = yield* Deferred.make<void>();
       const finishScratch = yield* Deferred.make<void>();
       const targets = [{ kind: "mdns" as const, host: "test.local" }];
-      const bound = [{ kind: "lan" as const, httpBaseUrl: "http://192.168.1.10:3773/" }];
+      const bound = [{ kind: "lan" as const, httpBaseUrl: "http://192.168.1.10:14773/" }];
       const endpoints = [
         ...bound,
         { kind: "tailnet" as const, httpBaseUrl: "https://test.ts.net/" },

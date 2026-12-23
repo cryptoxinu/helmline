@@ -409,7 +409,7 @@ const setup = Effect.gen(function* () {
       providerInstanceId: claude,
       threadId: threadA,
       credentialId: "credential-a",
-      endpoint: "http://127.0.0.1:3773/mcp",
+      endpoint: "http://127.0.0.1:14773/mcp",
       authorizationHeader: "Bearer session-a",
       tools: agentTools(servers, []),
     });
@@ -468,7 +468,7 @@ it.live("points every agent at the gateway while Labs is on", () =>
       const routed = tools.servers.find((server) => server.name === "logs");
       assert.deepStrictEqual(routed?.transport, {
         type: "http",
-        url: "http://127.0.0.1:3773/mcp/up/logs",
+        url: "http://127.0.0.1:14773/mcp/up/logs",
         headers: [{ name: "Authorization", value: "Bearer session-a", sensitive: true }],
       });
       // Provider config never sees the upstream's address, token, client secret or headers.
@@ -490,7 +490,7 @@ it.live("points every agent at the gateway while Labs is on", () =>
       providerInstanceId: claude,
       threadId: threadB,
       credentialId: "credential-b",
-      endpoint: "http://127.0.0.1:3773/mcp",
+      endpoint: "http://127.0.0.1:14773/mcp",
       authorizationHeader: "Bearer session-b",
       tools: agentTools(
         [
@@ -514,7 +514,7 @@ it.live("points every agent at the gateway while Labs is on", () =>
       providerInstanceId: claude,
       threadId: threadB,
       credentialId: "credential-b",
-      endpoint: "http://127.0.0.1:3773/mcp",
+      endpoint: "http://127.0.0.1:14773/mcp",
       authorizationHeader: "Bearer session-b",
       tools: agentTools(
         [
@@ -722,7 +722,7 @@ it.live("never follows an upstream redirect with the token", () =>
       providerInstanceId: claude,
       threadId: threadA,
       credentialId: "credential-a",
-      endpoint: "http://127.0.0.1:3773/mcp",
+      endpoint: "http://127.0.0.1:14773/mcp",
       authorizationHeader: "Bearer session-a",
       tools: agentTools([moved], []),
     });

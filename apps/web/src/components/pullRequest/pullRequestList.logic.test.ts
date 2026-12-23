@@ -44,7 +44,7 @@ function entry(
     provider: SourceControlProviderKind.make("github"),
     host: "github.com",
     projectId: "project-1",
-    projectTitle: "t3code",
+    projectTitle: "helmline",
     repository: "example/helmline",
     title: "Add the pull requests page",
     url: `https://github.com/example/helmline/pull/${overrides.number}`,

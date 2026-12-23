@@ -11811,9 +11811,8 @@
     " deste dispositivo?"
   ],
   "e4881cc289fa945c": "Isso esquece o pareamento, as credenciais e as threads em cache dele aqui.",
-  "a9e922ec424dbdc1": [
-    "Ele continua na sua conta do Helmline Connect e mantém o espaço de host. Cancele o registro em",
-    " ",
+  "8b0660f7156de4c2": [
+    "Ele continua na sua conta do Helmline Connect e mantém o espaço de host. Cancele o registro em ",
     {
       "i": 1,
       "v": "v"
@@ -13077,8 +13076,8 @@
   "6241613a3f318352": "Abra a Control UI, depois + e Plugins, e escolha Add MCP server.",
   "32d4f2bfe10b233d": "Cole a URL e escolha Streamable HTTP e OAuth.",
   "5788fa069068d1f3": "Selecione Sign in para ele em Settings → MCP.",
-  "b1452506ac0b94fd": "Adicione t3code em mcp_servers no ~/.hermes/config.yaml, com a URL e auth: oauth.",
-  "42134b796d771b20": "Execute hermes mcp login t3code.",
+  "6c795146bbc40a36": "Adicione helmline em mcp_servers no ~/.hermes/config.yaml, com a URL e auth: oauth.",
+  "a32bed8a841cc8d0": "Execute hermes mcp login helmline.",
   "6ab787ab74ebe25a": "Em um host remoto, cole a URL final de volta quando solicitado.",
   "e6f1128f8a926ccc": "Adicione um servidor MCP remoto com OAuth.",
   "40c30cb1f107e528": ["Copiar URL e abrir ", ["app"]],
@@ -18723,7 +18722,10 @@
   "217b8df0fc8e3f8c": "A API da área de transferência não está disponível ao copiar a URL do MCP.",
   "1cd9f4b9279781b9": "Falha ao copiar a URL do MCP para a área de transferência.",
   "874677ba5dd6e121": "URL do MCP copiada",
-  "1c2db511899e1153": ["Adicione-a a um agente, ex.: claude mcp add --transport http t3 ", ["url"]],
+  "ea02fb00ac648d34": [
+    "Adicione-a a um agente, ex.: claude mcp add --transport http helmline ",
+    ["url"]
+  ],
   "2fb402f2177b704f": "Não foi possível copiar a URL do MCP",
   "98bf1d8f67015315": "Não foi possível copiar o ID do trace",
   "5e7f506d8ccf54bb": "Reiniciando",

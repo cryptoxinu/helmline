@@ -22,7 +22,7 @@ import { WorkspacePageHeader } from "../WorkspacePageHeader";
 
 type SignInMethod = "github" | "google" | "email" | "passkey";
 
-const SKIPPED_STORAGE_KEY = "t3code:desktop-welcome-sign-in-skipped:v1";
+const SKIPPED_STORAGE_KEY = "helmline:desktop-welcome-sign-in-skipped:v1";
 
 // A person who backs out is not shown an error.
 const CANCELLED_CODES = new Set([

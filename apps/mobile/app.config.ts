@@ -34,7 +34,7 @@ if (
     !IOS_BUNDLE_IDENTIFIER_PATTERN.test(personalTeamBundleIdentifier))
 ) {
   throw new Error(
-    "HELMLINE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.t3code when HELMLINE_IOS_PERSONAL_TEAM=1.",
+    "HELMLINE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.helmline when HELMLINE_IOS_PERSONAL_TEAM=1.",
   );
 }
 
@@ -238,7 +238,7 @@ const microphonePermission =
 
 const config: ExpoConfig = {
   name: variant.appName,
-  slug: "t3-code",
+  slug: "helmline",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
   version: repoEnv.HELMLINE_MOBILE_VERSION ?? "2.6.2",

@@ -754,7 +754,7 @@ describe("makeRelayDeviceRegistrationRequest", () => {
         {
           environmentId: "env-1" as EnvironmentId,
           threadId: "thread-1" as ThreadId,
-          projectTitle: "t3code",
+          projectTitle: "helmline",
           threadTitle: "Fix the widget",
           modelTitle: "GPT-5.5",
           phase: "running",

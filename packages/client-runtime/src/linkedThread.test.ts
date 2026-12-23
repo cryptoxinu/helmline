@@ -319,7 +319,7 @@ it.effect(
 );
 
 describe("connectLinkedEnvironment", () => {
-  const lan = "http://192.168.1.20:3773";
+  const lan = "http://192.168.1.20:14773";
   const tailnet = "https://vm.tail.ts.net";
   const target = {
     environmentId: EnvironmentId.make("environment-vm"),

@@ -112,7 +112,7 @@ const layerGitVcsDriver = (overrides: Partial<GitVcsDriver.GitVcsDriver["Service
     Layer.provide(GitVcsDriver.layer),
     Layer.provide(layerUnusedVcsProcess),
     Layer.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3code-startup-git-test-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "helmline-startup-git-test-" }).pipe(
         Layer.provideMerge(NodeServices.layer),
         Layer.provideMerge(NodeCrypto.layer),
       ),
@@ -206,7 +206,7 @@ const layerStartupDependencies = (options: {
       mode: "web" as const,
       cwd: options.cwd,
       host: "localhost",
-      port: 3773,
+      port: 14773,
       noBrowser: true,
       startupPresentation: "browser" as const,
       autoBootstrapProjectFromCwd: false,
@@ -214,7 +214,7 @@ const layerStartupDependencies = (options: {
     })),
   ).pipe(
     Layer.provide(
-      ServerConfig.layerTest(options.cwd, { prefix: "t3code-startup-test-" }).pipe(
+      ServerConfig.layerTest(options.cwd, { prefix: "helmline-startup-test-" }).pipe(
         Layer.provide(NodeServices.layer),
       ),
     ),
@@ -441,7 +441,7 @@ const layerStartupDependencies = (options: {
     Layer.succeed(
       HttpServer.HttpServer,
       HttpServer.make({
-        address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
+        address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 14773),
         serve: () => Effect.void,
       }),
     ),
@@ -458,7 +458,7 @@ it.effect.each([
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const workspaceRoot = yield* fs.makeTempDirectoryScoped({
-      prefix: "t3code-startup-bootstrap-",
+      prefix: "helmline-startup-bootstrap-",
     });
     const instanceId = ProviderInstanceId.make(
       scenario === "disabled-default" ? "custom" : "codex",
@@ -559,7 +559,7 @@ it.effect.each([
 it.effect("parks automatic pull until activation without delaying command readiness", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3code-auto-pull-project-" });
+    const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "helmline-auto-pull-project-" });
     const activation = yield* Deferred.make<void>();
     const prepared = yield* Deferred.make<void>();
     const commitTrial = yield* Deferred.make<void>();

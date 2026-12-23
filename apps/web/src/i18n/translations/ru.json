@@ -12777,9 +12777,8 @@
     " с этого устройства?"
   ],
   "e4881cc289fa945c": "Здесь будут забыты его сопряжение, учётные данные и кешированные треды.",
-  "a9e922ec424dbdc1": [
-    "Оно останется в вашем аккаунте Helmline Connect и сохранит место хоста. Отмените регистрацию в",
-    " ",
+  "8b0660f7156de4c2": [
+    "Оно останется в вашем аккаунте Helmline Connect и сохранит место хоста. Отмените регистрацию в ",
     {
       "i": 1,
       "v": "v"
@@ -14058,8 +14057,8 @@
   "6241613a3f318352": "Откройте Control UI, затем + и Plugins и выберите Add MCP server.",
   "32d4f2bfe10b233d": "Вставьте URL и выберите Streamable HTTP и OAuth.",
   "5788fa069068d1f3": "Выберите для него Sign in в Settings → MCP.",
-  "b1452506ac0b94fd": "Добавьте t3code в mcp_servers в ~/.hermes/config.yaml с URL и auth: oauth.",
-  "42134b796d771b20": "Выполните hermes mcp login t3code.",
+  "6c795146bbc40a36": "Добавьте helmline в mcp_servers в ~/.hermes/config.yaml с URL и auth: oauth.",
+  "a32bed8a841cc8d0": "Выполните hermes mcp login helmline.",
   "6ab787ab74ebe25a": "На удалённом хосте вставьте итоговый URL, когда попросят.",
   "e6f1128f8a926ccc": "Добавьте удалённый MCP-сервер с OAuth.",
   "40c30cb1f107e528": ["Копировать URL и открыть ", ["app"]],
@@ -19972,8 +19971,8 @@
   "217b8df0fc8e3f8c": "API буфера обмена недоступен при копировании URL MCP.",
   "1cd9f4b9279781b9": "Не удалось скопировать URL MCP в буфер обмена.",
   "874677ba5dd6e121": "URL MCP скопирован",
-  "1c2db511899e1153": [
-    "Добавьте его агенту, например claude mcp add --transport http t3 ",
+  "ea02fb00ac648d34": [
+    "Добавьте его агенту, например claude mcp add --transport http helmline ",
     ["url"]
   ],
   "2fb402f2177b704f": "Не удалось скопировать URL MCP",

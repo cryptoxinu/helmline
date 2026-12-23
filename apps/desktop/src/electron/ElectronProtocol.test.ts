@@ -179,11 +179,11 @@ describe("ElectronProtocol", () => {
         yield* frontend.onChange(() => Deferred.doneUnsafe(changed, Effect.void));
         const select = (server: string) => frontend.choose({ server }, () => Effect.succeed(true));
         for (const origin of [
-          "http://127.0.0.1:5733@example.com:5733/",
-          "https://example.com:5733/",
+          "http://127.0.0.1:16733@example.com:16733/",
+          "https://example.com:16733/",
           "http://localhost:65536",
-          "http://0.0.0.0:5733",
-          "http://192.168.1.2:5733/api",
+          "http://0.0.0.0:16733",
+          "http://192.168.1.2:16733/api",
           "http://dev.example.ts.net/?query",
           "file:///tmp/frontend",
         ]) {
@@ -203,7 +203,7 @@ describe("ElectronProtocol", () => {
           });
           const path = new URL(url).pathname;
           const watch = path === DESKTOP_FRONTEND_WATCH_PATH;
-          const body = 'new URL(import.meta.url); const directSocketHost = "127.0.0.1:5733/";';
+          const body = 'new URL(import.meta.url); const directSocketHost = "127.0.0.1:16733/";';
           const digest = NodeCrypto.createHash("sha256").update(body).digest("hex");
           const proof = watch
             ? frontendProof(challenge, instance)
@@ -219,9 +219,9 @@ describe("ElectronProtocol", () => {
           return Promise.resolve(new Response(path === "/app.js" ? "tampered" : body, { headers }));
         });
         for (const server of [
-          "http://192.168.1.2:5733",
-          "http://100.100.2.3:5733",
-          "http://localhost:5733",
+          "http://192.168.1.2:16733",
+          "http://100.100.2.3:16733",
+          "http://localhost:16733",
         ]) {
           yield* settings.setCustomFrontend({ server, publicKey: "different key" });
           yield* frontend.start;
@@ -233,7 +233,7 @@ describe("ElectronProtocol", () => {
         yield* settings.setCustomFrontend({ server, publicKey: pin });
         yield* frontend.start;
         assert.isDefined(frontend.current());
-        yield* frontend.choose({ server: "http://192.168.1.2:5733" }, () => Effect.succeed(false));
+        yield* frontend.choose({ server: "http://192.168.1.2:16733" }, () => Effect.succeed(false));
         assert.deepEqual((yield* settings.get).customFrontend, { server, publicKey: pin });
         for (const path of ["/@vite/client", "/bundledDevClient.mjs"]) {
           const client = yield* request(path);
@@ -272,7 +272,7 @@ describe("ElectronProtocol", () => {
           yield* protocol.registerDesktopProtocol({
             scheme: "helmline-dev",
             custom: () => undefined,
-            targetOrigin: new URL("http://127.0.0.1:3773/"),
+            targetOrigin: new URL("http://127.0.0.1:14773/"),
             clerkFrontendApiHostname: "clerk.helmline.invalid",
           });
           assert.isDefined(handler);
@@ -313,7 +313,7 @@ describe("ElectronProtocol", () => {
         handleMock.mock.calls.map((call) => call[0]),
         ["helmline-dev"],
       );
-      assert.equal(netFetchMock.mock.calls[0]?.[0], "http://127.0.0.1:3773/api/health?verbose=1");
+      assert.equal(netFetchMock.mock.calls[0]?.[0], "http://127.0.0.1:14773/api/health?verbose=1");
       const forwardedHeaders = new Headers(netFetchMock.mock.calls[0]?.[1]?.headers);
       assert.equal(forwardedHeaders.get("accept"), "application/json");
       assert.isNull(forwardedHeaders.get("origin"));

@@ -7,15 +7,19 @@ const re = (source) => new RegExp(source, "g");
 /** What people read. */
 const displayed = (n) => [
   { id: "name", find: /T3 Code/g, to: n.name, min: 4000 },
+  { id: "name-in-url", find: /T3(?:\+|%20)Code/g, to: encodeURIComponent(n.name), min: 3 },
+  // Codex writes the first letter of a tool server's name as a capital.
+  { id: "name-of-server", find: /\bT3-code(?=\.)/g, to: n.name, min: 4 },
   // "T3 Tools Inc" stays in copyright lines. Elsewhere it is whoever ships the app: us.
   { id: "company-owns", find: /T3 Tools’(?!s)/g, to: `${n.name}’s`, min: 1 },
   { id: "company", find: /T3 Tools(?! Inc)/g, to: n.name, min: 3 },
   { id: "connect-name", find: /T3 Connect/g, to: `${n.name} Connect`, min: 2000 },
   { id: "file-name", find: /(?<![\w.])T3-Code(?=[-.$"*_])/g, to: n.name, min: 40 },
-  // "T3 Chat" is another product, "T3 Tools" is the company in copyright and author lines.
+  // "T3 Chat" is another product, "T3 Tools" is the company in copyright and author lines. `T3` is
+  // also the global that people's workflow files read: `const { step } = T3;`.
   {
     id: "short-name",
-    find: /(?<![\w$./@-])T3(?![\w./]|-Code)(?! (?:Chat|Tools)\b)/g,
+    find: /(?<![\w$./@-]|\} = )T3(?![\w./]|-Code|: \{|(?<=`T3)`)(?! (?:Chat|Tools)\b)/g,
     to: n.name,
     min: 900,
   },
@@ -23,13 +27,25 @@ const displayed = (n) => [
 
 /** Identifiers the system, another program or an agent sees. The longer ones go first. */
 const identifiers = (n) => [
-  { id: "bundle-id", find: /com\.t3tools\.t3code/g, to: n.bundleId, min: 40 },
+  {
+    id: "bundle-id",
+    find: /com(\\?)\.t3tools\1\.t3code/g,
+    to: n.bundleId.replaceAll(".", "$1."),
+    min: 40,
+  },
   { id: "bundle-id-linux", find: /com\.t3tools\.T3Code/g, to: `${n.bundleId}.app`, min: 5 },
   { id: "bundle-id-nitro", find: /com\.t3tools\.nitrotrial/g, to: `${n.bundleId}.nitro`, min: 40 },
   { id: "bundle-other", find: /com\.t3tools/g, to: `${n.bundleId}.lib`, min: 20 },
   { id: "bundle-path", find: /(?<!\.)com\/t3tools/g, to: `${n.bundlePath}/lib`, min: 5 },
   { id: "commit-email", find: /t3code@users\.noreply\.github\.com/g, to: n.botEmail, min: 4 },
-  { id: "environment", find: /\bT3CODE_/g, to: n.envPrefix, min: 1000 },
+  // In a string the name can follow `\n`, which leaves no word boundary before it.
+  {
+    id: "environment",
+    find: /(?:(?<![A-Za-z0-9])|(?<=\\[nrt]))T3CODE_/g,
+    to: n.envPrefix,
+    min: 1000,
+  },
+  { id: "scheme-capital", find: /\bT3CODE(?=:\/\/)/g, to: n.cli.toUpperCase(), min: 1 },
   // `T3_PROJECT_ROOT` and `T3_WORKTREE_*` stay: people's own `t3.json` scripts read them.
   {
     id: "environment-agent",
@@ -37,7 +53,15 @@ const identifiers = (n) => [
     to: n.envPrefix,
     min: 150,
   },
-  { id: "home", find: /(?<!\w)\.t3(?![\w-]|\.\w|\\\.)/g, to: n.home, min: 200 },
+  // Windows looks variables up in any case, and the tests check that with these spellings.
+  {
+    id: "environment-agent-lower",
+    find: /(?:\b|(?<=\\[nrt]))t3_(?=boot_service|service_launcher|Acp_Mcp)/g,
+    to: `${n.cli}_`,
+    min: 4,
+  },
+  // `?.t3` and `...t3` are values in the code, not a folder.
+  { id: "home", find: /(?:(?<![\w?.])|(?<=%5C))\.t3(?![\w-]|\.\w|\\\.)/g, to: n.home, min: 200 },
   // Everything called `t3code` except the lint plugin and its rules: folders, schemes, services,
   // branches, storage keys, refs.
   {
@@ -46,7 +70,7 @@ const identifiers = (n) => [
     to: n.cli,
     min: 1500,
   },
-  { id: "code-name-capital", find: /T3Code/g, to: n.name, min: 60 },
+  { id: "code-name-capital", find: /T3[Cc]ode/g, to: n.name, min: 60 },
   { id: "scheme-nitro", find: /(?<![\w@/.-])t3nitro(?!\w)/g, to: `${n.cli}-nitro`, min: 15 },
   // The name of our tools in an agent's list, as in `mcp__t3-code__html_render`.
   {
@@ -82,7 +106,8 @@ const identifiers = (n) => [
 const ports = (n) => [
   { id: "port-dev-server", find: /\b13773\b/g, to: String(n.ports.devServer), min: 5 },
   { id: "port-dev-web", find: /\b5733\b/g, to: String(n.ports.devWeb), min: 10 },
-  { id: "port-server", find: /\b3773\b/g, to: String(n.ports.server), min: 200 },
+  // Also inside a cookie name (`_3773_`), an encoded address (`%3A3773`) and as `03773`.
+  { id: "port-server", find: /(?<=\b0?|%3A|_)3773(?=\b|_)/g, to: String(n.ports.server), min: 200 },
 ];
 
 /** The command, so that ours and upstream's can be installed side by side. */
@@ -117,11 +142,18 @@ const command = (n) => [
   { id: "cli-joined", find: /(, )"t3"(?=\))/g, to: `$1"${n.cli}"`, min: 40 },
   {
     id: "cli-path",
-    find: /(?<!node_modules|\/)\/t3(?=["'`\s;,)$]|$)/gm,
+    // `/env-2/t3` is a made-up thread in a link.
+    find: /(?<!node_modules|\/|env-\d)\/t3(?=["'`\s;,)$\\]|$)/gm,
     to: `/${n.cli}`,
     min: 100,
   },
-  { id: "cli-lookup", find: /((?:command -v|Get-Command) )t3\b/g, to: `$1${n.cli}`, min: 2 },
+  { id: "tailscale-service", find: /\bsvc:t3\b/g, to: `svc:${n.cli}`, min: 4 },
+  {
+    id: "cli-lookup",
+    find: /((?:command -v|Get-Command|which -a) )t3\b/g,
+    to: `$1${n.cli}`,
+    min: 2,
+  },
 ];
 
 /** Files where a bare `t3` is the command or our branch prefix, never a name in the code. */
@@ -171,10 +203,20 @@ const vendor = (n) => [
     to: n.owner,
     min: 100,
   },
-  // The same test's installation: its home folder, its command and its manifest.
+  {
+    id: "test-owner-capital",
+    files: ["**/*.test.ts", "**/*.test.tsx"],
+    find: /\bPing(?:DotGG|dotgg)\b/g,
+    to: `${n.owner[0].toUpperCase()}${n.owner.slice(1)}`,
+    min: 8,
+  },
+  // The installations two tests make up: a home folder, a command and a manifest.
   {
     id: "test-installation",
-    files: ["apps/server/src/cli/invocation.test.ts"],
+    files: [
+      "apps/server/src/cli/invocation.test.ts",
+      "apps/server/src/environment/ServerEnvironment.test.ts",
+    ],
     find: /(?<=data\/|resolve\("|"bin":\{"|\.\/bin\/)t3(?=["/.])/g,
     to: n.cli,
     min: 6,
@@ -187,6 +229,7 @@ const vendor = (n) => [
     min: 6,
   },
   { id: "domain", find: /\bt3(\\?)\.codes\b/g, to: `${n.domain.replace(".", "$1.")}`, min: 150 },
+  { id: "domain-capital", find: /\bT3\.CODES\b/g, to: n.domain.toUpperCase(), min: 3 },
   { id: "domain-legacy", find: /\bt3tools\.com\b/g, to: n.domain, min: 8 },
   { id: "apple-team", find: /ARK85ZXQ4Z/g, to: n.appleTeam, min: 5 },
   { id: "expo-project", find: /d763fcb8-d37c-41ea-a773-b54a0ab4a454/g, to: n.expoProject, min: 2 },

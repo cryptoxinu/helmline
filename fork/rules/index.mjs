@@ -2,6 +2,7 @@
 import * as artwork from "./artwork.mjs";
 import * as egress from "./egress.mjs";
 import { edits as identityEdits } from "./identity-edits.mjs";
+import { edits as testEdits } from "./identity-tests.mjs";
 import * as identity from "./identity.mjs";
 import { namesFrom } from "./names.mjs";
 import * as structure from "./structure.mjs";
@@ -11,7 +12,12 @@ const CATALOGS = ["web", "mobile", "desktop"].map((app) => `apps/${app}/src/i18n
 export default function rules(values) {
   const names = namesFrom(values);
   return {
-    edits: [...structure.edits, ...egress.edits(names), ...identityEdits(names)],
+    edits: [
+      ...structure.edits,
+      ...egress.edits(names),
+      ...identityEdits(names),
+      ...testEdits(names),
+    ],
     jsonSet: structure.jsonSet(names),
     relocate: structure.relocate(names),
     prune: structure.prune,

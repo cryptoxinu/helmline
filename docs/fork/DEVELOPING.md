@@ -37,7 +37,7 @@ node --test 'fork/tool/test/*.test.mjs'                       # after a change t
 
 ## Tests
 
-`./fk tests` runs every suite the way upstream's CI does, side by side, and runs files that failed once more when the machine is quiet. `--suite <name>` limits it: `server-1` to `server-4`, `desktop`, `mobile`, `mobile-nitro`, `web-unit`, `web-browser`, `client-runtime`, `root`. The browser suite needs its browser once:
+`./fk tests` runs every suite the way upstream's CI does, side by side, and runs files that failed once more when the machine is quiet. `--suite <name>` limits it: `server-1` to `server-8`, `desktop`, `mobile`, `mobile-nitro`, `web-unit`, `web-browser`, `client-runtime`, `root`. The browser suite needs its browser once:
 
 ```
 ./fk run node apps/web/node_modules/playwright/cli.js install --only-shell chromium

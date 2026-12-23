@@ -1,7 +1,12 @@
 // Compares our test record with upstream's at the same commit. Ours may fail where upstream fails
 // and where `expected-differences.json` gives a reason. A test that no longer runs is a difference.
 
-const matches = (entry, kind, file) => entry.kind === kind && entry.file === file;
+/** A folder (`infra/`) covers what is below it: tests of parts we leave out, however many. */
+const isBelow = (entry, file) => entry.file.endsWith("/") && file.startsWith(entry.file);
+
+const explains = (entry, { kind, file, test, count }) =>
+  entry.kind === kind &&
+  (isBelow(entry, file) || (entry.file === file && entry.test === test && entry.count === count));
 
 /** `[{ kind: "failed" | "missing", file, test?, count? }]` */
 export function differences(baseline, ours) {
@@ -17,15 +22,12 @@ export function differences(baseline, ours) {
   return found;
 }
 
-/** @param expected entries `{ kind, file, test?, count?, why }` */
+/** @param expected entries `{ kind, file, test?, count?, why }`, where `file` may be a folder */
 export function compare(baseline, ours, expected) {
   const used = new Set();
   const explained = (difference) =>
     expected.some((entry) => {
-      const same =
-        matches(entry, difference.kind, difference.file) &&
-        entry.test === difference.test &&
-        entry.count === difference.count;
+      const same = explains(entry, difference);
       if (same) used.add(entry);
       return same;
     });

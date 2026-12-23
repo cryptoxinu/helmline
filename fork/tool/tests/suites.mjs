@@ -1,6 +1,6 @@
 // The test suites of a tree, each started the way upstream's CI starts it.
 const FROM_ROOT = ["test", "run"];
-const SERVER_SHARDS = 4;
+const SERVER_SHARDS = 8;
 
 const project = (cwd, args = []) => ({ name: cwd.split("/").at(-1), cwd, args });
 

@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { runIsolated } from "../run.mjs";
 import { commandOf, SUITES } from "./suites.mjs";
 
-const AT_ONCE = 4;
+const AT_ONCE = 8;
 
 /** `{ [file]: { ran, skipped, failed: [names] } }` from one JSON report of the test runner. */
 export function readReport(text, root) {

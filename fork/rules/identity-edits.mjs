@@ -1,5 +1,5 @@
 // The places where our name needs an edit instead of a replacement.
-const anchored = (id, file, find, to, sites = 1) => ({
+export const anchored = (id, file, find, to, sites = 1) => ({
   kind: "anchored",
   id,
   file,
@@ -85,6 +85,12 @@ const commandEdits = (n) => [
     `$1"${n.cli}"`,
     3,
   ),
+  anchored(
+    "command-list",
+    "apps/server/src/feedback/FeedbackReport.ts",
+    `  "t3",\n  "t3 help",`,
+    `  "${n.cli}",\n  "${n.cli} help",`,
+  ),
   anchored("command-file", "apps/server/vite.config.ts", `fileName: "t3"`, `fileName: "${n.cli}"`),
   anchored(
     "command-found",
@@ -147,6 +153,13 @@ const lintFits = (n) => [
     "vite.config.ts",
     `files: ["scripts/npm-launcher/**"],`,
     `files: ["scripts/npm-launcher/**", "fork/tool/**"],`,
+  ),
+  // Its tests run under Node's own runner.
+  anchored(
+    "tool-tests",
+    "vite.config.ts",
+    `const TEST_EXCLUDE = [\n`,
+    `const TEST_EXCLUDE = [\n  "**/fork/tool/**",\n`,
   ),
 ];
 

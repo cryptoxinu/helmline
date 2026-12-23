@@ -3,7 +3,7 @@
   "rules": [
     {
       "id": "vendor-domain",
-      "pattern": "\\bt3\\\\?\\.codes\\b|\\bt3tools\\.com\\b|\\bt3\\.tools\\b"
+      "pattern": "\\bt3\\\\?\\.codes\\b|\\bt3tools\\.com\\b|\\bt3\\.tools\\b|\\bT3\\.CODES\\b"
     },
     {
       "id": "vendor-repo",
@@ -11,7 +11,7 @@
     },
     {
       "id": "vendor-bundle",
-      "pattern": "com\\.t3tools"
+      "pattern": "com\\\\?\\.t3tools"
     },
     {
       "id": "vendor-team",
@@ -47,7 +47,7 @@
     },
     {
       "id": "vendor-env",
-      "pattern": "\\bT3CODE_"
+      "pattern": "T3CODE(?:_|://)"
     },
     {
       "id": "vendor-name",
@@ -325,6 +325,21 @@
     {
       "rule": "vendor-name-spelled",
       "path": "fork/rules/structure.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-bundle",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "fork/rules/identity-tests.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "brand-name",
+      "path": "fork/rules/identity-tests.mjs",
       "why": "the rule that takes it out"
     }
   ]

@@ -32,6 +32,14 @@ test("an expected difference covers exactly what it names, and is reported once 
   assert.deepEqual(unused, [gone, old]);
 });
 
+test("an expected difference for a folder covers everything below it", () => {
+  const folder = { kind: "missing", file: "infra/", why: "left out" };
+  const baseline = { "infra/a.test.ts": ran(3), "infrared.test.ts": ran(1) };
+  const { unexplained, unused } = compare(baseline, {}, [folder]);
+  assert.deepEqual(unexplained, [{ kind: "missing", file: "infrared.test.ts", count: 1 }]);
+  assert.deepEqual(unused, []);
+});
+
 test("a report is read per file, and a file that cannot load counts as a failure", () => {
   const testResults = [
     {
@@ -56,6 +64,6 @@ test("files that run again are not split into parts", () => {
   const whole = commandOf(server, { vp: "vp", output: "o.json" });
   const again = commandOf(server, { vp: "vp", output: "o.json", files: ["src/a.test.ts"] });
   assert.ok(whole.includes("--shard"));
-  assert.ok(!again.some((arg) => arg === "--shard" || arg === "1/4"));
+  assert.ok(!again.some((arg) => arg === "--shard" || /^\d+\/\d+$/.test(arg)));
   assert.equal(again.at(-1), "src/a.test.ts");
 });

@@ -1,0 +1,52 @@
+// Tests that depend on how upstream's name is spelled, not only on the name: its length, a typo in
+// it, the words it is made of.
+import { anchored } from "./identity-edits.mjs";
+
+const swapEnd = (word) => `${word.slice(0, -2)}${word.at(-1)}${word.at(-2)}`;
+const halves = (word) => `${word.slice(0, word.length / 2)} ${word.slice(word.length / 2)}`;
+
+const FILESYSTEM = "packages/client-runtime/src/state/filesystem.test.ts";
+
+export const edits = (n) => [
+  // The folder name leaves less room for the rest of a socket's path.
+  anchored(
+    "test-socket-length",
+    "packages/shared/src/desktopAppControl.test.ts",
+    `"x".repeat(56)`,
+    `"x".repeat(${56 + "t3code".length - n.cli.length})`,
+    2,
+  ),
+  anchored("test-browse-folder", FILESYSTEM, `filterQuery: "t3"`, `filterQuery: "${n.cli}"`),
+  anchored("test-browse-start", FILESYSTEM, `names("t3c")`, `names("${n.cli.slice(0, 3)}")`),
+  anchored(
+    "test-browse-letters",
+    FILESYSTEM,
+    `names("tcd")`,
+    `names("${n.cli[0]}${n.cli[2]}${n.cli.at(-1)}")`,
+  ),
+  anchored("test-browse-end", FILESYSTEM, `names("code")`, `names("${n.cli.slice(-4)}")`),
+  anchored(
+    "test-search-typo",
+    "packages/shared/src/paletteSearch.test.ts",
+    `rankTitles("t3coed"`,
+    `rankTitles("${swapEnd(n.cli)}"`,
+  ),
+  anchored(
+    "test-speech-hint",
+    "packages/shared/src/speech.test.ts",
+    `"  T3   Code "`,
+    `"  ${n.name} "`,
+  ),
+  anchored(
+    "test-speech-words",
+    "apps/server/src/speech/SpeechService.test.ts",
+    `"Open T 3 code and`,
+    `"Open ${halves(n.name)} and`,
+  ),
+  anchored(
+    "test-pair-advice",
+    "apps/server/src/cli/pair.test.ts",
+    "`t3@0.0.45 pair --base-dir",
+    `\`${n.cli} pair --base-dir`,
+  ),
+];

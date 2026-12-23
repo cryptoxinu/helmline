@@ -18,6 +18,7 @@ const EMPTY_RULES = {
   literals: [],
   scope: { include: [], exclude: [] },
   catalogs: [],
+  joins: [],
   relocate: [],
   prune: [],
   replace: [],
@@ -62,6 +63,7 @@ function renameAndTranslate(tree, report, rules, replaced) {
     directories: rules.catalogs,
     literals: rules.literals.filter((rule) => !rule.files),
     contexts,
+    joins: rules.joins,
   });
   checkMinimums(report, rules.literals);
 }

@@ -62,9 +62,19 @@ function identify(key, source, contexts) {
   return undefined;
 }
 
-function renamedKeys(english, contexts, rename) {
+/** `["in", " ", {…}]` becomes `["in ", {…}]`. */
+const joinText = (message) =>
+  !Array.isArray(message)
+    ? message
+    : message.reduce((parts, part) => {
+        if (typeof part !== "string" || typeof parts.at(-1) !== "string") return [...parts, part];
+        return [...parts.slice(0, -1), parts.at(-1) + part];
+      }, []);
+
+function renamedKeys(english, { contexts, rename, joins }) {
   const keys = new Map();
   const unmatched = [];
+  const joined = new Set();
   const renamedContexts = contexts.filter((context) => rename(context) !== context);
   for (const [key, source] of Object.entries(english)) {
     const before = JSON.stringify(source);
@@ -81,21 +91,29 @@ function renamedKeys(english, contexts, rename) {
     if (!found) unmatched.push(key);
     else {
       const context = found.context === undefined ? undefined : rename(found.context);
-      keys.set(key, catalogKey(JSON.parse(after), context, found.format));
+      const join = joins.some((find) => before.includes(find));
+      if (join) joined.add(key);
+      const message = join ? joinText(JSON.parse(after)) : JSON.parse(after);
+      keys.set(key, catalogKey(message, context, found.format));
     }
   }
-  return { keys, unmatched };
+  return { keys, unmatched, joined };
 }
 
 /** An entry whose key cannot be reproduced is dropped, so that language shows English there. */
-function rekey(catalog, { keys, unmatched }) {
+function rekey(catalog, { keys, unmatched, joined }) {
   const entries = Object.entries(catalog)
     .filter(([key]) => !unmatched.includes(key))
-    .map(([key, message]) => [keys.get(key) ?? key, message]);
+    .map(([key, message]) => [keys.get(key) ?? key, joined.has(key) ? joinText(message) : message]);
   return Object.fromEntries(entries);
 }
 
-export function applyCatalogs(tree, report, { directories, literals, contexts }) {
+/**
+ * @param joins English text of messages whose source line the formatter wraps differently once a
+ * name in it is shorter or longer, which joins a separate space to the words before it
+ */
+export function applyCatalogs(tree, report, { directories, literals, contexts, joins = [] }) {
+  let joinedMessages = 0;
   for (const directory of directories) {
     const files = tree.list().filter((f) => f.startsWith(`${directory}/`) && f.endsWith(".json"));
     const englishFile = `${directory}/en.json`;
@@ -106,7 +124,7 @@ export function applyCatalogs(tree, report, { directories, literals, contexts })
     const count = (id, hits) => report.hit(id, hits);
     const rename = (text) => replaceLiterals(text, literals);
     const english = JSON.parse(tree.readText(englishFile));
-    const plan = renamedKeys(english, contexts, rename);
+    const plan = renamedKeys(english, { contexts, rename, joins });
     if (plan.unmatched.length > 0) {
       const reason = `${plan.unmatched.length} message(s) fall back to English: key not reproducible`;
       report.notice("catalogs", reason, englishFile);
@@ -118,5 +136,9 @@ export function applyCatalogs(tree, report, { directories, literals, contexts })
       report.changed.add(file);
     }
     report.hit(`rekeyed ${directory}`, plan.keys.size);
+    joinedMessages += plan.joined.size;
+  }
+  if (joinedMessages !== joins.length) {
+    report.fail("joins", `${joinedMessages} messages match ${joins.length} rules`);
   }
 }

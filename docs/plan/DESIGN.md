@@ -17,12 +17,12 @@ Version 4, 2026-12-23. Version 1 was too busy, version 2 too plain, version 3 ha
 
 ## Structure
 
-| Tab | Shows |
-|---|---|
-| Home | A headline ("2 need you"), then the buckets. Done is a single row that expands. |
-| Projects | Each project with one line of status. One project: threads, what is running on the Mac, main branch checks. |
-| GitHub | Every pull request by what it needs: has conflicts, checks failing, checks running, waiting for review, ready to merge. Then issues, each with Start. Merge asks once before it happens. |
-| Accounts | One table: what is left now and this week, and when each refills. Then the switching rules and today's moves. |
+| Tab      | Shows                                                                                                                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home     | A headline ("2 need you"), then the buckets. Done is a single row that expands.                                                                                                          |
+| Projects | Each project with one line of status. One project: threads, what is running on the Mac, main branch checks.                                                                              |
+| GitHub   | Every pull request by what it needs: has conflicts, checks failing, checks running, waiting for review, ready to merge. Then issues, each with Start. Merge asks once before it happens. |
+| Accounts | One table: what is left now and this week, and when each refills. Then the switching rules and today's moves.                                                                            |
 
 **Start something new** sits above the tabs on Home and Projects. Inside a project it starts there. Search is on Home and GitHub. Tools, Settings and paired Macs open from the Mac button at the top left.
 
@@ -57,11 +57,11 @@ Four sections in one fixed row: **Chat, Agents, Changes, Checks**. Counts and a 
 
 ## Starting something
 
-| Mode | For | Asks |
-|---|---|---|
-| New thread | A fresh task, or an open issue | What to do, project, crew or single model, account |
-| From a thread | Building on earlier work | Which thread, what next, which files to start from. The original thread is unchanged. It works in its own copy of the files unless you choose the same folder. |
-| New project | From scratch, from GitHub, or a folder on the Mac | Name or source, an optional first task, Mac, account |
+| Mode          | For                                               | Asks                                                                                                                                                           |
+| ------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New thread    | A fresh task, or an open issue                    | What to do, project, crew or single model, account                                                                                                             |
+| From a thread | Building on earlier work                          | Which thread, what next, which files to start from. The original thread is unchanged. It works in its own copy of the files unless you choose the same folder. |
+| New project   | From scratch, from GitHub, or a folder on the Mac | Name or source, an optional first task, Mac, account                                                                                                           |
 
 Choices are remembered. "Automatic" account means the switching rules decide. The picker shows what is left, and an empty account cannot be picked by accident.
 
@@ -106,15 +106,15 @@ The push itself carries no names or content. The phone then asks the Mac directl
 
 System font that follows the person's text size: headline 32 pt bold, row titles 17 pt semibold, details 15 pt, small notes 13 pt, monospace for code only. Cards have 22 pt corners and 16 pt side margins. Every control has at least a 44 pt tap area, even when drawn smaller. Standard iOS navigation, sheets, menus and swipe back.
 
-| Role | Light | Dark |
-|---|---|---|
+| Role                     | Light                       | Dark                        |
+| ------------------------ | --------------------------- | --------------------------- |
 | Background / card / fill | #F5F5F7 / #FFFFFF / #ECECEF | #0B0B0C / #18181A / #27272A |
-| Text / secondary | #111113 / #68686E | #F4F4F6 / #A0A0A7 |
-| Main button / its text | #111113 / #FFFFFF | #F4F4F6 / #111113 |
-| Needs you, text / mark | #B04A00 / #DA6A00 | #FFA866 / #FF9340 |
-| Failed, text / mark | #C4192D / #D92F42 | #FF8A93 / #FF6472 |
-| Tick and switch | #2C9A57 | #4CC07A |
-| Working / done segment | #3A3A40 / #C4C4CA | #D6D6DB / #4C4C52 |
+| Text / secondary         | #111113 / #68686E           | #F4F4F6 / #A0A0A7           |
+| Main button / its text   | #111113 / #FFFFFF           | #F4F4F6 / #111113           |
+| Needs you, text / mark   | #B04A00 / #DA6A00           | #FFA866 / #FF9340           |
+| Failed, text / mark      | #C4192D / #D92F42           | #FF8A93 / #FF6472           |
+| Tick and switch          | #2C9A57                     | #4CC07A                     |
+| Working / done segment   | #3A3A40 / #C4C4CA           | #D6D6DB / #4C4C52           |
 
 Text colours measure at least 4.5:1 on background, card and fill. Marks measure at least 3:1 on background and card. Pale done segments do not, so the words beside them carry the meaning.
 

@@ -1,8 +1,9 @@
 // Every name a rule may write, derived once from `fork/identity.json`.
 export function namesFrom(identity) {
-  const { cli, bundleId, domain, repo } = identity;
+  const { cli, bundleId, domain, repo, defaultPort } = identity;
   return {
     ...identity,
+    ports: { server: defaultPort, devServer: defaultPort + 1000, devWeb: defaultPort + 1960 },
     owner: repo.split("/")[0],
     envPrefix: `${cli.toUpperCase().replaceAll("-", "_")}_`,
     bundlePath: bundleId.replaceAll(".", "/"),

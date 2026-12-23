@@ -7,46 +7,46 @@ Version 3, 2026-12-23: revised after an independent plan audit and a build proof
 
 ## Summary
 
-| # | Decision | Status |
-|---|---|---|
-| D1 | Base is T3 Code, with a written rule for switching base | Settled by owner |
-| D2 | The generated tree is committed; the repo is not overlay-only | Decided here |
-| D3 | Sync by scripted transform from clean stable tags, not merge or rebase | Settled, measured |
-| D4 | Two edit mechanisms: rules for identity, privacy and replacements; captured patches for seams. No overlay layer | Revised after audit |
-| D5 | Squashed snapshots in a standalone repo; each base is a pure commit kept as an immutable tag | Revised after audit |
-| D6 | Follow stable tags 48 hours after they are first seen; nightlies are dry runs | Revised after audit |
-| D7 | A sync only opens a candidate. It is accepted after green gates and an independent audit of that exact candidate. No workflow merges or releases in v1 | Revised after audit |
-| D8 | Phone client is the Expo app for v1, with our own shell inside it (D28) | Settled by owner |
-| D9 | Transport is Tailscale Serve HTTPS | Settled by owner |
-| D10 | Monitor or Operator at pairing, tested against a hand-written matrix; Face ID at final transmission, as a gate in this app | Settled, revised after audit |
-| D11 | Push goes from the Mac straight to APNs, content-free, in two separate envelopes | Settled, revised after audit |
-| D12 | A 30-second resend of the exact frozen operation, not an offline queue; unknown outcomes are shown as unknown | Revised after audit |
-| D13 | Fix network switching through the wakeup stream | Decided here, assumed |
-| D14 | Telemetry is removed with three locks, not a changed default | Decided here |
-| D15 | Limits come from the installed CLI; token-reading calls are removed and the identity helpers kept | Settled, revised after audit |
-| D16 | Our code has brand-neutral names; upstream's internal names stay | Decided here |
-| D17 | Prune non-product folders; move upstream's agent instructions aside | Decided here |
-| D18 | Our own database file and HTTP prefix | Decided here |
-| D19 | One shared selector gives every screen its states, actions and counts; three typed feeds join it | Revised after audit and redesign |
-| D20 | Radar moves ideas only; triage runs locally | Decided here |
-| D21 | Capability tracker commits names only; unknown events get a generic row | Decided here |
-| D22 | Free standard runners, our workflows only | Decided here |
-| D23 | Translations are best effort | Default, owner may change |
-| D24 | Public after M1, behind a personal-data gate | Default, owner may change |
-| D25 | Apple membership, keys and app record come last in phase 1 | Settled by owner; placement revised |
-| D26 | Reuse MIT and Apache code with notices; nothing else | Settled by owner |
-| D27 | The egress capture is the privacy test; the text gate is not enough | Decided here |
-| D28 | Phone: our own shell and core screens inside `apps/mobile`; upstream's feed, diff and terminal kept as engines | Decided here, source |
-| D29 | One remote-media policy for web and phone: nothing outside loads until tapped | Decided after audit |
-| D30 | The public history starts clean and every push passes a publish check | Decided after audit |
-| D31 | Account autopilot: one scheduler, fixed rules, moves only between turns, automatic and on by default | Rules set by owner; revised by the rulings (D35) |
-| D32 | A flagship reuses upstream's services, says what is new, and must beat the better of upstream `v0.1.17` and `main` on one number or be cut | Decided; revised by the rulings |
-| D33 | A crew's audit is done by another vendor's model on a frozen diff, without the builder's chat | Decided; revised by the rulings |
-| D34 | Phase 1 ends on the owner's iPhone; flagships follow in a fixed order | Order set by owner; two adjustments recorded |
-| D35 | Rulings on the independent challenge of the flagships: what was taken, changed and rejected | Settled by the owner and the coordinator |
-| D36 | ARCHITECTURE.md binds all owned code; how the seams meet it; what a hook costs per release | Settled; four readings recorded |
-| D37 | Rulings on the foundation audit: what changes in M0, WP-08 and WP-09 | Settled |
-| D38 | Rulings on the app and flagship audit: what changes in M1 to M11 | Settled |
+| #   | Decision                                                                                                                                               | Status                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| D1  | Base is T3 Code, with a written rule for switching base                                                                                                | Settled by owner                                 |
+| D2  | The generated tree is committed; the repo is not overlay-only                                                                                          | Decided here                                     |
+| D3  | Sync by scripted transform from clean stable tags, not merge or rebase                                                                                 | Settled, measured                                |
+| D4  | Two edit mechanisms: rules for identity, privacy and replacements; captured patches for seams. No overlay layer                                        | Revised after audit                              |
+| D5  | Squashed snapshots in a standalone repo; each base is a pure commit kept as an immutable tag                                                           | Revised after audit                              |
+| D6  | Follow stable tags 48 hours after they are first seen; nightlies are dry runs                                                                          | Revised after audit                              |
+| D7  | A sync only opens a candidate. It is accepted after green gates and an independent audit of that exact candidate. No workflow merges or releases in v1 | Revised after audit                              |
+| D8  | Phone client is the Expo app for v1, with our own shell inside it (D28)                                                                                | Settled by owner                                 |
+| D9  | Transport is Tailscale Serve HTTPS                                                                                                                     | Settled by owner                                 |
+| D10 | Monitor or Operator at pairing, tested against a hand-written matrix; Face ID at final transmission, as a gate in this app                             | Settled, revised after audit                     |
+| D11 | Push goes from the Mac straight to APNs, content-free, in two separate envelopes                                                                       | Settled, revised after audit                     |
+| D12 | A 30-second resend of the exact frozen operation, not an offline queue; unknown outcomes are shown as unknown                                          | Revised after audit                              |
+| D13 | Fix network switching through the wakeup stream                                                                                                        | Decided here, assumed                            |
+| D14 | Telemetry is removed with three locks, not a changed default                                                                                           | Decided here                                     |
+| D15 | Limits come from the installed CLI; token-reading calls are removed and the identity helpers kept                                                      | Settled, revised after audit                     |
+| D16 | Our code has brand-neutral names; upstream's internal names stay                                                                                       | Decided here                                     |
+| D17 | Prune non-product folders; move upstream's agent instructions aside                                                                                    | Decided here                                     |
+| D18 | Our own database file and HTTP prefix                                                                                                                  | Decided here                                     |
+| D19 | One shared selector gives every screen its states, actions and counts; three typed feeds join it                                                       | Revised after audit and redesign                 |
+| D20 | Radar moves ideas only; triage runs locally                                                                                                            | Decided here                                     |
+| D21 | Capability tracker commits names only; unknown events get a generic row                                                                                | Decided here                                     |
+| D22 | Free standard runners, our workflows only                                                                                                              | Decided here                                     |
+| D23 | Translations are best effort                                                                                                                           | Default, owner may change                        |
+| D24 | Public after M1, behind a personal-data gate                                                                                                           | Default, owner may change                        |
+| D25 | Apple membership, keys and app record come last in phase 1                                                                                             | Settled by owner; placement revised              |
+| D26 | Reuse MIT and Apache code with notices; nothing else                                                                                                   | Settled by owner                                 |
+| D27 | The egress capture is the privacy test; the text gate is not enough                                                                                    | Decided here                                     |
+| D28 | Phone: our own shell and core screens inside `apps/mobile`; upstream's feed, diff and terminal kept as engines                                         | Decided here, source                             |
+| D29 | One remote-media policy for web and phone: nothing outside loads until tapped                                                                          | Decided after audit                              |
+| D30 | The public history starts clean and every push passes a publish check                                                                                  | Decided after audit                              |
+| D31 | Account autopilot: one scheduler, fixed rules, moves only between turns, automatic and on by default                                                   | Rules set by owner; revised by the rulings (D35) |
+| D32 | A flagship reuses upstream's services, says what is new, and must beat the better of upstream `v0.1.17` and `main` on one number or be cut             | Decided; revised by the rulings                  |
+| D33 | A crew's audit is done by another vendor's model on a frozen diff, without the builder's chat                                                          | Decided; revised by the rulings                  |
+| D34 | Phase 1 ends on the owner's iPhone; flagships follow in a fixed order                                                                                  | Order set by owner; two adjustments recorded     |
+| D35 | Rulings on the independent challenge of the flagships: what was taken, changed and rejected                                                            | Settled by the owner and the coordinator         |
+| D36 | ARCHITECTURE.md binds all owned code; how the seams meet it; what a hook costs per release                                                             | Settled; four readings recorded                  |
+| D37 | Rulings on the foundation audit: what changes in M0, WP-08 and WP-09                                                                                   | Settled                                          |
+| D38 | Rulings on the app and flagship audit: what changes in M1 to M11                                                                                       | Settled                                          |
 
 ---
 
@@ -66,17 +66,17 @@ Version 3, 2026-12-23: revised after an independent plan audit and a build proof
 
 **The two options.**
 
-| | Committed generated tree (chosen) | Overlay-only repo, tree generated in CI |
-|---|---|---|
-| Start working | Clone, install, run | Clone, fetch upstream, generate, then install |
-| Agent in a fresh worktree | Reads and edits real files at once | Has no product source until it generates one |
-| What ships is visible | Yes, in the repo and in every diff | Only by running the generator |
-| Audit of a risky change | Auditor sees the real resulting files | Auditor sees rules and must trust the generator |
-| Depends on upstream staying available | No, every synced snapshot is ours | Yes, on every build |
-| Hand edits to upstream files | Possible, caught by `./fk verify` | Impossible by construction |
-| Repo size | Grows roughly 10 MiB per sync (measured: 14 snapshots 187 MiB, first one 55 MiB) | Tiny |
-| Sync pull request | Thousands of files; reviewed by report | A pin change and rule fixes |
-| Search, blame and bisect across our releases | Work | Need two generated trees |
+|                                              | Committed generated tree (chosen)                                                | Overlay-only repo, tree generated in CI         |
+| -------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Start working                                | Clone, install, run                                                              | Clone, fetch upstream, generate, then install   |
+| Agent in a fresh worktree                    | Reads and edits real files at once                                               | Has no product source until it generates one    |
+| What ships is visible                        | Yes, in the repo and in every diff                                               | Only by running the generator                   |
+| Audit of a risky change                      | Auditor sees the real resulting files                                            | Auditor sees rules and must trust the generator |
+| Depends on upstream staying available        | No, every synced snapshot is ours                                                | Yes, on every build                             |
+| Hand edits to upstream files                 | Possible, caught by `./fk verify`                                                | Impossible by construction                      |
+| Repo size                                    | Grows roughly 10 MiB per sync (measured: 14 snapshots 187 MiB, first one 55 MiB) | Tiny                                            |
+| Sync pull request                            | Thousands of files; reviewed by report                                           | A pin change and rule fixes                     |
+| Search, blame and bisect across our releases | Work                                                                             | Need two generated trees                        |
 
 **Evidence.** The product is built by agent sessions in worktrees, often many at once; that is the daily cost to optimise, and it is paid on every session, while repo size is paid slowly. A privacy fork is more convincing when anyone can search the shipped source for a host name. Measured: the transform is deterministic (same tree hash on repeat runs), so reproducibility can be checked mechanically. An independent review also warned that with a build-time transform "source can differ from shipped behaviour"; committing the result answers that.
 
@@ -90,12 +90,12 @@ Version 3, 2026-12-23: revised after an independent plan audit and a build proof
 
 **Evidence (measured by replay: 13 stable release steps over 8 weeks, plus one step to `main`).** Conflicted files:
 
-| Approach | Conflicted files | Vendor identifiers that arrived with no conflict |
-|---|---|---|
-| Small patch (28 files), merge | 44 over the 13 stable steps; 46 with `main` | Not a full rebrand: about 6,900 brand lines remain |
-| Full rebrand (666 files), merge | 568 over the 13 stable steps; 589 with `main` | about 6,100 brand lines and 174 ids or endpoints |
-| Full rebrand, rebase with recorded resolutions | 587 with `main`; the recorded resolutions matched nothing | Same |
-| Scripted transform, rules frozen at the first release | 0 Git conflicts (there is no merge) | 0 |
+| Approach                                              | Conflicted files                                          | Vendor identifiers that arrived with no conflict   |
+| ----------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
+| Small patch (28 files), merge                         | 44 over the 13 stable steps; 46 with `main`               | Not a full rebrand: about 6,900 brand lines remain |
+| Full rebrand (666 files), merge                       | 568 over the 13 stable steps; 589 with `main`             | about 6,100 brand lines and 174 ids or endpoints   |
+| Full rebrand, rebase with recorded resolutions        | 587 with `main`; the recorded resolutions matched nothing | Same                                               |
+| Scripted transform, rules frozen at the first release | 0 Git conflicts (there is no merge)                       | 0                                                  |
 
 No release merged cleanly even with the small patch. The dangerous case was not a conflict but a clean merge that added a new app with a hardcoded key. The zero is about Git merge conflicts only. The transform's rules still broke: about one repair a week (new breakage on 8 of 56 daily nightlies).
 
@@ -108,6 +108,7 @@ No release merged cleanly even with the small patch. The dangerous case was not 
 ## D4. Rules for identity, privacy and replacements; captured patches for seams
 
 **Decision (revised after audit).** Two mechanisms with different owners, and no third.
+
 - **Rules** (`fork/rules/`): names, ids, hosts, defaults, pruning, and whole-file replacements such as icons and wordmarks. They run on raw upstream when the base is built and fail closed. Critical rules state the exact text before and after, not just a minimum hit count. Audited.
 - **Patches** (`fork/patches/`): one file per upstream file we hook into, at the same relative path, always written by `./fk capture`, refreshed three-way at sync. Budget: 20 files, 150 lines (assumed, tuned after M1).
 - Every path has one owner class: owned, derived or upstream. The check is a round trip: tree equals base plus patches plus owned paths, and re-capture reproduces the patches.
@@ -362,12 +363,12 @@ No release merged cleanly even with the small patch. The dangerous case was not 
 
 **Evidence.** Source, at both pins: one static native-stack config with about 100 route screens, 12 local native modules, patched vendored dependencies, no bottom-tabs package, no biometric module. Measured on upstream's history over 30 days: about 1,020 commits in the phone app, 750 of them in its feature folders (390 in threads, 68 in home) and 17 in the navigator file; about 1,050 in the shared client runtime (about 176,000 lines) and 400 in contracts. The feature folders hold about 172,000 lines.
 
-| | (a) Own screens inside `apps/mobile` (chosen) | (b) Own app folder on upstream's runtime and native modules | (c) Native SwiftUI on a small protocol client |
-|---|---|---|---|
-| Feel | Good, with React Native's ceiling on lists and sheets | The same ceiling | Best |
-| Effort to v1 | Smallest: build setup, native modules, connection and engines are reused | Large: a second Expo project whose build config, module linking and vendored patches must be copied and kept in step | Largest: protocol client, cache, feed, diff, terminal and dictation written again |
-| Upstream churn we absorb | High in the engines we mount, low in our screens; one seam file with 17 commits a month | Runtime and contract churn still lands; engines must be imported across apps or copied | Every protocol change, by hand, with no tests from upstream |
-| Survives regeneration | Yes: an owned folder, one patch, rules | Yes, but its app config drifts from upstream's | Yes, and it never receives upstream's phone work |
+|                          | (a) Own screens inside `apps/mobile` (chosen)                                           | (b) Own app folder on upstream's runtime and native modules                                                          | (c) Native SwiftUI on a small protocol client                                     |
+| ------------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Feel                     | Good, with React Native's ceiling on lists and sheets                                   | The same ceiling                                                                                                     | Best                                                                              |
+| Effort to v1             | Smallest: build setup, native modules, connection and engines are reused                | Large: a second Expo project whose build config, module linking and vendored patches must be copied and kept in step | Largest: protocol client, cache, feed, diff, terminal and dictation written again |
+| Upstream churn we absorb | High in the engines we mount, low in our screens; one seam file with 17 commits a month | Runtime and contract churn still lands; engines must be imported across apps or copied                               | Every protocol change, by hand, with no tests from upstream                       |
+| Survives regeneration    | Yes: an owned folder, one patch, rules                                                  | Yes, but its app config drifts from upstream's                                                                       | Yes, and it never receives upstream's phone work                                  |
 
 **What we lose or delay.** Anything new upstream adds to its home, thread list, approvals or composer no longer reaches the owner by itself: it lands in screens we do not show, and becomes a radar item to rebuild or skip. Upstream's own list settings (grouping, swipe actions, pin order) go. Android and the iPad split layout are untested and not promised. Our screens are English first. Kept upstream screens (settings, terminal, files) are re-coloured, not redesigned. The feel has React Native's ceiling. An engine can break in any sync (R14).
 
@@ -441,25 +442,25 @@ No release merged cleanly even with the small patch. The dangerous case was not 
 
 The flagship designs were challenged by an independent auditor before any was built. The owner and the coordinator ruled on each point; the rulings are settled and the packages follow them.
 
-| Taken | Where |
-|---|---|
+| Taken                                                                                                                                                                                                                                   | Where             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | "Next decision": Needs you ordered by what expires first, then by how much stopped work an answer frees, then age; duplicate parent and child waits are one card; receipts survive a disconnect; no number when the chain is incomplete | WP-37, 24, 40, 20 |
-| Autopilot's arithmetic: one scheduler with holds; a route is free at the latest of its blocking refills; a stale reading is unknown | D31; WP-48, 49 |
-| A small local record after every settled turn, instead of relying on a summary written before the limit | WP-49 |
-| Three receipts that are never mixed: compaction, handoff, file checkpoint; "kept" and "left out" only for what we sent | WP-55 |
-| Independence by the vendor of the underlying model, on a frozen diff; the verdict lapses when the diff changes | D33; WP-53 |
-| Checks evidence tied to the exact commit; merge passes the expected head | WP-51, 52 |
-| Replace the Antigravity usage reader that copies the login file | WP-10 |
-| The challenge's win conditions become the head-to-head tests, one number each; the stronger of `v0.1.17` and `main` is the bar | D32; WP-47 |
+| Autopilot's arithmetic: one scheduler with holds; a route is free at the latest of its blocking refills; a stale reading is unknown                                                                                                     | D31; WP-48, 49    |
+| A small local record after every settled turn, instead of relying on a summary written before the limit                                                                                                                                 | WP-49             |
+| Three receipts that are never mixed: compaction, handoff, file checkpoint; "kept" and "left out" only for what we sent                                                                                                                  | WP-55             |
+| Independence by the vendor of the underlying model, on a frozen diff; the verdict lapses when the diff changes                                                                                                                          | D33; WP-53        |
+| Checks evidence tied to the exact commit; merge passes the expected head                                                                                                                                                                | WP-51, 52         |
+| Replace the Antigravity usage reader that copies the login file                                                                                                                                                                         | WP-10             |
+| The challenge's win conditions become the head-to-head tests, one number each; the stronger of `v0.1.17` and `main` is the bar                                                                                                          | D32; WP-47        |
 
-| Changed by the owner | To |
-|---|---|
-| Same-vendor switching behind an opt-in and a sentence about terms | Automatic and on by default; one README line that it is the owner's choice; no warning in the app |
-| Switching between two Codex accounts "asks" | Not built |
-| A free-form crew editor | Presets with a model per step, same engine as Review |
-| Fixes for failed checks need standing permission | They run by themselves, at most twice, on branches this app's threads own, in the thread's sandbox, from a trimmed and redacted excerpt marked untrusted; other branches show Fix This |
-| A forecast of what each start will use | A 10-point reserve and a flat 5-point hold |
-| A toolbox that installs and pins versions | It shows and switches what the CLIs already load; no installer |
+| Changed by the owner                                              | To                                                                                                                                                                                     |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same-vendor switching behind an opt-in and a sentence about terms | Automatic and on by default; one README line that it is the owner's choice; no warning in the app                                                                                      |
+| Switching between two Codex accounts "asks"                       | Not built                                                                                                                                                                              |
+| A free-form crew editor                                           | Presets with a model per step, same engine as Review                                                                                                                                   |
+| Fixes for failed checks need standing permission                  | They run by themselves, at most twice, on branches this app's threads own, in the thread's sandbox, from a trimmed and redacted excerpt marked untrusted; other branches show Fix This |
+| A forecast of what each start will use                            | A 10-point reserve and a flat 5-point hold                                                                                                                                             |
+| A toolbox that installs and pins versions                         | It shows and switches what the CLIs already load; no installer                                                                                                                         |
 
 **Rejected, with the reason.** Handing Claude continuation to the CLI only (loses the move list and Undo). Pinning a thread to one route (defeats the purpose). Consent that expires after 24 hours (personal tool). One owner-selected batch of fixes (the bound and the sandbox already limit it). Sending no transcript by default in a handoff (upstream's handoff is used as it is). Hiding limits.
 
@@ -471,10 +472,10 @@ The flagship designs were challenged by an independent auditor before any was bu
 
 **Four readings, where the rules met the seams already designed.** None of the rules had to be refused.
 
-1. *Only adapters import upstream.* The shared selector (`packages/fork-inbox`) therefore takes our own contract types, and one adapter per client maps upstream's thread shell into them. Each upstream service a flagship reuses (provider switch, handoff, recovery, compaction, workflows, checkpoints, pull-request watch) sits behind a port with one adapter file. The sync harness that drives upstream's connection supervisor lives in an adapter folder.
-2. *Removing one feature must not break another.* Some features build on others (autopilot on limits, crews on review, the GitHub tab on checks). Read as: the selector, tokens and kit, roles, the Face ID gate and transport are platform, not features; a feature reaches another only through a port that answers "not installed", so the dependent still builds and its core tests pass.
-3. *The Mac holds an update that would strand an old phone.* Read as a check in the sync gate: every candidate runs the fault replay test against the last two phone builds; a change of the exact-match protocol number holds the candidate until a phone build that speaks both numbers is installed (D37); a refused phone is told "Update your phone first". Before the first TestFlight build, "the last two phone builds" are the phone code of the last two accepted `main` commits.
-4. *Replay the real hooks across three stable releases in M0.* In M0 only rules and the first few hooks exist. WP-02 and WP-03 replay what exists, and the replay is rerun when the real seams land (WP-09, WP-17) and on every sync.
+1. _Only adapters import upstream._ The shared selector (`packages/fork-inbox`) therefore takes our own contract types, and one adapter per client maps upstream's thread shell into them. Each upstream service a flagship reuses (provider switch, handoff, recovery, compaction, workflows, checkpoints, pull-request watch) sits behind a port with one adapter file. The sync harness that drives upstream's connection supervisor lives in an adapter folder.
+2. _Removing one feature must not break another._ Some features build on others (autopilot on limits, crews on review, the GitHub tab on checks). Read as: the selector, tokens and kit, roles, the Face ID gate and transport are platform, not features; a feature reaches another only through a port that answers "not installed", so the dependent still builds and its core tests pass.
+3. _The Mac holds an update that would strand an old phone._ Read as a check in the sync gate: every candidate runs the fault replay test against the last two phone builds; a change of the exact-match protocol number holds the candidate until a phone build that speaks both numbers is installed (D37); a refused phone is told "Update your phone first". Before the first TestFlight build, "the last two phone builds" are the phone code of the last two accepted `main` commits.
+4. _Replay the real hooks across three stable releases in M0._ In M0 only rules and the first few hooks exist. WP-02 and WP-03 replay what exists, and the replay is rerun when the real seams land (WP-09, WP-17) and on every sync.
 
 **Evidence: what a hook costs.** A one-line insertion was replayed at up to 60 random positions in eleven likely seam files across nine consecutive stable releases (`v0.1.8` to `v0.1.17`) with a three-way merge. It conflicted in 1% to 9% of releases depending on the file (worst `apps/server/src/ws.ts` at 8.9% and `ProviderTurnStartService.ts` at 7.2%; best the phone's `app.config.ts` at 1.1% and `Stack.tsx` at 2.2%). An import line conflicted 4 times in 74 changed merges. No seam file was removed or renamed; one (`usageLimitRecovery.ts`) has existed only since `v0.1.16`. With twenty hooks that is about one conflict per release, each a one-line fix. It measures text only, so every hook keeps a test at its caller.
 
@@ -538,68 +539,68 @@ The flagship designs were challenged by an independent auditor before any was bu
 
 Checked in upstream's source while writing this plan.
 
-| Research statement | What the source shows | Effect on the plan |
-|---|---|---|
-| The sync experiment's notes say telemetry tiers replaced the on/off flag at `v0.1.12` | The tiers landed on 2026-12-22, after `v0.1.17`. That tag still computes a boolean default in the analytics service. The privacy audit had this right | The first sync needs a telemetry rule for the older shape. Rules get an `anyOf` form (WP-01a, WP-02) |
-| The prototype rules "fit main" | Confirmed, and it matters: they do not fit the latest stable tag | WP-02 re-derives rule hit counts for the pinned tag |
-| Removing reset credits loses the "Use reset" feature | On macOS the reader returns before touching any file, and upstream documents that Claude resets are unavailable for keychain logins | Nothing is lost on the owner's Mac; "Use reset" through the CLI is new work behind a spike |
-| Fix the network switch by editing the supervisor's replacement logic | The wakeup stream is injected by the app, so the race can probably be armed from our code | D13; no supervisor patch unless the spike fails |
-| "CI enforces it by regenerating the tree" | The prototype has no base commit, capture or verify step | WP-01b builds them; PLAN section 6.2 says what exists |
-| Markdown files and the marketing and docs apps are left out of the rename because they are not shipped | True for a binary, not for a public repository, which would republish them | D17: prune those apps; extend names to `docs/` |
-| Runner image names and sizes for iOS builds | Not checkable from source | Marked as assumptions; WP-06 and WP-13 confirm |
+| Research statement                                                                                     | What the source shows                                                                                                                                 | Effect on the plan                                                                                   |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| The sync experiment's notes say telemetry tiers replaced the on/off flag at `v0.1.12`                  | The tiers landed on 2026-12-22, after `v0.1.17`. That tag still computes a boolean default in the analytics service. The privacy audit had this right | The first sync needs a telemetry rule for the older shape. Rules get an `anyOf` form (WP-01a, WP-02) |
+| The prototype rules "fit main"                                                                         | Confirmed, and it matters: they do not fit the latest stable tag                                                                                      | WP-02 re-derives rule hit counts for the pinned tag                                                  |
+| Removing reset credits loses the "Use reset" feature                                                   | On macOS the reader returns before touching any file, and upstream documents that Claude resets are unavailable for keychain logins                   | Nothing is lost on the owner's Mac; "Use reset" through the CLI is new work behind a spike           |
+| Fix the network switch by editing the supervisor's replacement logic                                   | The wakeup stream is injected by the app, so the race can probably be armed from our code                                                             | D13; no supervisor patch unless the spike fails                                                      |
+| "CI enforces it by regenerating the tree"                                                              | The prototype has no base commit, capture or verify step                                                                                              | WP-01b builds them; PLAN section 6.2 says what exists                                                |
+| Markdown files and the marketing and docs apps are left out of the rename because they are not shipped | True for a binary, not for a public repository, which would republish them                                                                            | D17: prune those apps; extend names to `docs/`                                                       |
+| Runner image names and sizes for iOS builds                                                            | Not checkable from source                                                                                                                             | Marked as assumptions; WP-06 and WP-13 confirm                                                       |
 
 **Corrections from the plan audit** (accepted; each is closed by a package in the last table of WORK-PACKAGES.md):
 
-| Version 1 said | The audit showed | Now |
-|---|---|---|
-| "568 conflicts against 0" | Different denominators; zero means Git merge conflicts only, and rules still broke | Both figures with what they count (D3) |
-| A moving `base` branch | The base could not be recovered or authenticated later | Pure base commits under immutable tags (D5) |
-| An overlay layer for our artwork | Upstream's marks stayed in base trees bound for a public push | Replacement rules; publish check (D4, D30) |
-| Replace the reset-credit file with a stub | Identity helpers in that file would break account limits | Split the file; remove only the token-reading calls (D15) |
-| One network choke point | HTTP routes, pull-request writes, workflow stops and the outbox bypass it | One gate at final transmission, with a table of every privileged send (D10) |
-| Pair, then use any learned route | Credentials were reused across learned routes, with a bearer fallback | One HTTPS origin, key-bound only, fail closed (D9, D10) |
-| Retry the command after reconnect | The client resolves "the current run" when it sends, so a retry can hit another run | Frozen target and receipt lookup (D12) |
-| Telemetry off by a default | Exporters also read environment and bootstrap input | Three locks, tested at the sink (D14) |
-| One model for push | Alerts and Live Activity updates use different tokens, headers and payloads | Two envelopes (D11) |
+| Version 1 said                            | The audit showed                                                                    | Now                                                                         |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| "568 conflicts against 0"                 | Different denominators; zero means Git merge conflicts only, and rules still broke  | Both figures with what they count (D3)                                      |
+| A moving `base` branch                    | The base could not be recovered or authenticated later                              | Pure base commits under immutable tags (D5)                                 |
+| An overlay layer for our artwork          | Upstream's marks stayed in base trees bound for a public push                       | Replacement rules; publish check (D4, D30)                                  |
+| Replace the reset-credit file with a stub | Identity helpers in that file would break account limits                            | Split the file; remove only the token-reading calls (D15)                   |
+| One network choke point                   | HTTP routes, pull-request writes, workflow stops and the outbox bypass it           | One gate at final transmission, with a table of every privileged send (D10) |
+| Pair, then use any learned route          | Credentials were reused across learned routes, with a bearer fallback               | One HTTPS origin, key-bound only, fail closed (D9, D10)                     |
+| Retry the command after reconnect         | The client resolves "the current run" when it sends, so a retry can hit another run | Frozen target and receipt lookup (D12)                                      |
+| Telemetry off by a default                | Exporters also read environment and bootstrap input                                 | Three locks, tested at the sink (D14)                                       |
+| One model for push                        | Alerts and Live Activity updates use different tokens, headers and payloads         | Two envelopes (D11)                                                         |
 
 Not re-checked: figures from the merge and transform replay, the survey of other projects' licences and encryption, and the survey of vendor terms (no longer used by any package). They are used as reported.
 
 ## Open spikes
 
-| Spike | In | Decides |
-|---|---|---|
-| Does "copy link" still work with our URL scheme | WP-04a | Keep or hide the action |
-| Canary data-folder trace under a sandbox profile | WP-05 | How promise P6 is tested |
-| Network-namespace capture on a hosted Linux runner | WP-07 | How promise P1 is tested |
-| Screenshot route for phone and web | WP-36 | How every screen package is checked |
-| "Use reset" through the official CLI | WP-10 | Button behaviour (D15) |
-| Debug client with arbitrary loads off | WP-12 | Transport-security settings per build type |
-| Smallest scope set for a view-only phone | WP-14 | D10 |
-| System tab bar from the current navigator; feed without upstream's header and composer | WP-17 | Shell route; D28 |
-| Current action from the thread shell alone; what marks a limit pause | WP-37 | Whether WP-45 adds a field |
-| What a pending request carries (question, effect, suggestion) | WP-40 | Sheet content |
-| Resume-probe wakeup on path change | WP-19 | D13 |
-| Does stopping a run leave its subagents running, per provider | WP-41 | Whether "Stop this agent" is offered |
-| Steps and files for a subagent with no thread of its own; retry through the main agent; stop where the provider reports it cannot close | WP-42 | What one subagent's page shows |
-| Cancel one background task, per provider | WP-45 | Stop for things running on the Mac |
-| What the server returns per project without opening a thread | WP-44 | Project page content |
-| Which witness each CLI gives that a skill, plugin, MCP server or hook loaded, without a model call | WP-61 | What the parity test and the toolbox can claim per kind |
-| The fewest captured calls that cover every place a run is created | WP-62 | Which start paths are managed |
-| Check and dispatch as one step in upstream's command policy | WP-65 | Whether bound sends need a captured call |
-| Withholding merge, publish and raw-log tools for one turn | WP-52 | Whether a fix may start by itself |
-| Antigravity usage through the CLI's own output, with the account bound without touching credentials | WP-10 | Whether that account can take part in automatic choice |
-| Can the replay provider script a limit, a compaction and a subagent at the stable pin | WP-47 | Which head-to-heads need real accounts |
-| Can a crew be an upstream workflow plus our rules | WP-53 | Runner design |
-| What each provider reports about context, and whether it compacts by itself | WP-55 | What the Context screen can show |
-| Each CLI's own on/off setting for a skill, plugin, MCP server or hook | WP-57 | Where the toolbox offers a switch |
-| Forge job to local command | WP-52 | Preflight |
-| Each CLI's sandbox options | WP-60 | What "sandboxed" can mean |
-| Which starting points of a fork can be given their own copy of the files | WP-43 | Choices in "From a thread" |
-| Read and write scopes in the source-control layer | WP-25a | Who may re-run |
-| Output shape of each CLI's own review command | WP-26a | Findings adapter |
-| Keychain access from the server process | WP-32b | Vault adapter |
-| Name lookup with the lookup-only key from a notification extension while locked | WP-33, WP-35 | Names on the Lock Screen (O7) |
-| Expo export with an ad-hoc identity; export with cloud-managed signing | WP-34a, WP-34b | Signing route |
+| Spike                                                                                                                                   | In             | Decides                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------- |
+| Does "copy link" still work with our URL scheme                                                                                         | WP-04a         | Keep or hide the action                                 |
+| Canary data-folder trace under a sandbox profile                                                                                        | WP-05          | How promise P6 is tested                                |
+| Network-namespace capture on a hosted Linux runner                                                                                      | WP-07          | How promise P1 is tested                                |
+| Screenshot route for phone and web                                                                                                      | WP-36          | How every screen package is checked                     |
+| "Use reset" through the official CLI                                                                                                    | WP-10          | Button behaviour (D15)                                  |
+| Debug client with arbitrary loads off                                                                                                   | WP-12          | Transport-security settings per build type              |
+| Smallest scope set for a view-only phone                                                                                                | WP-14          | D10                                                     |
+| System tab bar from the current navigator; feed without upstream's header and composer                                                  | WP-17          | Shell route; D28                                        |
+| Current action from the thread shell alone; what marks a limit pause                                                                    | WP-37          | Whether WP-45 adds a field                              |
+| What a pending request carries (question, effect, suggestion)                                                                           | WP-40          | Sheet content                                           |
+| Resume-probe wakeup on path change                                                                                                      | WP-19          | D13                                                     |
+| Does stopping a run leave its subagents running, per provider                                                                           | WP-41          | Whether "Stop this agent" is offered                    |
+| Steps and files for a subagent with no thread of its own; retry through the main agent; stop where the provider reports it cannot close | WP-42          | What one subagent's page shows                          |
+| Cancel one background task, per provider                                                                                                | WP-45          | Stop for things running on the Mac                      |
+| What the server returns per project without opening a thread                                                                            | WP-44          | Project page content                                    |
+| Which witness each CLI gives that a skill, plugin, MCP server or hook loaded, without a model call                                      | WP-61          | What the parity test and the toolbox can claim per kind |
+| The fewest captured calls that cover every place a run is created                                                                       | WP-62          | Which start paths are managed                           |
+| Check and dispatch as one step in upstream's command policy                                                                             | WP-65          | Whether bound sends need a captured call                |
+| Withholding merge, publish and raw-log tools for one turn                                                                               | WP-52          | Whether a fix may start by itself                       |
+| Antigravity usage through the CLI's own output, with the account bound without touching credentials                                     | WP-10          | Whether that account can take part in automatic choice  |
+| Can the replay provider script a limit, a compaction and a subagent at the stable pin                                                   | WP-47          | Which head-to-heads need real accounts                  |
+| Can a crew be an upstream workflow plus our rules                                                                                       | WP-53          | Runner design                                           |
+| What each provider reports about context, and whether it compacts by itself                                                             | WP-55          | What the Context screen can show                        |
+| Each CLI's own on/off setting for a skill, plugin, MCP server or hook                                                                   | WP-57          | Where the toolbox offers a switch                       |
+| Forge job to local command                                                                                                              | WP-52          | Preflight                                               |
+| Each CLI's sandbox options                                                                                                              | WP-60          | What "sandboxed" can mean                               |
+| Which starting points of a fork can be given their own copy of the files                                                                | WP-43          | Choices in "From a thread"                              |
+| Read and write scopes in the source-control layer                                                                                       | WP-25a         | Who may re-run                                          |
+| Output shape of each CLI's own review command                                                                                           | WP-26a         | Findings adapter                                        |
+| Keychain access from the server process                                                                                                 | WP-32b         | Vault adapter                                           |
+| Name lookup with the lookup-only key from a notification extension while locked                                                         | WP-33, WP-35   | Names on the Lock Screen (O7)                           |
+| Expo export with an ad-hoc identity; export with cloud-managed signing                                                                  | WP-34a, WP-34b | Signing route                                           |
 
 ## Spike results
 

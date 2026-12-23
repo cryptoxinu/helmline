@@ -31,16 +31,16 @@ States: `todo`, `doing (branch)`, `review`, `blocked (reason)`, `done`.
 
 A milestone closes when every one of its rows is `done`, its demonstration has run once on that commit with synthetic projects, its proof commands exit 0, and Astra's audit in `docs/fork/audits/M<n>.md` ends in **GO**. Astra gets the milestone's diff range, the demonstration record, the test output, the package texts and PLAN section 7.2. It does not get the authors' reasoning. Work for a later milestone may start as soon as its Needs are done. M0 to M5 close in order. M6 to M10 close in order after M5; M11 may close at any time after M5.
 
-| Milestone | Demonstration | Proof commands and records |
-|---|---|---|
-| M0 | PLAN section 3, row M0 | `node --test fork/tool/test/`; on the exact candidate commit: `./fk verify --commit <candidate>`; `./fk gate --commit <candidate>`; `vp i` (frozen); `vp run check`; `./fk compare-baseline`; the base commit id printed on a second clone. After GO that commit is promoted to `main`, then this page is updated |
-| M1 | Row M1 | `./fk egress`; `./fk gate --packaged <output>`; `./fk publish-check --all`; `./fk ci-lint`; `./fk pii --all`; `vp test run packages/fork-core packages/fork-server packages/fork-limits`; the tools parity test (WP-61) for the three CLIs; the registry "remove one line" test; the hook-replay report inside the budgets of ARCHITECTURE section 7; the old-phone check on the fixture candidate; the committed Mac capture summary; one refused and one accepted fixture sync in the runbook |
-| M2 | Row M2 | `vp test run packages/fork-core packages/fork-inbox packages/tailscale apps/mobile/src/fork apps/server/stories/ForkRoles.story.ts`; `fork/tool/ios-archive.sh`; `./fk inspect-ios <app>` |
-| M3 | Row M3 | `vp test run packages/fork-sync apps/server/stories/ForkResend.story.ts`; the fault replay (WP-64) on 1,000 fixed seeds: one effect per accepted action at its exact target, identical end state, no command applied twice; `baseline.json` beside the new numbers |
-| M4 | Row M4 | `vp test run packages/fork-inbox packages/fork-limits packages/fork-server apps/mobile/src/fork`; the WP-37 consistency test on the WP-46 fixture; the WP-46 record with no "must fix" |
-| M5 (ends phase 1) | Row M5 | Two audits. **Before any Apple step:** the WP-34a rehearsal record and `./fk ci-lint`, with M0 to M4 closed. **At the end:** `vp test run packages/fork-push`; the WP-35 checklist with every must-pass line passed on the released build and every performance row measured or "not measured"; the phone capture |
-| M6 to M10 (one flagship each) | Its row in PLAN section 3 | The packages' story tests; **the head-to-head record in `docs/fork/proof/`, scored on the finished screens against the pin and a recorded commit of upstream's `main`, with the number moved the required way**; the WP-37 consistency test and a WP-46 review of the screens that changed; then a TestFlight build the owner approves (O22) |
-| M11 | Row M11 | `vp test run packages/fork-capabilities`; `./fk capabilities --check`; `node --test fork/tool/test/radar.test.mjs`; the proof records for the capability list, checkpoints and sandbox |
+| Milestone                     | Demonstration             | Proof commands and records                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0                            | PLAN section 3, row M0    | `node --test fork/tool/test/`; on the exact candidate commit: `./fk verify --commit <candidate>`; `./fk gate --commit <candidate>`; `vp i` (frozen); `vp run check`; `./fk compare-baseline`; the base commit id printed on a second clone. After GO that commit is promoted to `main`, then this page is updated                                                                                                                                                                               |
+| M1                            | Row M1                    | `./fk egress`; `./fk gate --packaged <output>`; `./fk publish-check --all`; `./fk ci-lint`; `./fk pii --all`; `vp test run packages/fork-core packages/fork-server packages/fork-limits`; the tools parity test (WP-61) for the three CLIs; the registry "remove one line" test; the hook-replay report inside the budgets of ARCHITECTURE section 7; the old-phone check on the fixture candidate; the committed Mac capture summary; one refused and one accepted fixture sync in the runbook |
+| M2                            | Row M2                    | `vp test run packages/fork-core packages/fork-inbox packages/tailscale apps/mobile/src/fork apps/server/stories/ForkRoles.story.ts`; `fork/tool/ios-archive.sh`; `./fk inspect-ios <app>`                                                                                                                                                                                                                                                                                                       |
+| M3                            | Row M3                    | `vp test run packages/fork-sync apps/server/stories/ForkResend.story.ts`; the fault replay (WP-64) on 1,000 fixed seeds: one effect per accepted action at its exact target, identical end state, no command applied twice; `baseline.json` beside the new numbers                                                                                                                                                                                                                              |
+| M4                            | Row M4                    | `vp test run packages/fork-inbox packages/fork-limits packages/fork-server apps/mobile/src/fork`; the WP-37 consistency test on the WP-46 fixture; the WP-46 record with no "must fix"                                                                                                                                                                                                                                                                                                          |
+| M5 (ends phase 1)             | Row M5                    | Two audits. **Before any Apple step:** the WP-34a rehearsal record and `./fk ci-lint`, with M0 to M4 closed. **At the end:** `vp test run packages/fork-push`; the WP-35 checklist with every must-pass line passed on the released build and every performance row measured or "not measured"; the phone capture                                                                                                                                                                               |
+| M6 to M10 (one flagship each) | Its row in PLAN section 3 | The packages' story tests; **the head-to-head record in `docs/fork/proof/`, scored on the finished screens against the pin and a recorded commit of upstream's `main`, with the number moved the required way**; the WP-37 consistency test and a WP-46 review of the screens that changed; then a TestFlight build the owner approves (O22)                                                                                                                                                    |
+| M11                           | Row M11                   | `vp test run packages/fork-capabilities`; `./fk capabilities --check`; `node --test fork/tool/test/radar.test.mjs`; the proof records for the capability list, checkpoints and sandbox                                                                                                                                                                                                                                                                                                          |
 
 A flagship whose number does not improve is not closed by argument: it is fixed, or cut with a line in DECISIONS.md. The comparison runs against upstream at `v0.1.17` and at a recorded commit of its `main`; ours must beat the better one that works, and a tie or a missing baseline loses.
 
@@ -52,79 +52,79 @@ A flagship whose number does not improve is not closed by argument: it is fixed,
 
 Table order is the default order of work. Tier is explained in section 1, step 6.
 
-| Package | Milestone | Needs | Tier | State | Evidence | Audit |
-|---|---|---|---|---|---|---|
-| WP-01a Transform, rules and gate | M0 | none | T3 | done | `9257545` | [GO](../fork/audits/WP-01a.md) |
-| WP-01b Base, capture, verify, promotion | M0 | 01a | T3 | done | `9257545` | [GO](../fork/audits/WP-01b.md) |
-| WP-02 First base and first candidate | M0 | 01b | T3 | doing (wp-02-rules) | | |
-| WP-03 Green build on the generated tree | M0 | 02 | T2 | todo | | |
-| WP-04a Privacy sinks | M1 | 03 | T3 | todo | | |
-| WP-05 Private Mac build beside upstream | M1 | 04a | T3 | todo | | |
-| WP-06 CI on free runners | M1 | 03 | T3 | todo | | |
-| WP-07 Egress harness | M1 | 02 | T3 | todo | | |
-| WP-08 Sync intake, candidates, upgrade gate | M1 | 03, 06, 09 | T3 | todo | | |
-| WP-36 Design slice: tokens, kit, screenshot tests | M1 | 03 | T2 | todo | | |
-| WP-09 Seams and registries for server and web | M1 | 04a | T2 | todo | | |
-| WP-61 Day-one tools parity | M1 | 05, 09 | T2 | todo | | |
-| WP-10 Account limits on the Mac | M1 | 09, 36 | T3 | todo | | |
-| WP-04b Packaged privacy proof | M1 | 04a, 05, 07, 10, 61 | T3 | todo | | |
-| WP-11 Public-repo readiness | M1 | 03, 04b, 06, 08, 10 | T3 | todo | | |
-| WP-12 Mobile identity and cloud off | M2 | 04a | T3 | todo | | |
-| WP-13 iOS unsigned archive | M2 | 06, 12 | T2 | todo | | |
-| WP-14 Roles and the allowed-effects matrix | M2 | 09, 12 | T3 | todo | | |
-| WP-37 Thread status: the one shared selector | M2 | 09 | T2 | todo | | |
-| WP-17 Phone shell and engine adapters | M2 | 12, 36, 37 | T2 | todo | | |
-| WP-15 Pairing over Tailscale HTTPS | M2 | 12, 14, 17 | T3 | todo | | |
-| WP-16 Face ID gate at final transmission | M2 | 15 | T3 | todo | | |
-| WP-24 Home on the phone | M2 | 17, 37 | T2 | todo | | |
-| WP-40 Approval and question sheets | M2 | 16, 24 | T3 | todo | | |
-| WP-18 Sync harness and latency log | M3 | 17 | T2 | todo | | |
-| WP-19 Path monitor and replacement race | M3 | 18 | T2 | todo | | |
-| WP-20 Frozen-target resend | M3 | 16, 18, 40 | T3 | todo | | |
-| WP-21 Running-thread cache and quiet gaps | M3 | 18, 24 | T2 | todo | | |
-| WP-64 Reconciliation and the full fault replay | M3 | 19, 20, 21 | T3 | todo | | |
-| WP-45 Server additions for the phone | M4 | 09, 14, 37 | T3 | todo | | |
-| WP-65 Sends bound to what was on screen | M4 | 14, 20, 45 | T3 | todo | | |
-| WP-41 Message box: Send Now, Queue, Stop | M4 | 16, 17, 20, 21, 37, 65 | T2 | todo | | |
-| WP-42 Agents in a thread | M4 | 16, 17, 37, 40, 41, 65 | T2 | todo | | |
-| WP-44 Projects on the phone | M4 | 17, 20, 37, 45 | T2 | todo | | |
-| WP-28 Accounts on the phone and the widget | M4 | 10, 17, 37 | T2 | todo | | |
-| WP-43 Start Something | M4 | 16, 28, 44 | T2 | todo | | |
-| WP-26c Changes section on the phone | M4 | 16, 17, 20, 21, 37 | T2 | todo | | |
-| WP-46 Whole-app visual review | M4 | 24, 40, 41, 42, 43, 44, 28, 26c | T1 | todo | | |
-| WP-32a Push core with a mock APNs server | M5 | 09, 10, 14, 37 | T3 | todo | | |
-| WP-32b Key storage on the Mac | M5 | 32a | T3 | todo | | |
-| WP-33 Push on the phone side | M5 | 16, 17, 24, 32a, 40 | T3 | todo | | |
-| WP-34a Release rehearsal without credentials | M5 | 13, 32b, 33, 46, 64, M0 to M4 closed, O2 | T3 | todo | | |
-| WP-34b Signing and TestFlight | M5 | 34a, O19, O14, O20, O22 | T3 | todo | | |
-| WP-35 Push on, device gate, measured budgets | M5 | 34b, 32b, 64, 28, O20, O21 | T3 | todo | | |
-| WP-47 Head-to-head harness | M6 | 03, 04b, 07, 40, 64 | T3 | todo | | |
-| WP-48 Autopilot policy | M6 | 10, 61 | T3 | todo | | |
-| WP-62 Autopilot admission | M6 | 09, 14, 48 | T3 | todo | | |
-| WP-49 Autopilot moves, waits and Undo | M6 | 47, 62 | T3 | todo | | |
-| WP-22 Mac surface spec | M6 | 17, 36, 37 | T1 | todo | | |
-| WP-50 Autopilot on the phone and the Mac | M6 | 16, 22, 28, 43, 49 | T2 | todo | | |
-| WP-25a Checks: contract and server | M7 | 09, 14, 37 | T3 | todo | | |
-| WP-51 GitHub: one inbox | M7 | 16, 17, 22, 25a, 26c, 43 | T3 | todo | | |
-| WP-52 Failure triage and bounded fixes | M7 | 25a, 47, 51, 62 | T3 | todo | | |
-| WP-63 Preflight and the readiness line | M7 | 52 | T3 | todo | | |
-| WP-25c Checks section on the phone | M7 | 16, 17, 25a, 63 | T2 | todo | | |
-| WP-25b Checks on the Mac | M7 | 22, 25a, 63 | T2 | todo | | |
-| WP-26a Review: findings adapter and server | M8 | 09, 14, 26c, 37 | T3 | todo | | |
-| WP-53 Crews | M8 | 09, 14, 26a, 37, 47, 62 | T3 | todo | | |
-| WP-23 Status page on the Mac | M8 | 22, 37 | T3 | todo | | |
-| WP-27 Subagents on the Mac | M8 | 22, 37 | T3 | todo | | |
-| WP-54 Crews on the phone and the Mac | M8 | 23, 27, 42, 43, 53 | T2 | todo | | |
-| WP-26b Review on the Mac | M8 | 22, 26a, 53 | T2 | todo | | |
-| WP-55 Visible context | M9 | 09, 14, 43, 47, 49 | T3 | todo | | |
-| WP-56 Context on the phone and the Mac | M9 | 16, 17, 22, 55 | T2 | todo | | |
-| WP-57 Toolbox: what every agent has loaded | M10 | 09, 14, 37, 47, 61, 62 | T3 | todo | | |
-| WP-58 Tools on the phone and the Mac | M10 | 16, 17, 22, 24, 57 | T2 | todo | | |
-| WP-29 Capability list and unknown-event fallback | M11 | 09, 17, 47 | T2 | todo | | |
-| WP-30 Radar | M11 | 09 | T3 | todo | | |
-| WP-31 Hook and approval transparency | M11 | 17, 29 | T2 | todo | | |
-| WP-59 Checkpoints that cover shell edits | M11 | 09, 47 | T3 | todo | | |
-| WP-60 Sandbox with secrets blocked | M11 | 14, 29, 47 | T3 | todo | | |
+| Package                                           | Milestone | Needs                                    | Tier | State               | Evidence  | Audit                          |
+| ------------------------------------------------- | --------- | ---------------------------------------- | ---- | ------------------- | --------- | ------------------------------ |
+| WP-01a Transform, rules and gate                  | M0        | none                                     | T3   | done                | `9257545` | [GO](../fork/audits/WP-01a.md) |
+| WP-01b Base, capture, verify, promotion           | M0        | 01a                                      | T3   | done                | `9257545` | [GO](../fork/audits/WP-01b.md) |
+| WP-02 First base and first candidate              | M0        | 01b                                      | T3   | doing (wp-02-rules) |           |                                |
+| WP-03 Green build on the generated tree           | M0        | 02                                       | T2   | todo                |           |                                |
+| WP-04a Privacy sinks                              | M1        | 03                                       | T3   | todo                |           |                                |
+| WP-05 Private Mac build beside upstream           | M1        | 04a                                      | T3   | todo                |           |                                |
+| WP-06 CI on free runners                          | M1        | 03                                       | T3   | todo                |           |                                |
+| WP-07 Egress harness                              | M1        | 02                                       | T3   | todo                |           |                                |
+| WP-08 Sync intake, candidates, upgrade gate       | M1        | 03, 06, 09                               | T3   | todo                |           |                                |
+| WP-36 Design slice: tokens, kit, screenshot tests | M1        | 03                                       | T2   | todo                |           |                                |
+| WP-09 Seams and registries for server and web     | M1        | 04a                                      | T2   | todo                |           |                                |
+| WP-61 Day-one tools parity                        | M1        | 05, 09                                   | T2   | todo                |           |                                |
+| WP-10 Account limits on the Mac                   | M1        | 09, 36                                   | T3   | todo                |           |                                |
+| WP-04b Packaged privacy proof                     | M1        | 04a, 05, 07, 10, 61                      | T3   | todo                |           |                                |
+| WP-11 Public-repo readiness                       | M1        | 03, 04b, 06, 08, 10                      | T3   | todo                |           |                                |
+| WP-12 Mobile identity and cloud off               | M2        | 04a                                      | T3   | todo                |           |                                |
+| WP-13 iOS unsigned archive                        | M2        | 06, 12                                   | T2   | todo                |           |                                |
+| WP-14 Roles and the allowed-effects matrix        | M2        | 09, 12                                   | T3   | todo                |           |                                |
+| WP-37 Thread status: the one shared selector      | M2        | 09                                       | T2   | todo                |           |                                |
+| WP-17 Phone shell and engine adapters             | M2        | 12, 36, 37                               | T2   | todo                |           |                                |
+| WP-15 Pairing over Tailscale HTTPS                | M2        | 12, 14, 17                               | T3   | todo                |           |                                |
+| WP-16 Face ID gate at final transmission          | M2        | 15                                       | T3   | todo                |           |                                |
+| WP-24 Home on the phone                           | M2        | 17, 37                                   | T2   | todo                |           |                                |
+| WP-40 Approval and question sheets                | M2        | 16, 24                                   | T3   | todo                |           |                                |
+| WP-18 Sync harness and latency log                | M3        | 17                                       | T2   | todo                |           |                                |
+| WP-19 Path monitor and replacement race           | M3        | 18                                       | T2   | todo                |           |                                |
+| WP-20 Frozen-target resend                        | M3        | 16, 18, 40                               | T3   | todo                |           |                                |
+| WP-21 Running-thread cache and quiet gaps         | M3        | 18, 24                                   | T2   | todo                |           |                                |
+| WP-64 Reconciliation and the full fault replay    | M3        | 19, 20, 21                               | T3   | todo                |           |                                |
+| WP-45 Server additions for the phone              | M4        | 09, 14, 37                               | T3   | todo                |           |                                |
+| WP-65 Sends bound to what was on screen           | M4        | 14, 20, 45                               | T3   | todo                |           |                                |
+| WP-41 Message box: Send Now, Queue, Stop          | M4        | 16, 17, 20, 21, 37, 65                   | T2   | todo                |           |                                |
+| WP-42 Agents in a thread                          | M4        | 16, 17, 37, 40, 41, 65                   | T2   | todo                |           |                                |
+| WP-44 Projects on the phone                       | M4        | 17, 20, 37, 45                           | T2   | todo                |           |                                |
+| WP-28 Accounts on the phone and the widget        | M4        | 10, 17, 37                               | T2   | todo                |           |                                |
+| WP-43 Start Something                             | M4        | 16, 28, 44                               | T2   | todo                |           |                                |
+| WP-26c Changes section on the phone               | M4        | 16, 17, 20, 21, 37                       | T2   | todo                |           |                                |
+| WP-46 Whole-app visual review                     | M4        | 24, 40, 41, 42, 43, 44, 28, 26c          | T1   | todo                |           |                                |
+| WP-32a Push core with a mock APNs server          | M5        | 09, 10, 14, 37                           | T3   | todo                |           |                                |
+| WP-32b Key storage on the Mac                     | M5        | 32a                                      | T3   | todo                |           |                                |
+| WP-33 Push on the phone side                      | M5        | 16, 17, 24, 32a, 40                      | T3   | todo                |           |                                |
+| WP-34a Release rehearsal without credentials      | M5        | 13, 32b, 33, 46, 64, M0 to M4 closed, O2 | T3   | todo                |           |                                |
+| WP-34b Signing and TestFlight                     | M5        | 34a, O19, O14, O20, O22                  | T3   | todo                |           |                                |
+| WP-35 Push on, device gate, measured budgets      | M5        | 34b, 32b, 64, 28, O20, O21               | T3   | todo                |           |                                |
+| WP-47 Head-to-head harness                        | M6        | 03, 04b, 07, 40, 64                      | T3   | todo                |           |                                |
+| WP-48 Autopilot policy                            | M6        | 10, 61                                   | T3   | todo                |           |                                |
+| WP-62 Autopilot admission                         | M6        | 09, 14, 48                               | T3   | todo                |           |                                |
+| WP-49 Autopilot moves, waits and Undo             | M6        | 47, 62                                   | T3   | todo                |           |                                |
+| WP-22 Mac surface spec                            | M6        | 17, 36, 37                               | T1   | todo                |           |                                |
+| WP-50 Autopilot on the phone and the Mac          | M6        | 16, 22, 28, 43, 49                       | T2   | todo                |           |                                |
+| WP-25a Checks: contract and server                | M7        | 09, 14, 37                               | T3   | todo                |           |                                |
+| WP-51 GitHub: one inbox                           | M7        | 16, 17, 22, 25a, 26c, 43                 | T3   | todo                |           |                                |
+| WP-52 Failure triage and bounded fixes            | M7        | 25a, 47, 51, 62                          | T3   | todo                |           |                                |
+| WP-63 Preflight and the readiness line            | M7        | 52                                       | T3   | todo                |           |                                |
+| WP-25c Checks section on the phone                | M7        | 16, 17, 25a, 63                          | T2   | todo                |           |                                |
+| WP-25b Checks on the Mac                          | M7        | 22, 25a, 63                              | T2   | todo                |           |                                |
+| WP-26a Review: findings adapter and server        | M8        | 09, 14, 26c, 37                          | T3   | todo                |           |                                |
+| WP-53 Crews                                       | M8        | 09, 14, 26a, 37, 47, 62                  | T3   | todo                |           |                                |
+| WP-23 Status page on the Mac                      | M8        | 22, 37                                   | T3   | todo                |           |                                |
+| WP-27 Subagents on the Mac                        | M8        | 22, 37                                   | T3   | todo                |           |                                |
+| WP-54 Crews on the phone and the Mac              | M8        | 23, 27, 42, 43, 53                       | T2   | todo                |           |                                |
+| WP-26b Review on the Mac                          | M8        | 22, 26a, 53                              | T2   | todo                |           |                                |
+| WP-55 Visible context                             | M9        | 09, 14, 43, 47, 49                       | T3   | todo                |           |                                |
+| WP-56 Context on the phone and the Mac            | M9        | 16, 17, 22, 55                           | T2   | todo                |           |                                |
+| WP-57 Toolbox: what every agent has loaded        | M10       | 09, 14, 37, 47, 61, 62                   | T3   | todo                |           |                                |
+| WP-58 Tools on the phone and the Mac              | M10       | 16, 17, 22, 24, 57                       | T2   | todo                |           |                                |
+| WP-29 Capability list and unknown-event fallback  | M11       | 09, 17, 47                               | T2   | todo                |           |                                |
+| WP-30 Radar                                       | M11       | 09                                       | T3   | todo                |           |                                |
+| WP-31 Hook and approval transparency              | M11       | 17, 29                                   | T2   | todo                |           |                                |
+| WP-59 Checkpoints that cover shell edits          | M11       | 09, 47                                   | T3   | todo                |           |                                |
+| WP-60 Sandbox with secrets blocked                | M11       | 14, 29, 47                               | T3   | todo                |           |                                |
 
 A package becomes T3 if a spike makes it add a route, a privileged send or a rule that its row did not foresee.
 
@@ -132,16 +132,16 @@ A package becomes T3 if a spike makes it add a route, a privileged send or a rul
 
 At most three packages are `doing` at once, and one iOS archive or simulator build per machine. Two packages may run together when neither is in the other's Needs and none of these rules is broken:
 
-| Shared thing | Rule |
-|---|---|
-| `fork/tool/**` core (transform, base, capture, verify, promote, sync) | One at a time: WP-01a, 01b, 02, 08. Other packages add their own new file under `fork/tool/` and do not edit the core |
-| `fork/rules/**` and `fork/identity.json` (changing them rebuilds the base) | One at a time: WP-02, 04a, 05, 12, 36, 34a, 34b, and any rule repair. After it merges, every open branch rebases onto `main` and reruns `./fk verify` before continuing |
+| Shared thing                                                                                                                                                         | Rule                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fork/tool/**` core (transform, base, capture, verify, promote, sync)                                                                                                | One at a time: WP-01a, 01b, 02, 08. Other packages add their own new file under `fork/tool/` and do not edit the core                                                                                                                          |
+| `fork/rules/**` and `fork/identity.json` (changing them rebuilds the base)                                                                                           | One at a time: WP-02, 04a, 05, 12, 36, 34a, 34b, and any rule repair. After it merges, every open branch rebases onto `main` and reruns `./fk verify` before continuing                                                                        |
 | Captured seams in upstream files (`apps/mobile/src/Stack.tsx`, the server and web seams of WP-09, the run-creation calls of WP-62, the subagent panel seam of WP-27) | Only the owning package edits the seam. Everyone else registers tabs, thread sections, menu items and pages through `apps/mobile/src/fork/registry.ts` or `apps/web/src/fork/registry.ts`, one line each; if two branches add lines, keep both |
-| Upstream services a flagship reuses (provider switching, context handoff, limit recovery, compaction, workflows, checkpoints, pull-request watching) | Called through a port and one adapter file each, never edited. A flagship that finds it must change one stops and records why; the change is then a captured seam with its own tier-3 audit, one at a time |
-| `fork/gates/role-effects.json`, `fork/gates/privileged-sends.json` | Rows are only added. Packages that add rows merge one at a time, in table order, and the audit covers the row |
-| The selector in `packages/fork-inbox` | WP-37 owns it. A later package that needs a new state or string changes the selector in its own small commit, merged before its screens; never two such changes at once |
-| Lockfile, route tree and other derived files | Never merged by hand: after merging, run `./fk regen --derived` |
-| A sync candidate and the gate that judges it | Never in the same change (rule 8) |
+| Upstream services a flagship reuses (provider switching, context handoff, limit recovery, compaction, workflows, checkpoints, pull-request watching)                 | Called through a port and one adapter file each, never edited. A flagship that finds it must change one stops and records why; the change is then a captured seam with its own tier-3 audit, one at a time                                     |
+| `fork/gates/role-effects.json`, `fork/gates/privileged-sends.json`                                                                                                   | Rows are only added. Packages that add rows merge one at a time, in table order, and the audit covers the row                                                                                                                                  |
+| The selector in `packages/fork-inbox`                                                                                                                                | WP-37 owns it. A later package that needs a new state or string changes the selector in its own small commit, merged before its screens; never two such changes at once                                                                        |
+| Lockfile, route tree and other derived files                                                                                                                         | Never merged by hand: after merging, run `./fk regen --derived`                                                                                                                                                                                |
+| A sync candidate and the gate that judges it                                                                                                                         | Never in the same change (rule 8)                                                                                                                                                                                                              |
 
 Safe together, as examples: WP-06 and 07 beside the privacy line (04a, 05), with WP-36's rule edits taking their turn; WP-61, WP-10 and WP-37 after WP-09; the phone screens of M4, each in its own folder under `apps/mobile/src/fork/`; WP-32a beside any M4 work; in phase 2, a flagship's server package beside the previous flagship's screens, and all of M11 beside anything. Each flagship keeps its server code in its own folder under `packages/fork-server/src/` and joins the selector through its own feed file.
 

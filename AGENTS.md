@@ -2,10 +2,10 @@
 
 Helmline is a fork of T3 Code that is generated, not hand-edited. Before changing anything, find out who owns the file.
 
-| The file is | Change it by |
-| --- | --- |
-| listed in `fork/rules/owned-paths.txt` | editing it |
-| anything else | a rule in `fork/rules/` (names, pictures, addresses, pruning), then `./fk rebase`; or, for a one-line hook, editing it in place and running `./fk capture` |
+| The file is                            | Change it by                                                                                                                                               |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| listed in `fork/rules/owned-paths.txt` | editing it                                                                                                                                                 |
+| anything else                          | a rule in `fork/rules/` (names, pictures, addresses, pruning), then `./fk rebase`; or, for a one-line hook, editing it in place and running `./fk capture` |
 
 A direct edit to any other file without a capture fails `./fk verify`.
 

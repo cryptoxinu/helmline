@@ -48,6 +48,10 @@
     {
       "id": "vendor-env",
       "pattern": "\\bT3CODE_"
+    },
+    {
+      "id": "vendor-name",
+      "pattern": "(?<!oxlint-plugin-)t3code(?!\\/(?:max|namespace|no|prefer|require)-)"
     }
   ],
   "allow": [
@@ -85,13 +89,13 @@
     {
       "rule": "vendor-repo",
       "path": "apps/server/src/speech/*.ts",
-      "match": "pingdotgg/audio.cpp",
+      "match": "pingdotgg/audio\\.cpp(?![\\w-])",
       "why": "the released voice libraries"
     },
     {
       "rule": "vendor-repo",
       "path": "packages/audio-cpp/src/runtime.ts",
-      "match": "pingdotgg/audio.cpp",
+      "match": "pingdotgg/audio\\.cpp(?![\\w-])",
       "why": "the released voice libraries"
     },
     {
@@ -103,13 +107,13 @@
     {
       "rule": "brand-name",
       "path": "patches/*.patch",
-      "match": "T3 Code",
+      "match": "(?:[Pp]atched in T3 Code|// T3 Code(?::| (?:builds|never|draws)\\b))",
       "why": "upstream's comments in its changes to libraries"
     },
     {
       "rule": "third-party-telemetry",
       "path": "patches/@cursor__sdk@*.patch",
-      "match": "posthog.com",
+      "match": "posthog\\.com",
       "why": "library code quoted as context"
     },
     {
@@ -218,6 +222,70 @@
     {
       "rule": "vendor-repo",
       "path": "NOTICE",
+      "why": "attribution: the link to upstream"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "apps/mobile/deps/README.md",
+      "why": "says how a bundled library was built"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "oxlint-plugin-t3code/index.ts",
+      "why": "the lint plugin keeps its name"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "oxlint-plugin-t3code/test/utils.ts",
+      "why": "the lint plugin keeps its name"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "oxlint-plugin-t3code/rules/*.test.ts",
+      "match": "pingdotgg/t3code|t3code\\\\\\(",
+      "why": "the lint plugin keeps its name"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "patches/*.patch",
+      "match": "as t3code-tools from",
+      "why": "upstream's comment in its change to a library"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "fork/rules/identity.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "fork/rules/egress.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "fork/gates/vendor.json",
+      "why": "the pattern itself"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "fork/rules/structure.mjs",
+      "why": "the rule that takes it out"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "fork/rules/README.md",
+      "why": "says that it is renamed"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "NOTICE",
+      "match": "pingdotgg/t3code",
+      "why": "attribution: the link to upstream"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "README.md",
+      "match": "pingdotgg/t3code",
       "why": "attribution: the link to upstream"
     }
   ]

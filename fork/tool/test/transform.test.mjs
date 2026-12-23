@@ -122,6 +122,26 @@ test("translations follow the renamed English text", async (t) => {
   assert.ok(report.notices.some((n) => n.rule === "catalogs" && n.reason.includes("English")));
 });
 
+test("a message whose line wraps differently after a rename keeps its translation", async (t) => {
+  const message = (...parts) => [...parts, { i: 1, k: "name" }];
+  const key = catalogKey(message("Remove it in Acme Code", " "), undefined, "JSX");
+  const dir = "apps/web/src/i18n/translations";
+  const files = {
+    [`${dir}/en.json`]: JSON.stringify({ [key]: message("Remove it in Acme Code", " ") }),
+    [`${dir}/de.json`]: JSON.stringify({ [key]: message("In Acme Code entfernen", " ") }),
+  };
+  const withJoin = (find) => (r) =>
+    r.replace("min: 6", "min: 1").replace("replace: [", `joins: ["${find}"], replace: [`);
+  const built = fixture.buildFixture(t, { files, rules: withJoin("Remove it in") });
+  assert.deepEqual(await failuresOf(built), []);
+  const joined = catalogKey(message("Remove it in Forklab "), undefined, "JSX");
+  assert.deepEqual(JSON.parse(built.read(`${dir}/de.json`)), {
+    [joined]: message("In Forklab entfernen "),
+  });
+  const stale = fixture.buildFixture(t, { files, rules: withJoin("No such text") });
+  assert.match(only(await failuresOf(stale), "joins").reason, /0 messages match 1 rules/);
+});
+
 test("a translation survives when only its context is renamed", async (t) => {
   const key = catalogKey("Open", "Acme Code", "MESSAGE_TREE");
   const dir = "apps/web/src/i18n/translations";

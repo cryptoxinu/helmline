@@ -10,15 +10,15 @@ These rules keep the app easy to update. Each one is enforced by a check, not by
 screens  ->  client state  ->  contract  <-  server module  ->  ports  <-  adapters  ->  upstream T3, CLIs, GitHub, Apple
 ```
 
-| Layer | Holds | May import |
-|---|---|---|
-| Contract | Schemas, ids, pure rules (state buckets, account choice). No I/O | Nothing of ours except other contracts |
-| Server module | One feature's logic and storage | Its contract, ports |
-| Port | The small interface a feature needs from outside, written in our words | Contracts |
-| Adapter | The only code that touches upstream T3, a CLI, GitHub or Apple | Its port, and the outside thing |
-| Client state | Caches and selectors shared by phone and Mac | Contracts |
-| Screens | Layout and gestures. No rules, no counting | Client state, the component kit |
-| Composition root | One file per app (server, web, phone). Binds modules, adapters and screens. No logic | The entries for its own app |
+| Layer            | Holds                                                                                | May import                             |
+| ---------------- | ------------------------------------------------------------------------------------ | -------------------------------------- |
+| Contract         | Schemas, ids, pure rules (state buckets, account choice). No I/O                     | Nothing of ours except other contracts |
+| Server module    | One feature's logic and storage                                                      | Its contract, ports                    |
+| Port             | The small interface a feature needs from outside, written in our words               | Contracts                              |
+| Adapter          | The only code that touches upstream T3, a CLI, GitHub or Apple                       | Its port, and the outside thing        |
+| Client state     | Caches and selectors shared by phone and Mac                                         | Contracts                              |
+| Screens          | Layout and gestures. No rules, no counting                                           | Client state, the component kit        |
+| Composition root | One file per app (server, web, phone). Binds modules, adapters and screens. No logic | The entries for its own app            |
 
 Only adapter folders may import upstream code (`@t3tools/*` or upstream app paths). **Check:** an import-boundary test over every owned file, and no import cycles.
 
@@ -36,11 +36,11 @@ A new provider means one adapter, one capability list and one pass of the shared
 
 ## 4. File size
 
-| | Aim | Hard limit |
-|---|---|---|
-| Source file | 250 lines | 400 |
-| Function | 40 lines | 80 |
-| Screen component file | 200 lines | 300 |
+|                       | Aim       | Hard limit |
+| --------------------- | --------- | ---------- |
+| Source file           | 250 lines | 400        |
+| Function              | 40 lines  | 80         |
+| Screen component file | 200 lines | 300        |
 
 This covers code we own. Generated files, fixtures and upstream files are exempt; some upstream files exceed 20,000 lines, which is why we hook into them and never build inside them. There is no exception list: a file over the limit is split by job, not into `part2`. **Check:** `./fk gate` fails.
 
@@ -68,10 +68,10 @@ The app starts the CLIs already installed, with the setup they already have. It 
 
 Two inputs, never mixed:
 
-| Input | What happens | What we touch |
-|---|---|---|
-| A new T3 release | The fork tool rebuilds our base, reapplies our hooks and runs every gate | Adapters and hooks only |
-| A new idea or CLI feature | The radar proposes it, the owner picks, it becomes one work package | One feature folder or one capability line |
+| Input                     | What happens                                                             | What we touch                             |
+| ------------------------- | ------------------------------------------------------------------------ | ----------------------------------------- |
+| A new T3 release          | The fork tool rebuilds our base, reapplies our hooks and runs every gate | Adapters and hooks only                   |
+| A new idea or CLI feature | The radar proposes it, the owner picks, it becomes one work package      | One feature folder or one capability line |
 
 **Budgets, reported on every sync:** at most 20 upstream files patched and 150 lines in total; at most 5 adapter files changed for an ordinary T3 release; no feature module changed. Two syncs in a row over budget means the seam is wrong and gets fixed before new features.
 

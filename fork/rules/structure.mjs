@@ -36,16 +36,16 @@ export const prune = [
   "scripts/build-npm-launcher.test.ts",
   // Screenshots of upstream's app; `pictures` below takes the links out.
   "docs/user/images/",
+  // A change to a library that only `infra/` used.
+  "patches/@alchemy.run__test@*.patch",
   "docs/internals/images/",
   // Instructions that an agent would load by itself, and upstream's own front matter.
   ".agents/",
   ".claude/",
   ".cursor/",
-  "apps/mobile-nitro/.agents/",
   ".vite-hooks/",
   "CLAUDE.md",
   "README.md",
-  "SECURITY.md",
   "CONTRIBUTING.md",
   "TRADEMARK.md",
   "t3.json",
@@ -61,6 +61,12 @@ export const relocate = (n) => [
     from: `.agents/skills/${skill}/`,
     to: below(".agents/skills/", "docs/upstream/how-to/"),
   })),
+  { id: "upstream-security", from: "SECURITY.md", to: "docs/upstream/security.md" },
+  {
+    id: "upstream-nitro",
+    from: "apps/mobile-nitro/.agents/skills/",
+    to: below("apps/mobile-nitro/.agents/skills/", "docs/upstream/how-to/"),
+  },
   {
     id: "ci-changes",
     from: ".github/scripts/ci-changes.*",
@@ -130,6 +136,7 @@ const taskCache = [
 ];
 
 const workspace = [
+  anchored("alchemy-patch", "pnpm-workspace.yaml", /^ {2}"@alchemy\.run\/test@.*\n/m, ""),
   anchored("workspace-infra", "pnpm-workspace.yaml", lines("  - infra/*"), ""),
   anchored("workspace-evals", "pnpm-workspace.yaml", lines("  - evals"), ""),
 ];

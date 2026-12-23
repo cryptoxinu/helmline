@@ -1,7 +1,6 @@
 // Names: ordered literal replacements over the whole tree, then the few places that need an edit.
 import { MARK } from "./mark.mjs";
 
-const NOT_IN_A_WORD = "(?<![\\w@/.-])";
 const re = (source) => new RegExp(source, "g");
 
 /** What people read. */
@@ -21,64 +20,64 @@ const displayed = (n) => [
   },
 ];
 
-/** Identifiers the system or another program sees. The longer ones go first. */
+/** Identifiers the system, another program or an agent sees. The longer ones go first. */
 const identifiers = (n) => [
   { id: "bundle-id", find: /com\.t3tools\.t3code/g, to: n.bundleId, min: 40 },
   { id: "bundle-id-linux", find: /com\.t3tools\.T3Code/g, to: `${n.bundleId}.app`, min: 5 },
   { id: "bundle-id-nitro", find: /com\.t3tools\.nitrotrial/g, to: `${n.bundleId}.nitro`, min: 40 },
   { id: "bundle-other", find: /com\.t3tools/g, to: `${n.bundleId}.lib`, min: 20 },
   { id: "bundle-path", find: /(?<!\.)com\/t3tools/g, to: `${n.bundlePath}/lib`, min: 5 },
-  { id: "environment", find: /\bT3CODE_/g, to: n.envPrefix, min: 1000 },
-  { id: "home", find: /(?<!\w)\.t3(?![\w-]|\.\w|\\\.)/g, to: n.home, min: 200 },
-  { id: "cache", find: /(\.cache\/|cacheRoot, ")t3code\b/g, to: `$1${n.cli}`, min: 3 },
-  { id: "service", find: /\bt3code\.service\b/g, to: `${n.cli}.service`, min: 3 },
-  { id: "user-agent", find: /("user-agent": )"t3code"/g, to: `$1"${n.cli}"`, min: 8 },
   { id: "commit-email", find: /t3code@users\.noreply\.github\.com/g, to: n.botEmail, min: 4 },
+  { id: "environment", find: /\bT3CODE_/g, to: n.envPrefix, min: 1000 },
+  // `T3_PROJECT_ROOT` and `T3_WORKTREE_*` stay: people's own `t3.json` scripts read them.
+  {
+    id: "environment-agent",
+    find: /\bT3_(?!MCP_SERVER\b)(?=(?:ACP_)?MCP_|PI_|BOOT_SERVICE|SERVICE_LAUNCHER|SSH_AUTH)/g,
+    to: n.envPrefix,
+    min: 150,
+  },
+  { id: "home", find: /(?<!\w)\.t3(?![\w-]|\.\w|\\\.)/g, to: n.home, min: 200 },
+  // Everything called `t3code` except the lint plugin and its rules: folders, schemes, services,
+  // branches, storage keys, refs.
+  {
+    id: "code-name",
+    find: /(?<!oxlint-plugin-)t3code(?!\/(?:max|namespace|no|prefer|require)-)/g,
+    to: n.cli,
+    min: 1500,
+  },
+  { id: "code-name-capital", find: /T3Code/g, to: n.name, min: 60 },
+  { id: "scheme-nitro", find: /(?<![\w@/.-])t3nitro(?!\w)/g, to: `${n.cli}-nitro`, min: 15 },
+  // The name of our tools in an agent's list, as in `mcp__t3-code__html_render`.
+  {
+    id: "tool-server",
+    find: /(?<![A-Za-z0-9])t3-code(?![A-Za-z0-9]|-remote-claude)/g,
+    to: n.cli,
+    min: 300,
+  },
+  { id: "branch-metadata", find: /\bt3-merge-base/g, to: `${n.cli}-merge-base`, min: 25 },
+  { id: "capture-helpers", find: /\bt3-(?=(?:kde|hyprland)-snap-shot)/g, to: `${n.cli}-`, min: 2 },
 ];
 
-const schemes = (n) => [
-  {
-    id: "scheme-nitro",
-    find: re(`${NOT_IN_A_WORD}t3nitro(?!\\w)`),
-    to: `${n.scheme}-nitro`,
-    min: 15,
-  },
-  {
-    id: "scheme-channel",
-    find: re(`${NOT_IN_A_WORD}t3code-(dev|preview)(?![\\w-])`),
-    to: `${n.scheme}-$1`,
-    min: 50,
-  },
-  {
-    id: "scheme-url",
-    find: re(`${NOT_IN_A_WORD}t3code:(?=//|["'\`])`),
-    to: `${n.scheme}:`,
-    min: 50,
-  },
-  // `t3code(?:-dev|-preview)?` inside a regular expression.
-  { id: "scheme-pattern", find: re(`${NOT_IN_A_WORD}t3code(?=\\(\\?:-)`), to: n.scheme, min: 2 },
-  {
-    id: "scheme-field",
-    find: /(scheme\w*["']?(?:,| =|:) \[?["'])t3code(?=["'])/gi,
-    to: `$1${n.scheme}`,
-    min: 6,
-  },
-  { id: "scheme-default", find: /((?:\?\?|\?:) ")t3code(?=")/g, to: `$1${n.scheme}`, min: 3 },
-  {
-    id: "scheme-choice",
-    find: re(`("${n.scheme}-dev:?"\\]? : \\[?")t3code(?=:?")`),
-    to: `$1${n.scheme}`,
-    min: 2,
-  },
+/** Ports, moved together so that both apps and both development servers can run at once. */
+const ports = (n) => [
+  { id: "port-dev-server", find: /\b13773\b/g, to: String(n.ports.devServer), min: 5 },
+  { id: "port-dev-web", find: /\b5733\b/g, to: String(n.ports.devWeb), min: 10 },
+  { id: "port-server", find: /\b3773\b/g, to: String(n.ports.server), min: 200 },
 ];
 
 /** The command, so that ours and upstream's can be installed side by side. */
 const command = (n) => [
-  { id: "cli-npx", find: /npx t3(?=(?:@latest)?`| triage\b)/g, to: n.cli, min: 3 },
-  { id: "cli-npx-tag", find: re(`(\`${n.cli})@latest(?=\`)`), to: "$1", min: 1 },
+  {
+    id: "cli-reinstall",
+    find: /Use (\\?`)npx t3@latest\\?` if \\?`t3\\?` is missing/g,
+    to: `Reinstall $1${n.cli}$1 if it is missing`,
+    min: 2,
+  },
+  { id: "cli-npx", find: /npx t3(?=(?:@latest)?\\?`| triage\b)/g, to: n.cli, min: 3 },
+  { id: "cli-npx-tag", find: re(`(\`${n.cli})@latest(?=\\\\?\`)`), to: "$1", min: 1 },
   {
     id: "cli-text",
-    find: /(?<![\w./@$-]|--filter )t3(?= (?!(?:as|in|of)\b|\S+ t3\/)(?:[a-z<[$-]|CLI\b)|\\?`(?!\w))/g,
+    find: /(?<![\w./@$-]|--filter )t3(?= (?!(?:as|in|of)\b|\S+ t3\/)(?:[a-z<[{"$-]|CLI\b)|\\?`(?!\w))/g,
     to: n.cli,
     min: 700,
   },
@@ -98,7 +97,7 @@ const command = (n) => [
   { id: "cli-joined", find: /(, )"t3"(?=\))/g, to: `$1"${n.cli}"`, min: 40 },
   {
     id: "cli-path",
-    find: /(?<!node_modules|\/)\/t3(?=["'`\s;,)]|$)/gm,
+    find: /(?<!node_modules|\/)\/t3(?=["'`\s;,)$]|$)/gm,
     to: `/${n.cli}`,
     min: 100,
   },
@@ -117,6 +116,14 @@ const vendor = (n) => [
     to: n.owner,
     min: 100,
   },
+  // The same test's installation: its home folder, its command and its manifest.
+  {
+    id: "test-installation",
+    files: ["apps/server/src/cli/invocation.test.ts"],
+    find: /(?<=data\/|resolve\("|"bin":\{"|\.\/bin\/)t3(?=["/.])/g,
+    to: n.cli,
+    min: 6,
+  },
   { id: "domain", find: /\bt3(\\?)\.codes\b/g, to: `${n.domain.replace(".", "$1.")}`, min: 150 },
   { id: "domain-legacy", find: /\bt3tools\.com\b/g, to: n.domain, min: 8 },
   { id: "apple-team", find: /ARK85ZXQ4Z/g, to: n.appleTeam, min: 5 },
@@ -126,7 +133,7 @@ const vendor = (n) => [
 export const literals = (n) => [
   ...vendor(n),
   ...identifiers(n),
-  ...schemes(n),
+  ...ports(n),
   ...command(n),
   ...displayed(n),
 ];
@@ -207,7 +214,11 @@ const wordmarks = (n) => [
   ),
 ];
 
+const INVOCATION = "apps/server/src/cli/invocation.ts";
+
 const commandEdits = (n) => [
+  anchored("command-manifest", INVOCATION, "Schema.Struct({ t3: ", `Schema.Struct({ ${n.cli}: `),
+  anchored("command-manifest-bin", INVOCATION, "manifest.bin.t3", `manifest.bin.${n.cli}`),
   anchored(
     "command-name",
     "apps/server/src/binCli.ts",
@@ -230,13 +241,13 @@ const commandEdits = (n) => [
   ),
   anchored(
     "command-on-path",
-    "apps/server/src/cli/invocation.ts",
+    INVOCATION,
     `resolveCommandPath("t3")`,
     `resolveCommandPath("${n.cli}")`,
   ),
   anchored(
     "command-spec",
-    "apps/server/src/cli/invocation.ts",
+    INVOCATION,
     `channel === undefined ? "t3"`,
     `channel === undefined ? "${n.cli}"`,
   ),
@@ -251,41 +262,6 @@ const commandEdits = (n) => [
 export const edits = (n) => [
   ...wordmarks(n),
   ...commandEdits(n),
-  anchored(
-    "desktop-user-data",
-    "apps/desktop/src/app/DesktopUserData.ts",
-    /"t3code(?=-v2"|", "Local State")/,
-    `"${n.cli}`,
-    2,
-  ),
-  anchored(
-    "boot-service",
-    "apps/server/src/cloud/bootService.ts",
-    /(BOOT_SERVICE_NAME = |localAppData, )"t3code"/,
-    `$1"${n.cli}"`,
-    2,
-  ),
-  anchored(
-    "linux-names",
-    "scripts/build-desktop-artifact.ts",
-    /(executableName: "|\/usr\/share\/doc\/|^ {4}name: ")t3code(?=["/])/m,
-    `$1${n.cli}`,
-    3,
-  ),
-  anchored(
-    "server-port",
-    "scripts/dev-runner.ts",
-    "BASE_SERVER_PORT = 13773",
-    `BASE_SERVER_PORT = ${n.defaultPort}`,
-  ),
-  anchored("server-port-test", "scripts/dev-runner.test.ts", /13773/, String(n.defaultPort), 3),
-  anchored(
-    "server-port-container",
-    ".devcontainer/devcontainer.json",
-    /13773/,
-    String(n.defaultPort),
-    2,
-  ),
   // The copy lint exempts upstream's names by their text; ours replace them there.
   anchored(
     "copy-lint-names",

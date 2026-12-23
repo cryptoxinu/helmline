@@ -17,6 +17,7 @@ export default function rules(values) {
     literals: identity.literals(names),
     scope: identity.scope,
     catalogs: CATALOGS,
+    joins: ["Deregister it in"],
     replace: artwork.replace,
     limits: [
       {

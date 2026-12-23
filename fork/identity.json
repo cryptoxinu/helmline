@@ -1,7 +1,6 @@
 {
   "name": "Helmline",
   "cli": "helmline",
-  "scheme": "helmline",
   "home": ".helmline",
   "defaultPort": 14773,
   "bundleId": "com.example.helmline",

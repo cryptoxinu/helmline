@@ -10,12 +10,12 @@ An unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code): a desktop 
 
 Upstream's code is not edited by hand. A tool takes a T3 Code release, applies the rules in [`fork/rules`](fork/rules/README.md) (names, pictures, network addresses, what is left out) and commits the result. Our own features live in their own folders. That is what keeps upstream updates cheap.
 
-| Read | For |
-| --- | --- |
-| [docs/plan/PLAN.md](docs/plan/PLAN.md) | What this fork changes and what it promises |
-| [docs/plan/ARCHITECTURE.md](docs/plan/ARCHITECTURE.md) | The rules our code follows |
-| [docs/plan/STATUS.md](docs/plan/STATUS.md) | What works today |
-| [docs/user](docs/user) | Upstream's user guide, with our name in it |
+| Read                                                   | For                                         |
+| ------------------------------------------------------ | ------------------------------------------- |
+| [docs/plan/PLAN.md](docs/plan/PLAN.md)                 | What this fork changes and what it promises |
+| [docs/plan/ARCHITECTURE.md](docs/plan/ARCHITECTURE.md) | The rules our code follows                  |
+| [docs/plan/STATUS.md](docs/plan/STATUS.md)             | What works today                            |
+| [docs/user](docs/user)                                 | Upstream's user guide, with our name in it  |
 
 ## Licence
 

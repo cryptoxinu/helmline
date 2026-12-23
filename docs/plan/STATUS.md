@@ -86,7 +86,7 @@ Table order is the default order of work. Tier is explained in section 1, step 6
 | WP-08 Sync intake, candidates, upgrade gate       | M1        | 03, 06, 09                               | T3   | done          | `fork-sync.yml`     |                                |
 | WP-36 Design slice: tokens, kit, screenshot tests | M1        | 03                                       | T2   | done          | this merge          |                                |
 | WP-09 Seams and registries for server and web     | M1        | 04a                                      | T2   | done          | `203fb1f`           | [fixed](../fork/audits/M1.md)  |
-| WP-61 Day-one tools parity                        | M1        | 05, 09                                   | T2   | todo          |                     |                                |
+| WP-61 Day-one tools parity                        | M1        | 05, 09                                   | T2   | done          | unchanged           |                                |
 | WP-10 Account limits on the Mac                   | M1        | 09, 36                                   | T3   | done          | `203fb1f`           | [fixed](../fork/audits/M1.md)  |
 | WP-04b Packaged privacy proof                     | M1        | 04a, 05, 07, 10, 61                      | T3   | todo          |                     |                                |
 | WP-11 Public-repo readiness                       | M1        | 03, 04b, 06, 08, 10                      | T3   | done          | public since 23 Dec |                                |
@@ -112,7 +112,7 @@ Table order is the default order of work. Tier is explained in section 1, step 6
 | WP-28 Accounts on the phone and the widget        | M4        | 10, 17, 37                               | T2   | done          | this merge          |                                |
 | WP-43 Start Something                             | M4        | 16, 28, 44                               | T2   | upstream      |                     |                                |
 | WP-26c Changes section on the phone               | M4        | 16, 17, 20, 21, 37                       | T2   | upstream      |                     |                                |
-| WP-46 Whole-app visual review                     | M4        | 24, 40, 41, 42, 43, 44, 28, 26c          | T1   | review        |                     |                                |
+| WP-46 Whole-app visual review                     | M4        | 24, 40, 41, 42, 43, 44, 28, 26c          | T1   | done          | this merge          |                                |
 | WP-32a Push core with a mock APNs server          | M5        | 09, 10, 14, 37                           | T3   | lean          | this merge          |                                |
 | WP-32b Key storage on the Mac                     | M5        | 32a                                      | T3   | lean          | this merge          |                                |
 | WP-33 Push on the phone side                      | M5        | 16, 17, 24, 32a, 40                      | T3   | lean          | this merge          |                                |

@@ -14,7 +14,7 @@ Words used below: **upstream** = T3 Code. **v1** = phase 1 (M0 to M5). **ASSUMPT
 
 **How features survive regeneration.** New code lives in our own folders. A hook into an upstream file is edited in place and captured with one command (`./fk capture`) as a small patch. CI rebuilds the tree from its parts on every pull request and fails if the result differs from what was committed.
 
-**Order of work.** 67 packages; section 3 gives what ships and the demo for each. **Phase 1 (42 packages) is the smallest thing worth having on your phone:** M0 the fork machine, M1 a private Mac build beside upstream and then the public repository, M2 the phone pairs and answers on our own screens, M3 fluid sync, M4 the phone core (talk to a running agent, agents, start anything, projects, accounts, changes), M5 Apple membership, TestFlight and push. **Phase 2 (25 packages) is the flagships, in this order:** M6 account autopilot, M7 ship loop, M8 crews, M9 visible context, M10 toolbox; M11 (radar and the trust layer) can run beside any of them.
+**Order of work.** 71 packages; section 3 gives what ships and the demo for each. **Phase 1 (44 packages) is the smallest thing worth having on your phone:** M0 the fork machine, M1 a private Mac build beside upstream and then the public repository, M2 the phone pairs and answers on our own screens, M3 fluid sync, M4 the phone core (talk to a running agent, agents, start anything, projects, accounts, changes), M5 Apple membership, TestFlight and push. **Phase 2 (27 packages) is the flagships, in this order:** M6 account autopilot, M7 ship loop, M8 crews, M9 visible context, M10 toolbox; M11 (radar and the trust layer) can run beside any of them.
 
 **What it costs you.** One Apple Developer membership at M5, the end of phase 1. A Tailscale account. A few minutes a week: the radar digest, and a look when a sync candidate needs you. The Mac runs the server and must be awake for the phone to reach it. No other server to run.
 
@@ -148,7 +148,7 @@ Rules that keep this cheap:
 
 Built so far: the transform and the gate exist as prototypes. Measured on `main` (2026-12-23): transform 16 s, 1,115 files changed, 0 rule failures; frozen install, format, lint and types pass after three small fixes; the server is ready in about 12 s. Measured on tags: the transform parsed 13 stable tags and 56 nightlies; the snapshot script ran on two nightlies. **Not built:** pure base commits, capture, verify, three-way refresh, intake, promotion (WP-01b, WP-08). 
 
-**What a hook costs per release, measured.** One inserted line was replayed at up to 60 random positions in eleven likely seam files across nine consecutive stable releases (`v0.1.8` to `v0.1.17`) with a three-way merge. A one-line hook conflicted in 1% to 9% of releases depending on the file: `apps/server/src/ws.ts` was worst (8.9%), then `ProviderTurnStartService.ts` (7.2%); the phone's `app.config.ts` (1.1%) and `Stack.tsx` (2.2%) were best. No seam file was removed or renamed. With twenty hooks, expect about one conflict per release, each a one-line fix. Consequences: we do not use `ws.ts` as a seam where another exists, and the autopilot hook is a single call in `ProviderTurnStartService.ts`. The measurement is of text only; every hook keeps a test at its caller. **Final proof:** WP-02 and WP-03 replay the real rules and hooks across the last three stable tags and record the cost, and every sync reruns it.
+**What a hook costs per release, measured.** One inserted line was replayed at up to 60 random positions in eleven likely seam files across nine consecutive stable releases (`v0.1.8` to `v0.1.17`) with a three-way merge. A one-line hook conflicted in 1% to 9% of releases depending on the file: `apps/server/src/ws.ts` was worst (8.9%), then `ProviderTurnStartService.ts` (7.2%); the phone's `app.config.ts` (1.1%) and `Stack.tsx` (2.2%) were best. No seam file was removed or renamed. With twenty hooks, expect about one conflict per release, each a one-line fix. Consequences: we do not use `ws.ts` as a seam where another exists, and autopilot's admission is one call where a run is created, with only a reservation check in `ProviderTurnStartService.ts` (WP-62). The measurement is of text only; every hook keeps a test at its caller. **Final proof:** WP-02 and WP-03 replay the real rules and hooks across the last three stable tags and record the cost, and every sync reruns it.
 
 ### 6.3 Cadence
 
@@ -253,7 +253,7 @@ The Mac shows an expiring single-use code in a local window. You pick the role o
 | Role | Scopes | Can | Cannot |
 |---|---|---|---|
 | **Monitor** | `orchestration:read` plus the read scopes its screens need (SPIKE in WP-14) | See threads, diffs, checks, limits, agents | Send, approve, stop, merge, run, change settings |
-| **Operator** | Monitor plus `orchestration:operate`, `source-control:write` | Approve, answer, send, steer, queue, stop, start, re-run checks, merge | Change access, settings, providers; use the preview tunnel |
+| **Operator** | Monitor plus `orchestration:operate`, `source-control:write`, `terminal:operate` and our own scoped routes | Approve, answer, send, steer, queue, stop, start, type in a terminal, re-run checks, merge, change switching rules and tool switches | Change access, upstream's settings, providers; use the preview tunnel |
 
 Roles are enforced by the server and tested against `fork/gates/role-effects.json`, a list written by hand and independent of the server's own scope table; anything not listed is denied. Face ID sits at the last step before any privileged send, with a 2-minute window that closes when the app goes to the background. A server-verified step-up is a scheduled follow-up.
 
@@ -263,13 +263,13 @@ Read in source: on a network change the client probes the old socket (3 s on nea
 
 1. **Path monitor.** A small Swift module reports a fingerprint of the network path: interfaces, gateway, addresses, VPN state.
 2. **Race on change.** A path change arms the same replacement race that resume uses. A healthy old socket is kept. ASSUMPTION: this can be done by feeding the existing wakeup stream, with no patch to the supervisor. SPIKE in WP-19; the fallback is a one-line patch.
-3. **Frozen-target resend.** Approve, answer and Stop keep the exact request and run they were tapped for. They are resent for at most 30 s, from memory, only while that request is still pending. The row says "Sending", then "Sent", "Not sent" or "Outcome unknown, checking with the Mac". The 30 s is a client deadline, not a server promise.
+3. **Frozen-target resend.** Approve, answer and Stop keep the exact request and run they were tapped for. They are resent for at most 30 s, from memory, only while that request is still pending. The row says "Sending", then "Applied", "Not sent" (nothing left the phone, or the Mac refused it) or "Outcome unknown, checking with the Mac"; a tap still on its way at 30 s stays unknown until the Mac says which. The 30 s is a client deadline, not a server promise.
 4. **Running-thread cache.** Running threads are saved periodically so a cold start shows recent content with its age.
 5. **Quiet gaps.** Under 2 s: content stays, a small "Updating" mark. 2 to 10 s: "Reconnecting"; taps are still accepted. Over 10 s: "Offline, updated 14 s ago"; actions disable with a reason.
 6. **Measure.** The app logs native path change, dial start, first frame and caught-up times locally. Nothing is uploaded.
-7. **Receipts.** Every command has an id and one of four receipts: received, applied, expired, unknown. Sending it twice does nothing the second time.
-8. **Gaps are found.** A missing sequence number or a changed event log id fetches a fresh snapshot; on return to the foreground the phone compares a short digest of its thread list with the Mac's.
-9. **One proof.** A fault replay test drops, delays, repeats and reorders messages, sleeps the Mac, switches networks and restarts each side at random points, then requires identical state and no command applied twice: fixed seeds in CI, new seeds nightly (WP-18 to WP-21).
+7. **Receipts.** Every command has an id and one of four receipts from the Mac: received, applied, expired, unknown. Accepted is not applied, so the receipt is tied to delivery. Sending an id twice does nothing the second time, and the same id with another target is refused.
+8. **Gaps are found.** Not from sequence numbers: they are global, so one phone's need not be adjacent, and at the pin the streams carry no identity of the log. The Mac gives its log an identity that changes when the database is replaced, and a digest per view (thread list, open thread, requests, queue, feeds); the phone compares them on connect, on return to the foreground and once a minute, and refetches what differs (WP-64).
+9. **One proof.** A fault replay test drops, delays, repeats and reorders messages, sleeps the Mac, switches networks and restarts each side at random points, then requires one effect per accepted action at its exact target, identical state and no command applied twice: fixed seeds in CI, new seeds nightly (WP-18 to WP-21, WP-64).
 
 ### 8.4 Latency budgets
 
@@ -334,8 +334,8 @@ Upstream already resumes a thread after a limit resets, switches a thread's prov
 | Flagship | Reuses from upstream | New here | Number that must improve | Packages |
 |---|---|---|---|---|
 | Next decision | Thread inbox, pending requests | Needs you ordered by what expires first, then by how much stopped work an answer frees; one card per request however many parents wait; a receipt for every answer | Median time until eight waiting jobs run again, answered from the phone | WP-37, 24, 40, 20 |
-| Account autopilot | Limit recovery, provider switch, transcript handoff, the new-thread fallback | One scheduler for every start, with a reserve and a hold per start; choosing the account (room in both windows, soonest weekly refill, then most left, preferring one that has the thread's tools); a record kept after every turn so a move needs no summary; moves only between turns, listed with Undo; otherwise waiting for the earliest account to be free | Jobs finished by the same time, with no start made without room | WP-48, 49, 50 |
-| Ship loop | Pull-request lists, watch, issue links, log and re-run tools, merge with the expected head | Bucketing by what each pull request needs; evidence tied to the exact commit; triage into ours, flaky, infrastructure; at most two automatic fixes, on branches the app owns, from a cleaned excerpt; local preflight; you merge | Owner actions to the correct next step on six pull requests | WP-25a to c, 51, 52 |
+| Account autopilot | Limit recovery, provider switch, transcript handoff, the new-thread fallback | One scheduler for every start, with a reserve and a hold per start; choosing the account (room in both windows, soonest weekly refill, then most left, preferring one that has the thread's tools); a record kept after every turn so a move needs no summary; moves only between turns, listed with Undo; otherwise waiting for the earliest account to be free | Jobs finished by the same time, with no start made without room | WP-48, 62, 49, 50 |
+| Ship loop | Pull-request lists, watch, issue links, log and re-run tools, merge with the expected head | Bucketing by what each pull request needs; evidence tied to the exact commit; triage into ours, flaky, infrastructure; at most two automatic fixes, on branches the app owns, from a cleaned excerpt; local preflight; you merge | Owner actions to the correct next step on six pull requests | WP-25a to c, 51, 52, 63 |
 | Crews | Workflows, delegation to any provider | Presets with a model per step; an audit by a model from another vendor, on a frozen diff, without the builder's chat; a verdict that lapses when the diff changes; bounded rounds | Owner actions until both seeded findings are with the builder and the new diff is audited | WP-53, 54, 26a, 26b, 23, 27 |
 | Visible context | Idle and background compaction, usage figures, handoff records, checkpoints | Facts you pin that are re-sent after every compaction and handoff; three separate receipts; a way back | Pinned facts in the next request sent, out of five | WP-55, 56 |
 | Toolbox | Skill discovery, MCP definitions, the CLIs' own settings | One list of what each agent and account really has loaded; the CLI's own switch; a notice when a tool changes. No installer | Tool changes shown before the tool next runs, out of six | WP-61, 57, 58 |
@@ -429,7 +429,7 @@ This is the only such list. Everything not on it is decided by the executor and 
 | # | Choice | Phase | Default |
 |---|---|---|---|
 | O1 | Final name, icon, data folder, URL scheme | M1 (later needs a data move) | Helmline, a placeholder mark, `~/.helmline`, `helmline://` |
-| O2 | Bundle id | M5 | Placeholder from `fork/identity.json` |
+| O2 | Bundle id | M5, before the rehearsal (WP-34a) | Placeholder from `fork/identity.json` |
 | O4 | Who accepts a sync | M1 | The executor, after green gates and Astra's GO on that exact candidate. You, when intake shows a licence change, a new outside destination, new telemetry or a migration that cannot be rolled back |
 | O5 | Role of your own phone | M2 | Operator; any other device view-only |
 | O6 | Face ID window | M2 | 2 minutes, closed on background |
@@ -452,7 +452,7 @@ This is the only such list. Everything not on it is decided by the executor and 
 | O19 | Sign off the release rehearsal record | M5 (WP-34a) | No Apple step starts |
 | O14 | Apple Developer membership | M5, last in phase 1 | M5 waits; M0 to M4 do not |
 | O20 | Apple app ids, app group, push capability, app record; the App Store Connect key into the protected CI environment; the APNs key into the Mac's keychain | M5 (WP-34b, WP-35) | No signing, no push |
-| O21 | Run the device checklist with the phone in hand | M5 (WP-35) | Device lines stay "not measured" |
+| O21 | Run the device checklist with the phone in hand | M5 (WP-35) | Phase 1 does not close: the must-pass device lines cannot be skipped |
 | O22 | Approve each release | M5, then after each flagship | No upload |
 | O23 | Any force-push, history rewrite, deletion of remote branches, tags or data, or change of repository settings | Any | Not done; the executor proposes another way |
 | O24 | A question Fable escalates after a second NO-GO, or any change to a settled decision or to your iPhone requirements | Any | Not changed; that package stays blocked |
@@ -470,7 +470,7 @@ Each idea from the two surveys (closed products described by behaviour only; ope
 | Approvals bound to the exact action; allow once or always | Package | WP-40, WP-20; "always" stays a setting on the Mac |
 | Approval and hook transparency | Package | WP-31 |
 | Reviewer agent whose findings are line comments, then "fix these" | Package | WP-26a to 26c |
-| One merge-readiness view | Package | One readiness line per pull request: WP-52, WP-25b, WP-25c |
+| One merge-readiness view | Package | One readiness line per pull request: WP-63, WP-25b, WP-25c |
 | Live subagent status lines | Package, off by default | WP-42, WP-27; they cost tokens |
 | Single-use expiring pairing, a key per device, a method allowlist enforced on the computer | Package | WP-15, WP-14 |
 | Enforce every privacy switch where data leaves; publish the host list | Package | WP-04a, WP-04b, WP-11 |
@@ -483,7 +483,7 @@ Each idea from the two surveys (closed products described by behaviour only; ope
 | End-to-end encrypted relay without an account | Later | Tailscale covers the one-owner case |
 | Plugin, hook, skill and connection manager | Package | WP-57, WP-58; a memory manager is later |
 | Fallback model; spend guard | Package; spend guard later | Ordered models per crew step (WP-53) |
-| Show and adopt sessions started in a terminal | Later | Touches session code deeply |
+| Show and adopt sessions started in a terminal | Package, in part | The project page counts them and offers upstream's own import (WP-44); a per-session list before import is later |
 | Script jail for browser automation | Declined | We build no browser automation of our own |
 | Verify downloaded helpers by signature and hash | Declined for now | We download no helpers; local voice models stay off (O11) |
 | Switching accounts at a limit | Package | WP-48 to WP-50; automatic and on by default; between two Codex accounts not built |

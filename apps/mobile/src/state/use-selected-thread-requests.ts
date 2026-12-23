@@ -59,7 +59,7 @@ import {
 import { appAtomRegistry } from "./atom-registry";
 import { useSelectedThreadPendingRequests } from "./use-thread-detail";
 import { useThreadSelection } from "./use-thread-selection";
-import { useAtomCommand } from "./use-atom-command";
+import { useToldCommand } from "../fork/adapters/commands";
 import { readEnvironmentScope } from "./session";
 
 const EMPTY_PENDING_REQUESTS: PendingThreadRequests = { approvals: [], userInputs: [] };
@@ -219,15 +219,15 @@ function collectAnsweredRequestDrafts(
 
 export function useSelectedThreadRequests() {
   const m = useMessages();
-  const respondToApproval = useAtomCommand(
+  const respondToApproval = useToldCommand(
     threadEnvironment.respondToApproval,
     "thread approval response",
   );
-  const respondToUserInput = useAtomCommand(
+  const respondToUserInput = useToldCommand(
     threadEnvironment.respondToUserInput,
     "thread user input response",
   );
-  const dismissUserInput = useAtomCommand(
+  const dismissUserInput = useToldCommand(
     threadEnvironment.dismissUserInput,
     "thread user input dismissal",
   );

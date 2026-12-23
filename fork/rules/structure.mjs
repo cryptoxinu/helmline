@@ -116,13 +116,15 @@ export const jsonSet = (n) => [
     expect: { t3: "./dist/bin.mjs" },
     value: { [n.cli]: "./dist/bin.mjs" },
   },
-  // What the Mac app and the phone app share of ours.
-  ...["web", "mobile"].map((app) => ({
+  // What the Mac, its server and the phone share of ours.
+  ...["web", "mobile", "server"].map((app) => ({
     id: `shared-package ${app}`,
     file: `apps/${app}/package.json`,
     path: ["dependencies", "@t3tools/fork-core"],
     value: "workspace:*",
   })),
+  // Uploads to upstream's own entries in the app stores.
+  { id: "store-uploads", file: "apps/mobile/eas.json", path: ["submit"], remove: true },
   // Upstream's list of every setting an administrator can lock, with our two in it.
   ...["switchAccountsAtLimit", "switchProvidersAtLimit"].map((key) => ({
     id: `policy ${key}`,

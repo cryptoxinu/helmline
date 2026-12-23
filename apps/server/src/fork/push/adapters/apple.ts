@@ -3,6 +3,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's Crypto cannot sign with a key file.
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp2 from "node:http2";
+import type { Card } from "@t3tools/fork-core/card";
 import type { Note, Phone } from "../contract.ts";
 
 export interface AppleKey {
@@ -60,8 +61,27 @@ export const payload = (note: Note, environmentId: string) => ({
   },
 });
 
+/** The name under which the app registered the layout of its card. */
+const CARD_LAYOUT = "AgentActivity";
+const CARD_GREYS_OUT_AFTER_SECONDS = 10 * 60;
+
+/** @param card null takes it off the Lock Screen */
+export const cardPayload = (card: Card | null, now: number) => ({
+  aps:
+    card === null
+      ? { timestamp: now, event: "end", "dismissal-date": now }
+      : {
+          timestamp: now,
+          event: "update",
+          "content-state": { name: CARD_LAYOUT, props: JSON.stringify(card) },
+          "stale-date": now + CARD_GREYS_OUT_AFTER_SECONDS,
+        },
+});
+
 interface Message {
-  readonly phone: Phone;
+  readonly phone: Pick<Phone, "token" | "app" | "sandbox">;
+  /** A card has an address of its own, which goes in place of the phone's. */
+  readonly kind: "alert" | "liveactivity";
   readonly token: string;
   readonly body: object;
   /** In epoch seconds. */
@@ -83,7 +103,7 @@ export async function send(
 
 function sendTo(
   host: string,
-  { phone, token, body, now }: Message,
+  { phone, kind, token, body, now }: Message,
 ): Promise<"sent" | "gone" | "elsewhere"> {
   return new Promise((resolve, reject) => {
     const session = NodeHttp2.connect(host);
@@ -97,8 +117,8 @@ function sendTo(
       ":method": "POST",
       ":path": `/3/device/${encodeURIComponent(phone.token)}`,
       authorization: `bearer ${token}`,
-      "apns-topic": phone.app,
-      "apns-push-type": "alert",
+      "apns-topic": kind === "alert" ? phone.app : `${phone.app}.push-type.liveactivity`,
+      "apns-push-type": kind,
       "apns-priority": "10",
       "apns-expiration": String(now + KEEP_FOR_SECONDS),
     });

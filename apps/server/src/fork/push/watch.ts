@@ -5,6 +5,7 @@ import type { PushPort } from "./port.ts";
 
 /** @returns one look at the threads; the first one only learns what is already there */
 export function makeWatch(port: PushPort) {
+  const takeChange = port.makeTakeChange();
   let told: ReadonlySet<string> | null = null;
   /** Results of the last look. One counts when it is still there at the next. */
   let fresh: ReadonlySet<string> = new Set();
@@ -15,7 +16,7 @@ export function makeWatch(port: PushPort) {
   });
 
   return Effect.fnUntraced(function* () {
-    const hasChanged = yield* port.takeChange;
+    const hasChanged = yield* takeChange;
     if (!hasChanged && fresh.size === 0) return;
     // Also with no phone yet: the first question after one joins has to be news.
     const phones = yield* port.phones;

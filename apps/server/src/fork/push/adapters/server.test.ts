@@ -89,6 +89,25 @@ it("a subagent of a thread that was put off stays quiet", () => {
   assert.lengthOf(Push.toMoments([thread({ snoozedUntil: later }), child], NOW), 0);
 });
 
+it("the card says who waits, who works, and what ended", () => {
+  const rows = (...threads: ReadonlyArray<AgentAwarenessThread>) =>
+    Push.toCardThreads(threads, EnvironmentId.make("mac"), NOW).map(
+      ({ threadId, phase }) => `${threadId} ${phase}`,
+    );
+  assert.deepStrictEqual(rows(thread()), [`${ID} running`]);
+  assert.deepStrictEqual(rows(thread({ status: "completed" })), [`${ID} completed`]);
+  assert.deepStrictEqual(rows(thread({ status: "interrupted" })), []);
+  assert.deepStrictEqual(rows(thread({ snoozedUntil: later })), []);
+  // Its subagent has no row of its own, yet its question shows.
+  assert.deepStrictEqual(rows(thread(), child), [`${ID} waiting_for_approval`]);
+});
+
+it("work that goes on does not change the card", () => {
+  const at = (updatedAt: DateTime.Utc) =>
+    Push.toCardThreads([thread({ updatedAt })], EnvironmentId.make("mac"), NOW);
+  assert.deepStrictEqual(at(NOW), at(later));
+});
+
 const PHONE = {
   id: "p1",
   name: "Phone",

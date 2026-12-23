@@ -4,6 +4,11 @@ name: iPhone app
 
 on:
   workflow_dispatch:
+    inputs:
+      simulator:
+        description: The app for the simulator instead, in demo mode
+        type: boolean
+        default: false
   schedule:
     - cron: "41 6 * * 1"
   push:
@@ -19,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.simulator }}
   cancel-in-progress: true
 
 jobs:
@@ -36,13 +41,16 @@ jobs:
           node-version-file: package.json
       - run: npm install --global "$(node -p "require('./package.json').packageManager.split('+')[0]")"
       - run: ./fk install
-      - run: ./fk ios --out "$RUNNER_TEMP/app"
+      - if: ${{ !inputs.simulator }}
+        run: ./fk ios --out "$RUNNER_TEMP/app"
+      - if: ${{ inputs.simulator }}
+        run: ./fk ios --simulator --demo --out "$RUNNER_TEMP/app"
       - if: always()
         run: df -h / | tail -1
-      - run: ditto -c -k --keepParent "$RUNNER_TEMP/app/Helmline.xcarchive" "$RUNNER_TEMP/archive.zip"
+      - run: ditto -c -k --keepParent "$RUNNER_TEMP"/app/Helmline.* "$RUNNER_TEMP/archive.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: iphone-archive
+          name: ${{ inputs.simulator && 'iphone-simulator' || 'iphone-archive' }}
           path: ${{ runner.temp }}/archive.zip
           compression-level: 0
           retention-days: 30

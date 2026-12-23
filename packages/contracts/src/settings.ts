@@ -1485,6 +1485,7 @@ export const PhonesToTell = Schema.Array(
     app: Schema.String,
     sandbox: Schema.Boolean,
     results: Schema.Boolean,
+    card: Schema.optionalKey(Schema.String),
   }),
 );
 export const ServerSettings = Schema.Struct({

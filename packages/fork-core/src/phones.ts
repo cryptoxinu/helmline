@@ -7,6 +7,8 @@ export interface TellPhone {
   readonly app: string;
   readonly sandbox: boolean;
   readonly results: boolean;
+  /** Where Apple finds this Mac's card on the phone's Lock Screen, while there is one. */
+  readonly card?: string;
 }
 
 const isSame = (one: TellPhone, other: TellPhone): boolean =>
@@ -14,7 +16,8 @@ const isSame = (one: TellPhone, other: TellPhone): boolean =>
   one.token === other.token &&
   one.app === other.app &&
   one.sandbox === other.sandbox &&
-  one.results === other.results;
+  one.results === other.results &&
+  one.card === other.card;
 
 /**
  * @param mine this phone, or only its id when it wants no messages

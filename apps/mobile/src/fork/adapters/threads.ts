@@ -49,10 +49,15 @@ export function useAskInWords(thread: Thread, ask: Ask | null): string | null {
       : NOTHING_ASKED,
   );
   if (pending === null) return null;
+  // After a reconnect the list is current before the loaded thread is; an older question of the
+  // same thread must not show as the one that waits.
+  const id = thread.source.pendingRuntimeRequest?.id;
+  const isAsked = (request: { readonly requestId: string }) =>
+    id === undefined || request.requestId === id;
   const text =
     ask === "command"
-      ? pending.approvals[0]?.detail
-      : pending.userInputs[0]?.questions[0]?.question;
+      ? pending.approvals.find(isAsked)?.detail
+      : pending.userInputs.find(isAsked)?.questions[0]?.question;
   return askInWords(ask, text ?? null);
 }
 

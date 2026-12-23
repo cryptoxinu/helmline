@@ -1,8 +1,10 @@
 // Telling phones, on upstream's thread store, settings and scheduler.
 import {
+  type EnvironmentId,
   type OrchestrationV2DomainEvent,
   type ServerSettings as Settings,
 } from "@t3tools/contracts";
+import { type Card, type CardPhase, type CardThread, makeCard } from "@t3tools/fork-core/card";
 import { projectThreadAwarenessV2, subagentUserWait } from "@t3tools/shared/agentAwareness";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -18,7 +20,7 @@ import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import type { Kind, Moment, Note, Phone } from "../contract.ts";
 import { PushError, type PushPort } from "../port.ts";
-import { type AppleKey, isUsable, payload, send, signedToken } from "./apple.ts";
+import { type AppleKey, cardPayload, isUsable, payload, send, signedToken } from "./apple.ts";
 
 /** What can start or end a question or a run. Text and tool output cannot. */
 const TELLING: ReadonlySet<OrchestrationV2DomainEvent["type"]> = new Set([
@@ -43,20 +45,21 @@ const KINDS: Readonly<Record<string, Kind>> = {
 
 const inOurWords = Effect.mapError((cause: unknown) => new PushError({ cause }));
 
+const isQuiet = ({ archivedAt, snoozedUntil }: AgentAwarenessThread, now: DateTime.Utc) =>
+  archivedAt !== null || (snoozedUntil != null && DateTime.isGreaterThan(snoozedUntil, now));
+
 /** What a thread has to say, or nothing. A subagent speaks through the thread that started it. */
 export function toMoments(
   threads: ReadonlyArray<AgentAwarenessThread>,
   now: DateTime.Utc,
 ): ReadonlyArray<Moment> {
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
-  const isQuiet = ({ archivedAt, snoozedUntil }: AgentAwarenessThread) =>
-    archivedAt !== null || (snoozedUntil != null && DateTime.isGreaterThan(snoozedUntil, now));
   return threads.flatMap((thread): ReadonlyArray<Moment> => {
-    if (isQuiet(thread)) return [];
+    if (isQuiet(thread, now)) return [];
     const wait = subagentUserWait(thread);
     if (wait !== null) {
       const speaker = byId.get(thread.lineage.parentThreadId ?? thread.id) ?? thread;
-      if (isQuiet(speaker)) return [];
+      if (isQuiet(speaker, now)) return [];
       const { id, title } = speaker;
       const kind = wait.waitsForInput ? "question" : "permission";
       return [{ id: `${thread.id} ${wait.id}`, kind, threadId: id, title }];
@@ -72,6 +75,51 @@ export function toMoments(
     return [
       { id: `${thread.id} ${kind} ${about}`, kind, threadId: thread.id, title: thread.title },
     ];
+  });
+}
+
+const PHASES: Readonly<Record<string, CardPhase>> = {
+  starting: "running",
+  running: "running",
+  waiting_for_approval: "waiting_for_approval",
+  waiting_for_input: "waiting_for_input",
+  completed: "completed",
+  failed: "failed",
+};
+
+/** This Mac's threads as rows of the card. Apple passes them on, so the project stays out. */
+export function toCardThreads(
+  threads: ReadonlyArray<AgentAwarenessThread>,
+  environmentId: EnvironmentId,
+  now: DateTime.Utc,
+): ReadonlyArray<CardThread> {
+  return threads.flatMap((thread): ReadonlyArray<CardThread> => {
+    if (isQuiet(thread, now)) return [];
+    const waiting = threads
+      .filter(({ lineage }) => lineage.parentThreadId === thread.id)
+      .flatMap((child) => {
+        const wait = isQuiet(child, now) ? null : subagentUserWait(child);
+        return wait === null ? [] : [{ ...wait, updatedAt: child.updatedAt }];
+      })[0];
+    const state = projectThreadAwarenessV2({
+      environmentId,
+      project: { title: "" },
+      thread,
+      pendingSubagentRequest:
+        waiting === undefined
+          ? null
+          : {
+              requestId: waiting.id,
+              updatedAt: waiting.updatedAt,
+              waitsForInput: waiting.waitsForInput,
+            },
+    });
+    const phase = PHASES[state?.phase ?? ""];
+    if (state === null || phase === undefined) return [];
+    const { id: threadId, title } = thread;
+    // A thread at work changes all the time; its row says only that it works.
+    const at = phase === "running" ? 0 : Date.parse(state.updatedAt);
+    return [{ environmentId, threadId, title, project: null, phase, at }];
   });
 }
 
@@ -112,11 +160,11 @@ const makePort = Effect.gen(function* () {
   const environment = yield* ServerEnvironment.ServerEnvironmentIdentity;
   const readKey = yield* makeReadKey;
   const tokenFor = makeTokens();
-  let hasChanged = true;
+  let changes = 0;
 
   yield* Stream.runForEach(threads.streamDomainEvents, ({ type }) =>
     Effect.sync(() => {
-      if (TELLING.has(type)) hasChanged = true;
+      if (TELLING.has(type)) changes += 1;
     }),
   ).pipe(Effect.forkScoped);
 
@@ -127,12 +175,37 @@ const makePort = Effect.gen(function* () {
       inOurWords,
     );
 
+  const recentThreads = Effect.gen(function* () {
+    const now = yield* DateTime.now;
+    const completedAfter = DateTime.formatIso(DateTime.subtract(now, RECENT));
+    const snapshot = yield* threads.getAgentAwarenessSnapshot(undefined, { completedAfter });
+    return { list: snapshot.threads, now };
+  });
+
+  const deliver = Effect.fnUntraced(function* (
+    phone: Phone,
+    kind: "alert" | "liveactivity",
+    toBody: (now: number) => object,
+  ) {
+    const key = yield* readKey;
+    if (key === null) return yield* Effect.fail("the Apple key is gone");
+    const now = Math.floor(DateTime.toEpochMillis(yield* DateTime.now) / 1000);
+    const message = { phone, kind, token: tokenFor(key, now), body: toBody(now), now };
+    return yield* Effect.tryPromise({
+      try: () => send(message),
+      catch: (cause) => new PushError({ cause }),
+    });
+  });
+
   return {
-    takeChange: Effect.sync(() => {
-      const answer = hasChanged;
-      hasChanged = false;
-      return answer;
-    }),
+    makeTakeChange: () => {
+      let seen = -1;
+      return Effect.sync(() => {
+        const answer = seen !== changes;
+        seen = changes;
+        return answer;
+      });
+    },
     phones: Effect.gen(function* () {
       const { phones, canTellPhones } = yield* settings.getSettings;
       const hasKey = (yield* readKey) !== null;
@@ -140,23 +213,23 @@ const makePort = Effect.gen(function* () {
       if (hasKey !== canTellPhones) yield* settings.updateSettings({ canTellPhones: hasKey });
       return hasKey ? phones : [];
     }).pipe(inOurWords),
-    moments: Effect.gen(function* () {
-      const now = yield* DateTime.now;
-      const completedAfter = DateTime.formatIso(DateTime.subtract(now, RECENT));
-      const snapshot = yield* threads.getAgentAwarenessSnapshot(undefined, { completedAfter });
-      return toMoments(snapshot.threads, now);
-    }).pipe(inOurWords),
+    moments: recentThreads.pipe(
+      Effect.map(({ list, now }) => toMoments(list, now)),
+      inOurWords,
+    ),
     send: Effect.fnUntraced(function* (phone: Phone, note: Note) {
-      const key = yield* readKey;
-      if (key === null) return yield* Effect.fail("the Apple key is gone");
-      const now = Math.floor(DateTime.toEpochMillis(yield* DateTime.now) / 1000);
-      const body = payload(note, yield* environment.getEnvironmentId);
-      const token = tokenFor(key, now);
-      return yield* Effect.tryPromise({
-        try: () => send({ phone, token, body, now }),
-        catch: (cause) => new PushError({ cause }),
-      });
+      const id = yield* environment.getEnvironmentId;
+      return yield* deliver(phone, "alert", () => payload(note, id));
     }, inOurWords),
+    card: Effect.gen(function* () {
+      const { list, now } = yield* recentThreads;
+      const rows = toCardThreads(list, yield* environment.getEnvironmentId, now);
+      return makeCard("Helmline", rows, DateTime.toEpochMillis(now));
+    }).pipe(inOurWords),
+    showCard: (phone: Phone, card: Card | null) =>
+      deliver({ ...phone, token: phone.card ?? "" }, "liveactivity", (now) =>
+        cardPayload(card, now),
+      ).pipe(inOurWords),
     forget: ({ token }) => update((phones) => phones.filter((phone) => phone.token !== token)),
   } satisfies PushPort;
 });

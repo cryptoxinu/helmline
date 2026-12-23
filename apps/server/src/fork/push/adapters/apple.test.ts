@@ -5,7 +5,7 @@ import type * as NodeNet from "node:net";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import type { Phone } from "../contract.ts";
-import { payload, send, signedToken } from "./apple.ts";
+import { cardPayload, payload, send, signedToken } from "./apple.ts";
 
 const PHONE: Phone = {
   id: "p1",
@@ -41,6 +41,7 @@ const apple = (status: number, reason: string) =>
   );
 
 const message = {
+  kind: "alert" as const,
   phone: PHONE,
   token: "signed",
   body: payload(NOTE, "mac"),
@@ -78,6 +79,34 @@ it.live("one message goes to one phone and opens its thread", () =>
     const { aps, body: data } = JSON.parse(body);
     assert.deepStrictEqual(aps.alert, { title: NOTE.title, body: NOTE.body });
     assert.strictEqual(data.deepLink, "/threads/mac/t%201");
+  }).pipe(Effect.scoped),
+);
+
+it.live("a card goes to its own address, in the shape that the app reads", () =>
+  Effect.gen(function* () {
+    const { seen, host } = yield* apple(200, "");
+    const card = {
+      title: "App",
+      subtitle: "1 working or waiting",
+      activeCount: 1,
+      updatedAt: "2026-01-01T12:00:00.000Z",
+      activities: [],
+    };
+    const phone = { ...PHONE, token: "ccdd" };
+    const body = cardPayload(card, 1000);
+    const show = { ...message, phone, kind: "liveactivity" as const, body };
+    assert.strictEqual(yield* Effect.promise(() => send(show, only(host))), "sent");
+    const [{ headers, body: text } = { headers: {}, body: "{}" }] = seen;
+    assert.strictEqual(headers[":path"], "/3/device/ccdd");
+    assert.strictEqual(headers["apns-topic"], `${PHONE.app}.push-type.liveactivity`);
+    assert.strictEqual(headers["apns-push-type"], "liveactivity");
+    const { aps } = JSON.parse(text);
+    assert.strictEqual(aps.event, "update");
+    assert.strictEqual(aps["stale-date"], 1600);
+    assert.deepStrictEqual(JSON.parse(aps["content-state"].props), card);
+    assert.deepStrictEqual(cardPayload(null, 1000), {
+      aps: { timestamp: 1000, event: "end", "dismissal-date": 1000 },
+    });
   }).pipe(Effect.scoped),
 );
 

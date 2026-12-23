@@ -29,7 +29,9 @@ function setUp(phones: ReadonlyArray<Phone> = [phone()]) {
     answer: Effect.succeed("sent") as Effect.Effect<"sent" | "gone", PushError>,
   };
   const look = makeWatch({
-    takeChange: Effect.succeed(true),
+    makeTakeChange: () => Effect.succeed(true),
+    card: Effect.never,
+    showCard: () => Effect.never,
     phones: Effect.sync(() => mac.phones),
     moments: Effect.sync(() => mac.now),
     send: (to, note) =>

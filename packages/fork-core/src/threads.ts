@@ -112,7 +112,7 @@ function waitingFor(facts: ThreadFacts, now: number): string {
   return `Its account refills ${clockTime(facts.refillsAt, now)}`;
 }
 
-function bucketOf(facts: ThreadFacts): Bucket {
+export function bucketOf(facts: ThreadFacts): Bucket {
   if (facts.snoozedUntil !== null) return "waiting";
   if (facts.ask !== null && facts.ask !== "plan") return "needsYou";
   if (facts.status === "working") return "working";
@@ -123,7 +123,7 @@ function bucketOf(facts: ThreadFacts): Bucket {
 }
 
 /** A question keeps its age while the thread is opened, read and saved. */
-const lastMoved = (facts: ThreadFacts): number | null => facts.askedAt ?? facts.finishedAt;
+export const lastMoved = (facts: ThreadFacts): number | null => facts.askedAt ?? facts.finishedAt;
 
 export function homeRow(facts: ThreadFacts, now: number): HomeRow {
   const bucket = bucketOf(facts);

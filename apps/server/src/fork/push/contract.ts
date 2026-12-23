@@ -12,6 +12,8 @@ export interface Phone {
   readonly sandbox: boolean;
   /** Also when a thread finishes, not only when it needs the person. */
   readonly results: boolean;
+  /** Where Apple finds this Mac's card on the phone's Lock Screen, while there is one. */
+  readonly card?: string;
 }
 
 export type Kind = "permission" | "question" | "failed" | "finished";

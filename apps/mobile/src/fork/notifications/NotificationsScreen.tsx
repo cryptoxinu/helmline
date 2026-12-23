@@ -9,7 +9,7 @@ const REACH: Readonly<Record<MacReach["state"], string>> = {
 };
 
 export function NotificationsScreen() {
-  const { permission, results, macs, change, setResults } = useNotifications();
+  const { permission, results, onLockScreen, macs, ...set } = useNotifications();
   const isOn = permission === "on";
   return (
     <SettingsPage title="Notifications">
@@ -27,14 +27,22 @@ export function NotificationsScreen() {
           }
           value={isOn}
           disabled={permission === "checking"}
-          onValueChange={change}
+          onValueChange={set.change}
         />
         <SettingSwitch
           icon="checkmark.circle"
           label="When a thread finishes"
           value={isOn && results}
           disabled={!isOn}
-          onValueChange={setResults}
+          onValueChange={set.setResults}
+        />
+        <SettingSwitch
+          icon="iphone"
+          label="Show work on the Lock Screen"
+          subtitle="A card with the threads at work, kept current by your Mac."
+          value={isOn && onLockScreen}
+          disabled={!isOn}
+          onValueChange={set.setOnLockScreen}
         />
       </SettingSection>
       {macs.length === 0 ? null : (

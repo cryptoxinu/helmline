@@ -16,6 +16,7 @@ import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/prefer
 import { connectedEnvironmentIdsAtom, environmentIdentitiesAtom } from "../../state/presentation";
 import { environmentServerConfigsAtom, serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { cardAddressesAtom } from "./cards";
 
 type Address = Pick<TellPhone, "id" | "name" | "token" | "app" | "sandbox">;
 
@@ -60,6 +61,23 @@ function useWantsResults(): boolean {
   );
 }
 
+function useWantsCards(): boolean {
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  return !(AsyncResult.isSuccess(preferences) && preferences.value.liveActivitiesEnabled === false);
+}
+
+/** The Macs that may keep a card on the Lock Screen: they have to be able to change it. */
+export function useMacsWithCards(): ReadonlySet<EnvironmentId> {
+  const permission = useAtomValue(permissionAtom);
+  const configs = useAtomValue(environmentServerConfigsAtom);
+  const isWanted = useWantsCards() && permission.is === "on";
+  return new Set(
+    isWanted
+      ? [...configs].flatMap(([id, { settings }]) => (settings.canTellPhones ? [id] : []))
+      : [],
+  );
+}
+
 /** What each Mac was told and has not shown yet. One that loses it later is told again. */
 const sent = new Map<string, string>();
 
@@ -67,14 +85,15 @@ type Macs = Atom.Type<typeof environmentServerConfigsAtom>;
 
 function tellMacs(
   configs: Macs,
-  mine: TellPhone | { readonly id: string },
+  mineOn: (environmentId: EnvironmentId) => TellPhone | { readonly id: string },
   save: (
     environmentId: EnvironmentId,
     phones: ReadonlyArray<TellPhone>,
   ) => Promise<AsyncResult.AsyncResult<unknown, unknown>>,
 ): void {
-  const entry = JSON.stringify(mine);
   for (const [environmentId, { settings }] of configs) {
+    const mine = mineOn(environmentId);
+    const entry = JSON.stringify(mine);
     const phones = withPhone(settings.phones, mine);
     if (phones === null) sent.delete(environmentId);
     if (phones === null || sent.get(environmentId) === entry) continue;
@@ -92,6 +111,7 @@ export function useKeepMacsInformed(): void {
   const permission = useAtomValue(permissionAtom);
   const results = useWantsResults();
   const configs = useAtomValue(environmentServerConfigsAtom);
+  const cards = useAtomValue(cardAddressesAtom);
   const update = useAtomCommand(serverEnvironment.updateSettings, {
     label: "notifications",
     reportFailure: false,
@@ -101,15 +121,16 @@ export function useKeepMacsInformed(): void {
     if (permission.is === "checking" || permission.is === "unasked") return;
     if (permission.is === "on" && permission.address === null) return;
     void loadOrCreateAgentAwarenessDeviceId().then((id) => {
-      const mine =
-        permission.is === "on" && permission.address !== null
-          ? { ...permission.address, results }
-          : { id };
-      tellMacs(configs, mine, (environmentId, phones) =>
+      const mineOn = (environmentId: EnvironmentId) => {
+        if (permission.is !== "on" || permission.address === null) return { id };
+        const card = cards.get(environmentId);
+        return { ...permission.address, results, ...(card === undefined ? {} : { card }) };
+      };
+      tellMacs(configs, mineOn, (environmentId, phones) =>
         update({ environmentId, input: { patch: { phones: [...phones] } } }),
       );
     });
-  }, [permission, results, configs, update]);
+  }, [permission, results, configs, cards, update]);
 }
 
 export interface MacReach {
@@ -122,10 +143,12 @@ export interface MacReach {
 export function useNotifications(): {
   readonly permission: Permission["is"];
   readonly results: boolean;
+  readonly onLockScreen: boolean;
   readonly macs: ReadonlyArray<MacReach>;
   /** Asks once; after that only iOS's own page can change it, so that opens. */
   readonly change: () => void;
   readonly setResults: (results: boolean) => void;
+  readonly setOnLockScreen: (onLockScreen: boolean) => void;
 } {
   const permission = useAtomValue(permissionAtom);
   const setPermission = useAtomSet(permissionAtom);
@@ -136,6 +159,7 @@ export function useNotifications(): {
   return {
     permission: permission.is,
     results: useWantsResults(),
+    onLockScreen: useWantsCards(),
     macs: identities.map(({ environmentId, label }) => ({
       key: environmentId,
       name: label,
@@ -152,5 +176,6 @@ export function useNotifications(): {
       );
     },
     setResults: (results) => void savePreferences({ notificationsOnlyWhenNeeded: !results }),
+    setOnLockScreen: (liveActivitiesEnabled) => void savePreferences({ liveActivitiesEnabled }),
   };
 }

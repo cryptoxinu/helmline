@@ -50,6 +50,14 @@ export const edits = (n) => [
         },
       ]}`,
   ),
+  // The widget is filled from the threads themselves; upstream empties it when nobody is signed in
+  // to its cloud, which here is always.
+  anchored(
+    "widget-needs-no-account",
+    "apps/mobile/src/features/agent-awareness/remoteRegistration.ts",
+    '    publishWidget({ kind: "signed-out" });\n',
+    "",
+  ),
   ...tabBar,
   // The team that signs is given at build time and never stored here.
   anchored(

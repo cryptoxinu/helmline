@@ -1,7 +1,8 @@
 import { Fragment, type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { useKeepMacsInformed } from "../adapters/notifications";
+import { useKeepMacsInformed, useMacsWithCards } from "../adapters/notifications";
+import { useShowOutside } from "../adapters/cards";
 import { useHomeScope } from "../adapters/scope";
 import { factsOf, threadKey, useHomeClock, type HomeProps, type Thread } from "../adapters/threads";
 import { Card, CardLine, FoldTitle, Text } from "../kit/Card";
@@ -38,6 +39,7 @@ function usesFullList(home: HomeProps): boolean {
 export function HomeScreen(props: { readonly home: HomeProps; readonly notice: ReactNode }) {
   const { home, notice } = props;
   useKeepMacsInformed();
+  useShowOutside(home, useMacsWithCards());
   return usesFullList(home) ? <ThreadList {...home} /> : <Buckets home={home} notice={notice} />;
 }
 

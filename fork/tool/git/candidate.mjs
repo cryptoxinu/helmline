@@ -1,7 +1,14 @@
 // `capture`, `rebase`, `sync` and `rederive`. None of them moves `main`.
 import { DirTree } from "../transform/tree.mjs";
 import { buildBase, inputDigest, tagBase } from "./base.mjs";
-import { captureAll, checkPatches, compareWithBase, PATCH_DIR, refresh } from "./patches.mjs";
+import {
+  captureAll,
+  checkPatches,
+  compareWithBase,
+  isCaptured,
+  PATCH_DIR,
+  refresh,
+} from "./patches.mjs";
 import { baseRef, formatPin, isStableTag, PIN_FILE, readPin } from "./pin.mjs";
 import { classifierOf, resolveBase } from "./verify.mjs";
 
@@ -34,8 +41,12 @@ export function capture(git) {
   };
   const written = [...patches].filter(isStale);
   const removed = [...entries.keys()].filter((f) => f.startsWith(PATCH_DIR) && !patches.has(f));
-  // Look at every target first, so that a refusal leaves the folder as it was.
-  for (const file of [...patches.keys(), ...removed]) folder.requirePlain(file);
+  // Look at everything first, so that a refusal leaves the folder as it was.
+  for (const file of removed) {
+    if (isCaptured(file, git.blob(entries.get(file).id).toString("utf8"))) continue;
+    throw new Error(`${file} is not a patch of ours; move it out of ${PATCH_DIR}`);
+  }
+  for (const file of [...patches.keys(), ...removed]) folder.requireFile(file);
   for (const file of removed) folder.remove(file);
   for (const [file, bytes] of written) folder.replace(file, bytes);
   const after = freshPatches(git);

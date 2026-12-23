@@ -85,6 +85,16 @@ export function buildRepositories(t) {
     read: (file) => fs.readFileSync(path.join(folder, file), "utf8"),
     remove: (file) => fs.rmSync(path.join(folder, file)),
     commit: (message, date) => commitAll(folder, message, date),
+    /** Promotes the way a person does: step off main, move it, step back on. */
+    promote(name, options) {
+      const run = (...args) => execFileSync("git", ["-C", folder, "switch", "-q", ...args]);
+      run("--detach");
+      try {
+        return promote(new Git(folder), { candidate: name, expect: "main", ...options });
+      } finally {
+        run("main");
+      }
+    },
     run: (...args) => execFileSync("git", ["-C", folder, ...args], { encoding: "utf8" }).trim(),
   };
   fork.commit("start");
@@ -104,7 +114,7 @@ export async function accepted(t, files = {}) {
   const sync = (tag, sha, more) =>
     candidate.sync(fork.git, { upstream: upstream.git, tag, commit: sha, ...more });
   const first = await sync("v1.0.0", commit);
-  promote(fork.git, { candidate: first.name, expect: "main" });
+  fork.promote(first.name);
   const staged = () => verifyTree(fork.git, fork.git.snapshot({ staged: true })).problems;
   const working = () => verifyTree(fork.git, fork.git.snapshot({ staged: false })).problems;
   return { ...repos, first, sync, staged, working };

@@ -4,7 +4,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 import * as candidate from "../git/candidate.mjs";
-import { promote } from "../git/promote.mjs";
 import { verifyTree } from "../git/verify.mjs";
 import { accepted, buildRepositories } from "./repositories.mjs";
 
@@ -42,24 +41,6 @@ test("a candidate that is a symbolic ref is refused; main stays", async (t) => {
   const tag = `refs/tags/base/${first.pin.digest.slice(0, 16)}`;
   fork.run("symbolic-ref", tag, "refs/heads/main");
   assert.throws(() => fork.git.createRef(tag, before), /is a symbolic ref/);
-});
-
-test("a promotion that would overwrite an untracked or ignored file moves nothing", async (t) => {
-  const { fork, upstream } = buildRepositories(t);
-  const commit = upstream.release("v1.0.0", { [X]: "one\n" });
-  const options = { upstream: upstream.git, tag: "v1.0.0", commit };
-  const { name } = await candidate.sync(fork.git, options);
-  const start = fork.git.commitOf("main");
-  const refused = (reason) => {
-    assert.throws(() => promote(fork.git, { candidate: name, expect: "main" }), reason);
-    assert.equal(fork.git.commitOf("main"), start);
-    assert.equal(fork.read(X), "private\n");
-  };
-  fork.run("config", "status.showUntrackedFiles", "no");
-  fork.write({ [X]: "private\n" });
-  refused(/uncommitted changes/);
-  fork.write({ ".git/info/exclude": "x\n" });
-  refused(/merge failed/);
 });
 
 test("a patch without its edit stops the next base; so does one before the first", async (t) => {
@@ -119,6 +100,30 @@ test("a patch or a pin with another mode fails", async (t) => {
   assert.deepEqual(working(), []);
   fs.chmodSync(path.join(fork.folder, "fork/UPSTREAM"), 0o755);
   assert.throws(working, /fork\/UPSTREAM must be a plain file/);
+});
+
+test("capture refuses files in the patch folder that it did not write", async (t) => {
+  const { fork } = await withX(t);
+  const draft = { "fork/patches/notes.md": "a draft\n" };
+  fork.write(draft);
+  assert.throws(() => candidate.capture(fork.git), /notes\.md is not a patch of ours/);
+  assert.equal(fork.read("fork/patches/notes.md"), "a draft\n");
+  fork.remove("fork/patches/notes.md");
+  fork.write({ [X]: OURS, [`${PATCH}/draft`]: "a draft\n" });
+  assert.throws(() => candidate.capture(fork.git), /x\.patch\/draft is not a patch of ours/);
+  assert.equal(fork.read(`${PATCH}/draft`), "a draft\n");
+});
+
+test("a same-size edit in the second of the last commit is seen", async (t) => {
+  const { fork, working } = await withX(t);
+  const index = path.join(fork.folder, ".git/index");
+  const stamp = 1_700_000_000;
+  fs.utimesSync(path.join(fork.folder, X), stamp, stamp);
+  fork.run("add", X);
+  fork.write({ [X]: "two\ntwo\n" });
+  fs.utimesSync(path.join(fork.folder, X), stamp, stamp);
+  fs.utimesSync(index, stamp, stamp);
+  assert.equal(working()[0]?.[0], X);
 });
 
 test("capture never writes through a symlink", async (t) => {

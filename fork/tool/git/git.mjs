@@ -118,7 +118,7 @@ export class Git {
     return withScratch((dir) => {
       const index = path.join(dir, "index");
       const real = path.resolve(this.directory, this.text(["rev-parse", "--git-path", "index"]));
-      if (fs.existsSync(real)) fs.copyFileSync(real, index);
+      if (fs.existsSync(real)) copyIndex(real, index);
       // Attributes count here: this must store files the way `git add` does.
       const env = { GIT_INDEX_FILE: index, GIT_ATTR_SOURCE: undefined };
       if (!staged) this.bytes(["add", "--all", "--", ":/"], { env });
@@ -161,6 +161,16 @@ export class Git {
     if (existing) throw new Error(`${ref} already exists and points elsewhere; it never moves`);
     this.moveRef(ref, { to: commit });
   }
+}
+
+/**
+ * Git trusts an entry that is older than its index, and compares the content of any other. A copy
+ * with a new time would hide an edit made in the same second as the last `git add`.
+ */
+function copyIndex(from, to) {
+  fs.copyFileSync(from, to);
+  const seconds = Math.floor(fs.statSync(from).mtimeMs / 1000);
+  fs.utimesSync(to, seconds, seconds);
 }
 
 export function withScratch(work) {

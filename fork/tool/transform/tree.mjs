@@ -45,6 +45,13 @@ export class DirTree {
     }
   }
 
+  /** Refuses a path that holds anything but a plain file; an absent path is fine. */
+  requireFile(file) {
+    this.requirePlain(file);
+    const found = fs.lstatSync(this.abs(file), { throwIfNoEntry: false });
+    if (found && !found.isFile()) throw new Error(`${file} is not a plain file`);
+  }
+
   exists(file) {
     return fs.lstatSync(this.abs(file), { throwIfNoEntry: false }) !== undefined;
   }
@@ -86,11 +93,12 @@ export class DirTree {
     const full = this.abs(file);
     const beside = `${full}.${process.pid}.tmp`;
     fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(beside, data, { flag: "wx", mode: 0o644 });
     try {
-      fs.writeFileSync(beside, data, { flag: "wx", mode: 0o644 });
       fs.renameSync(beside, full);
-    } finally {
-      fs.rmSync(beside, { force: true });
+    } catch (error) {
+      fs.rmSync(beside);
+      throw error;
     }
   }
 

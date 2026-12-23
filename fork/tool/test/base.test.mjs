@@ -3,7 +3,6 @@ import { execFileSync } from "node:child_process";
 import * as path from "node:path";
 import { test } from "node:test";
 import * as candidate from "../git/candidate.mjs";
-import { promote } from "../git/promote.mjs";
 import { Git } from "../git/git.mjs";
 import { verifyTree } from "../git/verify.mjs";
 import * as fixture from "./fixture.mjs";
@@ -17,7 +16,7 @@ async function accepted(t) {
   const commit = repos.upstream.release("v1.0.0", { [SERVER]: serverSource({}) });
   const options = { upstream: repos.upstream.git, tag: "v1.0.0", commit };
   const first = await candidate.sync(repos.fork.git, options);
-  promote(repos.fork.git, { candidate: first.name, expect: "main" });
+  repos.fork.promote(first.name);
   return { ...repos, first, commit };
 }
 

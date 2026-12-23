@@ -5,25 +5,9 @@ import * as path from "node:path";
 import { test } from "node:test";
 import * as candidate from "../git/candidate.mjs";
 import { verifyTree } from "../git/verify.mjs";
-import { buildRepositories, HOOK, SERVER, serverSource } from "./repositories.mjs";
+import { accepted, HOOK, SERVER, serverSource } from "./repositories.mjs";
 
 const PATCH = `fork/patches/${SERVER}.patch`;
-
-async function accepted(t) {
-  const repos = buildRepositories(t);
-  const commit = repos.upstream.release("v1.0.0", {
-    [SERVER]: serverSource({}),
-    "a/b__c.ts": "export const one = 1;\n",
-    "a/b/c.ts": "export const two = 2;\n",
-  });
-  const { fork, upstream } = repos;
-  const sync = (tag, sha) => candidate.sync(fork.git, { upstream: upstream.git, tag, commit: sha });
-  const first = await sync("v1.0.0", commit);
-  candidate.promote(fork.git, { candidate: first.name, expect: "main" });
-  const staged = () => verifyTree(fork.git, fork.git.snapshot({ staged: true })).problems;
-  const working = () => verifyTree(fork.git, fork.git.snapshot({ staged: false })).problems;
-  return { ...repos, sync, staged, working };
-}
 
 const hooked = serverSource({ top: `${HOOK}\nexport const top = 1;` });
 

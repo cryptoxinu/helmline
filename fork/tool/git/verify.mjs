@@ -37,10 +37,11 @@ function countClasses(entries, classify) {
 }
 
 /** Before the first base every file must be ours. */
-function verifyWithoutBase(entries, classify) {
+function verifyWithoutBase(git, entries, classify) {
   const problems = [...entries.keys()]
     .filter((file) => classify(file) !== "owned")
     .map((file) => [file, "there is no base yet, so every file must be in owned-paths.txt"]);
+  problems.push(...patches.checkPatches(git, { entries, patches: new Map() }));
   return { problems, pin: undefined, classes: countClasses(entries, classify) };
 }
 
@@ -52,7 +53,7 @@ export function verifyTree(git, tree) {
   const entries = git.entries(tree);
   const classify = classifierOf(git, entries);
   const pin = readPin(git, entries);
-  if (!pin) return verifyWithoutBase(entries, classify);
+  if (!pin) return verifyWithoutBase(git, entries, classify);
   const problems = [];
   if (inputDigest(entries, pin.commit) !== pin.digest) {
     problems.push(["fork/UPSTREAM", "the rules changed since the base was built; run ./fk rebase"]);

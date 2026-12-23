@@ -80,6 +80,20 @@ export class DirTree {
     fs.writeFileSync(full, data);
   }
 
+  /** Writes beside the target and renames, so that a reader never sees half a file. */
+  replace(file, data) {
+    this.requirePlain(file);
+    const full = this.abs(file);
+    const beside = `${full}.${process.pid}.tmp`;
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    try {
+      fs.writeFileSync(beside, data, { flag: "wx", mode: 0o644 });
+      fs.renameSync(beside, full);
+    } finally {
+      fs.rmSync(beside, { force: true });
+    }
+  }
+
   remove(file) {
     if (path.posix.dirname(file) !== ".") this.requirePlain(path.posix.dirname(file));
     fs.rmSync(this.abs(file), { recursive: true, force: true });

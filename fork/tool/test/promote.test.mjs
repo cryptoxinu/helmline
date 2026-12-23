@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 import * as candidate from "../git/candidate.mjs";
+import { promote as promoteTo } from "../git/promote.mjs";
 import { buildRepositories } from "./repositories.mjs";
 
 async function twoCandidates(t) {
@@ -18,7 +19,7 @@ async function twoCandidates(t) {
 
 test("main moves to a candidate, and a folder that has main checked out follows", async (t) => {
   const { fork, one } = await twoCandidates(t);
-  candidate.promote(fork.git, { candidate: one.name, expect: "main" });
+  promoteTo(fork.git, { candidate: one.name, expect: "main" });
   assert.equal(fork.git.commitOf("main"), one.candidate);
   assert.equal(fork.run("status", "--porcelain"), "");
   assert.ok(fs.existsSync(path.join(fork.folder, "apps/web/src/links.ts")));
@@ -26,9 +27,8 @@ test("main moves to a candidate, and a folder that has main checked out follows"
 
 test("a stale expectation and a stale sibling are refused; both originals stay", async (t) => {
   const { fork, start, one, two } = await twoCandidates(t);
-  candidate.promote(fork.git, { candidate: one.name, expect: start });
-  const refused = (options, reason) =>
-    assert.throws(() => candidate.promote(fork.git, options), reason);
+  promoteTo(fork.git, { candidate: one.name, expect: start });
+  const refused = (options, reason) => assert.throws(() => promoteTo(fork.git, options), reason);
   refused({ candidate: two.name, expect: start }, /main is at/);
   refused({ candidate: two.name, expect: "main" }, /does not descend from main/);
   assert.equal(fork.git.commitOf("main"), one.candidate);
@@ -37,8 +37,7 @@ test("a stale expectation and a stale sibling are refused; both originals stay",
 
 test("a candidate that fails a check, or a folder with changes, leaves main alone", async (t) => {
   const { fork, start, one } = await twoCandidates(t);
-  const promote = (check) =>
-    candidate.promote(fork.git, { candidate: one.name, expect: "main", check });
+  const promote = (check) => promoteTo(fork.git, { candidate: one.name, expect: "main", check });
   assert.throws(() => promote(() => ["planted hit"]), /planted hit/);
   fork.write({ "README.md": "changed\n" });
   assert.throws(() => promote(), /uncommitted changes/);

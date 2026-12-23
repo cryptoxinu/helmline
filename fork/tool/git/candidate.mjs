@@ -1,53 +1,73 @@
-// `capture`, `rebase`, `sync` and `promote`. Only `promote` moves `main`, and only forward.
-import * as fs from "node:fs";
-import * as path from "node:path";
+// `capture`, `rebase`, `sync` and `rederive`. None of them moves `main`.
+import { DirTree } from "../transform/tree.mjs";
 import { buildBase, inputDigest, tagBase } from "./base.mjs";
-import { captureAll, compareWithBase, PATCH_DIR, refresh } from "./patches.mjs";
+import { captureAll, checkPatches, compareWithBase, PATCH_DIR, refresh } from "./patches.mjs";
 import { baseRef, formatPin, isStableTag, PIN_FILE, readPin } from "./pin.mjs";
-import { classifierOf, resolveBase, verifyTree } from "./verify.mjs";
+import { classifierOf, resolveBase } from "./verify.mjs";
 
 const MAIN = "refs/heads/main";
 const REGULAR = "100644";
 
-/** Writes one patch per edited upstream file into the working folder; returns what changed. */
-export function capture(git) {
+const lines = (problems) => problems.map((problem) => problem.join(": "));
+
+/** The working files as Git would store them, and the patches they should have. */
+function freshPatches(git) {
   const tree = git.snapshot({ staged: false });
   const entries = git.entries(tree);
   const pin = readPin(git, entries);
   if (!pin) throw new Error("there is no base yet; run ./fk sync first");
   const baseTree = resolveBase(git, pin);
   const classify = classifierOf(git, entries);
-  const { edited, problems } = compareWithBase({
-    base: git.entries(baseTree),
-    tree: entries,
-    classify,
-  });
-  if (problems.length > 0) throw new Error(problems.map((p) => p.join(": ")).join("\n"));
-  const patches = captureAll(git, { baseTree, tree, entries, edited });
-  const top = git.text(["rev-parse", "--show-toplevel"]);
-  const changed = [];
-  for (const [file, bytes] of patches) {
+  const base = git.entries(baseTree);
+  const { edited, problems } = compareWithBase({ base, tree: entries, classify });
+  if (problems.length > 0) throw new Error(lines(problems).join("\n"));
+  return { entries, patches: captureAll(git, { baseTree, tree, entries, edited }) };
+}
+
+/** Writes one patch per edited upstream file into the working folder; returns what changed. */
+export function capture(git) {
+  const { entries, patches } = freshPatches(git);
+  const folder = new DirTree(git.text(["rev-parse", "--show-toplevel"]));
+  const isStale = ([file, bytes]) => {
     const stored = entries.get(file);
-    if (stored && git.blob(stored.id).equals(bytes)) continue;
-    fs.mkdirSync(path.dirname(path.join(top, file)), { recursive: true });
-    fs.writeFileSync(path.join(top, file), bytes);
-    changed.push(file);
+    return !stored || stored.mode !== REGULAR || !git.blob(stored.id).equals(bytes);
+  };
+  const written = [...patches].filter(isStale);
+  const removed = [...entries.keys()].filter((f) => f.startsWith(PATCH_DIR) && !patches.has(f));
+  // Look at every target first, so that a refusal leaves the folder as it was.
+  for (const file of [...patches.keys(), ...removed]) folder.requirePlain(file);
+  for (const file of removed) folder.remove(file);
+  for (const [file, bytes] of written) folder.replace(file, bytes);
+  const after = freshPatches(git);
+  const problems = checkPatches(git, after);
+  if (problems.length > 0) {
+    const cause = "Git does not store the patches as written; look for a rule about them in";
+    throw new Error(`${cause} .gitattributes or .gitignore:\n${lines(problems).join("\n")}`);
   }
-  for (const file of entries.keys()) {
-    if (!file.startsWith(PATCH_DIR) || !file.endsWith(".patch") || patches.has(file)) continue;
-    fs.rmSync(path.join(top, file));
-    changed.push(`${file} (removed)`);
+  return [...written.map(([file]) => file), ...removed.map((file) => `${file} (removed)`)];
+}
+
+const sameEntry = (a, b) => a.id === b.id && a.mode === b.mode;
+
+/** Our edits on the old base. A patch that does not match its file is a problem: which is right? */
+function currentEdits(git, { source, sourceTree, oldPin, classify }) {
+  if (!oldPin) {
+    const problems = checkPatches(git, { entries: source, patches: new Map() });
+    return { edited: [], problems, oldBase: new Map() };
   }
-  return changed;
+  const baseTree = resolveBase(git, oldPin);
+  const oldBase = git.entries(baseTree);
+  const { edited, problems } = compareWithBase({ base: oldBase, tree: source, classify });
+  const patches = captureAll(git, { baseTree, tree: sourceTree, entries: source, edited });
+  problems.push(...checkPatches(git, { entries: source, patches }));
+  return { edited, problems, oldBase };
 }
 
 /** Our edits to upstream files, merged onto the new base. All conflicts are reported at once. */
-function refreshEdits(git, { source, oldPin, newBase, classify }) {
-  if (!oldPin) return new Map();
-  const oldBase = git.entries(resolveBase(git, oldPin));
-  const { edited, problems } = compareWithBase({ base: oldBase, tree: source, classify });
+function refreshEdits(git, { source, sourceTree, oldPin, newBase, classify }) {
+  const { edited, problems, oldBase } = currentEdits(git, { source, sourceTree, oldPin, classify });
   const refreshed = new Map();
-  const stops = problems.map((problem) => problem.join(": "));
+  const stops = lines(problems);
   for (const file of edited) {
     const sides = {
       oldBase: oldBase.get(file),
@@ -56,7 +76,7 @@ function refreshEdits(git, { source, oldPin, newBase, classify }) {
     };
     const result = refresh(git, file, sides);
     if (result instanceof Error) stops.push(result.message);
-    else refreshed.set(file, result);
+    else if (!sameEntry(result, sides.newBase)) refreshed.set(file, result);
   }
   if (stops.length > 0)
     throw new Error(`our patches do not fit the new base:\n  ${stops.join("\n  ")}`);
@@ -88,6 +108,7 @@ function assemble(git, { source, base, edits, pin, classify }) {
  */
 async function makeCandidate(git, { upstream, tag, commit, source, parent, name, replace }) {
   const ref = `refs/heads/candidate/${name}`;
+  git.requireDirect(ref);
   const existing = git.commitOf(ref);
   if (existing && !replace)
     throw new Error(`candidate/${name} exists; pass --replace to rebuild it`);
@@ -97,13 +118,19 @@ async function makeCandidate(git, { upstream, tag, commit, source, parent, name,
   const pin = { tag, commit, digest: built.digest, base: built.base };
   const base = git.entries(built.base);
   const classify = classifierOf(git, entries);
-  const edits = refreshEdits(git, { source: entries, oldPin, newBase: base, classify });
+  const edits = refreshEdits(git, {
+    source: entries,
+    sourceTree: source,
+    oldPin,
+    newBase: base,
+    classify,
+  });
   const tree = assemble(git, { source: entries, base, edits, pin, classify });
   const message = `chore: rebuild on upstream ${tag}\n\nBase: ${pin.base}\nInput-Digest: ${pin.digest}\n`;
   const date = git.text(["show", "-s", "--format=%cd", "--date=raw", parent]);
   const candidate = git.commitTree(tree, { message, date, parents: [parent] });
   tagBase(git, built);
-  git.bytes(["update-ref", ref, candidate, existing ?? "0".repeat(40)]);
+  git.moveRef(ref, { from: existing, to: candidate });
   return { candidate, name: `candidate/${name}`, pin, report: built.report };
 }
 
@@ -146,34 +173,4 @@ export async function rederive(git, { upstream, commit, rules = commit }) {
     matches: base === pin.base,
     tag: baseRef(pin.digest),
   };
-}
-
-function worktreeOnMain(git) {
-  const blocks = git.text(["worktree", "list", "--porcelain"]).split("\n\n");
-  const found = blocks.find((block) => block.split("\n").includes(`branch ${MAIN}`));
-  return found?.split("\n")[0].replace(/^worktree /, "");
-}
-
-/**
- * Moves `main` to a candidate: only from exactly `expect`, only forward, only after `check` passed
- * on that commit. A folder that has `main` checked out must be clean and is updated too.
- */
-export function promote(git, { candidate, expect, check = () => [] }) {
-  const target = git.commitOf(candidate);
-  if (!target) throw new Error(`no commit called ${candidate}`);
-  const expected = git.commitOf(expect);
-  const current = git.commitOf(MAIN);
-  if (!expected || expected !== current) throw new Error(`main is at ${current}, not at ${expect}`);
-  if (!git.succeeds(["merge-base", "--is-ancestor", current, target])) {
-    throw new Error(`${candidate} does not descend from main; rebuild it on the new tip`);
-  }
-  const problems = [...verifyTree(git, target).problems.map((p) => p.join(": ")), ...check(target)];
-  if (problems.length > 0) throw new Error(`the candidate fails:\n  ${problems.join("\n  ")}`);
-  const folder = worktreeOnMain(git);
-  const checkout = folder && new git.constructor(folder);
-  if (checkout?.text(["status", "--porcelain"]))
-    throw new Error(`${folder} has uncommitted changes`);
-  git.bytes(["update-ref", MAIN, target, current]);
-  checkout?.bytes(["read-tree", "-m", "-u", current, target]);
-  return target;
 }

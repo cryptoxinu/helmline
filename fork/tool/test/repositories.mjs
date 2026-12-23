@@ -2,7 +2,10 @@
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import * as candidate from "../git/candidate.mjs";
 import { Git } from "../git/git.mjs";
+import { promote } from "../git/promote.mjs";
+import { verifyTree } from "../git/verify.mjs";
 import * as fixture from "./fixture.mjs";
 
 const PERSON = { name: "Someone", email: "someone@example.invalid" };
@@ -86,4 +89,23 @@ export function buildRepositories(t) {
   };
   fork.commit("start");
   return { dir, upstream, fork };
+}
+
+/** Our repository standing on upstream v1.0.0, with shorthands to sync and to verify. */
+export async function accepted(t, files = {}) {
+  const repos = buildRepositories(t);
+  const commit = repos.upstream.release("v1.0.0", {
+    [SERVER]: serverSource({}),
+    "a/b__c.ts": "export const one = 1;\n",
+    "a/b/c.ts": "export const two = 2;\n",
+    ...files,
+  });
+  const { fork, upstream } = repos;
+  const sync = (tag, sha, more) =>
+    candidate.sync(fork.git, { upstream: upstream.git, tag, commit: sha, ...more });
+  const first = await sync("v1.0.0", commit);
+  promote(fork.git, { candidate: first.name, expect: "main" });
+  const staged = () => verifyTree(fork.git, fork.git.snapshot({ staged: true })).problems;
+  const working = () => verifyTree(fork.git, fork.git.snapshot({ staged: false })).problems;
+  return { ...repos, first, sync, staged, working };
 }

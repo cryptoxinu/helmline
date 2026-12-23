@@ -8,9 +8,9 @@ import * as fs from "node:fs";
 export const PATCH_DIR = "fork/patches/";
 export const patchPath = (file) => `${PATCH_DIR}${file}.patch`;
 export const patchedFile = (patch) => patch.slice(PATCH_DIR.length, -".patch".length);
-const isPatch = (file) => file.startsWith(PATCH_DIR) && file.endsWith(".patch");
 
 const SYMLINK = "120000";
+const REGULAR = "100644";
 const DIFF = [
   "diff-tree",
   "-p",
@@ -76,20 +76,20 @@ export function captureAll(git, { baseTree, tree, entries, edited }) {
   return patches;
 }
 
-/** Compares the patches of a tree with fresh ones. */
+/** Compares everything below `fork/patches/` with fresh patches; nothing else may lie there. */
 export function checkPatches(git, { entries, patches }) {
   const problems = [];
   for (const [file, bytes] of patches) {
     const stored = entries.get(file);
     if (!stored) problems.push([patchedFile(file), "edited without a patch; run ./fk capture"]);
+    else if (stored.mode !== REGULAR) problems.push([file, "a patch must be a plain file"]);
     else if (!git.blob(stored.id).equals(bytes)) {
       problems.push([file, "does not match the source; edit the source and run ./fk capture"]);
     }
   }
   for (const file of entries.keys()) {
-    if (isPatch(file) && !patches.has(file)) {
-      problems.push([file, "patches a file that is unchanged; run ./fk capture"]);
-    }
+    if (!file.startsWith(PATCH_DIR) || patches.has(file)) continue;
+    problems.push([file, "patches a file that is unchanged; run ./fk capture"]);
   }
   return problems;
 }

@@ -30,6 +30,7 @@ export function parsePin(text) {
 /** The pin of a tree, or undefined before the first base. */
 export function readPin(git, entries) {
   const entry = entries.get(PIN_FILE);
+  if (entry && entry.mode !== "100644") throw new Error(`${PIN_FILE} must be a plain file`);
   return entry && parsePin(git.blob(entry.id).toString("utf8"));
 }
 

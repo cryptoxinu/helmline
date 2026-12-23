@@ -20,7 +20,7 @@ export function globToRegExp(glob) {
     } else if (body[i] === "*") out += "[^/]*";
     else out += body[i].replace(/[.+?^${}()|[\]\\]/g, "\\$&");
   }
-  re = new RegExp(`^${out}$`, "u");
+  re = new RegExp(`^${out}$`, "su");
   cache.set(glob, re);
   return re;
 }

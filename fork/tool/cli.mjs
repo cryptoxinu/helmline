@@ -6,6 +6,7 @@ import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
 import * as candidate from "./git/candidate.mjs";
 import { Git } from "./git/git.mjs";
+import { promote } from "./git/promote.mjs";
 import { verifyTree } from "./git/verify.mjs";
 import { runIsolated } from "./run.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
@@ -147,7 +148,7 @@ const COMMANDS = {
       if (!positionals[0] || !values.expect)
         throw new Error("promote needs a candidate and --expect");
       const options = { candidate: positionals[0], expect: values.expect, check: gateCommit };
-      console.log(`main is now ${candidate.promote(git, options)}`);
+      console.log(`main is now ${promote(git, options)}`);
       return 0;
     },
   },

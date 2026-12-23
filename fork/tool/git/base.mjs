@@ -11,14 +11,9 @@ import { withScratchAsync } from "./git.mjs";
 import { baseRef } from "./pin.mjs";
 
 /** Whatever can change a byte of the base, and nothing else. */
-const INPUTS = [
-  "fork/tool/transform/",
-  "fork/rules/",
-  "fork/identity.json",
-  "fork/toolchain/format.json",
-].map(globToRegExp);
-
-const LOCKFILES = ["fork/toolchain/package.json", "fork/toolchain/package-lock.json"];
+const INPUTS = ["fork/tool/transform/", "fork/rules/", "fork/identity.json", "fork/toolchain/"].map(
+  globToRegExp,
+);
 
 const inputEntries = (entries) =>
   [...entries].filter(([file]) => INPUTS.some((input) => input.test(file)));
@@ -50,8 +45,7 @@ export async function buildBase({ git, upstream, commit, entries }) {
     const code = path.join(scratch, "code");
     const root = path.join(scratch, "tree");
     fs.mkdirSync(root);
-    const locks = LOCKFILES.filter((f) => entries.has(f)).map((f) => [f, entries.get(f)]);
-    checkoutEntries(git, [...inputEntries(entries), ...locks], code);
+    checkoutEntries(git, inputEntries(entries), code);
     checkoutEntries(upstream, upstream.entries(commit), root);
     const module = path.join(code, "fork/tool/transform/index.mjs");
     const { transform } = await import(pathToFileURL(module).href);

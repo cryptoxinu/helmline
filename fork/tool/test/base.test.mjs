@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as path from "node:path";
 import { test } from "node:test";
 import * as candidate from "../git/candidate.mjs";
+import { promote } from "../git/promote.mjs";
 import { Git } from "../git/git.mjs";
 import { verifyTree } from "../git/verify.mjs";
 import * as fixture from "./fixture.mjs";
@@ -16,7 +17,7 @@ async function accepted(t) {
   const commit = repos.upstream.release("v1.0.0", { [SERVER]: serverSource({}) });
   const options = { upstream: repos.upstream.git, tag: "v1.0.0", commit };
   const first = await candidate.sync(repos.fork.git, options);
-  candidate.promote(repos.fork.git, { candidate: first.name, expect: "main" });
+  promote(repos.fork.git, { candidate: first.name, expect: "main" });
   return { ...repos, first, commit };
 }
 
@@ -139,8 +140,11 @@ test("this repository's inputs cover the transform and nothing else", async () =
   ]);
   const before = inputDigest(entries, "c");
   entries.set("fork/tool/gate/index.mjs", { mode: "100644", id: "b" });
-  entries.set("fork/toolchain/package-lock.json", { mode: "100644", id: "b" });
   assert.equal(inputDigest(entries, "c"), before);
+  // The lockfile chooses the formatter, which writes most of the changed bytes.
+  entries.set("fork/toolchain/package-lock.json", { mode: "100644", id: "b" });
+  assert.notEqual(inputDigest(entries, "c"), before);
+  entries.set("fork/toolchain/package-lock.json", { mode: "100644", id: "a" });
   entries.set("fork/tool/transform/index.mjs", { mode: "100755", id: "a" });
   assert.notEqual(inputDigest(entries, "c"), before);
   assert.ok(fixture.FORK.endsWith("fork"));

@@ -8,6 +8,15 @@ const MAX_OUTPUT = 1 << 30;
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const NO_OBJECT = "0".repeat(40);
 
+/** Repository settings that would change the bytes of a commit or a diff. */
+const PINNED = [
+  `core.hooksPath=${os.devNull}`,
+  "core.quotePath=true",
+  "i18n.commitEncoding=UTF-8",
+  "diff.interHunkContext=0",
+  "diff.suppressBlankEmpty=false",
+].flatMap((setting) => ["-c", setting]);
+
 /** Every commit the tool writes carries this identity, never the person's. */
 const BOT = { name: "fork-bot", email: "fork-bot@example.invalid" };
 
@@ -31,7 +40,7 @@ export class Git {
 
   /** Runs Git and returns `{ status, stdout }`; other failures throw. */
   try(args, { input, env = {} } = {}) {
-    const command = ["-C", this.directory, "-c", `core.hooksPath=${os.devNull}`, ...args];
+    const command = ["-C", this.directory, ...PINNED, ...args];
     const options = { input, env: environment(env), maxBuffer: MAX_OUTPUT };
     const { status, stdout, stderr, error } = spawnSync("git", command, options);
     if (error) throw error;
@@ -131,12 +140,26 @@ export class Git {
     return this.text(["commit-tree", tree, ...parentArgs], { input: message, env });
   }
 
+  /** Moves `ref` itself from `from` (undefined: it must not exist), and nothing it might point at. */
+  moveRef(ref, { from, to }) {
+    this.requireDirect(ref);
+    this.bytes(["update-ref", "--no-deref", ref, to, from ?? NO_OBJECT]);
+  }
+
+  /** A symbolic ref passes its updates on to another branch, so the tool never writes one. */
+  requireDirect(ref) {
+    if (this.succeeds(["symbolic-ref", "-q", ref])) {
+      throw new Error(`${ref} is a symbolic ref; delete it first`);
+    }
+  }
+
   /** Creates a ref; never moves one. */
   createRef(ref, commit) {
+    this.requireDirect(ref);
     const existing = this.commitOf(ref);
     if (existing === commit) return;
     if (existing) throw new Error(`${ref} already exists and points elsewhere; it never moves`);
-    this.bytes(["update-ref", ref, commit, NO_OBJECT]);
+    this.moveRef(ref, { to: commit });
   }
 }
 

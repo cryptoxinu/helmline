@@ -1,0 +1,2 @@
+# Upstream may ignore *.patch; ours are part of the record.
+!patches/**

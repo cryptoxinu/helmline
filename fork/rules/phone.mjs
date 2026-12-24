@@ -14,6 +14,31 @@ const tabBar = [
   anchored("tab-titles", TAB_BAR, "UITabBarItem(title: nil,", "UITabBarItem(title: label,"),
 ];
 
+// The card that asks before an agent acts. What it wants to run matters most on it, and upstream
+// shows that small and grey under the bare name of its kind.
+const APPROVAL = "apps/mobile/src/features/threads/PendingApprovalCard.tsx";
+const approvalCard = [
+  anchored(
+    "approval-in-words",
+    APPROVAL,
+    ": (props.approval.appName ?? props.approval.requestKind)}",
+    `: (props.approval.appName ??
+            {
+              command: "Run this command?",
+              "file-read": "Read this file?",
+              "file-change": "Change these files?",
+              "mcp-elicitation": "Allow this?",
+              permission: "Give this permission?",
+            }[props.approval.requestKind])}`,
+  ),
+  anchored(
+    "approval-what-it-runs",
+    APPROVAL,
+    '"font-sans text-sm leading-normal text-foreground-secondary"',
+    '"font-sans text-base leading-normal text-foreground"',
+  ),
+];
+
 const SETTINGS = "apps/mobile/src/features/settings/SettingsRouteScreen.tsx";
 
 export const edits = (n) => [
@@ -59,6 +84,7 @@ export const edits = (n) => [
     "",
   ),
   ...tabBar,
+  ...approvalCard,
   // The team that signs is given at build time and never stored here.
   anchored(
     "phone-team",

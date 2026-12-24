@@ -64,7 +64,14 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
       <Text className="font-t3-bold text-lg text-foreground">
         {pushHooks
           ? m(PUSH_HOOKS_APPROVAL_QUESTION)
-          : (props.approval.appName ?? props.approval.requestKind)}
+          : (props.approval.appName ??
+            {
+              command: "Run this command?",
+              "file-read": "Read this file?",
+              "file-change": "Change these files?",
+              "mcp-elicitation": "Allow this?",
+              permission: "Give this permission?",
+            }[props.approval.requestKind])}
       </Text>
       {pushHooks ? (
         <View className="gap-1.5">
@@ -185,7 +192,7 @@ function ApprovalTextScroll(props: {
 
 function ApprovalTextParts(props: { readonly parts: ReadonlyArray<ApprovalTextPart> }) {
   return (
-    <Text className="font-sans text-sm leading-normal text-foreground-secondary">
+    <Text className="font-sans text-base leading-normal text-foreground">
       {props.parts.map((part, index) =>
         part.named ? (
           // Tinted only: a second font inside wrapped lines makes Android lay the text out shorter

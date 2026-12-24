@@ -6,6 +6,13 @@ import { RefreshControl } from "../../components/ui/RefreshControl";
 import { useContentTopInset } from "../../components/ui/useBarInset";
 import { useWorkspaceTabControls } from "../../features/layout/workspace/WorkspaceTabsContext";
 import { NativeScrollViewMarker } from "../../native/NativeScrollViewMarker";
+import { nativeHeaderScrollEdgeEffects } from "../../native/scrollEdgeEffects";
+
+/** Rows end at the bar. The soft edge leaves them readable behind the title. */
+const EDGES = {
+  ...nativeHeaderScrollEdgeEffects(Platform.OS, Platform.Version),
+  top: "hard",
+} as const;
 
 /** A scrolling tab of ours: under the glass bar at the top, clear of the tabs at the bottom. */
 export function ListScreen(props: {
@@ -38,5 +45,9 @@ export function ListScreen(props: {
     </ScrollView>
   );
   if (Platform.OS !== "ios") return <View className="flex-1 bg-screen">{scroll}</View>;
-  return <NativeScrollViewMarker style={{ flex: 1 }}>{scroll}</NativeScrollViewMarker>;
+  return (
+    <NativeScrollViewMarker style={{ flex: 1 }} scrollEdgeEffects={EDGES}>
+      {scroll}
+    </NativeScrollViewMarker>
+  );
 }

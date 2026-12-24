@@ -72,9 +72,9 @@ On the phone the same two switches are on the Accounts tab.
 ## Messages while an agent works
 
 - **Steer** hands your message to the agent between two of its steps, at once.
-- **Queue** keeps it for a moment. About a minute after your last message, everything waiting joins the running turn together. Messages from other agents come in small rounds, at most every five minutes. Nothing waits until a long turn ends.
+- **Queue** keeps it for a moment. About a minute after your last message, everything waiting joins the running turn together. Messages from other agents come in small rounds, at most every five minutes.
 
-Either way the agent reads that the message adds to its task and does not replace it, and that it must deal with both before it ends. To replace the task, say so: "stop that, do this instead". Which of the two Enter does: Settings, "Follow-up behavior". Commands, skills and scheduled tasks still wait for their own turn. How it decides: [Inbox](../../apps/server/src/fork/inbox/README.md).
+Either way the agent reads that the message adds to its task and does not replace it, and that it must deal with both before it ends. To replace the task, say so: "stop that, do this instead". Which of the two Enter does: Settings, "Follow-up behavior". Commands, scheduled tasks and messages for another model or effort than the running turn's still wait for their own turn. How it decides: [Inbox](../../apps/server/src/fork/inbox/README.md).
 
 ## Going back
 

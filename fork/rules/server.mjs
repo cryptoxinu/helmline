@@ -51,6 +51,13 @@ export const edits = [
                   ),
                 ),`,
   ),
+  // The stories ask what the person wrote; `fork-core/steer.test.ts` asks what stands above it.
+  anchored(
+    "story-steer-text",
+    "apps/server/testkit/story/StubAdapter.ts",
+    "              text: steer.message.text,",
+    '              text: steer.message.text.replace(/^\\[Helmline: this arrived [^\\]]*\\]\\n\\n/, ""),',
+  ),
   // The certificates that the computer trusts, as in a browser. A virus scanner or a company network
   // that signs connections again would otherwise cut the server off from the internet.
   anchored(

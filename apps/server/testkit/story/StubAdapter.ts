@@ -260,7 +260,7 @@ export const make = (input: {
               providerThreadId: steer.providerThread.id,
               providerTurnId: steer.providerTurnId,
               messageId: steer.message.messageId,
-              text: steer.message.text,
+              text: steer.message.text.replace(/^\[Helmline: this arrived [^\]]*\]\n\n/, ""),
               raw: steer,
             })
             .pipe(Effect.asVoid),

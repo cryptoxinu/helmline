@@ -101,6 +101,7 @@ const send = (
   text: string,
   type: "start_immediately" | "queue_after_active" = "queue_after_active",
   from: { senderThreadId: ThreadId } | null = null,
+  model = MODEL,
 ) =>
   Orchestrator.OrchestratorV2.use((orchestrator) =>
     orchestrator.dispatch({
@@ -111,6 +112,7 @@ const send = (
       text,
       attachments: [],
       dispatchMode: { type },
+      modelSelection: { instanceId: ACCOUNT, model },
       ...(from === null
         ? { createdBy: "user", creationSource: "web" }
         : { createdBy: "agent", creationSource: "mcp", ...from }),
@@ -151,6 +153,21 @@ it.effect("waiting messages join the running turn, the person's first, and the t
       const { runs, messages } = yield* orchestrator.getThreadProjection(THREAD);
       assert.equal(runs[0]?.status, "running");
       assert.isTrue(messages.some(({ text }) => text === "Also check the login page"));
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a message for another model waits for its own turn, without being offered", () =>
+  Effect.gen(function* () {
+    const { cwd, heard, look, layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd);
+      yield* send("With the other model", undefined, null, "claude-other");
+      yield* TestClock.adjust("2 minutes");
+      yield* look;
+      yield* drain;
+      assert.deepEqual(heard, []);
+      assert.deepEqual(yield* queued, ["With the other model"]);
     }).pipe(Effect.provide(layer));
   }),
 );

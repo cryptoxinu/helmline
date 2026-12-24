@@ -10,7 +10,7 @@ it.each(["/opt/notes.md is the file", "$5 is the limit"])("explains %j too", (te
   expect(steerText(text)).not.toBe(text),
 );
 
-it.each(["/compact", "  /review the diff", "$deploy to staging", ""])(
+it.each(["/compact", "  /review the diff", "$deploy to staging", "€deploy", ""])(
   "puts nothing before %j",
   (text) => expect(steerText(text)).toBe(text),
 );

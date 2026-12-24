@@ -3,13 +3,16 @@ import {
   CommandId,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2DomainEvent,
+  type ModelSelection,
   type OrchestrationV2Run,
   RunId,
   ThreadId,
 } from "@t3tools/contracts";
+import { modelSelectionsEqual } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import { isSlashCommandMessage } from "../../../orchestration-v2/ContextHandoffDelivery.ts";
 import * as ProjectionStore from "../../../orchestration-v2/ProjectionStore.ts";
@@ -35,10 +38,18 @@ const senderOf = (message: OrchestrationV2ConversationMessage) =>
   message.senderThreadId ??
   message.createdBy;
 
+interface Models {
+  /** What the running turn was started with. */
+  readonly turn: ModelSelection;
+  /** What the thread is set to now, for a message that names no model. */
+  readonly thread: ModelSelection;
+}
+
 /** A waiting message in our words, or nothing for reports, which upstream delivers by itself. */
 export function toWaiting(
   run: OrchestrationV2Run,
   message: OrchestrationV2ConversationMessage | undefined,
+  models: Models,
 ): ReadonlyArray<WaitingMessage> {
   if (message === undefined || run.steerWhenReadyRunId !== undefined) return [];
   if (message.delegatedCompletion !== undefined || message.notification !== undefined) return [];
@@ -53,6 +64,10 @@ export function toWaiting(
         (isFromPerson || message.createdBy === "agent") &&
         message.scheduledTaskId === undefined &&
         !isSlashCommandMessage(message) &&
+        modelSelectionsEqual(
+          message.followsThreadSelection === true ? models.thread : run.modelSelection,
+          models.turn,
+        ) &&
         !isMoreThanWords(run),
     },
   ];
@@ -60,31 +75,45 @@ export function toWaiting(
 
 const inOurWords = Effect.mapError((cause: unknown) => new InboxError({ cause }));
 
-const makePort = Effect.gen(function* () {
-  const projections = yield* ProjectionStore.ProjectionStoreV2;
-  const threads = yield* ThreadManagement.ThreadManagementService;
-  /** Threads that may have a queue: those at work when the app started, and every new one since. */
+/** Threads that may have a queue: those at work when the app started, and every new one since. */
+const makeCandidates = Effect.fnUntraced(function* (
+  threads: ThreadManagement.ThreadManagementService["Service"],
+) {
   const candidates = new Set<ThreadId>();
   let isSeeded = false;
-
   const note = (event: OrchestrationV2DomainEvent) =>
     Effect.sync(() => {
       if (event.type !== "run.created" && event.type !== "run.updated") return;
       if (event.payload.status === "queued") candidates.add(event.threadId);
     });
-  yield* Stream.runForEach(threads.streamDomainEvents, note).pipe(Effect.forkScoped);
-
+  yield* Stream.runForEach(threads.streamDomainEvents, note).pipe(
+    Effect.tapCause((cause) => {
+      // What was missed meanwhile is found as after a start.
+      isSeeded = false;
+      return Effect.logWarning("the inbox listens again", { cause });
+    }),
+    Effect.retry(Schedule.spaced("10 seconds")),
+    Effect.forkScoped,
+  );
   const seed = Effect.gen(function* () {
+    if (isSeeded) return;
     const completedAfter = DateTime.formatIso(yield* DateTime.now);
     const active = yield* threads.getAgentAwarenessSnapshot(undefined, { completedAfter });
     for (const { id } of active.threads) candidates.add(id);
     isSeeded = true;
   });
+  return { candidates, seed };
+});
+
+const makePort = Effect.gen(function* () {
+  const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  const { candidates, seed } = yield* makeCandidates(threads);
 
   const read = Effect.fnUntraced(function* (threadId: ThreadId) {
     // Out before the reading, so that a message that arrives meanwhile puts it back in.
     candidates.delete(threadId);
-    const { runs } = yield* projections.getThreadRecords(threadId, ["runs"], {
+    const { runs, thread } = yield* projections.getThreadRecords(threadId, ["runs"], {
       runStatuses: ["queued", "running"],
     });
     const queued = runs.filter(({ status }) => status === "queued");
@@ -98,25 +127,30 @@ const makePort = Effect.gen(function* () {
       queued.map(({ userMessageId }) => userMessageId),
     );
     const inOrder = queuedRunsInDeliveryOrder({ runs, messages: [...messages.values()] });
-    const thread: BusyThread = {
+    const models = { turn: turn.modelSelection, thread: thread.modelSelection };
+    const busy: BusyThread = {
       threadId,
       turnSince: DateTime.toEpochMillis(turn.startedAt ?? turn.requestedAt),
-      waiting: inOrder.flatMap((run) => toWaiting(run, messages.get(run.userMessageId))),
+      waiting: inOrder.flatMap((run) => toWaiting(run, messages.get(run.userMessageId), models)),
     };
-    return [thread];
+    return [busy];
   });
 
-  /** One that cannot be read, say because it was deleted, waits for its next message. */
   const readOrSkip = (threadId: ThreadId) =>
     read(threadId).pipe(
+      // A deleted thread stays out.
+      Effect.catchTag("ProjectionStoreThreadNotFoundError", () => Effect.succeed([])),
       Effect.catch((cause) =>
-        Effect.logWarning("cannot read a queue", { threadId, cause }).pipe(Effect.as([])),
+        Effect.logWarning("cannot read a queue", { threadId, cause }).pipe(
+          Effect.andThen(Effect.sync(() => void candidates.add(threadId))),
+          Effect.as([]),
+        ),
       ),
     );
 
   return {
     busyThreads: Effect.gen(function* () {
-      if (!isSeeded) yield* seed;
+      yield* seed;
       return (yield* Effect.forEach([...candidates], readOrSkip)).flat();
     }).pipe(inOurWords),
     join: Effect.fnUntraced(function* (threadId: string, runId: string) {

@@ -9,6 +9,7 @@ const RETRY_MS = 60 * 1000;
 
 /** @returns one look at every busy thread; a thread that fails does not hold up the others */
 export function makeSweep(port: InboxPort) {
+  /** When a thread last got messages from agents. */
   const joinedAt = new Map<string, number>();
   /** Threads whose turn takes nothing now, say because it waits for an answer, and single messages. */
   const retryAt = new Map<string, number>();
@@ -22,7 +23,7 @@ export function makeSweep(port: InboxPort) {
     }));
     const calmSince = Math.max(turnSince, joinedAt.get(threadId) ?? 0);
     let count = 0;
-    for (const { runId } of chooseJoining({ waiting, calmSince, now })) {
+    for (const { runId, isFromPerson } of chooseJoining({ waiting, calmSince, now })) {
       const refusedBy = yield* port.join(threadId, runId).pipe(
         Effect.map((joined) => (joined ? null : threadId)),
         Effect.catchCause((cause) =>
@@ -36,7 +37,7 @@ export function makeSweep(port: InboxPort) {
         retryAt.set(refusedBy, now + RETRY_MS);
         break;
       }
-      joinedAt.set(threadId, now);
+      if (!isFromPerson) joinedAt.set(threadId, now);
       count += 1;
     }
     if (count > 0) yield* Effect.logInfo("waiting messages joined the turn", { threadId, count });

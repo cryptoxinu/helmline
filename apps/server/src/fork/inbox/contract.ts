@@ -22,7 +22,7 @@ export interface WaitingMessage {
   readonly isFromPerson: boolean;
   /** When it was sent, in epoch milliseconds. */
   readonly at: number;
-  /** False for what needs a turn of its own: a command, a scheduled task, a question for data. */
+  /** False for what needs a turn of its own: a command, a scheduled task, another model. */
   readonly canJoin: boolean;
 }
 
@@ -37,7 +37,7 @@ function inOrder(waiting: ReadonlyArray<WaitingMessage>): ReadonlyArray<WaitingM
 
 /**
  * @param waiting in the order of the queue
- * @param calmSince when the turn began or last got messages from here, whichever is later
+ * @param calmSince when the turn began or last got messages from agents, whichever is later
  * @returns the messages to hand over now, the person's first
  */
 export function chooseJoining(input: {

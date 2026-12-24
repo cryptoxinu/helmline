@@ -54,6 +54,18 @@ it.effect("joins what is ready and spaces out agents' messages", () =>
   }),
 );
 
+it.effect("the person's messages do not put off agents' reports", () =>
+  Effect.gen(function* () {
+    const app = makeApp({ one: [message("mine")] });
+    yield* TestClock.adjust("4 minutes");
+    yield* app.look();
+    app.queues["one"] = [message("report", "agent")];
+    yield* TestClock.adjust("1 minute");
+    yield* app.look();
+    assert.deepEqual(app.joined, ["mine", "report"]);
+  }),
+);
+
 it.effect("a refused message holds back its sender only, and is offered again", () =>
   Effect.gen(function* () {
     const app = makeApp(

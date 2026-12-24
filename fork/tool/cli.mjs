@@ -259,12 +259,13 @@ const COMMANDS = {
   },
 
   mac: {
-    help: "--out <folder>   build the unsigned Mac app and start it once",
+    help: "--out <folder> [--sign]   build the Mac app and start it once; --sign adds a copy signed on this Mac",
     run(argv) {
-      const { values } = parse(argv, ["out"]);
+      const { values } = parse(argv, ["out"], ["sign"]);
       if (!values.out) throw new Error("mac needs --out <folder>");
       const { cli, defaultPort: port } = readIdentity();
-      return mac({ repo: REPO, port, cli, out: path.resolve(values.out) });
+      const out = path.resolve(values.out);
+      return mac({ repo: REPO, port, cli, out, isSigned: values.sign });
     },
   },
 

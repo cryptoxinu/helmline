@@ -5,8 +5,10 @@ Helmline has two parts. The Mac app runs the agents and holds every thread. The 
 ## On the Mac
 
 ```
-./fk mac --out ~/Desktop/helmline      # builds the app, unsigned, and starts it once to check it
+./fk mac --out ~/Desktop/helmline --sign      # builds the app, starts it once to check it, and signs a copy
 ```
+
+Copy `signed/Helmline.app` from that folder to Applications. `--sign` uses the certificate that Xcode made for your Apple account. It matters when you update: macOS remembers what you allowed by signature, and an app without one is a new program after every build. Then macOS asks for the keychain again, and **Helmline waits, without a window, until you answer**. A signed copy asks once: enter your Mac's password and choose Always Allow. It also carries your name, so keep it to yourself; without `--sign` nothing is signed.
 
 It runs beside upstream's app without touching it: another app name, another data folder (`~/.helmline`), another command (`helmline`) and another port (14773). Your existing logins for Claude, Codex and the others are used as they are, because the agents' own programs keep them. The same goes for skills, plugins and MCP servers that those programs already have.
 

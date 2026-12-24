@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { signedCopy } from "./mac-sign.mjs";
 import { parsePin, PIN_FILE } from "./git/pin.mjs";
 import { runIsolated } from "./run.mjs";
 import { cacheDir } from "./toolchain.mjs";
@@ -37,8 +38,8 @@ async function launch({ repo, zip, isolated }) {
   }
 }
 
-/** @returns the exit code; the disk image and the zip are in `out` */
-export async function mac({ repo, port, cli, out }) {
+/** @returns the exit code; the disk image and the zip are in `out`, a signed app in `out/signed` */
+export async function mac({ repo, port, cli, out, isSigned = false }) {
   const { tag } = parsePin(fs.readFileSync(path.join(repo, PIN_FILE), "utf8"));
   const version = tag.replace(/^v/, "");
   const env = {
@@ -53,5 +54,7 @@ export async function mac({ repo, port, cli, out }) {
   if (code !== 0) return code;
   const zip = fs.readdirSync(out).find((name) => name.endsWith(`-${version}-arm64.zip`));
   if (!zip) throw new Error(`the build left no zip in ${out}`);
-  return launch({ repo, zip: path.join(out, zip), isolated });
+  const started = await launch({ repo, zip: path.join(out, zip), isolated });
+  if (started === 0 && isSigned) console.log(signedCopy({ zip: path.join(out, zip), out }));
+  return started;
 }

@@ -2,6 +2,7 @@
 import { anchored } from "./identity-edits.mjs";
 
 const SERVER = "apps/server/src/server.ts";
+const START = "apps/desktop/src/backend/DesktopBackendConfiguration";
 const after = (id, line, more) => anchored(id, SERVER, line, `${line}${more}`);
 
 export const edits = [
@@ -21,5 +22,19 @@ export const edits = [
     "backup-before-upgrade",
     "    const ownership = yield* ServerOwnership.acquireServerOwnership(config.serverRuntimeStatePath);\n",
     "    yield* ForkServer.copyBeforeUpgrade;\n",
+  ),
+  // The certificates that the computer trusts, as in a browser. A virus scanner or a company network
+  // that signs connections again would otherwise cut the server off from the internet.
+  anchored(
+    "system-certificates",
+    `${START}.ts`,
+    '      args: [\n        ...(environment.isPackaged ? ["--require"',
+    '      args: [\n        "--use-system-ca",\n        ...(environment.isPackaged ? ["--require"',
+  ),
+  anchored(
+    "test-system-certificates",
+    `${START}.test.ts`,
+    'assert.deepEqual(first.args.slice(0, 3), [\n          "--require",',
+    'assert.deepEqual(first.args.slice(0, 4), [\n          "--use-system-ca",\n          "--require",',
   ),
 ];

@@ -82,6 +82,10 @@ it("takes Auto as the fallback of a default that is used up, for agents and work
 
 it("does not take the saved fallback for proof that an account offers the model", () => {
   const candidate = provider("claudeAgent", { five_hour: 10 });
+  const thread = { instanceId: candidate.instanceId, model: "claude-unknown" };
+  const settings = { ...DEFAULT_SERVER_SETTINGS, fallbackModelSelection: thread };
+  const [saved] = toAccounts({ providers: [candidate], settings, projectId: null, thread });
+  assert.isFalse(saved!.takesFromSameVendor);
   assert.isTrue(offers(candidate, "claude-one"));
   assert.isFalse(offers(candidate, "claude-unknown"));
 });

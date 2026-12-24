@@ -11,6 +11,7 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import { MOVES_BETWEEN_ACCOUNTS } from "../capabilities/vendors.ts";
+import { canRun } from "./accounts.ts";
 
 type Registry = ProviderRegistry.ProviderRegistry["Service"];
 
@@ -25,7 +26,9 @@ const isUsable = ({ enabled, installed, status }: ServerProvider) =>
 
 /** The accounts a thread may land on; with none, the first one speaks for itself. */
 const usableOf = (accounts: ReadonlyArray<ServerProvider>) =>
-  accounts.filter((account, index) => index === 0 || isUsable(account));
+  accounts.filter(
+    (account, index) => index === 0 || (canRun(account) && account.status !== "error"),
+  );
 
 /** Every model that at least one account offers, in the order of the first account. */
 function modelsOf(accounts: ReadonlyArray<ServerProvider>): ServerProvider["models"] {

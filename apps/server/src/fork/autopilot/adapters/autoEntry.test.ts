@@ -50,27 +50,6 @@ describe("the entry for all accounts of a vendor", () => {
     assert.isUndefined(entry.usageLimits);
   });
 
-  it("offers only the skills and commands that every account has", () => {
-    const skill = (name: string) => ({ name, path: `/skills/${name}`, enabled: true });
-    const at = (cwd: string, ...names: ReadonlyArray<string>) => ({
-      cwd,
-      checkedAt: "2026-01-01T00:00:00.000Z",
-      slashCommands: names.map((name) => ({ name })),
-      skills: names.map(skill),
-    });
-    const one = account("claudeAgent", ["one"], {
-      skills: [skill("shared"), skill("own")],
-      workspaceSnapshots: [at("/shop", "both", "mine"), at("/other", "alone")],
-    });
-    const two = account("second", ["one"], {
-      skills: [skill("shared")],
-      workspaceSnapshots: [at("/shop", "both")],
-    });
-    const entry = withAutoEntries([one, two])[2]!;
-    assert.deepEqual(entry.skills, [skill("shared")]);
-    assert.deepEqual(entry.workspaceSnapshots, [at("/shop", "both")]);
-  });
-
   it("speaks for the first account that works", () => {
     const broken = account("claudeAgent", ["one"], { status: "error" });
     assert.equal(withAutoEntries([broken, second])[2]!.status, "ready");
@@ -104,4 +83,36 @@ describe("the entry for all accounts of a vendor", () => {
       assert.deepEqual(idsOf(after), idsOf([first, second, entry!]));
     }).pipe(Effect.provide(ProviderRegistry.layerEmpty)),
   );
+});
+
+describe("the skills and commands under the entry", () => {
+  it("offers only the skills and commands that every account has", () => {
+    const skill = (name: string) => ({ name, path: `/skills/${name}`, enabled: true });
+    const at = (cwd: string, ...names: ReadonlyArray<string>) => ({
+      cwd,
+      checkedAt: "2026-01-01T00:00:00.000Z",
+      slashCommands: names.map((name) => ({ name })),
+      skills: names.map(skill),
+    });
+    const one = account("claudeAgent", ["one"], {
+      skills: [skill("shared"), skill("own")],
+      workspaceSnapshots: [at("/shop", "both", "mine"), at("/other", "alone")],
+    });
+    const two = account("second", ["one"], {
+      skills: [skill("shared")],
+      workspaceSnapshots: [at("/shop", "both")],
+    });
+    const entry = withAutoEntries([one, two])[2]!;
+    assert.deepEqual(entry.skills, [skill("shared")]);
+    assert.deepEqual(entry.workspaceSnapshots, [at("/shop", "both")]);
+  });
+
+  it("counts an account whose last look timed out, because a thread may land on it", () => {
+    const skill = { name: "own", path: "/skills/own", enabled: true };
+    const one = account("claudeAgent", ["one"], { skills: [skill] });
+    const slow = account("second", ["one"], { status: "warning", auth: { status: "unknown" } });
+    const broken = account("second", ["one"], { status: "error" });
+    assert.deepEqual(withAutoEntries([one, slow])[2]!.skills, []);
+    assert.deepEqual(withAutoEntries([one, broken])[2]!.skills, [skill]);
+  });
 });

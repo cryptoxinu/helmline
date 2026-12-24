@@ -18,21 +18,21 @@ type State =
   | { readonly is: "shown"; readonly code: PairingCode; readonly known: ReadonlySet<string> };
 
 const NEEDS = {
-  tailscale: "Tailscale must be on, on the iPhone too.",
-  sameNetwork: "The iPhone must be on the same Wi-Fi as this Mac.",
-  vpn: "The iPhone must be on the same VPN as this Mac.",
+  tailscale: "Turn on Tailscale on the iPhone.",
+  sameNetwork: "Put the iPhone on the same Wi-Fi as this Mac.",
+  vpn: "Put the iPhone on the same VPN as this Mac.",
 } as const;
 
 function Steps(props: { readonly need: string }) {
   return (
     <ol className="list-decimal space-y-1.5 pl-5 text-sm text-foreground">
+      <li>{props.need}</li>
       <li>
-        On the iPhone, open Helmline: <b>Settings → Environments → +</b>
+        In Helmline on the iPhone: <b>Settings → Environments → +</b>
       </li>
       <li>
         Tap <b>Tap to scan</b> and point it at this code.
       </li>
-      <li>{props.need}</li>
     </ol>
   );
 }

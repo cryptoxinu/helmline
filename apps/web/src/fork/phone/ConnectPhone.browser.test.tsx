@@ -30,7 +30,7 @@ it("shows a code with the way to its scanner, and says when the phone is in", as
   await using screen = await render(row({ makeCode }));
   await connect();
   await expect.element(page.getByRole("img", { name: "Pairing code" })).toBeInTheDocument();
-  await expect.element(page.getByText(/Tailscale must be on/)).toBeVisible();
+  await expect.element(page.getByText(/Turn on Tailscale on the iPhone/)).toBeVisible();
   await screen.rerender(row({ makeCode, phones: [PHONE], openCodes: new Set(["code"]) }));
   await expect.element(page.getByText("My phone is connected")).not.toBeInTheDocument();
   await screen.rerender(row({ makeCode, phones: [PHONE] }));

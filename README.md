@@ -27,7 +27,7 @@ This is a personal project, shared as it is. There is no download, no App Store 
 
 - **Agents do not ask first.** New threads start with full access: an agent reads and changes files and runs commands as you, without approval. To change that: Settings, Threads, New threads, Permissions.
 - **A paired phone can do the same.** Pair only phones that are yours, and remove a lost one under Settings, Sharing & access.
-- **A thread can move to another account.** When an account reaches its limit, the thread goes on with another account of the same company, and if none has room, with **another company's agent, which then gets the conversation**. Both switches start on. To turn them off: Settings, Threads, Usage limits.
+- **A thread can move to another account.** When an account reaches its limit, the thread goes on with another account of the same company, and if none can take over, with **another company's agent, which then gets the conversation**. Each has its own switch, and both start on: Settings, Threads, Usage limits.
 - **Your computer's name can become public.** Tailscale HTTPS puts it into a public list of certificates. Give the Mac a neutral name in Tailscale before you turn that on.
 - **Keys stay with you.** Apple keys are read from your Mac when you sign or send a message to your phone. None is in this repository or on GitHub, and no build here uses a secret.
 

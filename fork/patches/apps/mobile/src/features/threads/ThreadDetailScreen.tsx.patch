@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-index 6eac0d2b96becf72238fd0901d02f595e3aa41bd..5791515a303fc7ae9f3699ca4218b2a29331dd21 100644
+index 6fe7b020487255faf3a4ef1597a787d79935d6e2..ae246037177df869af254c34fd4206fae716e10b 100644
 --- a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
 @@ -1302,7 +1302,7 @@ function ThreadDetailBody(

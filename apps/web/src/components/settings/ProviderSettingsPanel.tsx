@@ -100,6 +100,7 @@ import { Switch } from "../ui/switch";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
+import { ProviderSettingsExtras } from "../../fork/compose";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
@@ -1162,6 +1163,7 @@ export function EnvironmentProviderSettings({
         </SettingsGroup>
       </SettingsSection>
 
+      <ProviderSettingsExtras environmentId={environmentId} readOnly={readOnly} />
       <UsageProviderSettings
         key={environmentId}
         environmentId={environmentId}

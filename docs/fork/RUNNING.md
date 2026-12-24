@@ -14,7 +14,9 @@ The first start of a downloaded copy needs one step, because the app is not sign
 
 ## Several accounts
 
-Helmline starts with one account of each kind: the one that the agent's own program is signed in to. It does not look for others, and it does not read the settings of upstream's app, so each further account is added once.
+Helmline starts with one account of each kind: the one that the agent's own program is signed in to. It does not read the settings of upstream's app, so each further account is added once.
+
+The quick way for Claude accounts that are already on the Mac: Settings, Providers, **Find accounts**. It looks for folders beside the usual one, such as `~/.claude-work`, and shows each with an Add button. It only looks when you press the button, and it lists folder names: it opens no file and reads no sign-in. An account whose folder has another name is added by hand.
 
 Settings, Providers, Add provider: choose the kind and give it a name. For Claude, fill in **CLAUDE_CONFIG_DIR path**, the folder that holds that account's sign-in. For an account that upstream's app already uses, copy the path from its settings exactly as it is written there, and no new sign-in is needed. For a new one, name a new folder, such as `~/.claude_work`, and sign in. Each account needs a folder of its own.
 

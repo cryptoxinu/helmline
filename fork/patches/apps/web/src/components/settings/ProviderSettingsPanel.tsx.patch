@@ -1,0 +1,20 @@
+diff --git a/apps/web/src/components/settings/ProviderSettingsPanel.tsx b/apps/web/src/components/settings/ProviderSettingsPanel.tsx
+index f94faefcd830811eeb213ae76299455e38508739..0d93bbfb4e91eaa89da388f8658184ba467f905a 100644
+--- a/apps/web/src/components/settings/ProviderSettingsPanel.tsx
++++ b/apps/web/src/components/settings/ProviderSettingsPanel.tsx
+@@ -100,6 +100,7 @@ import { Switch } from "../ui/switch";
+ import { Toggle, ToggleGroup } from "../ui/toggle-group";
+ import { stackedThreadToast, toastManager } from "../ui/toast";
+ import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
++import { ProviderSettingsExtras } from "../../fork/compose";
+ import { useManagedPolicy } from "~/state/managedPolicy";
+ import { ExpandableText } from "./ExpandableText";
+ import { IntervalSecondsField } from "./IntervalSecondsField";
+@@ -1162,6 +1163,7 @@ export function EnvironmentProviderSettings({
+         </SettingsGroup>
+       </SettingsSection>
+ 
++      <ProviderSettingsExtras environmentId={environmentId} readOnly={readOnly} />
+       <UsageProviderSettings
+         key={environmentId}
+         environmentId={environmentId}

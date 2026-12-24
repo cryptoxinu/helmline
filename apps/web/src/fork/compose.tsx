@@ -1,5 +1,8 @@
 // Everything we add to the web app, by the place it shows up. Take a line out and that feature is
 // gone; upstream's files only name the place.
+
+import { FindAccounts } from "./accounts/FindAccounts";
+import type { EnvironmentId } from "./adapters/furtherAccounts";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
 import { LimitsStrip } from "./limits/LimitsStrip";
 
@@ -11,4 +14,13 @@ export function SidebarFooterExtras() {
 /** At the top of Settings, Threads, Usage limits. */
 export function UsageLimitSettingsExtras() {
   return <SwitchingSettings />;
+}
+
+/** In Settings, Providers, below the list of accounts. */
+export function ProviderSettingsExtras(props: {
+  readonly environmentId: EnvironmentId;
+  readonly readOnly: boolean;
+}) {
+  const { environmentId, readOnly } = props;
+  return readOnly ? null : <FindAccounts key={environmentId} environmentId={environmentId} />;
 }

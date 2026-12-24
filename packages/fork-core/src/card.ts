@@ -42,8 +42,8 @@ export interface Card {
 
 /** Also the order on the card. */
 const PHASES: Readonly<Record<CardPhase, string>> = {
-  waiting_for_approval: "Needs you",
-  waiting_for_input: "Needs you",
+  waiting_for_approval: "Approve",
+  waiting_for_input: "Answer",
   failed: "Failed",
   running: "Working",
   completed: "Done",

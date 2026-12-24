@@ -8,7 +8,7 @@ export function AskForNotifications() {
   if (permission !== "unasked") return null;
   return (
     <Card>
-      <LinkRow label="Tell me when a thread needs me" onPress={change} />
+      <LinkRow icon="bell.badge" label="Turn on notifications" onPress={change} />
     </Card>
   );
 }

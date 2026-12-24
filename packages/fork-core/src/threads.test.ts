@@ -122,10 +122,10 @@ describe("Home", () => {
   it("opens with what matters most", () => {
     expect(headline({ needsYou: 2, failed: 1, working: 3 })).toEqual({
       title: "2 need you",
-      rest: "1 failed · 3 working",
+      rest: "1\u00a0failed · 3\u00a0working",
     });
     expect(headline({ failed: 1 })).toEqual({ title: "1 failed", rest: "Nothing is running" });
-    expect(headline({ working: 1 })).toEqual({ title: "All clear", rest: "1 working" });
+    expect(headline({ working: 1 })).toEqual({ title: "All clear", rest: "1\u00a0working" });
   });
 
   it("says the strip in words", () => {

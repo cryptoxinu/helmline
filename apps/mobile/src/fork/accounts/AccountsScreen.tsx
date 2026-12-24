@@ -11,14 +11,12 @@ import { useHasLargeText } from "../kit/largeText";
 import { ListScreen } from "../kit/ListScreen";
 import { TabPage } from "../kit/TabPage";
 
+const toneOf = ({ leftPercent }: Share) =>
+  leftPercent === 0 ? "text-danger-foreground" : "text-foreground";
+
 function Cell(props: { readonly share: Share | null; readonly now: number }) {
   const { share, now } = props;
-  const tone =
-    share === null
-      ? "text-foreground-muted"
-      : share.leftPercent === 0
-        ? "text-danger-foreground"
-        : "text-foreground";
+  const tone = share === null ? "text-foreground-muted" : toneOf(share);
   return (
     <View className="w-24 items-end">
       <Text className={`text-base font-t3-semibold tabular-nums ${tone}`}>
@@ -41,7 +39,9 @@ function CellLine(props: {
   if (share === null) return null;
   return (
     <View className="pt-1">
-      <Text className="text-sm font-t3-semibold">{`${share.leftPercent}% left ${label}`}</Text>
+      <Text className={`text-sm font-t3-semibold ${toneOf(share)}`}>
+        {`${share.leftPercent}% left ${label}`}
+      </Text>
       {share.refillsAt === null ? null : (
         <Text className="text-xs text-foreground-muted">
           {`Refills ${clockTime(share.refillsAt, now)}`}

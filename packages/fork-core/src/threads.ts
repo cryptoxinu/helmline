@@ -173,6 +173,9 @@ export function groupThreads(
   })).filter((group) => group.rows.length > 0);
 }
 
+/** The space keeps the number and its word on one line. */
+const part = (count: number, word: string) => `${count}\u00a0${word}`;
+
 /** The top of Home: what matters most, then the rest in one line. */
 export function headline(counts: Readonly<Partial<Record<Bucket, number>>>): {
   readonly title: string;
@@ -188,11 +191,11 @@ export function headline(counts: Readonly<Partial<Record<Bucket, number>>>): {
         ? `${failed} failed`
         : "All clear";
   const rest = [
-    needsYou > 0 && failed > 0 ? `${failed} failed` : null,
-    working > 0 ? `${working} working` : null,
-    waiting > 0 ? `${waiting} waiting` : null,
-    done > 0 ? `${done} done` : null,
-  ].filter((part) => part !== null);
+    needsYou > 0 && failed > 0 ? part(failed, "failed") : null,
+    working > 0 ? part(working, "working") : null,
+    waiting > 0 ? part(waiting, "waiting") : null,
+    done > 0 ? part(done, "done") : null,
+  ].filter((words) => words !== null);
   return { title, rest: rest.length > 0 ? rest.join(" · ") : "Nothing is running" };
 }
 

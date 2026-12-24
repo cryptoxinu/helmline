@@ -5,6 +5,8 @@ import * as Autopilot from "./autopilot/adapters/orchestrator.ts";
 import { makeSweep } from "./autopilot/sweep.ts";
 import * as Backup from "./backup/adapters/files.ts";
 import * as backup from "./backup/keeper.ts";
+import * as Inbox from "./inbox/adapters/orchestrator.ts";
+import { makeSweep as makeInbox } from "./inbox/sweep.ts";
 import { layer as layerDoor } from "./internet/adapters/door.ts";
 import * as Internet from "./internet/adapters/tailscale.ts";
 import * as guard from "./internet/guard.ts";
@@ -24,6 +26,7 @@ const tellPhones = (port: PushPort) => {
 /** Work that runs in the background beside upstream's own. */
 export const layerWorkers = Layer.mergeAll(
   Autopilot.layer(makeSweep),
+  Inbox.layer(makeInbox),
   Push.layer(tellPhones),
   Internet.layer(makeKeeper),
   Backup.layer(backup.makeDaily),

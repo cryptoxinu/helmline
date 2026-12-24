@@ -69,6 +69,13 @@ On the phone the same two switches are on the Accounts tab.
 
 **Claude Auto.** Each account has its own place in the model list, under the name you gave it. With two or more Claude accounts there is one more, "Claude Auto". A new thread goes to the account whose limit refills soonest as long as something is left on it, then to the next. A thread stays on its account until that one is used up, because moving means reading the whole conversation again. How it chooses: [Autopilot](../../apps/server/src/fork/autopilot/README.md).
 
+## Messages while an agent works
+
+- **Steer** hands your message to the agent between two of its steps, at once.
+- **Queue** keeps it for a moment. About a minute after your last message, everything waiting joins the running turn together. Messages from other agents come in small rounds, at most every five minutes. Nothing waits until a long turn ends.
+
+Either way the agent reads that the message adds to its task and does not replace it, and that it must deal with both before it ends. To replace the task, say so: "stop that, do this instead". Which of the two Enter does: Settings, "Follow-up behavior". Commands, skills and scheduled tasks still wait for their own turn. How it decides: [Inbox](../../apps/server/src/fork/inbox/README.md).
+
 ## Going back
 
 A new build may change the database so that the build before it no longer opens it. Helmline copies the database before that, and once a day. The copies are folders in `~/.helmline/userdata/backups/`, named by time (UTC) and reason: `…-upgrade-164-170` is from just before an upgrade.

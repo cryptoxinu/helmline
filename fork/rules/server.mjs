@@ -2,6 +2,7 @@
 import { anchored } from "./identity-edits.mjs";
 
 const SERVER = "apps/server/src/server.ts";
+const STEER = "apps/server/src/orchestration-v2/ProviderTurnControlService.ts";
 const START = "apps/desktop/src/backend/DesktopBackendConfiguration";
 const after = (id, line, more) => anchored(id, SERVER, line, `${line}${more}`);
 
@@ -22,6 +23,33 @@ export const edits = [
     "backup-before-upgrade",
     "    const ownership = yield* ServerOwnership.acquireServerOwnership(config.serverRuntimeStatePath);\n",
     "    yield* ForkServer.copyBeforeUpgrade;\n",
+  ),
+  // A message that reaches an agent in its work adds to the task; see `fork/inbox`.
+  anchored(
+    "steer-adds-import",
+    STEER,
+    'import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";\n',
+    'import { steerText } from "@t3tools/fork-core/steer";\nimport { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";\n',
+  ),
+  anchored(
+    "steer-adds",
+    STEER,
+    `                text: withMessageSenderNote(
+                  message,
+                  projectComposerContextForProvider({
+                    text: message.text,
+                    records: message.context?.records ?? [],
+                  }),
+                ),`,
+    `                text: steerText(
+                  withMessageSenderNote(
+                    message,
+                    projectComposerContextForProvider({
+                      text: message.text,
+                      records: message.context?.records ?? [],
+                    }),
+                  ),
+                ),`,
   ),
   // The certificates that the computer trusts, as in a browser. A virus scanner or a company network
   // that signs connections again would otherwise cut the server off from the internet.

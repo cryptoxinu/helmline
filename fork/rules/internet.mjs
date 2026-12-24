@@ -1,27 +1,14 @@
 // The hooks of the switch that lets a paired phone in from the internet; see `fork/internet`.
 import { anchored } from "./identity-edits.mjs";
 
-const SERVER = "apps/server/src/server.ts";
 const SIGN_IN = "apps/server/src/auth/http.ts";
+const SOCKET = "apps/server/src/ws.ts";
 const MAC_PAGE = "apps/web/src/components/settings/ConnectionsSettings.tsx";
 const PHONE_PAGE = "apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx";
 
 const after = (id, file, line, more) => anchored(id, file, line, `${line}${more}`);
 
 export const edits = [
-  after(
-    "internet-guard-import",
-    SERVER,
-    'import * as HostProcess from "@t3tools/shared/HostProcess";\n',
-    'import { layerGuard } from "./fork/compose.ts";\n',
-  ),
-  // Outside everything else, so that nothing answers a stranger first.
-  after(
-    "internet-guard",
-    SERVER,
-    "  Layer.provide(ServerHttp.layerHttpCompression),\n",
-    "  Layer.provide(layerGuard.pipe(Layer.provide(layerServerSettings))),\n",
-  ),
   after(
     "internet-pairing-import",
     SIGN_IN,
@@ -35,6 +22,21 @@ export const edits = [
     "            return yield* serverAuth.exchangeBootstrapCredentialForAccessToken(\n",
     `            if (yield* FromInternet) return yield* failEnvironmentAuthInvalid("invalid_credential");
             return yield* serverAuth.exchangeBootstrapCredentialForAccessToken(\n`,
+  ),
+  after(
+    "internet-socket-import",
+    SOCKET,
+    'import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http.ts";\n',
+    'import { FromInternet } from "./fork/internet/adapters/door.ts";\n',
+  ),
+  // A ticket that was made inside Tailscale without a phone's key would work for whoever holds it.
+  anchored(
+    "internet-socket-needs-key",
+    SOCKET,
+    "      // Desktop bootstrap sessions connect to their own backend, including same-machine WSL.\n",
+    `      if (session.proofKeyThumbprint === undefined && (yield* FromInternet))
+        return yield* failEnvironmentAuthInvalid("invalid_credential");
+      // Desktop bootstrap sessions connect to their own backend, including same-machine WSL.\n`,
   ),
   after(
     "internet-mac-import",

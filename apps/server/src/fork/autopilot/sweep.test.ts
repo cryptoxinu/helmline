@@ -18,12 +18,16 @@ const account = (id: string): Account => ({
   windows: [{ usedPercent: 10, resetsAt: 5 * HOUR, minutes: 300 }],
 });
 
-const stopped = (threadId: string, accountId: string): StoppedThread => ({
+const stopped = (
+  threadId: string,
+  accountId: string,
+  resetsAt: number | null = HOUR,
+): StoppedThread => ({
   threadId,
   runId: `run-${threadId}-${accountId}`,
   accountId,
   model: "model-a",
-  resetsAt: HOUR,
+  resetsAt,
 });
 
 /** The app as autopilot sees it; a moved thread stops at once on its new account when told so. */
@@ -32,6 +36,7 @@ const makeApp = (options: {
   stopsAgain?: boolean;
   refuses?: string;
   isOff?: boolean;
+  accounts?: ReadonlyArray<Account>;
 }) => {
   const moves: string[] = [];
   let threads = options.threads;
@@ -40,7 +45,7 @@ const makeApp = (options: {
     emptied: new Map(),
     preferences: Effect.succeed({ sameVendor: isOn, otherVendors: isOn }),
     stoppedThreads: Effect.sync(() => threads),
-    accountsFor: () => Effect.succeed([account("one"), account("two")]),
+    accountsFor: () => Effect.succeed(options.accounts ?? [account("one"), account("two")]),
     carryOn: (thread, to) =>
       Effect.suspend(() => {
         if (thread.threadId === options.refuses)
@@ -95,6 +100,50 @@ it.effect("turned off, it moves nothing but still notes which account is used up
     const { moves, emptied, look } = makeApp({ threads: [stopped("a", "one")], isOff: true });
     yield* look();
     assert.deepEqual(moves, []);
+    assert.deepEqual([...emptied.values()], [HOUR]);
+  }),
+);
+
+const many = (count: number) => Array.from({ length: count }, (_, i) => stopped(`t${i}`, "one"));
+
+it.effect("threads that stop together arrive on the next account a few at a time", () =>
+  Effect.gen(function* () {
+    const { moves, look } = makeApp({ threads: many(8) });
+    yield* look();
+    yield* look();
+    assert.strictEqual(moves.length, 3);
+    yield* TestClock.adjust("1 minute");
+    yield* look();
+    assert.strictEqual(moves.length, 6);
+  }),
+);
+
+it.effect("an account that has little left takes only the threads it has room for", () =>
+  Effect.gen(function* () {
+    const nearlyFull = {
+      ...account("two"),
+      windows: [{ usedPercent: 86, resetsAt: 5 * HOUR, minutes: 300 }],
+    };
+    const later = {
+      ...account("three"),
+      windows: [{ usedPercent: 10, resetsAt: 6 * HOUR, minutes: 300 }],
+    };
+    const accounts = [account("one"), nearlyFull, later];
+    const { moves, look } = makeApp({ threads: many(4), accounts });
+    yield* look();
+    assert.deepEqual(
+      moves.map((move) => move.split(" -> ")[1]),
+      ["two", "two", "three", "three"],
+    );
+  }),
+);
+
+it.effect("a limit without a refill time counts for an hour, not as long as the thread waits", () =>
+  Effect.gen(function* () {
+    const { emptied, look } = makeApp({ threads: [stopped("a", "one", null)], isOff: true });
+    yield* look();
+    yield* TestClock.adjust("2 hours");
+    yield* look();
     assert.deepEqual([...emptied.values()], [HOUR]);
   }),
 );

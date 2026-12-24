@@ -69,6 +69,17 @@ On the phone the same two switches are on the Accounts tab.
 
 **Claude Auto.** Each account has its own place in the model list, under the name you gave it. With two or more Claude accounts there is one more, "Claude Auto". A new thread goes to the account whose limit refills soonest as long as something is left on it, then to the next. A thread stays on its account until that one is used up, because moving means reading the whole conversation again. How it chooses: [Autopilot](../../apps/server/src/fork/autopilot/README.md).
 
+## Going back
+
+A new build may change the database so that the build before it no longer opens it. Helmline copies the database before that, and once a day. The copies are folders in `~/.helmline/userdata/backups/`, named by time (UTC) and reason: `…-upgrade-164-170` is from just before an upgrade.
+
+1. Quit Helmline.
+2. In `~/.helmline/userdata`, move `statev2.sqlite`, `statev2.sqlite-wal` and `statev2.sqlite-shm` to another folder. All that are there: an old `-wal` file beside another database damages it.
+3. Copy the files named `statev2.sqlite` and `statev2.sqlite-wal` from the copy you chose to `~/.helmline/userdata`.
+4. Start the build that belongs to it: the older one after an upgrade, the same one otherwise.
+
+What the threads did after that copy is then missing from the app. Your projects' files are not touched. The copies are on the same disk, so they do not replace Time Machine. More: [Copies of the database](../../apps/server/src/fork/backup/README.md).
+
 ## What leaves the Mac
 
 [PRIVACY.md](PRIVACY.md).

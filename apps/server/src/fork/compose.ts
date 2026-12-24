@@ -3,6 +3,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Autopilot from "./autopilot/adapters/orchestrator.ts";
 import { makeSweep } from "./autopilot/sweep.ts";
+import * as Backup from "./backup/adapters/files.ts";
+import * as backup from "./backup/keeper.ts";
 import { layer as layerDoor } from "./internet/adapters/door.ts";
 import * as Internet from "./internet/adapters/tailscale.ts";
 import * as guard from "./internet/guard.ts";
@@ -24,7 +26,11 @@ export const layerWorkers = Layer.mergeAll(
   Autopilot.layer(makeSweep),
   Push.layer(tellPhones),
   Internet.layer(makeKeeper),
+  Backup.layer(backup.makeDaily),
 );
+
+/** The way back: a copy of the database as the last build left it. */
+export const copyBeforeUpgrade = Backup.makePort.pipe(Effect.flatMap(backup.copyBeforeUpgrade));
 
 /** "Claude Auto" among the accounts a phone or the Mac offers, and a real one in its place. */
 export { withAuto } from "./autopilot/adapters/autoEntry.ts";

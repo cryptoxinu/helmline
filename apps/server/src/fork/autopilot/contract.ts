@@ -48,6 +48,21 @@ export const asEmptied = (account: Account, emptied: Emptied, now: number): Acco
   return { ...account, windows: [...account.windows, { usedPercent: 100, resetsAt, minutes: 0 }] };
 };
 
+/** What one thread that arrives may use before the account's next reading shows it. */
+const HOLD_PERCENT = 5;
+
+/** After this long, a reading shows what an arrived thread really uses. */
+export const HOLD_MS = 10 * 60 * 1000;
+
+/** The account with room set aside for the threads that moved there since its last reading. */
+export const withHolds = (account: Account, arrived: number): Account => ({
+  ...account,
+  windows: account.windows.map((window) => ({
+    ...window,
+    usedPercent: window.usedPercent + arrived * HOLD_PERCENT,
+  })),
+});
+
 const isOpen = (window: LimitWindow, now: number) =>
   window.resetsAt === null || window.resetsAt > now;
 

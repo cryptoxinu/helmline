@@ -5,9 +5,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { failureInWords } from "./failures";
 
 describe("what a person hears about something they did", () => {
-  it("is nothing when it worked or was called off", () => {
+  it("is nothing when it worked", () => {
     expect(failureInWords(AsyncResult.success(1))).toBeNull();
-    expect(failureInWords(AsyncResult.failure(Cause.interrupt(1)))).toBeNull();
+  });
+
+  it("is that nobody knows when the connection dropped before the answer", () => {
+    const words = failureInWords(AsyncResult.failure(Cause.interrupt(1)));
+    expect(words?.title).toBe("Your Mac may not have got that");
   });
 
   it("is the reason when their Mac refused it", () => {

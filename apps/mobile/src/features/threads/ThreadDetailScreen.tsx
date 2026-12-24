@@ -1302,7 +1302,7 @@ function ThreadDetailBody(
     if (overlay === null) return;
     const row = measure(composerRowRef);
     contentInsetEndAdjustment.set(
-      overlay.height + (row === null ? 0 : composerRowHeight.get() - row.height),
+      overlay.height + (row === null ? 0 : (composerRowHeight.get() || row.height) - row.height),
     );
   };
   useAnimatedReaction(

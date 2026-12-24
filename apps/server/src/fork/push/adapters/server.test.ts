@@ -196,3 +196,13 @@ it.effect("neither the card nor a message calls a thread after what the person w
     }),
   ),
 );
+
+it("a card that a subagent shows the person is news, its text and tools are not", () => {
+  const item = (type: string) =>
+    ({ type: "turn-item.updated", payload: { type } }) as unknown as Parameters<
+      typeof Push.isTelling
+    >[0];
+  assert.isTrue(Push.isTelling(item("link_request")));
+  assert.isTrue(Push.isTelling(item("secret_request")));
+  assert.isFalse(Push.isTelling(item("assistant_message")));
+});

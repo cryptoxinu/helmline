@@ -7,6 +7,7 @@ import {
   groupThreads,
   headline,
   homeRow,
+  sameFields,
   shortAge,
 } from "./threads.ts";
 import type { ThreadFacts } from "./threads.ts";
@@ -142,4 +143,11 @@ describe("Home", () => {
       "1d",
     ]);
   });
+});
+
+it("a row that says the same is not drawn again, and one that says anything else is", () => {
+  const row = homeRow(facts({ status: "working" }), NOW);
+  expect(sameFields(row, homeRow(facts({ status: "working" }), NOW))).toBe(true);
+  expect(sameFields(row, homeRow(facts({ status: "working" }), NOW + 5 * MINUTE))).toBe(false);
+  expect(sameFields<object>({ a: 1 }, { a: 1, b: undefined })).toBe(false);
 });

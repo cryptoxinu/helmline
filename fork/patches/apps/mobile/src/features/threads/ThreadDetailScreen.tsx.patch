@@ -1,0 +1,13 @@
+diff --git a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
+index 6eac0d2b96becf72238fd0901d02f595e3aa41bd..5791515a303fc7ae9f3699ca4218b2a29331dd21 100644
+--- a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
++++ b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
+@@ -1302,7 +1302,7 @@ function ThreadDetailBody(
+     if (overlay === null) return;
+     const row = measure(composerRowRef);
+     contentInsetEndAdjustment.set(
+-      overlay.height + (row === null ? 0 : composerRowHeight.get() - row.height),
++      overlay.height + (row === null ? 0 : (composerRowHeight.get() || row.height) - row.height),
+     );
+   };
+   useAnimatedReaction(

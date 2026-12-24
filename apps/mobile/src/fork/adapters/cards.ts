@@ -44,7 +44,7 @@ const setAddress = (environmentId: EnvironmentId, address: string | null) => {
   appAtomRegistry.set(cardAddressesAtom, next);
 };
 
-/** The cards of this start of the app. Those of an earlier start are ended before it shows. */
+/** The cards of this start of the app. Those of an earlier start end at the first look. */
 const cards = new Map<EnvironmentId, Shown>();
 
 function startCard(environmentId: EnvironmentId, card: Card): void {
@@ -81,6 +81,14 @@ interface Row extends CardThread {
 const seenWork = new Map<EnvironmentId, ReadonlySet<string>>();
 /** The same for a card that is gone. Swiped away, only other work brings one back. */
 const leftWork = new Map<EnvironmentId, ReadonlySet<string>>();
+
+/** Ends cards that iOS kept from an earlier start: nobody knows any more which Mac they are of. */
+function endStrays(alive: ReadonlyArray<Shown>): void {
+  const known = new Set([...cards.values()].map((shown) => shown.getId()));
+  for (const shown of alive) {
+    if (!known.has(shown.getId())) void shown.end("immediate").catch(() => undefined);
+  }
+}
 
 function endUnwanted(macs: ReadonlySet<EnvironmentId>): void {
   for (const [environmentId, shown] of cards) {
@@ -136,6 +144,8 @@ export function useShowOutside(macs: ReadonlySet<EnvironmentId>): void {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- iOS draws the widget and the cards; this hands it what the threads say now.
   useEffect(() => {
     endUnwanted(macs);
+    const onScreen = getAgentLiveActivities();
+    endStrays(onScreen);
     // Out of reach is not the same as at rest: what was last known stays until it greys out.
     if (connected.length === 0) return;
     const rows = threads.flatMap((thread): ReadonlyArray<Row> => {
@@ -159,7 +169,7 @@ export function useShowOutside(macs: ReadonlySet<EnvironmentId>): void {
       ];
     });
     fillWidget(rows);
-    const alive = new Set(getAgentLiveActivities().map((one) => one.getId()));
+    const alive = new Set(onScreen.map((one) => one.getId()));
     for (const environmentId of connected.filter((id) => macs.has(id))) {
       const shown = cards.get(environmentId);
       const own = rows.filter((row) => row.environmentId === environmentId);

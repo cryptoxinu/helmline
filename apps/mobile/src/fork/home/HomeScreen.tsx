@@ -2,7 +2,14 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { useHomeScope } from "../adapters/scope";
-import { factsOf, threadKey, useHomeClock, type HomeProps, type Thread } from "../adapters/threads";
+import {
+  factsOf,
+  threadKey,
+  useHomeClock,
+  type HomeProps,
+  type RowTargets,
+  type Thread,
+} from "../adapters/threads";
 import { Card, CardLine, FoldTitle, Text } from "../kit/Card";
 import { ListScreen } from "../kit/ListScreen";
 import { useHasLargeText } from "../kit/largeText";
@@ -23,6 +30,9 @@ const BUCKET_TITLES: Readonly<Record<Bucket, string>> = {
 
 /** Buckets that start as one line, because nothing in them is waiting for the person. */
 const FOLDED: ReadonlySet<Bucket> = new Set(["done"]);
+
+/** Rows a section starts with. This page draws every row it has, so a long history waits for a tap. */
+const FIRST_ROWS = 20;
 
 /** Whether upstream's own list serves better: searching, choosing several, or nothing to show. */
 function usesFullList(home: HomeProps): boolean {
@@ -85,6 +95,21 @@ interface Group {
   readonly rows: ReadonlyArray<HomeRow>;
 }
 
+function ShowAll(props: { readonly count: number; readonly onPress: () => void }) {
+  return (
+    <>
+      <CardLine />
+      <Pressable
+        accessibilityRole="button"
+        className="min-h-11 justify-center px-4 active:bg-row-hover"
+        onPress={props.onPress}
+      >
+        <Text className="text-base font-t3-medium">{`Show all ${props.count}`}</Text>
+      </Pressable>
+    </>
+  );
+}
+
 function BucketSection(props: {
   readonly group: Group;
   readonly open: boolean;
@@ -92,6 +117,8 @@ function BucketSection(props: {
   readonly children: (row: HomeRow) => ReactNode;
 }) {
   const { bucket, rows } = props.group;
+  const [showsAll, setShowsAll] = useState(false);
+  const isCut = !showsAll && bucket !== "needsYou" && rows.length > FIRST_ROWS;
   return (
     <>
       <FoldTitle
@@ -103,12 +130,13 @@ function BucketSection(props: {
       />
       {props.open ? (
         <Card>
-          {rows.map((row, index) => (
+          {(isCut ? rows.slice(0, FIRST_ROWS) : rows).map((row, index) => (
             <Fragment key={row.key}>
               {index === 0 ? null : <CardLine />}
               {props.children(row)}
             </Fragment>
           ))}
+          {isCut ? <ShowAll count={rows.length} onPress={() => setShowsAll(true)} /> : null}
         </Card>
       ) : null}
     </>
@@ -131,6 +159,15 @@ function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }
   const top = headline(
     Object.fromEntries(groups.map((group) => [group.bucket, group.rows.length])),
   );
+  const targets: RowTargets = {
+    onSelectThread: home.onSelectThread,
+    onSettleThread: home.onSettleThread,
+    onUnsettleThread: home.onUnsettleThread,
+    onNewThreadOnBranch: home.onNewThreadOnBranch,
+    onRenameThread: home.onRenameThread,
+    onDeleteThread: home.onDeleteThread,
+    onSnoozeThread: home.onSnoozeThread,
+  };
   const toggle = (bucket: Bucket) => {
     const next = new Set(toggled);
     if (!next.delete(bucket)) next.add(bucket);
@@ -147,7 +184,7 @@ function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }
         const thread = threads.get(row.key);
         if (thread === undefined) return null;
         const rights = rightsOn(thread.environmentId);
-        return <ThreadRow row={row} thread={thread} rights={rights} home={home} />;
+        return <ThreadRow row={row} thread={thread} rights={rights} targets={targets} />;
       }}
     </BucketSection>
   );

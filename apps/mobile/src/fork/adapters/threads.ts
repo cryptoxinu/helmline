@@ -61,6 +61,20 @@ export function useAskInWords(thread: Thread, ask: Ask | null): string | null {
   return askInWords(ask, text ?? null);
 }
 
+/** What a row can do, picked one by one: the whole of `HomeProps` is new at every change. */
+export type RowTargets = Pick<
+  HomeProps,
+  | "onSelectThread"
+  | "onSettleThread"
+  | "onUnsettleThread"
+  | "onNewThreadOnBranch"
+  | "onRenameThread"
+  | "onDeleteThread"
+  | "onSnoozeThread"
+>;
+
+const NO_TIMES: ReadonlyArray<SnoozePreset> = [];
+
 export interface RowRights {
   /** This phone may act on the Mac's threads, not only watch them. */
   readonly mayAct: boolean;
@@ -84,8 +98,8 @@ export function useHomeClock(threads: ReadonlyArray<Thread>): {
     rightsOn: (environmentId) => ({
       mayAct: permissions.get(environmentId)?.canOperateThread === true,
       laterTimes: environments.snoozeEnvironmentIds.has(environmentId)
-        ? (presetsByEnvironment.get(environmentId) ?? [])
-        : [],
+        ? (presetsByEnvironment.get(environmentId) ?? NO_TIMES)
+        : NO_TIMES,
     }),
   };
 }

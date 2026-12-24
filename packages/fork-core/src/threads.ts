@@ -149,6 +149,15 @@ export function homeRow(facts: ThreadFacts, now: number): HomeRow {
   };
 }
 
+/** Whether two flat records say the same, so that what shows them need not be drawn again. */
+export function sameFields<T extends object>(left: T, right: T): boolean {
+  const keys = Object.keys(left) as Array<keyof T>;
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => Object.is(left[key], right[key]))
+  );
+}
+
 function newest(facts: ThreadFacts): number {
   return lastMoved(facts) ?? facts.startedAt ?? 0;
 }

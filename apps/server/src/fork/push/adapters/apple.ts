@@ -88,6 +88,8 @@ interface Message {
   readonly body: object;
   /** Apple allows only so many of these for a card. */
   readonly isUrgent: boolean;
+  /** Two messages with the same text here show as one, so one that may have arrived can go again. */
+  readonly sameAs: string | null;
   /** In epoch seconds. */
   readonly now: number;
 }
@@ -108,9 +110,12 @@ export async function send(
   return "gone";
 }
 
+/** Apple takes 64 bytes. */
+const shortened = (id: string) => NodeCrypto.createHash("sha256").update(id).digest("base64url");
+
 function sendTo(
   host: string,
-  { phone, kind, token, body, isUrgent, now }: Message,
+  { phone, kind, token, body, isUrgent, sameAs, now }: Message,
 ): Promise<"sent" | "gone" | "elsewhere" | "not this key"> {
   return new Promise((resolve, reject) => {
     const session = NodeHttp2.connect(host);
@@ -128,6 +133,7 @@ function sendTo(
       "apns-push-type": kind,
       "apns-priority": isUrgent ? "10" : "5",
       "apns-expiration": String(now + KEEP_FOR_SECONDS),
+      ...(sameAs === null ? {} : { "apns-collapse-id": shortened(sameAs) }),
     });
     let status = 0;
     let answer = "";

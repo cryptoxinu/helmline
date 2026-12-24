@@ -1,0 +1,13 @@
+diff --git a/packages/client-runtime/src/connection/supervisor.ts b/packages/client-runtime/src/connection/supervisor.ts
+index 7d0a254eacc215f900299ef8665a3f5c5be6422c..5235e062818b6d50ec00df00347eb4b43c4e4daf 100644
+--- a/packages/client-runtime/src/connection/supervisor.ts
++++ b/packages/client-runtime/src/connection/supervisor.ts
+@@ -52,7 +52,7 @@ import {
+ 
+ const RETRY_BASE_DELAY_MS = 1_000;
+ const LEARNED_ROUTE_SAVE_RETRY_DELAY_MS = 1_000;
+-const RETRY_MAX_DELAY_MS = 300_000;
++const RETRY_MAX_DELAY_MS = 20_000;
+ const SESSION_LOSS_RETRY_DELAY_MS = 250;
+ // Someone is approving this device on the host; check back soon rather than climbing the ladder.
+ const APPROVAL_PENDING_RETRY_DELAY_MS = 4_000;

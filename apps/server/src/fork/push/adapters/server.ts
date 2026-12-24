@@ -1,7 +1,11 @@
 // Telling phones, on upstream's thread store, settings and scheduler.
 import { type EnvironmentId, type OrchestrationV2DomainEvent } from "@t3tools/contracts";
 import { type Card, type CardPhase, type CardThread, makeCard } from "@t3tools/fork-core/card";
-import { projectThreadAwarenessV2, subagentUserWait } from "@t3tools/shared/agentAwareness";
+import {
+  projectThreadAwarenessV2,
+  subagentUserWait,
+  turnItemCanChangeUserWait,
+} from "@t3tools/shared/agentAwareness";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -27,6 +31,11 @@ const TELLING: ReadonlySet<OrchestrationV2DomainEvent["type"]> = new Set([
   "subagent.updated",
   "thread.settled",
 ]);
+
+/** A subagent's card for the person is an item of its turn, which is text and tools otherwise. */
+export const isTelling = (event: OrchestrationV2DomainEvent): boolean =>
+  TELLING.has(event.type) ||
+  (event.type === "turn-item.updated" && turnItemCanChangeUserWait(event.payload));
 
 const RECENT = { minutes: 10 };
 const TOKEN_LASTS_SECONDS = 40 * 60;
@@ -153,12 +162,12 @@ function makeTokens() {
 
 /** Counts what matters in the threads; everyone who asks sees each change once. */
 const makeCounter = Effect.fnUntraced(function* <E, R>(
-  events: Stream.Stream<Pick<OrchestrationV2DomainEvent, "type">, E, R>,
+  events: Stream.Stream<OrchestrationV2DomainEvent, E, R>,
 ) {
   let changes = 0;
-  const count = ({ type }: Pick<OrchestrationV2DomainEvent, "type">) =>
+  const count = (event: OrchestrationV2DomainEvent) =>
     Effect.sync(() => {
-      if (TELLING.has(type)) changes += 1;
+      if (isTelling(event)) changes += 1;
     });
   yield* Stream.runForEach(events, count).pipe(Effect.forkScoped);
   return () => {
@@ -191,12 +200,13 @@ const makePort = Effect.gen(function* () {
     phone: Phone,
     kind: "alert" | "liveactivity",
     toBody: (now: number) => object,
-    isUrgent = true,
+    { isUrgent = true, sameAs = null }: { isUrgent?: boolean; sameAs?: string | null },
   ) {
     const key = yield* readKey;
     if (key === null) return yield* Effect.fail("the Apple key is gone");
     const now = Math.floor(DateTime.toEpochMillis(yield* DateTime.now) / 1000);
-    const message = { phone, kind, token: tokenFor(key, now), body: toBody(now), isUrgent, now };
+    const token = tokenFor(key, now);
+    const message = { phone, kind, token, body: toBody(now), isUrgent, sameAs, now };
     return yield* Effect.tryPromise({
       try: () => send(message),
       catch: (cause) => new PushError({ cause }),
@@ -221,7 +231,7 @@ const makePort = Effect.gen(function* () {
     ),
     send: Effect.fnUntraced(function* (phone: Phone, note: Note) {
       const id = yield* environment.getEnvironmentId;
-      return yield* deliver(phone, "alert", () => payload(note, id));
+      return yield* deliver(phone, "alert", () => payload(note, id), { sameAs: note.id });
     }, inOurWords),
     card: Effect.gen(function* () {
       const { list, now } = yield* recentThreads;
@@ -233,7 +243,7 @@ const makePort = Effect.gen(function* () {
         { ...phone, token: phone.card ?? "" },
         "liveactivity",
         (now) => cardPayload(card, now),
-        isNews,
+        { isUrgent: isNews },
       ).pipe(inOurWords),
     forget: Effect.fnUntraced(function* ({ id, token }: Phone) {
       const { phonesToTell } = yield* settings.getSettings;

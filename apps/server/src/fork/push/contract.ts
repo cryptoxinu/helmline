@@ -28,6 +28,8 @@ export interface Moment {
 }
 
 export interface Note {
+  /** The moment it is about. */
+  readonly id: string;
   readonly title: string;
   readonly body: string;
   readonly threadId: string;
@@ -46,7 +48,8 @@ export const isResult = ({ kind }: Moment): boolean => kind === "failed" || kind
 export const wants = (phone: Phone, moment: Moment): boolean =>
   phone.results || moment.kind !== "finished";
 
-export const noteFor = ({ kind, threadId, title }: Moment): Note => ({
+export const noteFor = ({ id, kind, threadId, title }: Moment): Note => ({
+  id,
   title,
   body: WORDS[kind],
   threadId,

@@ -16,7 +16,12 @@ const PHONE: Phone = {
   results: true,
   card: null,
 };
-const NOTE = { title: "Fix the login", body: "Has a question for you", threadId: "t 1" };
+const NOTE = {
+  id: "t 1 question q1",
+  title: "Fix the login",
+  body: "Has a question for you",
+  threadId: "t 1",
+};
 
 /** Apple, as far as one message can tell: it keeps what it was asked and gives `status`. */
 const apple = (status: number, reason: string) =>
@@ -47,6 +52,7 @@ const message = {
   token: "signed",
   body: payload(NOTE, "mac"),
   isUrgent: true,
+  sameAs: NOTE.id,
   now: 1000,
 };
 const only = (host: string) => ({ live: host, sandbox: host });
@@ -77,6 +83,7 @@ it.live("one message goes to one phone and opens its thread", () =>
     const [{ headers, body } = { headers: {}, body: "{}" }] = seen;
     assert.strictEqual(headers[":path"], "/3/device/aabb");
     assert.strictEqual(headers["apns-topic"], PHONE.app);
+    assert.isAtMost(String(headers["apns-collapse-id"]).length, 64);
     assert.strictEqual(headers.authorization, "bearer signed");
     const { aps, body: data } = JSON.parse(body);
     assert.deepStrictEqual(aps.alert, { title: NOTE.title, body: NOTE.body });
@@ -96,12 +103,20 @@ it.live("a card goes to its own address, in the shape that the app reads", () =>
     };
     const phone = { ...PHONE, token: "ccdd" };
     const body = cardPayload(card, 1000);
-    const show = { ...message, phone, kind: "liveactivity" as const, body, isUrgent: false };
+    const show = {
+      ...message,
+      phone,
+      kind: "liveactivity" as const,
+      body,
+      isUrgent: false,
+      sameAs: null,
+    };
     assert.strictEqual(yield* Effect.promise(() => send(show, only(host))), "sent");
     const [{ headers, body: text } = { headers: {}, body: "{}" }] = seen;
     assert.strictEqual(headers[":path"], "/3/device/ccdd");
     assert.strictEqual(headers["apns-topic"], `${PHONE.app}.push-type.liveactivity`);
     assert.strictEqual(headers["apns-push-type"], "liveactivity");
+    assert.isUndefined(headers["apns-collapse-id"]);
     assert.strictEqual(headers["apns-priority"], "5");
     const { aps } = JSON.parse(text);
     assert.strictEqual(aps.event, "update");

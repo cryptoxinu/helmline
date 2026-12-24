@@ -1,17 +1,18 @@
+import { memo } from "react";
 import { View } from "react-native";
 
 import {
   useAgentStates,
   useAskInWords,
-  type HomeProps,
   type RowRights,
+  type RowTargets,
   type Thread,
 } from "../adapters/threads";
 import { Pill, Text } from "../kit/Card";
 import { useHasLargeText } from "../kit/largeText";
 import { AgentStrip } from "../kit/Marks";
 import { RowActions, type RowMenu } from "../kit/RowActions";
-import type { HomeRow } from "@t3tools/fork-core/threads";
+import { sameFields, type HomeRow } from "@t3tools/fork-core/threads";
 
 const LATER = "later:";
 
@@ -42,13 +43,13 @@ function menuFor(thread: Thread, rights: RowRights): RowMenu {
   ];
 }
 
-function runMenu(id: string, thread: Thread, home: HomeProps): void {
-  if (id === "done") void home.onSettleThread(thread);
-  else if (id === "undone") home.onUnsettleThread(thread);
-  else if (id === "build") home.onNewThreadOnBranch(thread);
-  else if (id === "rename") home.onRenameThread(thread);
-  else if (id === "delete") home.onDeleteThread(thread);
-  else if (id.startsWith(LATER)) void home.onSnoozeThread(thread, id.slice(LATER.length));
+function runMenu(id: string, thread: Thread, targets: RowTargets): void {
+  if (id === "done") void targets.onSettleThread(thread);
+  else if (id === "undone") targets.onUnsettleThread(thread);
+  else if (id === "build") targets.onNewThreadOnBranch(thread);
+  else if (id === "rename") targets.onRenameThread(thread);
+  else if (id === "delete") targets.onDeleteThread(thread);
+  else if (id.startsWith(LATER)) void targets.onSnoozeThread(thread, id.slice(LATER.length));
 }
 
 const DETAIL_COLOURS = {
@@ -59,13 +60,25 @@ const DETAIL_COLOURS = {
   done: "text-foreground-muted",
 } as const;
 
-export function ThreadRow(props: {
+interface RowProps {
   readonly row: HomeRow;
   readonly thread: Thread;
   readonly rights: RowRights;
-  readonly home: HomeProps;
-}) {
-  const { row, thread, rights, home } = props;
+  readonly targets: RowTargets;
+}
+
+/** Every step of every agent redraws Home; a row whose own thread did not change stays as it is. */
+export const ThreadRow = memo(
+  Row,
+  (before, after) =>
+    before.thread === after.thread &&
+    sameFields(before.row, after.row) &&
+    sameFields(before.rights, after.rights) &&
+    sameFields(before.targets, after.targets),
+);
+
+function Row(props: RowProps) {
+  const { row, thread, rights, targets } = props;
   const agents = useAgentStates(thread);
   const detail = useAskInWords(thread, row.ask) ?? row.detail;
   const isLarge = useHasLargeText();
@@ -77,11 +90,11 @@ export function ThreadRow(props: {
       title={row.title}
       label={[row.title, detail, row.project, row.time].filter(Boolean).join(", ")}
       menu={menuFor(thread, rights)}
-      onMenu={(id) => runMenu(id, thread, home)}
-      onOpen={() => home.onSelectThread(thread)}
+      onMenu={(id) => runMenu(id, thread, targets)}
+      onOpen={() => targets.onSelectThread(thread)}
       onDone={
         rights.mayAct && row.bucket !== "working" && thread.settledOverride !== "settled"
-          ? () => void home.onSettleThread(thread)
+          ? () => void targets.onSettleThread(thread)
           : null
       }
     >

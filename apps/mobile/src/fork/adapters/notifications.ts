@@ -23,12 +23,9 @@ type Address = Pick<PhoneEntry, "name" | "token" | "app" | "sandbox">;
 /** What iOS allows. */
 type Permission = "checking" | "unasked" | "off" | "on";
 
-async function readAddress(): Promise<Address | null> {
+function toAddress(token: Notifications.DevicePushToken | null): Address | null {
   const app = Constants.expoConfig?.ios?.bundleIdentifier;
-  if (app === undefined) return null;
-  // Without Apple's answer, for example offline, the entry stays as it is until the next look.
-  const token = await Notifications.getDevicePushTokenAsync().catch(() => null);
-  if (typeof token?.data !== "string") return null;
+  if (app === undefined || typeof token?.data !== "string") return null;
   return {
     name: Constants.deviceName ?? "iPhone",
     token: token.data,
@@ -36,6 +33,12 @@ async function readAddress(): Promise<Address | null> {
     sandbox: resolveApsEnvironment(Constants.expoConfig?.extra?.appVariant) === "sandbox",
   };
 }
+
+/** Without Apple's answer, for example offline, there is none until the next look. */
+const readAddress = (): Promise<Address | null> =>
+  Notifications.getDevicePushTokenAsync()
+    .catch(() => null)
+    .then(toAddress);
 
 function toPermission(
   status: Pick<Notifications.NotificationPermissionsStatus, "granted" | "canAskAgain">,
@@ -110,10 +113,33 @@ function tellMacs(
   }
 }
 
+/** After a Mac did not take the change, although it is connected. */
+const TELL_AGAIN_AFTER_MS = 30_000;
+
+/** Reads the address again when Apple changes it, and when a connection may bring the first one. */
+function useCurrentAddress(isAllowed: boolean, isOnline: boolean): Address | null {
+  const address = useAtomValue(addressAtom);
+  const setAddress = useAtomSet(addressAtom);
+  const isMissing = isAllowed && isOnline && address === null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Apple decides when the address changes and iOS only tells listeners.
+  useEffect(() => {
+    if (!isAllowed) return;
+    const keep = (found: Address | null) => {
+      if (found !== null) setAddress(found);
+    };
+    if (isMissing) void readAddress().then(keep);
+    // Takes what the listener is given: asking iOS again would call the listener again.
+    const listener = Notifications.addPushTokenListener((token) => keep(toAddress(token)));
+    return () => listener.remove();
+  }, [isAllowed, isMissing, setAddress]);
+  return address;
+}
+
 /** Keeps every connected Mac's entry for this phone right. Mounted once, with the first tab. */
 export function useKeepMacsInformed(): void {
   const permission = useAtomValue(permissionAtom);
-  const address = useAtomValue(addressAtom);
+  const connected = useAtomValue(connectedEnvironmentIdsAtom);
+  const address = useCurrentAddress(permission === "on", connected.length > 0);
   const results = useWantsResults();
   const configs = useAtomValue(environmentServerConfigsAtom);
   const cards = useAtomValue(cardAddressesAtom);
@@ -125,15 +151,24 @@ export function useKeepMacsInformed(): void {
   useEffect(() => {
     if (permission === "checking" || permission === "unasked") return;
     if (permission === "on" && address === null) return;
+    let isCurrent = true;
+    const again = new Set<ReturnType<typeof setTimeout>>();
+    const save = async (environmentId: EnvironmentId, phones: Phones) => {
+      const result = await update({ environmentId, input: { patch: { phonesToTell: phones } } });
+      if (result._tag !== "Failure" || !isCurrent) return;
+      again.add(setTimeout(() => void save(environmentId, phones), TELL_AGAIN_AFTER_MS));
+    };
     void loadOrCreateAgentAwarenessDeviceId().then((id) => {
       const mineOn = (environmentId: EnvironmentId) => {
         if (permission !== "on" || address === null) return null;
         return { ...address, results, card: cards.get(environmentId) ?? null };
       };
-      tellMacs(configs, id, mineOn, (environmentId, phones) =>
-        update({ environmentId, input: { patch: { phonesToTell: phones } } }),
-      );
+      tellMacs(configs, id, mineOn, save);
     });
+    return () => {
+      isCurrent = false;
+      for (const timer of again) clearTimeout(timer);
+    };
   }, [permission, address, results, configs, cards, update]);
 }
 

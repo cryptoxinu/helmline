@@ -1,3 +1,4 @@
+import { dispatchModeNow, tellUnsendable } from "../fork/adapters/outbox";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { trimMessageText } from "@t3tools/shared/model";
 import { changeRequestTermKind } from "../lib/changeRequestTerm";
@@ -1060,7 +1061,7 @@ export function createThreadOutboxDelivery(): {
         runtimeMode: sendSettings.runtimeMode,
         interactionMode: sendSettings.interactionMode,
         createdAt: queuedMessage.createdAt,
-        dispatchMode: queuedMessage.dispatchMode ?? "start",
+        dispatchMode: dispatchModeNow(queuedMessage, thread.latestRun?.requestedAt),
         ...(queuedMessage.freshContext ? { freshContext: true } : {}),
         resendAfterSocketLoss: false,
       },
@@ -1492,6 +1493,7 @@ export function createThreadOutboxDelivery(): {
             m(msg("Archived threads can't receive messages. Unarchive the thread to send this.")),
           );
         }
+        tellUnsendable(nextQueuedMessage.text);
         return yield* removeQueuedMessage(
           "[thread-outbox] failed to remove message for a missing thread",
         );

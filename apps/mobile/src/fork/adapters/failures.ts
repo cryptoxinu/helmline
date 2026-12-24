@@ -1,17 +1,20 @@
 // What went wrong with something a person did to a thread, in words.
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
-  isAtomCommandInterrupted,
   isAtomCommandOutcomeUnknown,
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 
-/** @returns what to say, or null when it worked or was called off */
+/**
+ * A reply that was lost with the connection counts as interrupted, and nothing else interrupts what
+ * these commands do: they have no way to be called off.
+ * @returns what to say, or null when it worked
+ */
 export function failureInWords(
   result: AtomCommandResult<unknown, unknown>,
 ): { readonly title: string; readonly body: string } | null {
-  if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return null;
+  if (result._tag !== "Failure") return null;
   if (isAtomCommandOutcomeUnknown(result)) {
     return {
       title: "Your Mac may not have got that",

@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { TestClock } from "effect/testing";
 import type { Moment, Note, Phone } from "./contract.ts";
 import { PushError } from "./port.ts";
 import { makeWatch } from "./watch.ts";
@@ -59,7 +60,13 @@ it.effect("a question buzzes once, and the next one again", () =>
     yield* see(moment("question", "q1"));
     yield* see(moment("question", "q1"));
     assert.deepStrictEqual(mac.said, [
-      { title: "Fix the login", body: "Has a question for you", threadId: "t1", to: "p1" },
+      {
+        title: "Fix the login",
+        body: "Has a question for you",
+        threadId: "t1",
+        id: "q1",
+        to: "p1",
+      },
     ]);
     yield* see(moment("question", "q2"));
     assert.lengthOf(mac.said, 2);
@@ -124,5 +131,39 @@ it.effect("a phone without the app is forgotten, and a failure stops nobody else
     mac.answer = Effect.succeed("gone");
     yield* see(moment("question", "q2"));
     assert.lengthOf(mac.phones, 0);
+  }),
+);
+
+it.effect("what Apple did not take goes again while it still matters", () =>
+  Effect.gen(function* () {
+    const { mac, see } = setUp();
+    yield* see();
+    mac.answer = Effect.fail(new PushError({ cause: "offline" }));
+    yield* see(moment("question", "q1"));
+    yield* see(moment("question", "q1"));
+    assert.lengthOf(mac.said, 1);
+    yield* TestClock.adjust("30 seconds");
+    mac.answer = Effect.succeed("sent");
+    yield* see(moment("question", "q1"));
+    assert.lengthOf(mac.said, 2);
+    yield* TestClock.adjust("30 seconds");
+    yield* see(moment("question", "q1"));
+    assert.lengthOf(mac.said, 2);
+  }),
+);
+
+it.effect("what was answered meanwhile, or is ten minutes old, stays quiet", () =>
+  Effect.gen(function* () {
+    const { mac, see } = setUp();
+    yield* see();
+    mac.answer = Effect.fail(new PushError({ cause: "offline" }));
+    yield* see(moment("question", "q1"));
+    yield* TestClock.adjust("30 seconds");
+    yield* see();
+    assert.lengthOf(mac.said, 1);
+    yield* see(moment("question", "q2"));
+    yield* TestClock.adjust("10 minutes");
+    yield* see(moment("question", "q2"));
+    assert.lengthOf(mac.said, 2);
   }),
 );

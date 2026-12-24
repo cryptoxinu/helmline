@@ -70,6 +70,9 @@ const exportOptions = (team) => `<?xml version="1.0" encoding="UTF-8"?>
 </dict></plist>
 `;
 
+/** Xcode calls tools like rsync by name and breaks on another version of them, such as Homebrew's. */
+const APPLES_TOOLS = "PATH=/usr/bin:/bin:/usr/sbin:/sbin";
+
 /** Apple signs with a certificate that it keeps itself, so none has to be on this Mac. */
 function upload({ archive, folder, team, key, port, cli }) {
   const options = path.join(folder, "options.plist");
@@ -77,7 +80,15 @@ function upload({ archive, folder, team, key, port, cli }) {
   const what = ["-exportArchive", "-archivePath", archive, "-exportOptionsPlist", options];
   const login = ["-authenticationKeyPath", key.file, "-authenticationKeyID", key.keyId];
   const rest = ["-authenticationKeyIssuerID", key.issuer, "-allowProvisioningUpdates"];
-  const argv = ["xcodebuild", ...what, "-exportPath", path.join(folder, "out"), ...login, ...rest];
+  const argv = [
+    APPLES_TOOLS,
+    "xcodebuild",
+    ...what,
+    "-exportPath",
+    path.join(folder, "out"),
+    ...login,
+    ...rest,
+  ];
   return runIsolated({ argv, port, cli });
 }
 

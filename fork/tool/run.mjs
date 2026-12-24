@@ -27,7 +27,8 @@ export function isolatedEnvironment({ env, home, port, cli, set = {} }) {
     XDG_DATA_HOME: path.join(home, ".local/share"),
     XDG_STATE_HOME: path.join(home, ".local/state"),
     // Downloaded packages only; shared between runs so that an install is not repeated.
-    npm_config_store_dir: path.join(cacheDir(env), "pnpm-store"),
+    // pnpm 11 and later read only names with its own prefix.
+    pnpm_config_store_dir: path.join(cacheDir(env), "pnpm-store"),
     npm_config_cache: path.join(cacheDir(env), "npm"),
     PLAYWRIGHT_BROWSERS_PATH: path.join(cacheDir(env), "browsers"),
     // Downloaded crates, for the desktop app's native helpers.

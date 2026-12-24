@@ -12,6 +12,9 @@ import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { MOVES_BETWEEN_ACCOUNTS } from "../capabilities/vendors.ts";
 import type { Account } from "../contract.ts";
 
+export const offers = ({ models }: ServerProvider, model: string): boolean =>
+  models.some(({ slug, aliases }) => [slug, ...(aliases ?? [])].includes(model));
+
 /** What the thread would run on `provider`: its own model if offered, else the usual one there. */
 export function selectionOn(
   provider: ServerProvider,
@@ -19,10 +22,7 @@ export function selectionOn(
   fallback: ModelSelection | null,
 ): ModelSelection | null {
   const { instanceId, models } = provider;
-  const offered = models.some(({ slug, aliases }) =>
-    [slug, ...(aliases ?? [])].includes(thread.model),
-  );
-  if (offered) return { ...thread, instanceId };
+  if (offers(provider, thread.model)) return { ...thread, instanceId };
   if (fallback?.instanceId === instanceId) return fallback;
   const model = models.find(({ isDefault }) => isDefault) ?? models[0];
   return model ? { instanceId, model: model.slug } : null;

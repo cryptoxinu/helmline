@@ -15,7 +15,7 @@ npm install --global "$(node -p "require('./package.json').packageManager")"
 
 Copy `signed/Helmline.app` from that folder to Applications.
 
-**What `--sign` does.** It uses a certificate for apps that is on this Mac: a Developer ID if there is one, else the one Xcode made for your Apple account (Xcode, Settings, Accounts). With certificates of several teams, look at the result with `codesign -dv`. A signed copy carries your name or your company's, so keep it to yourself.
+**What `--sign` needs.** A certificate on this Mac: `security find-identity -v -p codesigning` must list one before you build. If it lists none: Xcode, Settings, Accounts, Manage Certificates, +, Apple Development. The tool uses a Developer ID if there is one, else an Apple Development certificate. With certificates of several teams, look at the result with `codesign -dv`. A signed copy carries your name or your company's, so keep it to yourself.
 
 **Without `--sign`** the app works, but macOS remembers what you allowed by signature, and an app without one is a new program after every build. Then macOS asks for the keychain again, and **Helmline waits, without a window, until you answer**. A signed copy asks once: enter your Mac's password and choose Always Allow.
 
@@ -32,7 +32,7 @@ First [put the app on it](APPLE-SETUP.md). The phone reaches the Mac over your o
 3. In that console, under DNS, switch on MagicDNS and HTTPS certificates. In Helmline on the Mac: Settings, Sharing & access, Tailscale HTTPS.
 4. On the Mac: Settings, **Connect iPhone**. On the phone: Settings, Environments, +, and scan the code. A code works once, for five minutes.
 
-Keep the Mac awake: System Settings, Battery or Energy, prevent sleeping when the display is off.
+Helmline keeps the Mac awake while agents work. To reach it at other times too, prevent sleeping in System Settings, Battery or Energy. With the lid closed, a laptop sleeps anyway.
 
 A phone that you paired can do what you can do in the app. To remove one: Settings, Sharing & access.
 
@@ -63,7 +63,7 @@ What is left on each account is at the bottom of the sidebar and under Usage, Li
 When an account runs out in the middle of a thread, the thread goes on with another account by itself. Settings, Threads, Usage limits has two switches for it, both on:
 
 - **Switch to another account:** the same provider and the same model.
-- **Switch to another provider:** only when no account of the same provider has room. The other company's agent then gets the conversation so far. Turn this off before you work on something that only one company may see.
+- **Switch to another provider:** when no other account of the same provider can take over: none has room or offers the model, or the first switch is off. The other company's agent then gets the conversation so far. Turn this off before you work on something that only one company may see.
 
 On the phone the same two switches are on the Accounts tab.
 

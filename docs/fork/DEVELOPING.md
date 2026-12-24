@@ -54,4 +54,4 @@ The comparison fails when a test fails that passes upstream, and when a test no 
 
 ## What an update costs
 
-`./fk replay <tag> ...` tries today's rules on past releases. [The last report](../../fork/reports/hook-replay.json) names the rules that did not fit.
+[This report](../../fork/reports/hook-replay.json) shows how the first rules, without patches, fit upstream's releases before the one we started from.

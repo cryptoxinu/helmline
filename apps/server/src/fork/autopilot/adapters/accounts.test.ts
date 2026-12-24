@@ -7,7 +7,7 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
-import { toAccounts } from "./accounts.ts";
+import { offers, toAccounts } from "./accounts.ts";
 
 const provider = (driver: string, windows: Record<string, number>): ServerProvider => ({
   instanceId: ProviderInstanceId.make(driver),
@@ -73,6 +73,15 @@ it("takes Auto as the fallback of a default that is used up, for agents and work
       providers,
       now: 0,
     }).selection?.instanceId;
+  const signedOut = { ...open, auth: { status: "unauthenticated" as const } };
   assert.equal(choose(full, spent, open), auto.instanceId);
+  assert.equal(choose(full, signedOut, { ...open, models: [] }, open), auto.instanceId);
+  assert.equal(choose(full, signedOut), full.instanceId);
   assert.equal(choose(full, spent), full.instanceId);
+});
+
+it("does not take the saved fallback for proof that an account offers the model", () => {
+  const candidate = provider("claudeAgent", { five_hour: 10 });
+  assert.isTrue(offers(candidate, "claude-one"));
+  assert.isFalse(offers(candidate, "claude-unknown"));
 });

@@ -58,8 +58,8 @@ export function connect(key, { request = fetch, now = Date.now } = {}) {
     // Apple's filter also finds ids that only begin the same way.
     const apps = await get("apps", { "filter[bundleId]": bundleId });
     const app = apps.find(({ attributes }) => attributes.bundleId === bundleId);
+    await register(bundleId, name);
     if (!app) {
-      await register(bundleId, name);
       throw new Error(
         `App Store Connect has no app ${bundleId}. Make it there once: Apps, +, New App; ` +
           `docs/fork/APPLE-SETUP.md has the steps`,

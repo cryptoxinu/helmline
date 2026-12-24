@@ -10,7 +10,7 @@ import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementSer
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import { standIn } from "../contract.ts";
-import { toAccounts } from "./accounts.ts";
+import { offers, toAccounts } from "./accounts.ts";
 import { vendorOfAuto } from "./autoEntry.ts";
 import { EmptiedAccounts, layerEmptied } from "./emptied.ts";
 
@@ -47,16 +47,17 @@ const makeChoose = Effect.fnUntraced(function* (
     if (vendor === null) return selection;
     const providers = yield* registry.getProviders;
     const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
-    const accounts = toAccounts({
-      // An account that really has this name is itself.
-      providers: providers.filter(({ driver }) => driver === vendor),
+    // An account that really has this name is itself.
+    if (providers.some(({ instanceId }) => instanceId === selection.instanceId)) return selection;
+    const offering = toAccounts({
+      providers: providers.filter(
+        (provider) => provider.driver === vendor && offers(provider, selection.model),
+      ),
       settings,
       projectId: place.projectId,
       thread: selection,
     });
-    if (accounts.some(({ id }) => id === selection.instanceId)) return selection;
     const now = DateTime.toEpochMillis(yield* DateTime.now);
-    const offering = accounts.filter(({ model }) => model === selection.model);
     // With none ready, the first one says for itself what is wrong with it.
     const chosen = standIn({ ...place, accounts: offering, emptied, now }) ?? offering[0];
     const provider = providers.find(({ instanceId }) => instanceId === chosen?.id);

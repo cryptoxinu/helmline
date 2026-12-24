@@ -68,7 +68,7 @@ describe("the entry for all accounts of a vendor", () => {
     });
     const entry = withAutoEntries([one, two])[2]!;
     assert.deepEqual(entry.skills, [skill("shared")]);
-    assert.deepEqual(entry.workspaceSnapshots, [at("/shop", "both"), at("/other", "alone")]);
+    assert.deepEqual(entry.workspaceSnapshots, [at("/shop", "both")]);
   });
 
   it("speaks for the first account that works", () => {
@@ -84,7 +84,7 @@ describe("the entry for all accounts of a vendor", () => {
     assert.deepEqual(withAutoEntries(list), list);
   });
 
-  it.effect("asks a real account when a client asks about the entry", () =>
+  it.effect("asks the real accounts when a client asks about the entry", () =>
     Effect.gen(function* () {
       const asked: Array<string> = [];
       const plain = yield* ProviderRegistry.ProviderRegistry;
@@ -100,7 +100,7 @@ describe("the entry for all accounts of a vendor", () => {
       const [, , entry] = yield* registry.getProviders;
       const after = yield* registry.refreshInstance(entry!.instanceId);
       yield* registry.refreshInstance(second.instanceId);
-      assert.deepEqual(asked, ["claudeAgent", "second"]);
+      assert.deepEqual(asked, ["claudeAgent", "second", "second"]);
       assert.deepEqual(idsOf(after), idsOf([first, second, entry!]));
     }).pipe(Effect.provide(ProviderRegistry.layerEmpty)),
   );

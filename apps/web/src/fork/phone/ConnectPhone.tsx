@@ -58,10 +58,9 @@ function CodeCard(props: { readonly code: PairingCode; readonly onRenew: () => v
   );
 }
 
-export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
-  const { wayIn, isLooking, phones, makeCode } = props.pairing;
+/** One code at a time, from the click until the phone is in. */
+function useCode({ phones, openCodes, makeCode }: PhonePairing) {
   const [state, setState] = useState<State>({ is: "closed" });
-  const openSharing = useOpenSharing();
   // Counts what was asked for, so that an answer to an earlier question is not taken for this one.
   const asked = useRef(0);
 
@@ -77,7 +76,16 @@ export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
     if (question !== asked.current) return;
     setState(code === null ? { is: "failed" } : { is: "shown", code, known });
   };
-  const joined = state.is === "shown" ? phones.find(({ id }) => !state.known.has(id)) : undefined;
+  // Another phone can come in through another code; this one is still open then.
+  const isUsed = state.is === "shown" && !openCodes.has(state.code.id);
+  const joined = isUsed ? phones.find(({ id }) => !state.known.has(id)) : undefined;
+  return { state, joined, show, close };
+}
+
+export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
+  const { wayIn, isLooking, phones } = props.pairing;
+  const { state, joined, show, close } = useCode(props.pairing);
+  const openSharing = useOpenSharing();
   const names = [...new Set(phones.map(({ name }) => name))];
   return (
     <SettingsRow

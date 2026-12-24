@@ -16,7 +16,8 @@ const row = (changes: Partial<PhonePairing>) => (
         wayIn: "tailscale",
         isLooking: false,
         phones: [],
-        makeCode: async () => ({ link: "helmline://pair", endsAt: ENDS }),
+        openCodes: new Set(),
+        makeCode: async () => ({ id: "code", link: "helmline://pair", endsAt: ENDS }),
         ...changes,
       }}
     />
@@ -25,11 +26,13 @@ const row = (changes: Partial<PhonePairing>) => (
 const connect = () => userEvent.click(page.getByRole("button", { name: "Connect iPhone" }));
 
 it("shows a code with the way to its scanner, and says when the phone is in", async () => {
-  const makeCode = async () => ({ link: "helmline://pair", endsAt: ENDS });
+  const makeCode = async () => ({ id: "code", link: "helmline://pair", endsAt: ENDS });
   await using screen = await render(row({ makeCode }));
   await connect();
   await expect.element(page.getByRole("img", { name: "Pairing code" })).toBeInTheDocument();
   await expect.element(page.getByText(/Tailscale must be on/)).toBeVisible();
+  await screen.rerender(row({ makeCode, phones: [PHONE], openCodes: new Set(["code"]) }));
+  await expect.element(page.getByText("My phone is connected")).not.toBeInTheDocument();
   await screen.rerender(row({ makeCode, phones: [PHONE] }));
   await expect.element(page.getByText("My phone is connected")).toBeVisible();
 });
@@ -46,7 +49,7 @@ it("offers another code when one has expired or could not be made", async () => 
   const makeCode = vi
     .fn<() => Promise<PairingCode | null>>()
     .mockResolvedValueOnce(null)
-    .mockResolvedValue({ link: "helmline://pair", endsAt: 0 });
+    .mockResolvedValue({ id: "code", link: "helmline://pair", endsAt: 0 });
   await using _screen = await render(row({ makeCode }));
   await connect();
   await userEvent.click(page.getByRole("button", { name: "Try again" }));
@@ -61,8 +64,8 @@ it("shows the code that was asked for last when an earlier one arrives late", as
   await connect();
   await userEvent.keyboard("{Escape}");
   await connect();
-  answers[0]?.({ link: "helmline://first", endsAt: 0 });
-  answers[1]?.({ link: "helmline://second", endsAt: ENDS });
+  answers[0]?.({ id: "code", link: "helmline://first", endsAt: 0 });
+  answers[1]?.({ id: "code", link: "helmline://second", endsAt: ENDS });
   await expect.element(page.getByRole("img", { name: "Pairing code" })).toBeInTheDocument();
   await expect.element(page.getByText("This code has expired.")).not.toBeInTheDocument();
 });

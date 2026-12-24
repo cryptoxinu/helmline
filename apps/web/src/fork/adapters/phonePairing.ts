@@ -21,6 +21,7 @@ import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 
 export interface PairingCode {
+  readonly id: string;
   /** What the phone reads from the picture. */
   readonly link: string;
   /** Epoch milliseconds. */
@@ -35,6 +36,8 @@ export interface PhonePairing {
   /** The ways in, or the phones that are in already, are not known yet. */
   readonly isLooking: boolean;
   readonly phones: ReadonlyArray<{ readonly id: string; readonly name: string }>;
+  /** The codes that were made and that nobody has used yet, by id. */
+  readonly openCodes: ReadonlySet<string>;
   /** @returns null when it could not be made */
   readonly makeCode: () => Promise<PairingCode | null>;
 }
@@ -67,7 +70,8 @@ export function usePhonePairing(): PhonePairing | null {
     (endpoint) => endpoint.status === "available" && isQrShareableEndpoint(endpoint),
   );
   const way = RANKS.flatMap((isIt) => ways.find(isIt) ?? [])[0];
-  const sessions = access.data?.type === "snapshot" ? access.data.payload.clientSessions : [];
+  const { clientSessions: sessions = [], pairingLinks = [] } =
+    access.data?.type === "snapshot" ? access.data.payload : {};
   return {
     wayIn: way === undefined ? null : wayOf(way),
     isLooking:
@@ -75,6 +79,7 @@ export function usePhonePairing(): PhonePairing | null {
     phones: sessions
       .filter(({ client }) => client.deviceType === "mobile" || client.deviceType === "tablet")
       .map(({ sessionId, client }) => ({ id: sessionId, name: client.label ?? "iPhone" })),
+    openCodes: new Set(pairingLinks.map(({ id }) => id)),
     makeCode: async () => {
       if (way === undefined) return null;
       const made = await create({
@@ -87,8 +92,9 @@ export function usePhonePairing(): PhonePairing | null {
         },
       });
       if (made._tag !== "Success") return null;
-      const { credential, expiresAt } = made.value;
+      const { id, credential, expiresAt } = made.value;
       return {
+        id,
         link: buildPairingAppLink(resolveDesktopPairingUrl(way.httpBaseUrl, credential)),
         endsAt: DateTime.toEpochMillis(expiresAt),
       };

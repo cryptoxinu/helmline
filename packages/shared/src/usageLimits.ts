@@ -161,7 +161,17 @@ export function resolveNewThreadModelSelection(input: {
       (entry) =>
         fallbackSelection.instanceId === entry.driver + ANY_ACCOUNT &&
         entry.enabled &&
-        !exhaustedUsageWindow(entry, input.now, fallbackSelection.model),
+        entry.installed &&
+        entry.auth.status !== "unauthenticated" &&
+        isProviderAvailable(entry) &&
+        entry.models.some(({ slug }) => slug === fallbackSelection.model) &&
+        !exhaustedUsageWindow(entry, input.now, fallbackSelection.model) &&
+        (!input.settings ||
+          resolveProjectProviderInstanceEnabled(
+            input.settings,
+            input.projectId ?? null,
+            entry.instanceId,
+          )),
     );
   if (
     !provider ||

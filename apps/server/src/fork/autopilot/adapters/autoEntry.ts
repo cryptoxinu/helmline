@@ -23,6 +23,10 @@ export const vendorOfAuto = (id: string): string | null =>
 const isUsable = ({ enabled, installed, status }: ServerProvider) =>
   enabled && installed && status === "ready";
 
+/** The accounts a thread may land on; with none, the first one speaks for itself. */
+const usableOf = (accounts: ReadonlyArray<ServerProvider>) =>
+  accounts.filter((account, index) => index === 0 || isUsable(account));
+
 /** Every model that at least one account offers, in the order of the first account. */
 function modelsOf(accounts: ReadonlyArray<ServerProvider>): ServerProvider["models"] {
   const bySlug = new Map(
@@ -38,13 +42,14 @@ const common = <T extends { readonly name: string }>(lists: ReadonlyArray<Readon
     lists.every((list) => list.some((other) => other.name === name)),
   );
 
-/** The same for one folder; an account that has not looked into it says nothing against it. */
+/** The same for one folder, as soon as every account has looked into it. */
 function workspacesOf(accounts: ReadonlyArray<ServerProvider>) {
-  return accounts[0]?.workspaceSnapshots?.map((snapshot) => {
+  return accounts[0]?.workspaceSnapshots?.flatMap((snapshot) => {
     const all = accounts.flatMap(
       ({ workspaceSnapshots = [] }) =>
         workspaceSnapshots.find(({ cwd }) => cwd === snapshot.cwd) ?? [],
     );
+    if (all.length < accounts.length) return [];
     return {
       ...snapshot,
       skills: common(all.map(({ skills }) => skills)),
@@ -61,7 +66,7 @@ function entryFor(
 ): ServerProvider {
   const { showInteractionModeToggle, reportsContextWindow, supportedRuntimeModes } = first;
   const { supportsConversationRollback, workspaceRescannedAt } = first;
-  const usable = accounts.filter((account) => account === first || isUsable(account));
+  const usable = usableOf(accounts);
   const workspaceSnapshots = workspacesOf(usable);
   return {
     instanceId: autoId(vendor),
@@ -110,25 +115,38 @@ export function withAutoEntries(
 /** The provider list as a phone or the Mac gets it. The rest of the server keeps the plain one. */
 export function withAuto(registry: Registry): Registry {
   const add = Effect.map(withAutoEntries);
-  /** The account that answers for the entry when a client asks about it by name. */
+  /** The accounts that answer for the entry when a client asks about it by name. */
   const real = (id: ProviderInstanceId) =>
     registry.getProviders.pipe(
       Effect.map((providers) => {
         const vendor = vendorOfAuto(id);
-        return (vendor === null ? undefined : accountsOf(providers, vendor)[0]?.instanceId) ?? id;
+        const isItself = vendor === null || providers.some(({ instanceId }) => instanceId === id);
+        const accounts = isItself ? [] : usableOf(accountsOf(providers, vendor));
+        return accounts.length === 0 ? [id] : accounts.map(({ instanceId }) => instanceId);
       }),
+    );
+  /** Asks each of them, and answers with the list as it is after the last. */
+  const askAll = <E>(
+    id: ProviderInstanceId,
+    ask: (id: ProviderInstanceId) => Effect.Effect<ReadonlyArray<ServerProvider>, E>,
+  ) =>
+    real(id).pipe(
+      Effect.flatMap((ids) => Effect.forEach(ids, ask, { concurrency: "unbounded" })),
+      Effect.flatMap((lists) =>
+        lists.length === 1 ? Effect.succeed(lists[0]!) : registry.getProviders,
+      ),
+      add,
     );
   return {
     ...registry,
     getProviders: add(registry.getProviders),
     streamChanges: registry.streamChanges.pipe(Stream.map(withAutoEntries)),
     refresh: (driver) => add(registry.refresh(driver)),
-    refreshInstance: (id) => real(id).pipe(Effect.flatMap(registry.refreshInstance), add),
+    refreshInstance: (id) => askAll(id, registry.refreshInstance),
     reloadSecretsAndRefresh: (id) => add(registry.reloadSecretsAndRefresh(id)),
     refreshWorkspaceSnapshot: (input) =>
-      real(input.instanceId).pipe(
-        Effect.flatMap((instanceId) => registry.refreshWorkspaceSnapshot({ ...input, instanceId })),
-        add,
+      askAll(input.instanceId, (instanceId) =>
+        registry.refreshWorkspaceSnapshot({ ...input, instanceId }),
       ),
   };
 }

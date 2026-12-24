@@ -54,10 +54,14 @@ const STILL_OPEN =
 
 /** Nearly a week away, the day of the week alone could also mean today. */
 function untilWhen(until: number, now: number): string {
-  const time = clockTime(until, now);
-  if (until - now < 6 * 24 * HOUR) return time;
-  const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(until);
-  return `${day}, ${time}`;
+  if (until - now < 6 * 24 * HOUR) return clockTime(until, now);
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(until);
 }
 
 /** What the switch says below its name. */

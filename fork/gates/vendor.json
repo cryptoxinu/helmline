@@ -168,6 +168,18 @@
       "why": "the rule that takes it out"
     },
     {
+      "rule": "vendor-repo",
+      "path": "fork/tool/models.mjs",
+      "match": "pingdotgg/t3code|t3code/main",
+      "why": "where the list of models is taken from"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "fork/tool/models.mjs",
+      "match": "pingdotgg/t3code|t3code/main",
+      "why": "where the list of models is taken from"
+    },
+    {
       "rule": "brand-name",
       "path": "fork/rules/identity.mjs",
       "why": "the rule that takes it out"

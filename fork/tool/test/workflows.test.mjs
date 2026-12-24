@@ -5,8 +5,8 @@ import * as path from "node:path";
 import { test } from "node:test";
 
 const FOLDER = path.resolve(import.meta.dirname, "../../../.github/workflows");
-/** The jobs of these push a branch, open a pull request or an issue; nothing else may write. */
-const MAY_WRITE = ["fork-baseline.yml", "fork-radar.yml", "fork-sync.yml"];
+/** The jobs of these push a branch or a list, open a pull request or an issue; nothing else may write. */
+const MAY_WRITE = ["fork-baseline.yml", "fork-models.yml", "fork-radar.yml", "fork-sync.yml"];
 
 const workflows = fs.readdirSync(FOLDER).map((name) => ({
   name,

@@ -87,12 +87,12 @@ const exampleEnvironment = () => {
 const lookups = (n) => {
   const [owner, repo] = n.repo.split("/");
   return [
-    // The list of models comes with the app; upstream's copy on its main branch is never fetched.
+    // The list of models is read from this repository, which the workflow "Models" keeps current.
     critical(
-      "model-list-bundled",
+      "model-list-ours",
       "apps/server/src/provider/ModelManifest.ts",
-      "export const layer = Layer.effect(ModelManifest, make);",
-      "export const layer = layerBundledOnly;",
+      "https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/provider/model-manifest.json",
+      `https://raw.githubusercontent.com/${n.repo}/main/fork/models/models.json`,
     ),
     critical(
       "update-feed",

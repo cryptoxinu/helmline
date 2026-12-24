@@ -14,6 +14,7 @@ import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
 import { ios } from "./ios.mjs";
 import { mac } from "./mac.mjs";
+import { latest, LIST } from "./models.mjs";
 import * as pii from "./pii.mjs";
 import { collect, digest } from "./radar.mjs";
 import { testflight } from "./testflight/index.mjs";
@@ -316,6 +317,18 @@ const COMMANDS = {
       const days = Number(values.days ?? 7);
       const collected = await collect(sources, { days, now: Date.now(), fetch, token });
       process.stdout.write(digest(collected));
+      return 0;
+    },
+  },
+
+  models: {
+    help: "takes over upstream's list of models when it is newer than ours",
+    async run() {
+      const file = path.join(FORK, LIST);
+      const ours = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : undefined;
+      const list = await latest(ours, { fetch });
+      if (list) fs.writeFileSync(file, list.text);
+      console.log(list ? `models: the list of ${list.date}` : "models: ours is the newest");
       return 0;
     },
   },

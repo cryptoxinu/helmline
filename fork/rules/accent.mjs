@@ -58,6 +58,19 @@ export const edits = [
     "--update-foreground: var(--color-blue-400);",
     "--update-foreground: var(--foreground);",
   ),
+  // Upstream's second button is the colour of the card it lies on, so only its words show.
+  anchored(
+    "accent-light-second-button",
+    PALETTES,
+    `secondary: "#fafafa",\n  secondaryForeground: "#27272a"`,
+    `secondary: "#ebebee",\n  secondaryForeground: "#27272a"`,
+  ),
+  anchored(
+    "accent-dark-second-button",
+    PALETTES,
+    `secondary: "#111111",\n  secondaryForeground: "#f5f5f5"`,
+    `secondary: "#2a2a2a",\n  secondaryForeground: "#f5f5f5"`,
+  ),
   // A white knob on a white track would hide which way the switch is.
   anchored(
     "accent-phone-switch",

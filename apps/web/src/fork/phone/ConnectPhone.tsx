@@ -1,5 +1,5 @@
 // Settings: the code that connects a phone, one click away, with the way to its scanner beside it.
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useOpenSharing } from "../adapters/navigation";
 import {
@@ -20,6 +20,7 @@ type State =
 const NEEDS = {
   tailscale: "Tailscale must be on, on the iPhone too.",
   sameNetwork: "The iPhone must be on the same Wi-Fi as this Mac.",
+  vpn: "The iPhone must be on the same VPN as this Mac.",
 } as const;
 
 function Steps(props: { readonly need: string }) {
@@ -61,15 +62,20 @@ export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
   const { wayIn, isLooking, phones, makeCode } = props.pairing;
   const [state, setState] = useState<State>({ is: "closed" });
   const openSharing = useOpenSharing();
+  // Counts what was asked for, so that an answer to an earlier question is not taken for this one.
+  const asked = useRef(0);
 
+  const close = () => {
+    asked.current += 1;
+    setState({ is: "closed" });
+  };
   const show = async () => {
+    const question = ++asked.current;
     const known = new Set(phones.map(({ id }) => id));
     setState({ is: "making" });
     const code = await makeCode();
-    // Closed in the meantime: then it stays closed.
-    setState((now) =>
-      now.is !== "making" ? now : code === null ? { is: "failed" } : { is: "shown", code, known },
-    );
+    if (question !== asked.current) return;
+    setState(code === null ? { is: "failed" } : { is: "shown", code, known });
   };
   const joined = state.is === "shown" ? phones.find(({ id }) => !state.known.has(id)) : undefined;
   const names = [...new Set(phones.map(({ name }) => name))];
@@ -92,10 +98,7 @@ export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
         )
       }
     >
-      <Dialog
-        open={state.is !== "closed"}
-        onOpenChange={(open) => open || setState({ is: "closed" })}
-      >
+      <Dialog open={state.is !== "closed"} onOpenChange={(open) => open || close()}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -106,7 +109,7 @@ export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
             {joined !== undefined ? (
               <div className="flex items-center justify-between gap-4 text-sm">
                 Your threads are on the phone now.
-                <Button size="sm" onClick={() => setState({ is: "closed" })}>
+                <Button size="sm" onClick={close}>
                   Done
                 </Button>
               </div>

@@ -1,16 +1,36 @@
 # The iPhone app through TestFlight
 
-GitHub builds the app. Your Mac signs it and sends it to Apple. Your keys never leave the Mac, and none is on GitHub.
+GitHub builds the app in your fork. Your Mac signs it and sends it to Apple. Your keys never leave the Mac, and none is on GitHub.
 
-You need a paid Apple Developer membership and Xcode on the Mac.
+You need a paid Apple Developer membership, Xcode on the Mac, and [GitHub's command-line tool](https://cli.github.com), signed in.
 
-## Once
+## First: your own identifiers
+
+Apple gives an app identifier to one team only, so the ones in this repository work for nobody else.
+
+1. Fork this repository on GitHub, with all branches and tags, and clone your fork. On the fork's Actions page, switch the workflows on.
+2. In `fork/identity.json`, change `bundleId` to one of your own, such as `com.yourname.helmline`, and `repo` to `<you>/<your fork>`.
+3. Commit that, and have every file written again with it:
+
+   ```
+   git clone https://github.com/pingdotgg/t3code.git ../t3code     # upstream's code; it is only read
+   ./fk setup
+   ./fk rebase --upstream ../t3code                                # prints the name of a branch, candidate/rules-…
+   git merge --ff-only candidate/rules-…
+   ./fk verify && git push origin 'refs/tags/base/*' main
+   ```
+
+4. The push starts the workflow "iPhone app". It takes up to an hour. If it does not start, start it by hand on `main`.
+
+Below, `<id>` is your `bundleId`.
+
+## Once, with Apple
 
 1. **Your team id.** [developer.apple.com/account](https://developer.apple.com/account), Membership details: ten letters and digits.
 2. **A key for sending the app.** [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api), Users and Access, Integrations, App Store Connect API, Team Keys. Make one with the role **Admin**; a lesser role cannot use the certificate that Apple keeps for you. Download it, which works only once, and copy the **Issuer ID** above the list.
-3. **Register the app's identifier.** Run the command below. It registers `com.cryptoxinu.helmline` and then stops, because the app is not there yet. In a copy of this project of your own, set another `bundleId` in `fork/identity.json` first; an identifier belongs to one team.
+3. **Register the identifiers.** Run the command under "Each time". It registers `<id>`, `<id>.sharing` and `<id>.widgets` and then stops, because the app is not there yet.
 4. **The app itself.** App Store Connect, Apps, +, New App: iOS, any name that is free, your language, the identifier from step 3, any SKU. Under User Access, choose **Limited Access** and only the people who may see it; admins of the account always can. Nothing else has to be filled in.
-5. **The app group,** through which the app fills its widget and the Lock Screen card. [developer.apple.com/account](https://developer.apple.com/account/resources/identifiers/list/applicationGroup), Identifiers, App Groups, +: `group.com.cryptoxinu.helmline`. Then open each of the three identifiers (`com.cryptoxinu.helmline`, and the same with `.widgets` and `.sharing`), App Groups, Edit, and choose the group. Apple has no way to do this with a key.
+5. **The app group,** through which the app fills its widget and the Lock Screen card. [developer.apple.com/account](https://developer.apple.com/account/resources/identifiers/list/applicationGroup), Identifiers, App Groups, +: `group.<id>`. Then open each of the three identifiers of step 3, App Groups, Edit, and choose the group. Apple has no way to do this with a key.
 6. **Yourself as a tester.** After the first upload, on the app's TestFlight page: Internal Testing, +, make a group with automatic distribution and add yourself. The builds are marked for internal testing only, so Apple does not let them go to outside testers, and testers of your other apps do not get them. Then install Apple's TestFlight app on the iPhone and sign in with the same Apple Account.
 7. **A key for messages and the Lock Screen card.** This is another key than the one in step 2; [RUNNING.md](RUNNING.md) has the three steps.
 
@@ -20,9 +40,9 @@ You need a paid Apple Developer membership and Xcode on the Mac.
 ./fk testflight --key ~/path/AuthKey_XXXXXXXXXX.p8 --issuer <issuer id> --team <team id>
 ```
 
-It takes the newest archive that GitHub built from `main`, gives it your team and the next build number, checks it, has Xcode sign and send it, and waits until TestFlight has it. That is often a quarter of an hour, most of it Apple's. A build works for 90 days.
+It takes the newest archive that your fork built on GitHub from a commit of `main` that you have here, gives it your team and the next build number, checks it, has Xcode sign and send it, and waits until TestFlight has it. That is often a quarter of an hour, most of it Apple's. A build works for 90 days.
 
-`./fk testflight --rehearse` does all of it that needs no key and sends nothing. `--archive <folder>` uses an archive of your own, made with `./fk ios --out <folder>`.
+`./fk testflight --rehearse` does all of it that needs no key and sends nothing. To build on your Mac instead of GitHub, you need Xcode 27 and CocoaPods: `./fk install`, then `./fk ios --out <folder>`, and add `--archive <folder>/Helmline.xcarchive` to the command.
 
 ## When it stops
 
@@ -30,8 +50,8 @@ It takes the newest archive that GitHub built from `main`, gives it your team an
 | ------------------------------- | -------------------------------------------------------------------------------------- |
 | Apple does not accept this key  | The key, its file name or the issuer id do not belong together, or the key was revoked |
 | App Store Connect has no app    | Step 4                                                                                 |
-| The archive is not right        | A build of ours is broken; the lines below it say where                                |
+| The archive is not right        | It was built with other identifiers, or the build is broken; the lines below say which |
 | Something about cloud signing   | The key from step 2 does not have the role Admin                                       |
 | A required agreement is missing | Accept the new agreement on developer.apple.com                                        |
 | No profiles were found          | The app group of step 5 is missing, or one of the three identifiers is not in it       |
-| The app group is not available  | Another team has registered this identifier; use one of your own, as in step 3         |
+| The app group is not available  | Another team has registered this identifier; choose one of your own, as at the top     |

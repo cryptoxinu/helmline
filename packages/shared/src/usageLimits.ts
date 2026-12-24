@@ -2,6 +2,7 @@ import {
   type EnvironmentId,
   type ModelSelection,
   type ServerSettings,
+  ANY_ACCOUNT,
   type ProjectId,
   resolveProjectProviderInstanceEnabled,
   type UsageLimitsReport,
@@ -153,9 +154,15 @@ export function resolveNewThreadModelSelection(input: {
   if (input.explicitSelection || !selection || !input.fallbackSelection) return unchanged;
   const provider = input.providers.find((entry) => entry.instanceId === selection.instanceId);
   const window = exhaustedUsageWindow(provider, input.now, selection.model);
-  const fallback = input.providers.find(
-    (entry) => entry.instanceId === input.fallbackSelection?.instanceId,
-  );
+  const fallbackSelection = input.fallbackSelection;
+  const fallback =
+    input.providers.find((entry) => entry.instanceId === fallbackSelection.instanceId) ??
+    input.providers.find(
+      (entry) =>
+        fallbackSelection.instanceId === entry.driver + ANY_ACCOUNT &&
+        entry.enabled &&
+        !exhaustedUsageWindow(entry, input.now, fallbackSelection.model),
+    );
   if (
     !provider ||
     !window ||

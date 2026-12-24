@@ -53,3 +53,21 @@ it("offers another code when one has expired or could not be made", async () => 
   await userEvent.click(page.getByRole("button", { name: "Show a new code" }));
   expect(makeCode).toHaveBeenCalledTimes(3);
 });
+
+it("shows the code that was asked for last when an earlier one arrives late", async () => {
+  const answers: Array<(code: PairingCode) => void> = [];
+  const makeCode = () => new Promise<PairingCode>((resolve) => answers.push(resolve));
+  await using _screen = await render(row({ makeCode }));
+  await connect();
+  await userEvent.keyboard("{Escape}");
+  await connect();
+  answers[0]?.({ link: "helmline://first", endsAt: 0 });
+  answers[1]?.({ link: "helmline://second", endsAt: ENDS });
+  await expect.element(page.getByRole("img", { name: "Pairing code" })).toBeInTheDocument();
+  await expect.element(page.getByText("This code has expired.")).not.toBeInTheDocument();
+});
+
+it("waits until it knows which phones are in already", async () => {
+  await using _screen = await render(row({ isLooking: true }));
+  await expect.element(page.getByRole("button", { name: "Connect iPhone" })).toBeDisabled();
+});

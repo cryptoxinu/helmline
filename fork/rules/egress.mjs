@@ -1,5 +1,5 @@
-// Where data would leave for upstream or for a company we did not choose. WP-04a adds the locks in
-// our own code and the tests; these rules make the shipped defaults silent and empty.
+// Where data would leave for upstream or for a company we did not choose. These rules make
+// the shipped defaults silent and empty.
 const critical = (id, file, before, after, sites = 1) => ({
   kind: "critical",
   id,

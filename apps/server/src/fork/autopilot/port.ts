@@ -19,6 +19,8 @@ export interface StoppedThread {
 }
 
 export interface AutopilotPort {
+  /** Kept by the sweep and read by "Auto", so that neither picks an account the other saw stop. */
+  readonly emptied: Map<string, number>;
   readonly preferences: Effect.Effect<Preferences>;
   readonly stoppedThreads: Effect.Effect<ReadonlyArray<StoppedThread>, AutopilotError>;
   /** Every account, with the model the thread would run there. */

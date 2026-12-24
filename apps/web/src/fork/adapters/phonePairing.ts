@@ -1,5 +1,6 @@
 // Makes the code that pairs a phone with this Mac, and hears when a phone has used it.
 import {
+  type AdvertisedEndpoint,
   AuthAccessReadScope,
   AuthAccessWriteScope,
   AuthStandardClientScopes,
@@ -16,7 +17,7 @@ import { authEnvironment } from "../../state/auth";
 import { desktopNetworkAccessStateAtom } from "../../state/desktopNetworkAccess";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
-import { useEnvironmentScope } from "../../state/session";
+import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 
 export interface PairingCode {
@@ -26,15 +27,28 @@ export interface PairingCode {
   readonly endsAt: number;
 }
 
+export type WayIn = "tailscale" | "sameNetwork" | "vpn";
+
 export interface PhonePairing {
   /** How a phone reaches this Mac; null when it cannot. */
-  readonly wayIn: "tailscale" | "sameNetwork" | null;
-  /** The ways in are not known yet. */
+  readonly wayIn: WayIn | null;
+  /** The ways in, or the phones that are in already, are not known yet. */
   readonly isLooking: boolean;
   readonly phones: ReadonlyArray<{ readonly id: string; readonly name: string }>;
   /** @returns null when it could not be made */
   readonly makeCode: () => Promise<PairingCode | null>;
 }
+
+const wayOf = ({ provider }: AdvertisedEndpoint): WayIn =>
+  provider.id === "tailscale" ? "tailscale" : provider.id === "vpn" ? "vpn" : "sameNetwork";
+
+/** The way that works from most places first; then the one that needs nothing on the phone. */
+const RANKS: ReadonlyArray<(endpoint: AdvertisedEndpoint) => boolean> = [
+  isTailscaleHttpsEndpoint,
+  (endpoint) => wayOf(endpoint) === "sameNetwork",
+  (endpoint) => wayOf(endpoint) === "tailscale",
+  () => true,
+];
 
 /** @returns null where no phone can be paired: in a browser, or without the right to let others in */
 export function usePhonePairing(): PhonePairing | null {
@@ -52,11 +66,12 @@ export function usePhonePairing(): PhonePairing | null {
   const ways = (network.data?.advertisedEndpoints ?? []).filter(
     (endpoint) => endpoint.status === "available" && isQrShareableEndpoint(endpoint),
   );
-  const way = ways.find(isTailscaleHttpsEndpoint) ?? ways[0];
+  const way = RANKS.flatMap((isIt) => ways.find(isIt) ?? [])[0];
   const sessions = access.data?.type === "snapshot" ? access.data.payload.clientSessions : [];
   return {
-    wayIn: way === undefined ? null : isTailscaleHttpsEndpoint(way) ? "tailscale" : "sameNetwork",
-    isLooking: network.isPending && network.data === null,
+    wayIn: way === undefined ? null : wayOf(way),
+    isLooking:
+      (network.isPending && network.data === null) || (access.isPending && access.data === null),
     phones: sessions
       .filter(({ client }) => client.deviceType === "mobile" || client.deviceType === "tablet")
       .map(({ sessionId, client }) => ({ id: sessionId, name: client.label ?? "iPhone" })),
@@ -64,7 +79,12 @@ export function usePhonePairing(): PhonePairing | null {
       if (way === undefined) return null;
       const made = await create({
         environmentId,
-        input: { scopes: [...AuthStandardClientScopes] },
+        // Nobody can hand on a right they do not have.
+        input: {
+          scopes: AuthStandardClientScopes.filter((scope) =>
+            readEnvironmentScope(environmentId, scope),
+          ),
+        },
       });
       if (made._tag !== "Success") return null;
       const { credential, expiresAt } = made.value;

@@ -22,7 +22,7 @@ Helmline Connect could not reach the host's tunnel (host is asleep/offline, Helm
 `cloudflared` connects outbound to Cloudflare on **TCP and UDP port 7844** (normal web traffic still works when 7844 is blocked).
 
 - **Tailscale exit node**: Run `tailscale set --exit-node=` on the host or allow outbound 7844 on the exit node.
-- **Work VPN / firewall**: Allow outbound TCP/UDP 7844, or bypass Helmline Connect by adding a direct Tailscale route ([Reach one machine several ways](./remote-access.md#reach-one-machine-several-ways)).
+- **Work VPN / firewall**: Allow outbound TCP/UDP 7844, or bypass Helmline Connect by adding a direct Tailscale route ([Reach one machine several ways](../fork/RUNNING.md)).
 
 ## The tunnel works, but Helmline does not answer
 
@@ -44,7 +44,7 @@ The issue is on the client device's network:
 
 1. Check for captive portals or dead Wi-Fi.
 2. Temporarily disable VPNs, firewalls, ad blockers, or DNS filters (on iPhone, test turning off Wi-Fi **Connectivity Assist**).
-3. Try another network or add a direct Tailscale route ([Reach one machine several ways](./remote-access.md#reach-one-machine-several-ways)).
+3. Try another network or add a direct Tailscale route ([Reach one machine several ways](../fork/RUNNING.md)).
 
 ## Sign-in, account, or link problems
 
@@ -52,8 +52,8 @@ The issue is on the client device's network:
 - **Helmline Connect disabled on host**: Turn on **Settings → Sharing & access → Helmline Connect** or run `helmline connect`.
 - **Link not yet applied**: Restart Helmline on the host (`helmline service restart` or restart desktop app).
 - **Expired session**: Sign out of Helmline Connect and sign back in.
-- **Waiting for device approval**: Approve the displayed code from an existing device or run `helmline auth connect-device approve <code>` on the host ([Approve new devices](./remote-access.md#approve-new-devices)).
-- **Machine limit reached**: Deregister an unused host or [link a paid T3 Chat account](./remote-access.md#more-machines-with-t3-chat), then restart the host.
+- **Waiting for device approval**: Approve the displayed code from an existing device or run `helmline auth connect-device approve <code>` on the host ([Approve new devices](../fork/RUNNING.md)).
+- **Machine limit reached**: Deregister an unused host or [link a paid T3 Chat account](../fork/RUNNING.md), then restart the host.
 
 ## The clock is off
 
@@ -61,7 +61,7 @@ Helmline Connect uses short-lived signed proofs. Enable automatic date and time 
 
 ## The host runs an older Helmline
 
-Update Helmline on the host machine ([Updating Helmline](./updating.md)).
+Update Helmline on the host machine ([Updating Helmline](../fork/RUNNING.md)).
 
 ## Helmline Connect returned an error
 

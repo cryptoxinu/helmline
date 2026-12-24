@@ -13,6 +13,10 @@ const HANDOFF_IMPORT = `} from "@t3tools/contracts";
 import {
   DEFAULT_VARIANT_CHOICE_ID,`;
 
+const LIMITS = "packages/shared/src/usageLimits.ts";
+const LIMITS_IMPORT =
+  "import {\n  type EnvironmentId,\n  type ModelSelection,\n  type ServerSettings,\n";
+
 const SOCKET_IMPORT = 'import { requestUrl } from "./requestUrl.ts";\n';
 const CATALOG_IMPORT = 'import { compareSemverVersions } from "@t3tools/shared/semver";\n';
 
@@ -30,6 +34,12 @@ export const edits = [
     RUNTIME,
     "const layerThreadLaunchProvided = ThreadLaunchService.layer.pipe(",
     "const layerThreadLaunchProvided = ForkServer.launchesWithAuto(ThreadLaunchService.layer).pipe(",
+  ),
+  anchored(
+    "auto-in-arrivals",
+    RUNTIME,
+    "const layerThreadImportProvided = ThreadImportService.layer.pipe(",
+    "const layerThreadImportProvided = ForkServer.importsWithAuto(ThreadImportService.layer).pipe(",
   ),
   anchored(
     "auto-in-list-import",
@@ -74,6 +84,24 @@ ${ENABLED}`,
     "    from.instanceId !== selection.instanceId &&\n",
     `    from.instanceId !== selection.instanceId &&
     !(selection.instanceId.endsWith(ANY_ACCOUNT) && source?.driver === target?.driver) &&\n`,
+  ),
+  // Agents and workflows look a fallback up among the real accounts: any of them with room will do.
+  anchored("auto-as-fallback-import", LIMITS, LIMITS_IMPORT, `${LIMITS_IMPORT}  ANY_ACCOUNT,\n`),
+  anchored(
+    "auto-as-fallback",
+    LIMITS,
+    `  const fallback = input.providers.find(
+    (entry) => entry.instanceId === input.fallbackSelection?.instanceId,
+  );`,
+    `  const fallbackSelection = input.fallbackSelection;
+  const fallback =
+    input.providers.find((entry) => entry.instanceId === fallbackSelection.instanceId) ??
+    input.providers.find(
+      (entry) =>
+        fallbackSelection.instanceId === entry.driver + ANY_ACCOUNT &&
+        entry.enabled &&
+        !exhaustedUsageWindow(entry, input.now, fallbackSelection.model),
+    );`,
   ),
   // Claude Code gives a model that is newer than this app no name, only its id.
   anchored(

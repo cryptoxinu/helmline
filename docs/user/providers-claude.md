@@ -9,7 +9,7 @@ Click **Set up** next to Claude Code on the Welcome page, or open Claude Code in
 - Sign-in happens at claude.ai in your browser. Helmline never asks for your Claude password.
 - **Another device**: claude.ai shows a code after you sign in. Paste it into Helmline.
 - **Sign-in method**: Choose **Claude subscription** or **Anthropic Console**.
-- You can still run `claude auth login` yourself, or choose **Do it in a terminal instead**. See [provider setup](./install.md#providers).
+- You can still run `claude auth login` yourself, or choose **Do it in a terminal instead**. See [provider setup](../fork/RUNNING.md).
 
 ## Multiple accounts and presets
 

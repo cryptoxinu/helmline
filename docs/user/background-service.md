@@ -4,7 +4,7 @@ Run Helmline as a background user service on Linux, macOS, or Windows so your ho
 
 ## Manage the service
 
-Install the `helmline` CLI first ([Command line](./install.md#command-line)), then run these commands on the host machine:
+Install the `helmline` CLI first ([Command line](../fork/RUNNING.md)), then run these commands on the host machine:
 
 | Task                                    | Command                                                               |
 | --------------------------------------- | --------------------------------------------------------------------- |

@@ -8,7 +8,7 @@ SECURITY.md
 t3.json
 fk
 fork/
-docs/plan/
+docs/README.md
 docs/fork/
 packages/fork-*/**
 apps/server/src/fork/

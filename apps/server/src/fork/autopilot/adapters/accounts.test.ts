@@ -1,10 +1,12 @@
 import { assert, it } from "@effect/vitest";
 import {
+  ANY_ACCOUNT,
   DEFAULT_SERVER_SETTINGS,
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
 } from "@t3tools/contracts";
+import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { toAccounts } from "./accounts.ts";
 
 const provider = (driver: string, windows: Record<string, number>): ServerProvider => ({
@@ -51,4 +53,26 @@ it("takes a thread from the same vendor only for the model it runs", () => {
   const candidate = provider("claudeAgent", { five_hour: 10 });
   assert.isTrue(accountFor(candidate).takesFromSameVendor);
   assert.isFalse(accountFor(candidate, "claude-unknown").takesFromSameVendor);
+});
+
+it("takes Auto as the fallback of a default that is used up, for agents and workflows", () => {
+  const full = provider("codex", { weekly: 100 });
+  const spent = { ...provider("claudeAgent", { seven_day: 100 }) };
+  const open = {
+    ...provider("claudeAgent", { seven_day: 10 }),
+    instanceId: ProviderInstanceId.make("second"),
+  };
+  const auto = {
+    instanceId: ProviderInstanceId.make(`claudeAgent${ANY_ACCOUNT}`),
+    model: "claude-one",
+  };
+  const choose = (...providers: ReadonlyArray<ServerProvider>) =>
+    resolveNewThreadModelSelection({
+      defaultSelection: { instanceId: full.instanceId, model: "claude-one" },
+      fallbackSelection: auto,
+      providers,
+      now: 0,
+    }).selection?.instanceId;
+  assert.equal(choose(full, spent, open), auto.instanceId);
+  assert.equal(choose(full, spent), full.instanceId);
 });

@@ -41,6 +41,13 @@ export const emptiedKey = (account: string, model: string) => `${account} ${mode
 export const emptyUntil = (resetsAt: number | null, now: number) =>
   resetsAt ?? now + UNKNOWN_REFILL_MS;
 
+/** A limit stopped a thread, so the account is used up until then even if its reading is older. */
+export const asEmptied = (account: Account, emptied: Emptied, now: number): Account => {
+  const resetsAt = emptied.get(emptiedKey(account.id, account.model)) ?? 0;
+  if (resetsAt <= now) return account;
+  return { ...account, windows: [...account.windows, { usedPercent: 100, resetsAt, minutes: 0 }] };
+};
+
 const isOpen = (window: LimitWindow, now: number) =>
   window.resetsAt === null || window.resetsAt > now;
 
@@ -88,16 +95,21 @@ export function standIn(input: {
   /** Whether the agent is working: a message to it now has to reach the account it runs on. */
   readonly isWorking: boolean;
   readonly accounts: ReadonlyArray<Account>;
+  readonly emptied: Emptied;
   readonly now: number;
 }): Account | null {
-  const { current, isWorking, now } = input;
-  const ready = input.accounts.filter((account) => account.ready);
+  const { current, isWorking, emptied, now } = input;
+  const ready = input.accounts
+    .filter((account) => account.ready)
+    .map((account) => asEmptied(account, emptied, now));
   const metered = ready.filter(({ windows }) => windows.length > 0);
   const roomy = metered.filter((account) => hasRoom(account, now)).toSorted(useFirst(now));
   const back = metered.toSorted((a, b) => backAt(a, now) - backAt(b, now) || 0);
   const own = ready.find(({ id }) => id === current);
-  const stays = own && (isWorking || own.windows.length === 0 || hasRoom(own, now));
-  return (stays ? own : null) ?? roomy[0] ?? back[0] ?? ready[0] ?? null;
+  if (own && (isWorking || roomy.includes(own))) return own;
+  // An account without limits that the thread is on already goes before waiting for a refill.
+  const paid = own?.windows.length === 0 ? own : null;
+  return roomy[0] ?? paid ?? back[0] ?? ready[0] ?? null;
 }
 
 /**
@@ -125,8 +137,7 @@ export function chooseAccount(input: {
   const [best] = accounts
     .filter((account) => account.id !== current.id && account.ready && allowed(account))
     .filter((account) => account.windows.length > 0)
-    .filter((account) => (emptied.get(emptiedKey(account.id, account.model)) ?? 0) <= now)
-    .filter((account) => hasRoom(account, now))
+    .filter((account) => hasRoom(asEmptied(account, emptied, now), now))
     .toSorted((a, b) => Number(isSame(b)) - Number(isSame(a)) || useFirst(now)(a, b));
   return best ?? null;
 }

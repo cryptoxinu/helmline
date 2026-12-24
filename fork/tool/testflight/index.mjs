@@ -1,6 +1,6 @@
 // `./fk testflight`: takes the archive that GitHub built, gives it the team and the next build
 // number, checks it, and lets Xcode sign it and hand it to Apple. The key stays on this Mac.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -22,19 +22,30 @@ const REHEARSAL = { team: "REHEARSAL0", build: 1 };
 
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
 
-/** @returns the build that made the newest archive of `main` that GitHub still has */
-export function newestRun(artifacts) {
+/**
+ * @param isOurs whether this checkout has the commit: nothing else gets signed in your name
+ * @returns the build that made the newest archive of `main` that GitHub still has
+ */
+export function newestRun(artifacts, isOurs) {
   const [newest] = artifacts
     .filter(({ expired, workflow_run: run }) => !expired && run?.head_branch === "main")
+    .filter(({ workflow_run: run }) => isOurs(run.head_sha))
     .sort((left, right) => right.created_at.localeCompare(left.created_at));
-  if (!newest) throw new Error("GitHub has no iPhone archive of main; start the iPhone app build");
+  if (!newest)
+    throw new Error(
+      "GitHub has no iPhone archive of a commit in this checkout; pull, or start the iPhone app build on main",
+    );
   return { id: newest.workflow_run.id, headSha: newest.workflow_run.head_sha };
 }
+
+const isInCheckout = (sha) =>
+  spawnSync("git", ["merge-base", "--is-ancestor", sha, "HEAD"], { cwd: import.meta.dirname })
+    .status === 0;
 
 /** The archive that GitHub made from exactly one commit of `main`. */
 function download(repo, folder) {
   const list = gh("api", `repos/${repo}/actions/artifacts?name=${ARTIFACT}&per_page=100`);
-  const run = newestRun(JSON.parse(list).artifacts);
+  const run = newestRun(JSON.parse(list).artifacts, isInCheckout);
   gh("run", "download", String(run.id), "-R", repo, "-n", ARTIFACT, "-D", folder);
   execFileSync("ditto", ["-xk", path.join(folder, "archive.zip"), folder]);
   console.log(`archive: GitHub's build of ${run.headSha.slice(0, 10)}`);

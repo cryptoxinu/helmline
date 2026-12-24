@@ -42,4 +42,4 @@ Providers enforce permissions differently, and some read-only actions proceed ev
 - **Antigravity**: May still send native approval prompts in **Full access**.
 - **ACP Registry agents**: Helmline answers their approval requests according to the selected mode; see [ACP Registry permissions](./providers-acp.md#permissions-and-terminals).
 
-See the [provider guides](./install.md#providers) for provider-specific setup and limits.
+See the [provider guides](../fork/RUNNING.md) for provider-specific setup and limits.

@@ -243,7 +243,7 @@ const vendor = (n) => [
     id: "app-stores",
     find: /https:\/\/(?:apps\.apple\.com\/us\/app\/t3-code[\w-]*\/id\d+|play\.google\.com\/store\/apps\/details\?id=com\.t3tools\.t3code)/g,
     to: `https://github.com/${n.repo}`,
-    min: 6,
+    min: 2,
   },
   { id: "domain", find: /\bt3(\\?)\.codes\b/g, to: `${n.domain.replace(".", "$1.")}`, min: 150 },
   { id: "domain-capital", find: /\bT3\.CODES\b/g, to: n.domain.toUpperCase(), min: 3 },

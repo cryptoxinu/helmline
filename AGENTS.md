@@ -11,7 +11,7 @@ A direct edit to any other file without a capture fails `./fk verify`.
 
 ## Rules
 
-- Read `docs/plan/ARCHITECTURE.md` first. It is one page. `./fk gate` enforces the limits: 400 lines a file, 80 a function, 300 a screen file.
+- Read `docs/fork/ARCHITECTURE.md` first. It is one page. `./fk gate` enforces the limits: 400 lines a file, 80 a function, 300 a screen file.
 - A feature is a folder. Hooks into upstream's files are one line that calls into ours.
 - Only adapter folders import upstream code.
 - Nothing personal in this repository: no names, home paths, hostnames, account ids, keys, or screenshots of real projects. Commits use the no-reply address.

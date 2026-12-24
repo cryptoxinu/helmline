@@ -1,7 +1,7 @@
 # Helmline Mobile
 
 > [!NOTE]
-> To install the released app from the App Store or Google Play, see [Mobile app](../../docs/user/install.md#mobile-app). This guide covers building it from source.
+> To put the app on your iPhone, see [APPLE-SETUP.md](../../docs/fork/APPLE-SETUP.md).
 
 ## Quickstart
 

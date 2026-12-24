@@ -17,7 +17,7 @@ function byRule(records) {
 export async function replay(git, { upstream, tags }) {
   const entries = git.entries(git.snapshot({ staged: false }));
   const hooks = [...entries.keys()].filter((file) => file.startsWith(PATCH_DIR)).length;
-  if (hooks > 0) throw new Error("replay does not try hooks yet; WP-09 adds the first ones");
+  if (hooks > 0) throw new Error("replay tries rules only, and this tree has patches too");
   const releases = [];
   for (const tag of tags) {
     const commit = upstream.text(["rev-parse", "--verify", `refs/tags/${tag}^{commit}`]).trim();

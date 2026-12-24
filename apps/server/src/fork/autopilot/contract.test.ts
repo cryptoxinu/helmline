@@ -100,7 +100,7 @@ describe("standIn", () => {
   const usedUp = (id: string, hours: number) => account(id, { windows: [weekly(97, hours)] });
   const paid = account("paid", { windows: [] });
   const pick = (accounts: ReadonlyArray<Account>, current: string | null, isWorking = false) =>
-    standIn({ accounts, current, isWorking, now: NOW })?.id;
+    standIn({ accounts, current, isWorking, emptied: new Map(), now: NOW })?.id;
 
   it.each([
     ["the one that refills soonest", [later, between, soon], null, "soon"],
@@ -115,9 +115,18 @@ describe("standIn", () => {
     ["the one that is back first when none has room", [usedUp("a", 9), usedUp("b", 2)], null, "b"],
     ["one with limits before one paid per use", [paid, usedUp("a", 9)], null, "a"],
     ["one paid per use when it is the only one", [paid], null, "paid"],
-    ["the thread's own when it is paid per use", [paid, soon], "paid", "paid"],
+    ["one with room before the thread's own that is paid per use", [paid, soon], "paid", "soon"],
+    ["the thread's own paid per use before a refill", [usedUp("a", 9), paid], "paid", "paid"],
   ] as const)("takes %s", (_, accounts, current, chosen) => {
     assert.equal(pick(accounts, current), chosen);
+  });
+
+  it("leaves out an account that just stopped a thread, whatever its last reading says", () => {
+    const emptied = new Map([[emptiedKey("soon", "model-a"), inHours(24)]]);
+    const at = (now: number) =>
+      standIn({ accounts: [soon, later], current: "soon", isWorking: false, emptied, now })?.id;
+    assert.equal(at(NOW), "later");
+    assert.equal(at(inHours(25)), "soon");
   });
 
   it("stays on the account of an agent that is working", () => {

@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
+  EnvironmentId,
   MessageId,
   ProjectId,
   ProviderDriverKind,
@@ -14,10 +15,11 @@ import * as Layer from "effect/Layer";
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/ClaudeAdapter.ts";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
+import * as ThreadImport from "../../../orchestration-v2/ThreadImportService.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import { withAutoEntries } from "./autoEntry.ts";
-import { threadsWithAuto } from "./autoRouting.ts";
+import { importsWithAuto, threadsWithAuto } from "./autoRouting.ts";
 
 const id = (name: string) => ProviderInstanceId.make(name);
 const THREAD = ThreadId.make("thread:auto");
@@ -60,6 +62,18 @@ const codex: ServerProvider = {
   driver: ProviderDriverKind.make("codex"),
 };
 
+/** Refuses every thread with the name of the account that it came with. */
+const layerArrivals = Layer.succeed(
+  ThreadImport.ThreadImportService,
+  ThreadImport.ThreadImportService.of({
+    importThread: ({ source, modelSelection }) =>
+      new ThreadImport.ThreadImportWriteError({
+        threadId: source.threadId,
+        cause: modelSelection.instanceId,
+      }),
+  }),
+);
+
 /** Upstream's real threads, on accounts that never answer. */
 const makeApp = Effect.gen(function* () {
   const cwd = yield* checkpointWorkspace("auto");
@@ -95,7 +109,10 @@ const makeApp = Effect.gen(function* () {
     ),
   ).pipe(Layer.provide(ProviderRegistry.layerEmpty));
   // The base brings an empty list of accounts, so ours comes after it.
-  const layer = threadsWithAuto(Layer.merge(base, layerAccounts)).pipe(Layer.provideMerge(base));
+  const layer = Layer.mergeAll(
+    threadsWithAuto(Layer.merge(base, layerAccounts)),
+    importsWithAuto(Layer.merge(layerArrivals, layerAccounts)).pipe(Layer.provide(base)),
+  ).pipe(Layer.provideMerge(base));
   return { cwd, layer };
 });
 
@@ -171,6 +188,44 @@ it.effect("a message to an agent that is working stays on its account", () =>
       yield* say("first");
       yield* say("second", "claude-one");
       assert.equal(yield* accountNow, "empty");
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a model that no account offers is refused and names what to do", () =>
+  Effect.gen(function* () {
+    const { cwd, layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd, id("third"));
+      const error = yield* Effect.flip(say("first", "claude-gone"));
+      assert.match(error.message, /No account offers this model/);
+      assert.equal(yield* accountNow, "third");
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a thread that arrives from another computer gets an account of this one", () =>
+  Effect.gen(function* () {
+    const { layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      const arrivals = yield* ThreadImport.ThreadImportService;
+      const refused = yield* Effect.flip(
+        arrivals.importThread({
+          projectId: ProjectId.make("project:auto"),
+          source: {
+            environmentId: EnvironmentId.make("other"),
+            threadId: THREAD,
+            handoffId: "handoff",
+          },
+          title: "Thread",
+          modelSelection: { instanceId: AUTO, model: "claude-one" },
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          linkOrigin: undefined,
+          messages: [],
+        }),
+      );
+      assert.propertyVal(refused, "cause", "second");
     }).pipe(Effect.provide(layer));
   }),
 );

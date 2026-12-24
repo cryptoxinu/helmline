@@ -29,6 +29,7 @@
 | `identity-edits.mjs`                | The places where our name needs an edit instead of a replacement                  |
 | `egress.mjs`                        | Every address, key and default that sent something to upstream                    |
 | `structure.mjs`                     | What is left out or moved, and the links into it                                  |
+| `guide.mjs`                         | Pages of upstream's guide that do not apply here                                  |
 | `accent.mjs`                        | Ink and paper instead of upstream's blue                                          |
 | `defaults.mjs`                      | Upstream's switches that are on here                                              |
 | `crew.mjs`                          | What an agent is told when you say "crew"                                         |

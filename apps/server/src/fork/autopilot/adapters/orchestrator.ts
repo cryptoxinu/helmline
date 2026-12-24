@@ -11,6 +11,7 @@ import * as ServerSettings from "../../../serverSettings.ts";
 import type { Account } from "../contract.ts";
 import { AutopilotError, type AutopilotPort, type StoppedThread } from "../port.ts";
 import { selectionOn, toAccounts } from "./accounts.ts";
+import { EmptiedAccounts, layerEmptied } from "./emptied.ts";
 
 type Candidate = Effect.Success<
   ReturnType<ProjectionStore.ProjectionStoreV2["Service"]["getLimitRecoveryCandidates"]>
@@ -112,6 +113,7 @@ const makePort = Effect.gen(function* () {
   });
 
   return {
+    emptied: yield* EmptiedAccounts,
     preferences: settings.getSettings.pipe(
       Effect.map(({ switchAccountsAtLimit, switchProvidersAtLimit }) => ({
         sameVendor: switchAccountsAtLimit,
@@ -146,4 +148,4 @@ export const layer = <E>(start: (port: AutopilotPort) => () => Effect.Effect<voi
       const look = start(yield* makePort);
       yield* scheduler.register("autopilot", look());
     }),
-  );
+  ).pipe(Layer.provide(layerEmptied));

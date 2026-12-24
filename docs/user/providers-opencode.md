@@ -1,6 +1,6 @@
 # OpenCode
 
-Run OpenCode **1.14.19+** or **OpenCode 2.0.18+** in Helmline. Install and authenticate OpenCode on the server machine, then enable it in **Settings → Providers** (see [provider setup](./install.md#providers)).
+Run OpenCode **1.14.19+** or **OpenCode 2.0.18+** in Helmline. Install and authenticate OpenCode on the server machine, then enable it in **Settings → Providers** (see [provider setup](../fork/RUNNING.md)).
 
 ## OpenCode 1.x vs. 2.x
 

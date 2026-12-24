@@ -1,6 +1,6 @@
 # Developing Helmline
 
-You need the Node version in `package.json` (`engines`), or a newer one, on your PATH. Everything else is installed by the tool.
+You need the Node version in `package.json` (`engines`), or a newer one, and its pnpm version (`packageManager`) on your PATH.
 
 ```
 ./fk setup                 # the pinned formatter and linter, once
@@ -8,7 +8,7 @@ You need the Node version in `package.json` (`engines`), or a newer one, on your
 ./fk run node_modules/.bin/vp run dev     # server and web app; the address is printed
 ```
 
-`./fk run` gives every command a temporary home and an environment without your credentials, and deletes that home when the command ends. So nothing you try here touches your own projects, logins or an installed copy of the app. Downloads are kept in `~/.cache/fork-tool` and reused.
+`./fk run` gives every command a temporary home and an environment without your credentials, and deletes that home when the command ends. So a program that looks for its files in the usual places does not find yours: not your logins, projects or an installed copy of the app. It is not a sandbox: the command runs as you and can open any path it is given. Downloads are kept in `~/.cache/fork-tool` and reused.
 
 ## Changing something
 

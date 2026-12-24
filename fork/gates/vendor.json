@@ -71,9 +71,19 @@
     },
     {
       "rule": "brand-name",
-      "path": "docs/plan/*.md",
+      "path": "docs/README.md",
       "match": "T3 Code",
-      "why": "the plan names the project it forks"
+      "why": "attribution: says which pages come from upstream"
+    },
+    {
+      "rule": "vendor-repo",
+      "path": "docs/fork/APPLE-SETUP.md",
+      "why": "the clone of upstream that a renamed copy is made from"
+    },
+    {
+      "rule": "vendor-name",
+      "path": "docs/fork/APPLE-SETUP.md",
+      "why": "the folder of that clone"
     },
     {
       "rule": "brand-name",
@@ -207,11 +217,6 @@
       "path": "oxlint-plugin-t3code/rules/*.test.ts",
       "match": "T3CODE_BITBUCKET_",
       "why": "sample text of a lint rule"
-    },
-    {
-      "rule": "vendor-env",
-      "path": "docs/plan/DECISIONS.md",
-      "why": "the naming decision quotes it"
     },
     {
       "rule": "vendor-env",

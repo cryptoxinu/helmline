@@ -32,6 +32,27 @@ function modelsOf(accounts: ReadonlyArray<ServerProvider>): ServerProvider["mode
   return [...slugs].flatMap((slug) => bySlug.get(slug) ?? []);
 }
 
+/** What every one of `lists` has: a thread may land on any of the accounts. */
+const common = <T extends { readonly name: string }>(lists: ReadonlyArray<ReadonlyArray<T>>) =>
+  (lists[0] ?? []).filter(({ name }) =>
+    lists.every((list) => list.some((other) => other.name === name)),
+  );
+
+/** The same for one folder; an account that has not looked into it says nothing against it. */
+function workspacesOf(accounts: ReadonlyArray<ServerProvider>) {
+  return accounts[0]?.workspaceSnapshots?.map((snapshot) => {
+    const all = accounts.flatMap(
+      ({ workspaceSnapshots = [] }) =>
+        workspaceSnapshots.find(({ cwd }) => cwd === snapshot.cwd) ?? [],
+    );
+    return {
+      ...snapshot,
+      skills: common(all.map(({ skills }) => skills)),
+      slashCommands: common(all.map(({ slashCommands }) => slashCommands)),
+    };
+  });
+}
+
 /** Named field by field, so that no sign-in, address or limit of one account shows up under it. */
 function entryFor(
   vendor: ProviderDriverKind,
@@ -39,7 +60,9 @@ function entryFor(
   accounts: ReadonlyArray<ServerProvider>,
 ): ServerProvider {
   const { showInteractionModeToggle, reportsContextWindow, supportedRuntimeModes } = first;
-  const { supportsConversationRollback, workspaceSnapshots, workspaceRescannedAt } = first;
+  const { supportsConversationRollback, workspaceRescannedAt } = first;
+  const usable = accounts.filter((account) => account === first || isUsable(account));
+  const workspaceSnapshots = workspacesOf(usable);
   return {
     instanceId: autoId(vendor),
     driver: vendor,
@@ -51,8 +74,8 @@ function entryFor(
     auth: { status: first.auth.status },
     checkedAt: first.checkedAt,
     models: modelsOf(accounts),
-    slashCommands: first.slashCommands,
-    skills: first.skills,
+    slashCommands: common(usable.map(({ slashCommands }) => slashCommands)),
+    skills: common(usable.map(({ skills }) => skills)),
     // Titles and commit messages are written outside a thread, where nothing puts an account in.
     supportsTextGeneration: false,
     ...(showInteractionModeToggle === undefined ? {} : { showInteractionModeToggle }),

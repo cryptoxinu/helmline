@@ -2,17 +2,53 @@
 
 Helmline has two parts. The Mac app runs the agents and holds every thread. The phone app is a window onto it. So **the Mac must be on and awake** for the phone to do anything; the phone shows the last known state when it cannot reach it.
 
-## On the Mac
+## Build the Mac app
+
+You need a Mac with Apple silicon, Xcode 27, [Rust](https://rustup.rs), and the versions of Node and pnpm that `package.json` names.
 
 ```
-./fk mac --out ~/Desktop/helmline --sign      # builds the app, starts it once to check it, and signs a copy
+git clone https://github.com/<you>/<your fork>.git helmline && cd helmline
+npm install --global "$(node -p "require('./package.json').packageManager")"
+./fk install                                  # the dependencies, exactly as locked
+./fk mac --out ~/Desktop/helmline --sign      # builds the app, starts it once to check it, signs a copy
 ```
 
-Copy `signed/Helmline.app` from that folder to Applications. `--sign` uses the certificate that Xcode made for your Apple account. It matters when you update: macOS remembers what you allowed by signature, and an app without one is a new program after every build. Then macOS asks for the keychain again, and **Helmline waits, without a window, until you answer**. A signed copy asks once: enter your Mac's password and choose Always Allow. It also carries your name, so keep it to yourself; without `--sign` nothing is signed.
+Copy `signed/Helmline.app` from that folder to Applications.
 
-It runs beside upstream's app without touching it: another app name, another data folder (`~/.helmline`), another command (`helmline`) and another port (14773). Your existing logins for Claude, Codex and the others are used as they are, because the agents' own programs keep them. The same goes for skills, plugins and MCP servers that those programs already have.
+**What `--sign` does.** It uses a certificate for apps that is on this Mac: a Developer ID if there is one, else the one Xcode made for your Apple account (Xcode, Settings, Accounts). With certificates of several teams, look at the result with `codesign -dv`. A signed copy carries your name or your company's, so keep it to yourself.
 
-The first start of a downloaded copy needs one step, because the app is not signed: right-click it and choose Open. A copy that you built yourself just opens.
+**Without `--sign`** the app works, but macOS remembers what you allowed by signature, and an app without one is a new program after every build. Then macOS asks for the keychain again, and **Helmline waits, without a window, until you answer**. A signed copy asks once: enter your Mac's password and choose Always Allow.
+
+**No Xcode or Rust?** In your fork on GitHub, start the workflow "Mac app". It leaves an unsigned app as a download for two weeks. The first start needs one step more: macOS stops it, and you allow it under System Settings, Privacy & Security.
+
+Helmline runs beside upstream's app without touching it: another app name, another data folder (`~/.helmline`), another command (`helmline`) and another port (14773). Your existing logins for Claude, Codex and the others are used as they are, because the agents' own programs keep them. The same goes for skills, plugins and MCP servers that those programs already have.
+
+## Connect the iPhone
+
+First [put the app on it](APPLE-SETUP.md). The phone reaches the Mac over your own Tailscale network; no server of ours is in between.
+
+1. Install [Tailscale](https://tailscale.com/download) on the Mac and the iPhone and sign in to the same network on both.
+2. **Give the Mac a neutral name** in Tailscale's admin console, such as `studio`. The next step puts that name into a public list of certificates, where it stays.
+3. In that console, under DNS, switch on MagicDNS and HTTPS certificates. In Helmline on the Mac: Settings, Sharing & access, Tailscale HTTPS.
+4. On the Mac: Settings, **Connect iPhone**. On the phone: Settings, Environments, +, and scan the code. A code works once, for five minutes.
+
+Keep the Mac awake: System Settings, Battery or Energy, prevent sleeping when the display is off.
+
+A phone that you paired can do what you can do in the app. To remove one: Settings, Sharing & access.
+
+**Without Tailscale on the phone.** On a network where the phone cannot run Tailscale, the Mac can answer from the internet for a while. On the phone, while it is still connected: Settings, Environments, "Connect without Tailscale". On the Mac: Settings, Sharing & access, "Phone access without Tailscale". It is off until you turn it on, turns itself off after eight hours or the time you choose, and lets in only phones you paired before. The sign-in page and pairing stay closed. While it is open, someone who knows the address can read the name of the Mac, its system and the version of Helmline. The first time, Tailscale may ask you to allow Funnel for your account; the switch then says so. How it works: [In from the internet](../../apps/server/src/fork/internet/README.md).
+
+## Messages when a thread needs you
+
+This needs a paid Apple Developer membership, because Apple delivers the messages.
+
+1. On developer.apple.com, under Certificates, Identifiers & Profiles, Keys, make a key with the Apple Push Notifications service switched on. Under Configure choose Production and Topic Specific, and tick only your own Helmline identifier: the key then works for no other app of your account. Download it, which works only once. It is a file named `AuthKey_XXXXXXXXXX.p8`.
+2. Put it on the Mac in `~/.helmline/push/<your team id>/`, with the name it came with, and start the Mac app again.
+3. On the phone: Settings, Notifications, switch on what you want to hear about.
+
+The switch "Show work on the Lock Screen" adds a card with the threads at work. The phone puts it there when you open the app while something runs; after that the Mac keeps it current, and takes it away five minutes after the last work ends. The Home Screen widget shows the same list and is refreshed while the app is open. A card that you swipe away stays away until new work starts.
+
+The key stays on the Mac as a plain file that your user can read. Leave that folder out of shared or synced folders. If somebody else may have got it, revoke it on the same page and make a new one.
 
 ## Several accounts
 
@@ -27,31 +63,11 @@ What is left on each account is at the bottom of the sidebar and under Usage, Li
 When an account runs out in the middle of a thread, the thread goes on with another account by itself. Settings, Threads, Usage limits has two switches for it, both on:
 
 - **Switch to another account:** the same provider and the same model.
-- **Switch to another provider:** only when no account of the same provider has room.
+- **Switch to another provider:** only when no account of the same provider has room. The other company's agent then gets the conversation so far. Turn this off before you work on something that only one company may see.
 
 On the phone the same two switches are on the Accounts tab.
 
-## On the phone
-
-The phone reaches the Mac over your own Tailscale network. No server of ours is in between. To connect it, click **Connect iPhone** at the top of the Mac's Settings and scan the code with the app: Settings, Environments, +.
-
-**Several accounts of one vendor.** Each account has its own place in the model list, under the name you gave it in Settings, Providers. With two or more Claude accounts there is one more, "Claude Auto". It uses the account whose limit refills soonest as long as something is left on it, and then the next. How it chooses: [Autopilot](../../apps/server/src/fork/autopilot/README.md).
-
-**Without Tailscale on the phone.** On a network where the phone cannot run Tailscale, the Mac can answer from the internet for a while. On the phone, while it is still connected: Settings, Environments, "Connect without Tailscale". On the Mac: Settings, Sharing & access, "Phone access without Tailscale". It is off until you turn it on, turns itself off after eight hours or the time you choose, and lets in only phones you paired before. The sign-in page and pairing stay closed. The first time, Tailscale may ask you to allow Funnel for your account; the switch then says so. How it works: [In from the internet](../../apps/server/src/fork/internet/README.md).
-
-To put the app on your iPhone through TestFlight, follow [APPLE-SETUP.md](APPLE-SETUP.md).
-
-### Messages when a thread needs you
-
-This needs a paid Apple Developer membership, because Apple delivers the messages.
-
-1. On developer.apple.com, under Certificates, Identifiers & Profiles, Keys, make a key with the Apple Push Notifications service switched on. Under Configure choose Production and Topic Specific, and tick only your own Helmline identifier: the key then works for no other app of your account. Download it, which works only once. It is a file named `AuthKey_XXXXXXXXXX.p8`.
-2. Put it on the Mac in `~/.helmline/push/<your team id>/`, with the name it came with, and start the Mac app again.
-3. On the phone: Settings, Notifications, switch on what you want to hear about.
-
-The switch "Show work on the Lock Screen" adds a card with the threads at work. The phone puts it there when you open the app while something runs; after that the Mac keeps it current, and takes it away five minutes after the last work ends. The Home Screen widget shows the same list and is refreshed while the app is open. A card that you swipe away stays away until new work starts.
-
-The key stays on the Mac. It is never in this repository, on the phone or on GitHub.
+**Claude Auto.** Each account has its own place in the model list, under the name you gave it. With two or more Claude accounts there is one more, "Claude Auto". A new thread goes to the account whose limit refills soonest as long as something is left on it, then to the next. A thread stays on its account until that one is used up, because moving means reading the whole conversation again. How it chooses: [Autopilot](../../apps/server/src/fork/autopilot/README.md).
 
 ## What leaves the Mac
 

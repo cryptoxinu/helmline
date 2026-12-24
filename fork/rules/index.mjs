@@ -5,6 +5,7 @@ import * as artwork from "./artwork.mjs";
 import { edits as crewEdits } from "./crew.mjs";
 import { edits as defaultEdits } from "./defaults.mjs";
 import * as egress from "./egress.mjs";
+import * as guide from "./guide.mjs";
 import { edits as identityEdits } from "./identity-edits.mjs";
 import { edits as testEdits } from "./identity-tests.mjs";
 import * as identity from "./identity.mjs";
@@ -21,6 +22,7 @@ export default function rules(values) {
   return {
     edits: [
       ...structure.edits,
+      ...guide.edits,
       ...egress.edits(names),
       ...privacyEdits(names),
       ...phoneEdits(names),
@@ -34,8 +36,8 @@ export default function rules(values) {
     ],
     jsonSet: structure.jsonSet(names),
     relocate: structure.relocate(names),
-    prune: structure.prune,
-    literals: [...identity.literals(names), ...accent.literals],
+    prune: [...structure.prune, ...guide.prune],
+    literals: [...guide.literals(names), ...identity.literals(names), ...accent.literals],
     scope: identity.scope,
     catalogs: CATALOGS,
     joins: ["Deregister it in"],

@@ -4,6 +4,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as ThreadImport from "../../../orchestration-v2/ThreadImportService.ts";
 import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
@@ -11,6 +12,7 @@ import * as ServerSettings from "../../../serverSettings.ts";
 import { standIn } from "../contract.ts";
 import { toAccounts } from "./accounts.ts";
 import { vendorOfAuto } from "./autoEntry.ts";
+import { EmptiedAccounts, layerEmptied } from "./emptied.ts";
 
 type Threads = ThreadManagement.ThreadManagementService["Service"];
 type Command = Parameters<Threads["dispatch"]>[0];
@@ -28,10 +30,18 @@ const newThreadIn = (projectId: ProjectId): Place => ({
   isWorking: false,
 });
 
+/** Told apart by nobody but its reader: upstream handles it like an account that is turned off. */
+class NoAccountError extends ThreadManagement.ThreadManagementProviderInstanceDisabledError {
+  override get message(): string {
+    return "No account offers this model. Choose another model, or sign in to an account that has it.";
+  }
+}
+
 const makeChoose = Effect.fnUntraced(function* (
   registry: ProviderRegistry.ProviderRegistry["Service"],
 ) {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const emptied = yield* EmptiedAccounts;
   return Effect.fnUntraced(function* (selection: ModelSelection, place: Place) {
     const vendor = vendorOfAuto(selection.instanceId);
     if (vendor === null) return selection;
@@ -48,9 +58,11 @@ const makeChoose = Effect.fnUntraced(function* (
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const offering = accounts.filter(({ model }) => model === selection.model);
     // With none ready, the first one says for itself what is wrong with it.
-    const chosen = standIn({ ...place, accounts: offering, now }) ?? accounts[0];
-    const instanceId = providers.find((provider) => provider.instanceId === chosen?.id)?.instanceId;
-    return instanceId === undefined ? selection : { ...selection, instanceId };
+    const chosen = standIn({ ...place, accounts: offering, emptied, now }) ?? offering[0];
+    const provider = providers.find(({ instanceId }) => instanceId === chosen?.id);
+    if (provider) return { ...selection, instanceId: provider.instanceId };
+    const { projectId } = place;
+    return yield* new NoAccountError({ projectId, instanceId: selection.instanceId });
   });
 });
 
@@ -104,12 +116,42 @@ const makeLaunch = Effect.gen(function* () {
   });
 });
 
+const makeImports = Effect.gen(function* () {
+  const imports = yield* ThreadImport.ThreadImportService;
+  const registry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
+  if (Option.isNone(registry)) return imports;
+  const choose = yield* makeChoose(registry.value);
+  return ThreadImport.ThreadImportService.of({
+    importThread: Effect.fnUntraced(function* (input) {
+      const modelSelection = yield* choose(input.modelSelection, newThreadIn(input.projectId)).pipe(
+        Effect.mapError((cause) => {
+          const { threadId } = input.source;
+          return new ThreadImport.ThreadImportWriteError({ threadId, cause });
+        }),
+      );
+      return yield* imports.importThread({ ...input, modelSelection });
+    }),
+  });
+});
+
 /** Upstream's thread commands, for which "Auto" is an account like any other. */
 export const threadsWithAuto = <E, R>(
   layer: Layer.Layer<ThreadManagement.ThreadManagementService, E, R>,
-) => Layer.effect(ThreadManagement.ThreadManagementService, makeThreads).pipe(Layer.provide(layer));
+) =>
+  Layer.effect(ThreadManagement.ThreadManagementService, makeThreads).pipe(
+    Layer.provide([layer, layerEmptied]),
+  );
 
 /** The same for a message that starts a new thread. */
 export const launchesWithAuto = <E, R>(
   layer: Layer.Layer<ThreadLaunch.ThreadLaunchService, E, R>,
-) => Layer.effect(ThreadLaunch.ThreadLaunchService, makeLaunch).pipe(Layer.provide(layer));
+) =>
+  Layer.effect(ThreadLaunch.ThreadLaunchService, makeLaunch).pipe(
+    Layer.provide([layer, layerEmptied]),
+  );
+
+/** The same for a thread that arrives from another computer, where the entry stood for others. */
+export const importsWithAuto = <E, R>(layer: Layer.Layer<ThreadImport.ThreadImportService, E, R>) =>
+  Layer.effect(ThreadImport.ThreadImportService, makeImports).pipe(
+    Layer.provide([layer, layerEmptied]),
+  );

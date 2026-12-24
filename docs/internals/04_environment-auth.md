@@ -1,7 +1,7 @@
 # Environment authentication
 
 The environment issues its own sessions and enforces their capabilities. Cloud identity and relay
-credentials belong to a separate trust boundary, described in [Helmline Connect](./06_t3-connect.md). A relay
+credentials belong to a separate trust boundary, described in [Helmline Connect](../fork/RUNNING.md). A relay
 token is never an environment login. See [SECURITY.md](../../SECURITY.md) for the overall threat
 model.
 
@@ -13,7 +13,7 @@ model.
   returns a credential to the caller requires `access:write` and every scope that credential
   carries: a pairing link, an MCP sign-in approval, a link code from a linked environment, and a
   guest link (which reads a thread). Revoking is not capped by the caller's scopes. Admitting a
-  Helmline Connect device is not delegation; see [Helmline Connect](./06_t3-connect.md).
+  Helmline Connect device is not delegation; see [Helmline Connect](../fork/RUNNING.md).
 - **Why the default grant includes management scopes.** `terminal:operate` and
   `orchestration:operate` already grant OS-user execution (which can invoke `helmline auth session issue`),
   so withholding access or relay management from the default grant would not be a real boundary.

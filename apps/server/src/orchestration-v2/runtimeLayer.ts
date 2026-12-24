@@ -306,7 +306,7 @@ const layerThreadLaunchProvided = ForkServer.launchesWithAuto(ThreadLaunchServic
     ).pipe(Layer.provideMerge(layerProjectService)),
   ),
 );
-const layerThreadImportProvided = ThreadImportService.layer.pipe(
+const layerThreadImportProvided = ForkServer.importsWithAuto(ThreadImportService.layer).pipe(
   Layer.provide(Layer.merge(layerEventSink, layerThreadManagementProvided)),
 );
 const layerWorkflowsProvided = WorkflowRuntime.layer.pipe(

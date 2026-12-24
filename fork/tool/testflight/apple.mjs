@@ -2,6 +2,7 @@
 // of an upload.
 import * as crypto from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { EXTENSIONS } from "./check.mjs";
 
 const API = "https://api.appstoreconnect.apple.com/v1";
 const TOKEN_LASTS_SECONDS = 10 * 60;
@@ -39,13 +40,17 @@ export function connect(key, { request = fetch, now = Date.now } = {}) {
 
   const get = (where, query) => ask(`${where}?${new URLSearchParams(query)}`);
 
-  /** Apple offers an identifier for a new app only once it is registered. */
+  /** The app and what is inside it. Apple offers an identifier only once it is registered. */
   async function register(bundleId, name) {
-    const known = await get("bundleIds", { "filter[identifier]": bundleId, limit: "200" });
-    if (known.some(({ attributes }) => attributes.identifier === bundleId)) return;
-    const attributes = { identifier: bundleId, name, platform: "IOS" };
-    await ask("bundleIds", { type: "bundleIds", attributes });
-    console.log(`registered ${bundleId} with Apple`);
+    // Apple's filter also finds the ids that only begin the same way: those of the other parts.
+    const found = await get("bundleIds", { "filter[identifier]": bundleId, limit: "200" });
+    const known = new Set(found.map(({ attributes }) => attributes.identifier));
+    const parts = [bundleId, ...EXTENSIONS.map((extension) => `${bundleId}.${extension}`)];
+    for (const identifier of parts.filter((part) => !known.has(part))) {
+      const attributes = { identifier, name, platform: "IOS" };
+      await ask("bundleIds", { type: "bundleIds", attributes });
+      console.log(`registered ${identifier} with Apple`);
+    }
   }
 
   /** @returns Apple's id of the app */

@@ -2,7 +2,7 @@
 
 /** The archive is made where no team is known; this stands in for it. */
 export const NO_TEAM = "TEAMID0000";
-const EXTENSIONS = ["sharing", "widgets"];
+export const EXTENSIONS = ["sharing", "widgets"];
 const GROUPS = "com.apple.security.application-groups";
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);

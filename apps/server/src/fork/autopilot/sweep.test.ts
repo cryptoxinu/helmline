@@ -27,11 +27,18 @@ const stopped = (threadId: string, accountId: string): StoppedThread => ({
 });
 
 /** The app as autopilot sees it; a moved thread stops at once on its new account when told so. */
-const makeApp = (options: { threads: StoppedThread[]; stopsAgain?: boolean; refuses?: string }) => {
+const makeApp = (options: {
+  threads: StoppedThread[];
+  stopsAgain?: boolean;
+  refuses?: string;
+  isOff?: boolean;
+}) => {
   const moves: string[] = [];
   let threads = options.threads;
+  const isOn = !options.isOff;
   const port: AutopilotPort = {
-    preferences: Effect.succeed({ sameVendor: true, otherVendors: true }),
+    emptied: new Map(),
+    preferences: Effect.succeed({ sameVendor: isOn, otherVendors: isOn }),
     stoppedThreads: Effect.sync(() => threads),
     accountsFor: () => Effect.succeed([account("one"), account("two")]),
     carryOn: (thread, to) =>
@@ -44,7 +51,7 @@ const makeApp = (options: { threads: StoppedThread[]; stopsAgain?: boolean; refu
         return Effect.void;
       }),
   };
-  return { moves, look: makeSweep(port) };
+  return { moves, emptied: port.emptied, look: makeSweep(port) };
 };
 
 it.effect("a thread that stopped goes on with the other account, once", () =>
@@ -80,5 +87,14 @@ it.effect("a thread that cannot be moved does not hold up the next one and is tr
     yield* TestClock.adjust("5 minutes");
     yield* look();
     assert.deepEqual(moves.slice(1), ["a: one -> two"]);
+  }),
+);
+
+it.effect("turned off, it moves nothing but still notes which account is used up", () =>
+  Effect.gen(function* () {
+    const { moves, emptied, look } = makeApp({ threads: [stopped("a", "one")], isOff: true });
+    yield* look();
+    assert.deepEqual(moves, []);
+    assert.deepEqual([...emptied.values()], [HOUR]);
   }),
 );

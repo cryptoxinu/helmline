@@ -83,21 +83,24 @@ test("only the app itself counts, and a missing one says what to do", async () =
   await assert.rejects(connect(key, answering([], 401)).appId(APP), /does not accept this key/);
 });
 
-test("the identifier of a missing app is registered once", async () => {
+test("the identifiers of a missing app and its parts are each registered once", async () => {
   const seen = [];
   const apple = (ids) =>
     connect(key, {
       request: async (address, { method = "GET", body }) => {
         const [where] = address.split("/v1/")[1].split("?");
         seen.push(`${method} ${where}`);
-        if (body) assert.equal(JSON.parse(body).data.attributes.identifier, APP);
+        if (body) seen.push(JSON.parse(body).data.attributes.identifier);
         const known = ids.map((identifier) => ({ attributes: { identifier } }));
         return new Response(JSON.stringify({ data: where === "bundleIds" ? known : [] }));
       },
     });
   await assert.rejects(apple([`${APP}.widgets`]).appId(APP, "App"), /Make it there once/);
-  assert.deepEqual(seen.splice(0), ["GET apps", "GET bundleIds", "POST bundleIds"]);
-  await assert.rejects(apple([APP]).appId(APP, "App"), /Make it there once/);
+  const made = (id) => ["POST bundleIds", id];
+  const asked = ["GET apps", "GET bundleIds"];
+  assert.deepEqual(seen.splice(0), [...asked, ...made(APP), ...made(`${APP}.sharing`)]);
+  const all = [APP, `${APP}.sharing`, `${APP}.widgets`];
+  await assert.rejects(apple(all).appId(APP, "App"), /Make it there once/);
   assert.deepEqual(seen, ["GET apps", "GET bundleIds"]);
 });
 
@@ -108,8 +111,9 @@ test("the archive is the newest one of main, whatever else was built since", () 
     workflow_run: { id, head_branch: branch, head_sha: `sha${id}` },
   });
   const all = [made(1, "01"), made(2, "02"), made(3, "03", "other"), made(4, "04", "main", true)];
-  assert.deepEqual(newestRun(all), { id: 2, headSha: "sha2" });
-  assert.throws(() => newestRun([]), /no iPhone archive/);
+  const isOurs = (sha) => sha !== "sha5";
+  assert.deepEqual(newestRun([...all, made(5, "05")], isOurs), { id: 2, headSha: "sha2" });
+  assert.throws(() => newestRun([made(5, "05")], isOurs), /no iPhone archive/);
 });
 
 test("an upload that Apple refuses is an error", async () => {

@@ -10,13 +10,13 @@ export const links = (n) => {
       id: "link-install",
       find: site("(install\\.(?:sh|ps1))"),
       to: `${raw}/scripts/$1`,
-      min: 15,
+      min: 14,
     },
     {
       id: "link-download",
       find: site("download(?:\\?channel=nightly)?"),
       to: `${page}/releases`,
-      min: 6,
+      min: 5,
     },
     { id: "link-phone", find: site("mobile"), to: page, min: 1 },
     {

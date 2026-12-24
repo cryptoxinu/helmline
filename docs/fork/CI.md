@@ -1,6 +1,6 @@
 # CI
 
-Everything runs on GitHub's free runners for public repositories. No workflow uses a secret of ours.
+Everything runs on GitHub's free runners for public repositories. No workflow uses a secret, so in a fork they run as they are once you switch Actions on.
 
 | Workflow        | Starts                                                         | What it does                                                                                                                                                                                        |
 | --------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

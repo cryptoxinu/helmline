@@ -28,7 +28,11 @@ export const layerWorkers = Layer.mergeAll(
 
 /** "Claude Auto" among the accounts a phone or the Mac offers, and a real one in its place. */
 export { withAuto } from "./autopilot/adapters/autoEntry.ts";
-export { launchesWithAuto, threadsWithAuto } from "./autopilot/adapters/autoRouting.ts";
+export {
+  importsWithAuto,
+  launchesWithAuto,
+  threadsWithAuto,
+} from "./autopilot/adapters/autoRouting.ts";
 
 /** Sees every request before upstream's routes do. */
 export const layerGuard = layerDoor(guard);

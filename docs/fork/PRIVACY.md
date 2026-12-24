@@ -15,6 +15,12 @@ Helmline has no servers and collects nothing. Your threads, settings and logins 
 | Messages and the card on your phone  | Apple, with your own key: the names and ids of threads and a few fixed words, never a command, code or a message                                                         | When a thread needs you, fails or finishes, and while the Lock Screen shows a card. Without a key: never |
 | Your phone                           | Your own computer, over your network or Tailscale. While you let the phone in without Tailscale, Tailscale's servers pass the encrypted connection on and cannot read it | While the phone app is used                                                                              |
 
+**When an account runs out,** Helmline goes on with another one, and if no account of the same company has room, with another company's agent. That company then gets the conversation so far. Both switches are on from the start: Settings, Threads, Usage limits.
+
+**Tailscale HTTPS** makes a certificate for your computer's name, and every certificate is in a public list for good. Give the computer a neutral name first. While the phone is let in without Tailscale, somebody who knows the address can also read that name, the system and the version of Helmline; [the guide](RUNNING.md#connect-the-iphone) says how to switch it on and off.
+
+**A signed copy of the app** carries the name of the certificate's owner.
+
 Apple gets a thread's name only when the agent or you gave it. Until then the app calls a thread after the beginning of your message, and Apple gets "New thread".
 
 ## What was taken out of upstream

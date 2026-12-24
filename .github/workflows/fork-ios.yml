@@ -1,5 +1,5 @@
 # The iPhone app as an archive without a signature: proof that it builds, and what `./fk testflight`
-# signs on the owner's Mac. Weekly, by hand, and when its own parts change.
+# signs on a Mac. Weekly, by hand, and when its own parts change.
 name: iPhone app
 
 on:

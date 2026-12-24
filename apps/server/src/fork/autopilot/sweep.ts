@@ -11,7 +11,7 @@ const RETRY_MS = 5 * 60 * 1000;
 export function makeSweep(port: AutopilotPort) {
   // A reading can be older than the limit that stopped a thread. Without this, a thread would go
   // back and forth between two accounts that both still look usable.
-  const emptied = new Map<string, number>();
+  const { emptied } = port;
   const retryAt = new Map<string, number>();
 
   const move = Effect.fnUntraced(function* (thread: StoppedThread, now: number) {
@@ -27,14 +27,14 @@ export function makeSweep(port: AutopilotPort) {
   });
 
   return Effect.fnUntraced(function* () {
-    const preferences = yield* port.preferences;
-    if (!preferences.sameVendor && !preferences.otherVendors) return;
     const threads = yield* port.stoppedThreads;
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     for (const { accountId, model, resetsAt } of threads) {
       const key = emptiedKey(accountId, model);
       if ((emptied.get(key) ?? 0) <= now) emptied.set(key, emptyUntil(resetsAt, now));
     }
+    const preferences = yield* port.preferences;
+    if (!preferences.sameVendor && !preferences.otherVendors) return;
     for (const thread of threads) {
       const { threadId, runId } = thread;
       if ((retryAt.get(runId) ?? 0) > now) continue;

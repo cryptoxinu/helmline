@@ -39,6 +39,30 @@ const approvalCard = [
   ),
 ];
 
+const PAIRING = "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx";
+const pairing = [
+  // `helmline pair` prints an app link that upstream's phone app only knows from its own scanner.
+  // Opened from outside it now shows the form. It fills in nothing: a link may come from anybody.
+  anchored(
+    "pairing-link-opens",
+    "apps/mobile/src/Stack.tsx",
+    'linking: "connections/new",',
+    'linking: { path: "connections/new", alias: ["pair"] },',
+  ),
+  anchored(
+    "pairing-failure-import",
+    PAIRING,
+    'import { leaveSettingsPage } from "../settings/settings-navigation";\n',
+    'import { leaveSettingsPage } from "../settings/settings-navigation";\nimport { pairingFailure } from "../../fork/adapters/pairing";\n',
+  ),
+  anchored(
+    "pairing-failure",
+    PAIRING,
+    "setSubmitError(outcome.error);",
+    "setSubmitError(pairingFailure(outcome.error));",
+  ),
+];
+
 const SETTINGS = "apps/mobile/src/features/settings/SettingsRouteScreen.tsx";
 
 export const edits = (n) => [
@@ -85,6 +109,7 @@ export const edits = (n) => [
   ),
   ...tabBar,
   ...approvalCard,
+  ...pairing,
   // The team that signs is given at build time and never stored here.
   anchored(
     "phone-team",

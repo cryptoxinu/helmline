@@ -100,6 +100,7 @@ import {
   supportsDesktopAppUpdate,
 } from "~/versionSkew";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { ConnectionExtras } from "../../fork/compose";
 import { RemoveT3ConnectEnvironmentDialog } from "../clerk/RemoveT3ConnectEnvironmentDialog";
 import { authEnvironment } from "~/state/auth";
 import { environmentCatalog } from "~/connection/catalog";
@@ -1450,6 +1451,12 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                         canManage: canWriteAccess,
                       }
                 }
+              />
+            ) : null}
+            {accessServerConfig && canWriteAccess ? (
+              <ConnectionExtras
+                environmentId={accessEnvironmentId}
+                settings={accessServerConfig.settings}
               />
             ) : null}
             {isPrimaryAccess && accessEnvironment ? (

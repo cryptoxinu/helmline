@@ -5,6 +5,7 @@ import { AccountsScreen as Accounts } from "./accounts/AccountsScreen";
 import type { HomeProps } from "./adapters/threads";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
 import { HomeScreen as Home } from "./home/HomeScreen";
+import { InternetSection } from "./internet/InternetSection";
 import { AskForNotifications } from "./notifications/AskForNotifications";
 
 /** The first tab: threads by what they need, in place of upstream's list. */
@@ -23,3 +24,8 @@ export function AccountsScreen(props: { readonly headerTrailing?: ReactNode }) {
 
 /** Settings, Notifications: when to be told, and which Macs can. */
 export { NotificationsScreen } from "./notifications/NotificationsScreen";
+
+/** Settings, Environments, below the list of Macs. */
+export function EnvironmentsExtras() {
+  return <InternetSection />;
+}

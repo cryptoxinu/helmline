@@ -263,6 +263,7 @@ import { useOpenLinkedThread } from "./useOpenLinkedThread";
 import { useGlobalVoiceInput } from "../voice-input/VoiceInputProvider";
 import type { OrchestrationV2ProviderSession } from "@t3tools/contracts";
 import { threadOpens } from "../../state/threadOpens";
+import { insteadOfApproval } from "../../fork/adapters/approvalHint";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 
 export interface ThreadDetailScreenProps {
@@ -2279,8 +2280,10 @@ function ThreadDetailBody(
                         placeholder={
                           props.activePendingApproval
                             ? props.activePendingApproval.supportsFeedback
-                              ? gt`Or say what to do instead`
-                              : gt`Or say what to do instead`
+                              ? insteadOfApproval(gt`Send feedback to decline this request`)
+                              : insteadOfApproval(
+                                  gt`Send a message to decline and redirect the agent`,
+                                )
                             : gt`Ask anything`
                         }
                         contentMaxWidth={contentMaxWidth}

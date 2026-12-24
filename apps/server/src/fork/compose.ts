@@ -3,6 +3,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Autopilot from "./autopilot/adapters/orchestrator.ts";
 import { makeSweep } from "./autopilot/sweep.ts";
+import { layer as layerDoor } from "./internet/adapters/door.ts";
+import * as Internet from "./internet/adapters/tailscale.ts";
+import * as guard from "./internet/guard.ts";
+import { makeKeeper } from "./internet/keeper.ts";
 import { makeCards } from "./push/cards.ts";
 import * as Push from "./push/adapters/server.ts";
 import type { PushPort } from "./push/port.ts";
@@ -16,4 +20,11 @@ const tellPhones = (port: PushPort) => {
 };
 
 /** Work that runs in the background beside upstream's own. */
-export const layerWorkers = Layer.mergeAll(Autopilot.layer(makeSweep), Push.layer(tellPhones));
+export const layerWorkers = Layer.mergeAll(
+  Autopilot.layer(makeSweep),
+  Push.layer(tellPhones),
+  Internet.layer(makeKeeper),
+);
+
+/** Sees every request before upstream's routes do. */
+export const layerGuard = layerDoor(guard);

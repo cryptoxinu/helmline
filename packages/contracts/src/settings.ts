@@ -1493,6 +1493,16 @@ export const PhonesToTell = Schema.Record(
     }),
   ),
 );
+/** Whether the internet reaches this Mac; see `fork/internet` in the server, which alone writes it. */
+const InternetDoor = Schema.Literals([
+  "closed",
+  "open",
+  "noTailscale",
+  "notAllowed",
+  "otherPort",
+  "shared",
+  "failed",
+]);
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1607,6 +1617,10 @@ export const ServerSettings = Schema.Struct({
   switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   phonesToTell: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   canTellPhones: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  openToInternetUntil: Schema.NullOr(Schema.Finite).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  internetDoor: InternetDoor.pipe(Schema.withDecodingDefault(Effect.succeed("closed"))),
   snoozePresets: SnoozePresetSettings.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
   ),
@@ -2406,6 +2420,8 @@ export const ServerSettingsPatch = Schema.Struct({
   switchProvidersAtLimit: Schema.optionalKey(Schema.Boolean),
   phonesToTell: Schema.optionalKey(PhonesToTell),
   canTellPhones: Schema.optionalKey(Schema.Boolean),
+  openToInternetUntil: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+  internetDoor: Schema.optionalKey(InternetDoor),
   snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
   snoozePresets: Schema.optionalKey(SnoozePresetSettings),
   hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -2547,7 +2563,11 @@ export function requiredScopesForServerSettingsPatch(
   let changesAccess = false;
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue;
-    if (key === "requireConnectDeviceApproval" || key === "enablePreviewTunnel") {
+    if (
+      key === "requireConnectDeviceApproval" ||
+      key === "enablePreviewTunnel" ||
+      key === "openToInternetUntil"
+    ) {
       changesAccess = true;
     } else if (
       key === "providers" ||

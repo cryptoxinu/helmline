@@ -27,3 +27,14 @@ node --test 'fork/tool/test/*.test.mjs'
 ```
 
 `vp run check` and `vp test run <path>` cover the app itself, as in `docs/operations/00_development.md`.
+
+Here, run only what covers your change. The whole suites, the type check and the builds belong on GitHub, where they are free and take no computer of ours:
+
+```sh
+git push origin <branch>
+gh workflow run Check --ref <branch>         # every suite, on six machines, about ten minutes
+gh workflow run "Mac app" --ref <branch>     # unsigned
+gh workflow run "iPhone app" --ref <branch>
+```
+
+A push to `main` starts Check, and the iPhone build when the phone's code changed.

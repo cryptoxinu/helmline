@@ -26,5 +26,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mac-arm64
-          path: release/*.dmg
+          # The zip is what `signedCopy` in `fork/tool/mac-sign.mjs` signs on the person's own Mac.
+          path: |
+            release/*.dmg
+            release/*.zip
           retention-days: 14

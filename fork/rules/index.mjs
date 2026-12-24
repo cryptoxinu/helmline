@@ -8,6 +8,7 @@ import { edits as identityEdits } from "./identity-edits.mjs";
 import { edits as testEdits } from "./identity-tests.mjs";
 import * as identity from "./identity.mjs";
 import { namesFrom } from "./names.mjs";
+import { edits as internetEdits } from "./internet.mjs";
 import { edits as phoneEdits } from "./phone.mjs";
 import { drops, edits as privacyEdits } from "./privacy.mjs";
 import * as structure from "./structure.mjs";
@@ -22,6 +23,7 @@ export default function rules(values) {
       ...egress.edits(names),
       ...privacyEdits(names),
       ...phoneEdits(names),
+      ...internetEdits,
       ...defaultEdits,
       ...crewEdits,
       ...accent.edits,

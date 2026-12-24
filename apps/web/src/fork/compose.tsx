@@ -4,6 +4,8 @@
 import { FindAccounts } from "./accounts/FindAccounts";
 import type { EnvironmentId } from "./adapters/furtherAccounts";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
+import { InternetSwitch } from "./internet/InternetSwitch";
+import type { InternetSettings } from "./adapters/internet";
 import { LimitsStrip } from "./limits/LimitsStrip";
 
 /** Above the icons at the bottom of the sidebar. */
@@ -23,4 +25,12 @@ export function ProviderSettingsExtras(props: {
 }) {
   const { environmentId, readOnly } = props;
   return readOnly ? null : <FindAccounts key={environmentId} environmentId={environmentId} />;
+}
+
+/** In Settings, Environments, among the ways to reach this Mac. */
+export function ConnectionExtras(props: {
+  readonly environmentId: EnvironmentId;
+  readonly settings: InternetSettings;
+}) {
+  return <InternetSwitch {...props} />;
 }

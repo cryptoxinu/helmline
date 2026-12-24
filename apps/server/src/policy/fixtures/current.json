@@ -478,6 +478,14 @@
     "canTellPhones": {
       "value": false,
       "locked": true
+    },
+    "openToInternetUntil": {
+      "value": null,
+      "locked": true
+    },
+    "internetDoor": {
+      "value": "closed",
+      "locked": true
     }
   },
   "limits": {

@@ -16,6 +16,8 @@ const tabBar = [
 
 // The card that asks before an agent acts. What it wants to run matters most on it, and upstream
 // shows that small and grey under the bare name of its kind.
+const THREAD = "apps/mobile/src/features/threads/ThreadDetailScreen.tsx";
+const THREAD_IMPORT = 'import { threadOpens } from "../../state/threadOpens";\n';
 const APPROVAL = "apps/mobile/src/features/threads/PendingApprovalCard.tsx";
 const approvalCard = [
   anchored(
@@ -38,17 +40,24 @@ const approvalCard = [
     '"font-sans text-base leading-normal text-foreground"',
   ),
   // The message box shows one line, and upstream's sentence is cut off halfway on every phone.
+  // Upstream's words stay in place, because its catalog of translations is made from them.
   anchored(
     "approval-instead",
-    "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+    THREAD,
     "gt`Send a message to decline and redirect the agent`",
-    "gt`Or say what to do instead`",
+    "insteadOfApproval(gt`Send a message to decline and redirect the agent`)",
   ),
   anchored(
     "approval-feedback",
-    "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+    THREAD,
     "gt`Send feedback to decline this request`",
-    "gt`Or say what to do instead`",
+    "insteadOfApproval(gt`Send feedback to decline this request`)",
+  ),
+  anchored(
+    "approval-hint-import",
+    THREAD,
+    THREAD_IMPORT,
+    `${THREAD_IMPORT}import { insteadOfApproval } from "../../fork/adapters/approvalHint";\n`,
   ),
 ];
 

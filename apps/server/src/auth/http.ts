@@ -43,6 +43,7 @@ import { traceAuthenticatedRelayRequest, traceRelayRequest } from "../cloud/trac
 import { deriveAuthClientMetadata } from "./utils.ts";
 import { checkRequestDpopProof } from "./dpop.ts";
 import { requestUrl } from "../requestUrl.ts";
+import { FromInternet } from "../fork/internet/adapters/door.ts";
 
 const CREDENTIAL_RESPONSE_HEADERS = {
   "cache-control": "no-store",
@@ -432,6 +433,7 @@ export const layer = HttpApiBuilder.group(
                 proof.consume,
               );
             }
+            if (yield* FromInternet) return yield* failEnvironmentAuthInvalid("invalid_credential");
             return yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
               args.payload.subject_token,
               requestedScopes,

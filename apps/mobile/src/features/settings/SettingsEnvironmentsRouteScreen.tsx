@@ -20,6 +20,7 @@ import { useUniwindTheme } from "../../lib/useUniwindTheme";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { EnvironmentsExtras } from "../../fork/compose";
 import {
   applyShowcaseLocalEnvironmentDisplayUrls,
   resolveShowcaseEnvironmentUpdateDisplayUrl,
@@ -204,6 +205,7 @@ export function SettingsEnvironmentsRouteScreen() {
               }
             : {})}
         />
+        <EnvironmentsExtras />
         <PullRequestRoutingSettings />
       </ScrollView>
     </SettingsScreen>

@@ -1,0 +1,115 @@
+// Puts a real account where a phone or the Mac chose "Auto", before upstream sees the command.
+import type { ModelSelection, ProjectId } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts";
+import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
+import { standIn } from "../contract.ts";
+import { toAccounts } from "./accounts.ts";
+import { vendorOfAuto } from "./autoEntry.ts";
+
+type Threads = ThreadManagement.ThreadManagementService["Service"];
+type Command = Parameters<Threads["dispatch"]>[0];
+
+interface Place {
+  readonly projectId: ProjectId;
+  /** The account the thread is on; null for a new one. */
+  readonly current: string | null;
+  readonly isWorking: boolean;
+}
+
+const newThreadIn = (projectId: ProjectId): Place => ({
+  projectId,
+  current: null,
+  isWorking: false,
+});
+
+const makeChoose = Effect.fnUntraced(function* (
+  registry: ProviderRegistry.ProviderRegistry["Service"],
+) {
+  const serverSettings = yield* ServerSettings.ServerSettingsService;
+  return Effect.fnUntraced(function* (selection: ModelSelection, place: Place) {
+    const vendor = vendorOfAuto(selection.instanceId);
+    if (vendor === null) return selection;
+    const providers = yield* registry.getProviders;
+    const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+    const accounts = toAccounts({
+      // An account that really has this name is itself.
+      providers: providers.filter(({ driver }) => driver === vendor),
+      settings,
+      projectId: place.projectId,
+      thread: selection,
+    });
+    if (accounts.some(({ id }) => id === selection.instanceId)) return selection;
+    const now = DateTime.toEpochMillis(yield* DateTime.now);
+    const offering = accounts.filter(({ model }) => model === selection.model);
+    // With none ready, the first one says for itself what is wrong with it.
+    const chosen = standIn({ ...place, accounts: offering, now }) ?? accounts[0];
+    const instanceId = providers.find((provider) => provider.instanceId === chosen?.id)?.instanceId;
+    return instanceId === undefined ? selection : { ...selection, instanceId };
+  });
+});
+
+/** The choice a command carries, unless it is about an account on another machine. */
+const choiceIn = (command: Command): ModelSelection | undefined =>
+  "modelSelection" in command && command.type !== "delegated_task.remote.request"
+    ? command.modelSelection
+    : undefined;
+
+const isAuto = (selection: ModelSelection | undefined): selection is ModelSelection =>
+  selection !== undefined && vendorOfAuto(selection.instanceId) !== null;
+
+const makeThreads = Effect.gen(function* () {
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  // Upstream runs its threads without a list of accounts in many of its tests.
+  const registry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
+  if (Option.isNone(registry)) return threads;
+  const choose = yield* makeChoose(registry.value);
+  const placeOf = Effect.fnUntraced(function* (command: Command) {
+    if ("projectId" in command && command.projectId) return newThreadIn(command.projectId);
+    const isChild = "parentThreadId" in command;
+    const threadId = isChild ? command.parentThreadId : "threadId" in command && command.threadId;
+    if (!threadId) return null;
+    const active = { runStatuses: ThreadManagement.ACTIVE_RUN_STATUSES };
+    const { thread, runs } = yield* threads.getThreadRecords(threadId, ["runs"], active);
+    if (isChild) return newThreadIn(thread.projectId);
+    const current = thread.modelSelection.instanceId;
+    return { projectId: thread.projectId, current, isWorking: runs.length > 0 };
+  });
+  return ThreadManagement.ThreadManagementService.of({
+    ...threads,
+    dispatch: Effect.fnUntraced(function* (command) {
+      const choice = choiceIn(command);
+      if (!isAuto(choice)) return yield* threads.dispatch(command);
+      const place: Place | null = yield* placeOf(command);
+      const modelSelection = place ? yield* choose(choice, place) : choice;
+      return yield* threads.dispatch({ ...command, modelSelection } as Command);
+    }),
+  });
+});
+
+const makeLaunch = Effect.gen(function* () {
+  const launches = yield* ThreadLaunch.ThreadLaunchService;
+  const choose = yield* makeChoose(yield* ProviderRegistry.ProviderRegistry);
+  return ThreadLaunch.ThreadLaunchService.of({
+    ...launches,
+    launch: Effect.fnUntraced(function* (input) {
+      const modelSelection = yield* choose(input.modelSelection, newThreadIn(input.projectId));
+      return yield* launches.launch({ ...input, modelSelection });
+    }),
+  });
+});
+
+/** Upstream's thread commands, for which "Auto" is an account like any other. */
+export const threadsWithAuto = <E, R>(
+  layer: Layer.Layer<ThreadManagement.ThreadManagementService, E, R>,
+) => Layer.effect(ThreadManagement.ThreadManagementService, makeThreads).pipe(Layer.provide(layer));
+
+/** The same for a message that starts a new thread. */
+export const launchesWithAuto = <E, R>(
+  layer: Layer.Layer<ThreadLaunch.ThreadLaunchService, E, R>,
+) => Layer.effect(ThreadLaunch.ThreadLaunchService, makeLaunch).pipe(Layer.provide(layer));

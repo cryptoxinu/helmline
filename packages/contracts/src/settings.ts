@@ -2092,6 +2092,9 @@ export const resolveProviderInstanceEnabled = (
   return instance.enabled ?? configEnabled ?? defaultEnabledForDriver(instance.driver);
 };
 
+/** Ends the id of the entry that stands for all accounts of a vendor. */
+export const ANY_ACCOUNT = "_any_account";
+
 export const resolveProjectProviderInstanceEnabled = (
   settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
   projectId: ProjectId | null,
@@ -2108,7 +2111,7 @@ export const resolveProjectProviderInstanceEnabled = (
   if (override !== undefined) return override;
   return instanceConfig !== undefined
     ? resolveProviderInstanceEnabled(instanceConfig)
-    : isUnconfiguredDefaultInstanceEnabled(instanceId);
+    : instanceId.endsWith(ANY_ACCOUNT) || isUnconfiguredDefaultInstanceEnabled(instanceId);
 };
 
 /**

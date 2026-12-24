@@ -60,6 +60,46 @@ function longestRefill(account: Account, now: number): number {
   return longest?.resetsAt ?? Number.POSITIVE_INFINITY;
 }
 
+const hasRoom = (account: Account, now: number) => leftPercent(account, now) > RESERVE_PERCENT;
+
+/** Soonest refill first, then the most left. Two that never refill give NaN, which is a tie. */
+const useFirst = (now: number) => (a: Account, b: Account) =>
+  longestRefill(a, now) - longestRefill(b, now) || leftPercent(b, now) - leftPercent(a, now);
+
+/** When every limit that is used up has refilled; one that names no time counts as never. */
+const backAt = (account: Account, now: number): number =>
+  Math.max(
+    now,
+    ...account.windows
+      .filter((window) => isOpen(window, now) && 100 - window.usedPercent <= RESERVE_PERCENT)
+      .map(({ resetsAt }) => resetsAt ?? Number.POSITIVE_INFINITY),
+  );
+
+/**
+ * The account that stands in for "Auto", from the accounts of one vendor that offer the model.
+ *
+ * A thread stays where it is while that account has room, because moving makes the new one read the
+ * whole conversation again. Otherwise the account that refills soonest and has room; with no room
+ * anywhere, the one that is back first. One that reports no limits comes last: it may cost money.
+ */
+export function standIn(input: {
+  /** The account the thread is on; null for a new thread. */
+  readonly current: string | null;
+  /** Whether the agent is working: a message to it now has to reach the account it runs on. */
+  readonly isWorking: boolean;
+  readonly accounts: ReadonlyArray<Account>;
+  readonly now: number;
+}): Account | null {
+  const { current, isWorking, now } = input;
+  const ready = input.accounts.filter((account) => account.ready);
+  const metered = ready.filter(({ windows }) => windows.length > 0);
+  const roomy = metered.filter((account) => hasRoom(account, now)).toSorted(useFirst(now));
+  const back = metered.toSorted((a, b) => backAt(a, now) - backAt(b, now) || 0);
+  const own = ready.find(({ id }) => id === current);
+  const stays = own && (isWorking || own.windows.length === 0 || hasRoom(own, now));
+  return (stays ? own : null) ?? roomy[0] ?? back[0] ?? ready[0] ?? null;
+}
+
 /**
  * The account that carries the thread on, or null to wait for the refill.
  *
@@ -86,13 +126,7 @@ export function chooseAccount(input: {
     .filter((account) => account.id !== current.id && account.ready && allowed(account))
     .filter((account) => account.windows.length > 0)
     .filter((account) => (emptied.get(emptiedKey(account.id, account.model)) ?? 0) <= now)
-    .filter((account) => leftPercent(account, now) > RESERVE_PERCENT)
-    .toSorted(
-      (a, b) =>
-        Number(isSame(b)) - Number(isSame(a)) ||
-        // Two accounts that never refill give NaN, which counts as a tie.
-        longestRefill(a, now) - longestRefill(b, now) ||
-        leftPercent(b, now) - leftPercent(a, now),
-    );
+    .filter((account) => hasRoom(account, now))
+    .toSorted((a, b) => Number(isSame(b)) - Number(isSame(a)) || useFirst(now)(a, b));
   return best ?? null;
 }

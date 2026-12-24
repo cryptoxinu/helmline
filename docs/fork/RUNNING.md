@@ -33,7 +33,9 @@ On the phone the same two switches are on the Accounts tab.
 
 ## On the phone
 
-The phone reaches the Mac over your own Tailscale network. No server of ours is in between. Pair it from Settings, Sharing & access on the Mac.
+The phone reaches the Mac over your own Tailscale network. No server of ours is in between. To connect it, click **Connect iPhone** at the top of the Mac's Settings and scan the code with the app: Settings, Environments, +.
+
+**Several accounts of one vendor.** Each account has its own place in the model list, under the name you gave it in Settings, Providers. With two or more Claude accounts there is one more, "Claude Auto". It uses the account whose limit refills soonest as long as something is left on it, and then the next. How it chooses: [Autopilot](../../apps/server/src/fork/autopilot/README.md).
 
 **Without Tailscale on the phone.** On a network where the phone cannot run Tailscale, the Mac can answer from the internet for a while. On the phone, while it is still connected: Settings, Environments, "Connect without Tailscale". On the Mac: Settings, Sharing & access, "Phone access without Tailscale". It is off until you turn it on, turns itself off after eight hours or the time you choose, and lets in only phones you paired before. The sign-in page and pairing stay closed. The first time, Tailscale may ask you to allow Funnel for your account; the switch then says so. How it works: [In from the internet](../../apps/server/src/fork/internet/README.md).
 

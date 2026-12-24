@@ -7,6 +7,7 @@ import type {
   ServerProvider,
   ServerProviderModel,
 } from "@t3tools/contracts";
+import { ANY_ACCOUNT } from "@t3tools/contracts";
 import {
   DEFAULT_VARIANT_CHOICE_ID,
   getModelSelectionStringOptionValue,
@@ -63,6 +64,7 @@ export function resolvePendingHandoff(
   const target = providers.find((provider) => provider.instanceId === selection.instanceId);
   const needsHandoff =
     from.instanceId !== selection.instanceId &&
+    !(selection.instanceId.endsWith(ANY_ACCOUNT) && source?.driver === target?.driver) &&
     (source?.continuation?.groupKey === undefined ||
       source.driver !== target?.driver ||
       source.continuation.groupKey !== target.continuation?.groupKey);

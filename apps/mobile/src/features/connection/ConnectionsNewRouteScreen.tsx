@@ -38,7 +38,7 @@ import {
 import { linkedEnvironmentPrefillAtom } from "./linkedEnvironmentPrefill";
 import { splitEnvironmentSections } from "./environmentSections";
 import { leaveSettingsPage } from "../settings/settings-navigation";
-import { pairingFailure } from "../../fork/adapters/pairing";
+import { pairingFailure, whereToScan } from "../../fork/adapters/pairing";
 import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
 import { openAccount } from "../layout/account-presentation";
 
@@ -348,7 +348,9 @@ function PairingScanCard(props: {
 }) {
   const gt = useGT();
   const light = useAppearancePreferences().themeAppearance === "light";
-  const hint = gt`On desktop, open Sharing & access or run ${{ command: "helmline pair" }}.`;
+  const hint = whereToScan(
+    gt`On desktop, open Sharing & access or run ${{ command: "helmline pair" }}.`,
+  );
   if (props.compact && !props.cameraActive) {
     return (
       <View className="overflow-hidden rounded-[26px] border-continuous">

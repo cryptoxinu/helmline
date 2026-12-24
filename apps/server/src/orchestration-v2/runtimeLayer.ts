@@ -274,7 +274,9 @@ const layerAgentSessionImporterProvided = AgentSessionImporter.layer.pipe(
   ),
 );
 
-const layerThreadManagementProvided = ThreadManagementService.layerWithLegacyImporter.pipe(
+const layerThreadManagementProvided = ForkServer.threadsWithAuto(
+  ThreadManagementService.layerWithLegacyImporter,
+).pipe(
   Layer.provide(
     Layer.mergeAll(
       layerOrchestratorProvided,
@@ -292,7 +294,7 @@ export const layerProjectSetupScriptRunner = ProjectSetupScriptRunner.layer.pipe
 const layerManagedProjectFoldersProvided = ManagedProjectFolders.layer.pipe(
   Layer.provide(layerProjectService),
 );
-const layerThreadLaunchProvided = ThreadLaunchService.layer.pipe(
+const layerThreadLaunchProvided = ForkServer.launchesWithAuto(ThreadLaunchService.layer).pipe(
   Layer.provide(
     Layer.mergeAll(
       layerProjectSetupScriptRunner,

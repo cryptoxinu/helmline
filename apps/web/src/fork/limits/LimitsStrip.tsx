@@ -25,17 +25,20 @@ function Account({ row, now }: { readonly row: AccountRow; readonly now: number 
       <span className="flex h-6 items-center gap-2">
         <ProviderIcon driver={row.driver} name={row.name} />
         <span className="min-w-0 flex-1 truncate">{row.name}</span>
-        <span
-          aria-hidden
-          className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-foreground/10"
-        >
+        {/* An empty bar says nothing that "Back in 2 days" does not, and the name needs the room. */}
+        {isUsedUp ? null : (
           <span
-            className="block h-full rounded-full bg-foreground/50"
-            style={{ width: `${row.leftPercent}%` }}
-          />
-        </span>
+            aria-hidden
+            className="h-1 w-8 shrink-0 overflow-hidden rounded-full bg-foreground/10"
+          >
+            <span
+              className="block h-full rounded-full bg-foreground/50"
+              style={{ width: `${row.leftPercent}%` }}
+            />
+          </span>
+        )}
         <span
-          className={`w-20 shrink-0 text-right tabular-nums ${isUsedUp ? "text-destructive-foreground" : row.state === "low" ? "text-foreground" : ""}`}
+          className={`min-w-13 shrink-0 text-right tabular-nums ${isUsedUp ? "text-destructive-foreground" : row.state === "low" ? "text-foreground" : ""}`}
         >
           {describe(row, now)}
         </span>

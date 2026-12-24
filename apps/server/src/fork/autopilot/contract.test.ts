@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { type Account, chooseAccount, emptiedKey, leftPercent } from "./contract.ts";
+import { type Account, chooseAccount, emptiedKey, leftPercent, standIn } from "./contract.ts";
 
 const NOW = Date.parse("2026-12-23T12:00:00Z");
 const HOUR = 60 * 60 * 1000;
@@ -90,5 +90,42 @@ describe("chooseAccount", () => {
     assert.equal(with_(false, true), "other");
     assert.equal(with_(true, false), "same");
     assert.isNull(with_(false, false));
+  });
+});
+
+describe("standIn", () => {
+  const soon = account("soon", { windows: [weekly(83, 24)] });
+  const later = account("later", { windows: [weekly(1, 150)] });
+  const between = account("between", { windows: [weekly(27, 90)] });
+  const usedUp = (id: string, hours: number) => account(id, { windows: [weekly(97, hours)] });
+  const paid = account("paid", { windows: [] });
+  const pick = (accounts: ReadonlyArray<Account>, current: string | null, isWorking = false) =>
+    standIn({ accounts, current, isWorking, now: NOW })?.id;
+
+  it.each([
+    ["the one that refills soonest", [later, between, soon], null, "soon"],
+    [
+      "the next soonest once that is used up",
+      [later, between, usedUp("soon", 24)],
+      null,
+      "between",
+    ],
+    ["the thread's own while it has room", [soon, later], "later", "later"],
+    ["another when the thread's own is used up", [usedUp("own", 3), later], "own", "later"],
+    ["the one that is back first when none has room", [usedUp("a", 9), usedUp("b", 2)], null, "b"],
+    ["one with limits before one paid per use", [paid, usedUp("a", 9)], null, "a"],
+    ["one paid per use when it is the only one", [paid], null, "paid"],
+    ["the thread's own when it is paid per use", [paid, soon], "paid", "paid"],
+  ] as const)("takes %s", (_, accounts, current, chosen) => {
+    assert.equal(pick(accounts, current), chosen);
+  });
+
+  it("stays on the account of an agent that is working", () => {
+    assert.equal(pick([usedUp("own", 3), later], "own", true), "own");
+  });
+
+  it("leaves out an account that is signed out", () => {
+    assert.equal(pick([{ ...soon, ready: false }, later], null), "later");
+    assert.isUndefined(pick([{ ...soon, ready: false }], "soon", true));
   });
 });

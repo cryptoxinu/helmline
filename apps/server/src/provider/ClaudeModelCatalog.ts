@@ -15,6 +15,7 @@ import {
   readCustomModelEntries,
 } from "@t3tools/shared/model";
 import { compareSemverVersions } from "@t3tools/shared/semver";
+import { modelName } from "@t3tools/fork-core/models";
 
 import {
   type ClaudeCodeCompatibility,
@@ -236,7 +237,9 @@ export function claudeReportedModels(
     const efforts = info.supportsEffort ? (info.supportedEffortLevels ?? []) : [];
     models.push({
       slug: routedModel ?? slug,
-      name: routedModel ? (labels.get(resolvedId) ?? routedModel) : info.displayName.trim() || slug,
+      name: modelName(
+        routedModel ? (labels.get(resolvedId) ?? routedModel) : info.displayName.trim() || slug,
+      ),
       isCustom: false,
       capabilities: {
         optionDescriptors: efforts.length

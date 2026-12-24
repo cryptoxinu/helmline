@@ -75,7 +75,7 @@ const pairing = [
     "pairing-failure-import",
     PAIRING,
     'import { leaveSettingsPage } from "../settings/settings-navigation";\n',
-    'import { leaveSettingsPage } from "../settings/settings-navigation";\nimport { pairingFailure } from "../../fork/adapters/pairing";\n',
+    'import { leaveSettingsPage } from "../settings/settings-navigation";\nimport { pairingFailure, whereToScan } from "../../fork/adapters/pairing";\n',
   ),
   anchored(
     "pairing-failure",
@@ -83,11 +83,29 @@ const pairing = [
     "setSubmitError(outcome.error);",
     "setSubmitError(pairingFailure(outcome.error));",
   ),
+  // Upstream names a page that has no code on it until one is made there. Ours has a button.
+  anchored(
+    "pairing-where",
+    PAIRING,
+    'const hint = gt`On desktop, open Sharing & access or run ${{ command: "t3 pair" }}.`;',
+    'const hint = whereToScan(\n    gt`On desktop, open Sharing & access or run ${{ command: "t3 pair" }}.`,\n  );',
+  ),
 ];
+
+// The Mac's side of pairing is the first thing in its settings, so the search leads there.
+const macSettings = anchored(
+  "find-connect-phone",
+  "apps/web/src/components/settings/settingsSearch.ts",
+  `    title: msg("Mobile app"),
+    to: "/settings/about",`,
+  `    title: msg("Mobile app"),
+    to: "/settings/general",`,
+);
 
 const SETTINGS = "apps/mobile/src/features/settings/SettingsRouteScreen.tsx";
 
 export const edits = (n) => [
+  macSettings,
   // Three buttons beside a thread's name leave room for one word of it.
   anchored(
     "thread-terminal-in-menu",

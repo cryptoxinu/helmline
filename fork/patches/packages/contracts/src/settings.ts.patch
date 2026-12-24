@@ -1,5 +1,5 @@
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index c674dd631519b688b2c95ccf399def58aebfdb7c..d3022bb7b668113a26009b984fb8b644450848bd 100644
+index 46d53631901b1edff26c26b287f674260fb617ad..ed774b9c72e09ec458596481cbb07807c46f71f3 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
 @@ -1476,6 +1476,33 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
@@ -53,7 +53,7 @@ index c674dd631519b688b2c95ccf399def58aebfdb7c..d3022bb7b668113a26009b984fb8b644
    snoozePresets: SnoozePresetSettings.pipe(
      Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
    ),
-@@ -2381,6 +2416,12 @@ export const ServerSettingsPatch = Schema.Struct({
+@@ -2384,6 +2419,12 @@ export const ServerSettingsPatch = Schema.Struct({
    sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
    sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
    autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
@@ -66,7 +66,7 @@ index c674dd631519b688b2c95ccf399def58aebfdb7c..d3022bb7b668113a26009b984fb8b644
    snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
    snoozePresets: Schema.optionalKey(SnoozePresetSettings),
    hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
-@@ -2522,7 +2563,11 @@ export function requiredScopesForServerSettingsPatch(
+@@ -2525,7 +2566,11 @@ export function requiredScopesForServerSettingsPatch(
    let changesAccess = false;
    for (const [key, value] of Object.entries(patch)) {
      if (value === undefined) continue;

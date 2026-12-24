@@ -7,10 +7,16 @@ import { SwitchingSettings } from "./autopilot/SwitchingSettings";
 import { InternetSwitch } from "./internet/InternetSwitch";
 import type { InternetSettings } from "./adapters/internet";
 import { LimitsStrip } from "./limits/LimitsStrip";
+import { ConnectPhone } from "./phone/ConnectPhone";
 
 /** Above the icons at the bottom of the sidebar. */
 export function SidebarFooterExtras() {
   return <LimitsStrip />;
+}
+
+/** The first thing in Settings, General. */
+export function GeneralSettingsExtras() {
+  return <ConnectPhone />;
 }
 
 /** At the top of Settings, Threads, Usage limits. */
@@ -27,7 +33,7 @@ export function ProviderSettingsExtras(props: {
   return readOnly ? null : <FindAccounts key={environmentId} environmentId={environmentId} />;
 }
 
-/** In Settings, Environments, among the ways to reach this Mac. */
+/** In Settings, Sharing & access, among the ways to reach this Mac. */
 export function ConnectionExtras(props: {
   readonly environmentId: EnvironmentId;
   readonly settings: InternetSettings;

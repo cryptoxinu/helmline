@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { pairingFailure } from "./pairing";
+import { pairingFailure, whereToScan } from "./pairing";
 
 describe("pairingFailure", () => {
   it("says what to check when the Mac gives no answer", () => {
@@ -13,4 +13,12 @@ describe("pairingFailure", () => {
     expect(pairingFailure("Pairing URL is invalid.")).toBe("Pairing URL is invalid.");
     expect(pairingFailure(null)).toBeNull();
   });
+});
+
+it("names the button on the Mac, and keeps another language as it is", () => {
+  const upstream = "On desktop, open Sharing & access or run helmline pair.";
+  expect(whereToScan(upstream)).toMatch(/Connect iPhone/);
+  expect(whereToScan("Öffne am Desktop Teilen & Zugriff.")).toBe(
+    "Öffne am Desktop Teilen & Zugriff.",
+  );
 });

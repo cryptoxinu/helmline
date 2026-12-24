@@ -1,0 +1,147 @@
+// Settings: the code that connects a phone, one click away, with the way to its scanner beside it.
+import { useState } from "react";
+
+import { useOpenSharing } from "../adapters/navigation";
+import {
+  type PairingCode,
+  type PhonePairing,
+  useHasPassed,
+  usePhonePairing,
+} from "../adapters/phonePairing";
+import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../kit/dialog";
+import { QrCode } from "../kit/QrCode";
+import { Button, SettingsRow, SettingsSection } from "../kit/settings";
+
+type State =
+  | { readonly is: "closed" | "making" | "failed" }
+  /** `known` are the phones that were there before this code. */
+  | { readonly is: "shown"; readonly code: PairingCode; readonly known: ReadonlySet<string> };
+
+const NEEDS = {
+  tailscale: "Tailscale must be on, on the iPhone too.",
+  sameNetwork: "The iPhone must be on the same Wi-Fi as this Mac.",
+} as const;
+
+function Steps(props: { readonly need: string }) {
+  return (
+    <ol className="list-decimal space-y-1.5 pl-5 text-sm text-foreground">
+      <li>
+        On the iPhone, open Helmline: <b>Settings → Environments → +</b>
+      </li>
+      <li>
+        Tap <b>Tap to scan</b> and point it at this code.
+      </li>
+      <li>{props.need}</li>
+    </ol>
+  );
+}
+
+function CodeCard(props: { readonly code: PairingCode; readonly onRenew: () => void }) {
+  const isOver = useHasPassed(props.code.endsAt);
+  if (isOver)
+    return (
+      <div className="flex flex-col items-center gap-3 py-6 text-sm" role="status">
+        This code has expired.
+        <Button size="sm" onClick={props.onRenew}>
+          Show a new code
+        </Button>
+      </div>
+    );
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="rounded-xl bg-white p-2">
+        <QrCode value={props.code.link} size={232} level="M" marginSize={2} title="Pairing code" />
+      </div>
+      <p className="text-xs text-muted-foreground">Works once, for five minutes.</p>
+    </div>
+  );
+}
+
+export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
+  const { wayIn, isLooking, phones, makeCode } = props.pairing;
+  const [state, setState] = useState<State>({ is: "closed" });
+  const openSharing = useOpenSharing();
+
+  const show = async () => {
+    const known = new Set(phones.map(({ id }) => id));
+    setState({ is: "making" });
+    const code = await makeCode();
+    // Closed in the meantime: then it stays closed.
+    setState((now) =>
+      now.is !== "making" ? now : code === null ? { is: "failed" } : { is: "shown", code, known },
+    );
+  };
+  const joined = state.is === "shown" ? phones.find(({ id }) => !state.known.has(id)) : undefined;
+  const names = [...new Set(phones.map(({ name }) => name))];
+  return (
+    <SettingsRow
+      // Where the search of the settings leads for "iPhone".
+      id="mobile-app"
+      title="Connect your iPhone"
+      description="Shows a code for the iPhone app to scan."
+      status={names.length > 0 ? `Connected before: ${names.join(", ")}` : null}
+      control={
+        isLooking || wayIn !== null ? (
+          <Button size="sm" disabled={isLooking} onClick={() => void show()}>
+            Connect iPhone
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" onClick={openSharing}>
+            Turn on Tailscale HTTPS
+          </Button>
+        )
+      }
+    >
+      <Dialog
+        open={state.is !== "closed"}
+        onOpenChange={(open) => open || setState({ is: "closed" })}
+      >
+        <DialogPopup className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {joined === undefined ? "Connect your iPhone" : `${joined.name} is connected`}
+            </DialogTitle>
+          </DialogHeader>
+          <DialogPanel>
+            {joined !== undefined ? (
+              <div className="flex items-center justify-between gap-4 text-sm">
+                Your threads are on the phone now.
+                <Button size="sm" onClick={() => setState({ is: "closed" })}>
+                  Done
+                </Button>
+              </div>
+            ) : (
+              <>
+                {wayIn === null ? null : <Steps need={NEEDS[wayIn]} />}
+                {state.is === "making" ? (
+                  <p className="py-6 text-center text-sm">One moment…</p>
+                ) : null}
+                {state.is === "failed" ? (
+                  <div className="flex flex-col items-center gap-3 py-6 text-sm" role="alert">
+                    Your Mac could not make a code.
+                    <Button size="sm" onClick={() => void show()}>
+                      Try again
+                    </Button>
+                  </div>
+                ) : null}
+                {state.is === "shown" ? (
+                  <CodeCard code={state.code} onRenew={() => void show()} />
+                ) : null}
+              </>
+            )}
+          </DialogPanel>
+        </DialogPopup>
+      </Dialog>
+    </SettingsRow>
+  );
+}
+
+export function ConnectPhone() {
+  const pairing = usePhonePairing();
+  if (pairing === null) return null;
+  return (
+    <SettingsSection id="iphone" title="iPhone">
+      <ConnectPhoneRow pairing={pairing} />
+    </SettingsSection>
+  );
+}

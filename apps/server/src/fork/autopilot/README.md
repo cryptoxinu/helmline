@@ -4,6 +4,7 @@ When an account reaches its limit in the middle of a thread, the thread carries 
 
 - **When.** A run ended at a usage limit that has not refilled, the thread is not settled, archived or snoozed, and nothing in it waits for an answer.
 - **Which account.** `contract.ts`: first another account of the same vendor, so the model stays; then another vendor. It must report its limits and have more than 5% left. Among several, the one whose longest limit refills soonest.
+- **Auto.** Phones and the Mac see one more account, "Claude Auto", when a vendor in `capabilities/vendors.ts` has two or more. A message sent with it goes to the account that refills soonest and has room (`standIn` in `contract.ts`). A thread stays on its account while that has room, because moving means reading the whole conversation again. With no room anywhere it takes the account that is back first. The rest of the server never sees the entry: `adapters/autoEntry.ts` adds it to the list on its way out, `adapters/autoRouting.ts` puts the real account in on the way in.
 - **How.** The same command as changing the account by hand and pressing Resume. A message that never reached the model is sent again, the queue goes on, and the thread shows one line that says what happened.
 - **No room anywhere.** Nothing happens here. Upstream resumes the thread when its own limit refills.
 - **Settings.** `switchAccountsAtLimit` and `switchProvidersAtLimit`, both on.

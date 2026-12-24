@@ -37,6 +37,17 @@ it("keeps its size with a long name and many accounts", async () => {
   expect(strip.scrollWidth).toBeLessThanOrEqual(strip.clientWidth);
 });
 
+it("leaves room to tell accounts of one vendor apart", async () => {
+  await using _screen = await show([
+    account("Claude Research", 100),
+    account("Claude Personal", 5),
+  ]);
+  for (const name of ["Claude Research", "Claude Personal"]) {
+    const label = page.getByText(name).element();
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  }
+});
+
 it("takes no space without accounts that have limits", async () => {
   await using _screen = await show([]);
   expect(page.getByRole("button").elements()).toHaveLength(0);

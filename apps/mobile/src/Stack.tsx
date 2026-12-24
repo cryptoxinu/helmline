@@ -916,7 +916,7 @@ const RootStackConfig = createWorkspaceStackNavigator({
     }),
     ConnectionsNew: createNativeStackScreen({
       screen: ConnectionsNewRouteScreen,
-      linking: "connections/new",
+      linking: { path: "connections/new", alias: ["pair"] },
       options: ({ route }) =>
         route.params?.mode === "direct"
           ? sheetRoute({ detent: "full" })

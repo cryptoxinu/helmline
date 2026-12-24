@@ -38,6 +38,7 @@ import {
 import { linkedEnvironmentPrefillAtom } from "./linkedEnvironmentPrefill";
 import { splitEnvironmentSections } from "./environmentSections";
 import { leaveSettingsPage } from "../settings/settings-navigation";
+import { pairingFailure } from "../../fork/adapters/pairing";
 import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
 import { openAccount } from "../layout/account-presentation";
 
@@ -209,7 +210,7 @@ function PairingForm({
     const outcome = await onConnectPress(pairingUrl, routeFor);
     if (!mountedRef.current) return;
     setIsSubmitting(false);
-    setSubmitError(outcome.error);
+    setSubmitError(pairingFailure(outcome.error));
     if (!navigation.isFocused()) return;
     void Haptics.notificationAsync(
       outcome.ok

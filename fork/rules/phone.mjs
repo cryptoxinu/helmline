@@ -37,6 +37,19 @@ const approvalCard = [
     '"font-sans text-sm leading-normal text-foreground-secondary"',
     '"font-sans text-base leading-normal text-foreground"',
   ),
+  // The message box shows one line, and upstream's sentence is cut off halfway on every phone.
+  anchored(
+    "approval-instead",
+    "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+    "gt`Send a message to decline and redirect the agent`",
+    "gt`Or say what to do instead`",
+  ),
+  anchored(
+    "approval-feedback",
+    "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+    "gt`Send feedback to decline this request`",
+    "gt`Or say what to do instead`",
+  ),
 ];
 
 const PAIRING = "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx";

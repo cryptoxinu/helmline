@@ -170,10 +170,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       : null;
     const carryModelSelection = composerModelSelection ?? carrySourceShell?.modelSelection ?? null;
     const carryInteractionMode =
-      carrySourceComposer?.interactionMode ??
-      carrySourceShell?.interactionMode ??
-      carrySourceDraft?.interactionMode ??
-      null;
+      carrySourceComposer?.interactionMode ?? carrySourceDraft?.interactionMode ?? null;
     const project = projects.find(
       (candidate) =>
         candidate.id === projectRef.projectId &&

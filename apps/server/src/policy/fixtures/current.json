@@ -470,6 +470,30 @@
     "switchProvidersAtLimit": {
       "value": false,
       "locked": true
+    },
+    "phonesToTell": {
+      "value": {},
+      "locked": true
+    },
+    "canTellPhones": {
+      "value": false,
+      "locked": true
+    },
+    "openToInternetUntil": {
+      "value": null,
+      "locked": true
+    },
+    "internetDoor": {
+      "value": "closed",
+      "locked": true
+    },
+    "planPlanner": {
+      "value": null,
+      "locked": true
+    },
+    "planBuilder": {
+      "value": null,
+      "locked": true
     }
   },
   "limits": {

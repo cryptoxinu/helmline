@@ -1,5 +1,5 @@
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index 46d53631901b1edff26c26b287f674260fb617ad..ed774b9c72e09ec458596481cbb07807c46f71f3 100644
+index f9a1f1c5b6aef99c9314e1233ee0138b43f393d8..f5c066d7524f6ef9c304ad90a77c8b21beed7c93 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
 @@ -1476,6 +1476,33 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
@@ -36,7 +36,7 @@ index 46d53631901b1edff26c26b287f674260fb617ad..ed774b9c72e09ec458596481cbb07807
  export const ServerSettings = Schema.Struct({
    // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
    favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
-@@ -1585,7 +1612,15 @@ export const ServerSettings = Schema.Struct({
+@@ -1587,7 +1614,15 @@ export const ServerSettings = Schema.Struct({
    ),
    idleCompaction: Schema.optionalKey(IdleCompactionMode),
    snoozeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -53,7 +53,7 @@ index 46d53631901b1edff26c26b287f674260fb617ad..ed774b9c72e09ec458596481cbb07807
    snoozePresets: SnoozePresetSettings.pipe(
      Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
    ),
-@@ -2384,6 +2419,12 @@ export const ServerSettingsPatch = Schema.Struct({
+@@ -2388,6 +2423,12 @@ export const ServerSettingsPatch = Schema.Struct({
    sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
    sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
    autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
@@ -66,7 +66,7 @@ index 46d53631901b1edff26c26b287f674260fb617ad..ed774b9c72e09ec458596481cbb07807
    snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
    snoozePresets: Schema.optionalKey(SnoozePresetSettings),
    hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
-@@ -2525,7 +2566,11 @@ export function requiredScopesForServerSettingsPatch(
+@@ -2529,7 +2570,11 @@ export function requiredScopesForServerSettingsPatch(
    let changesAccess = false;
    for (const [key, value] of Object.entries(patch)) {
      if (value === undefined) continue;

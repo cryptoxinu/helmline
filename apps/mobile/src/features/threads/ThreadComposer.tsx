@@ -88,6 +88,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
+import { ComposerLeadingExtras, ComposerTopExtras } from "../../fork/compose";
 import { ComposerAttachmentButton } from "./ComposerAttachmentButton";
 import {
   ComposerAttachmentStrip,
@@ -961,6 +962,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
         style={{ maxWidth: props.contentMaxWidth }}
       >
         {props.draftControls}
+        {props.isDraft ? null : <ComposerTopExtras thread={props.selectedThread} />}
         {showsCommandMenu || showDictationLevel ? (
           <ComposerPopoverAnchor passthrough={!showsCommandMenu}>
             <Animated.View
@@ -1082,6 +1084,11 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 }
                 onPickMedia={props.onPickDraftMedia}
                 onPickFiles={props.onPickDraftFiles}
+              />
+              <ComposerLeadingExtras
+                thread={props.selectedThread}
+                draftKey={props.isDraft ? composerDraftKey : null}
+                isLarge={usesLargeControls}
               />
               <Animated.View
                 ref={rowRef}

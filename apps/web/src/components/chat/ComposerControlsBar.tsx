@@ -6,6 +6,7 @@ import { useGT, useMessages } from "gt-react";
 import { CircleAlertIcon } from "lucide-react";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
+import { ComposerControlExtras } from "../../fork/compose";
 import {
   ComposerFooterModeControls,
   ComposerModelPicker,
@@ -269,6 +270,13 @@ export function ComposerControlsBar(props: {
   ) : (
     <>
       {composerModelPicker}
+      <ComposerControlExtras
+        threadRef={routeThreadRef}
+        draftId={routeKind === "draft" ? draftId : null}
+        selection={selectedModelSelection}
+        onModel={onProviderModelSelect}
+        size={controlSize}
+      />
 
       <>
         {restingBlockDefs.map((def, index) => {

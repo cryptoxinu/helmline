@@ -20,7 +20,44 @@ const LIMITS_IMPORT =
 const SOCKET_IMPORT = 'import { requestUrl } from "./requestUrl.ts";\n';
 const CATALOG_IMPORT = 'import { compareSemverVersions } from "@t3tools/shared/semver";\n';
 
+const CLAUDE = "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts";
+const CLAUDE_TEST = "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts";
+const CLAUDE_TEST_IMPORT = 'import * as Queue from "effect/Queue";\n';
+
 export const edits = [
+  // A project can take another GitHub login while its agents work. Upstream refuses every message to a Claude thread
+  // with commands in the background until they end; here the thread goes on, and its next process has the new login.
+  anchored(
+    "login-keeps-background-work",
+    CLAUDE,
+    "            ...mcpOverrides,\n            environmentKey,\n          });",
+    "            ...mcpOverrides,\n          });",
+  ),
+  anchored(
+    "login-keeps-background-work-comment",
+    CLAUDE,
+    "// A changed folder list alone must not end",
+    "// A changed folder list or login alone must not end",
+  ),
+  anchored(
+    "login-keeps-background-work-test",
+    CLAUDE_TEST,
+    'yield* h.startTurn("Request 2", { runtimePolicy: { workspace: undefined } });',
+    `const environment = { GH_TOKEN: Redacted.make("another login") };
+        yield* h.startTurn("Request 2", { runtimePolicy: { workspace: undefined, environment } });`,
+  ),
+  anchored(
+    "login-keeps-background-work-test-import",
+    CLAUDE_TEST,
+    CLAUDE_TEST_IMPORT,
+    `${CLAUDE_TEST_IMPORT}import * as Redacted from "effect/Redacted";\n`,
+  ),
+  anchored(
+    "login-keeps-background-work-guide",
+    "docs/user/source-control.md",
+    "Claude picks up a changed choice on its next turn; other agents",
+    "Claude picks up a changed choice on its next turn, or once its background commands have finished; other agents",
+  ),
   anchored(
     "auto-in-commands",
     RUNTIME,

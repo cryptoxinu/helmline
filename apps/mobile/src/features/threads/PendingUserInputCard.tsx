@@ -20,6 +20,7 @@ import Animated, {
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
+import { OptionLabel } from "../../fork/compose";
 import { Chip } from "../../components/ui/Chip";
 import { useControlTheme } from "../../components/ui/useControlTheme";
 import { ControlPill } from "../../components/ui/ControlPill";
@@ -313,7 +314,7 @@ export function PendingUserInputCard(props: PendingUserInputCardProps) {
                             textRole="body"
                             style={proseDirectionStyle(option.label, setDirection)}
                           >
-                            {option.label}
+                            <OptionLabel label={option.label} />
                           </Text>
                           {description ? (
                             <Text

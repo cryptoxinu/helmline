@@ -21,6 +21,7 @@ import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
 import { ProposedPlanCard } from "./ProposedPlanCard";
+import { PlanCardExtras } from "../../fork/compose";
 import { HtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
@@ -416,6 +417,7 @@ export function ProposedPlanTimelineRow({
           listRef: ctx.listRef,
         }}
       />
+      <PlanCardExtras planId={row.proposedPlan.id} threadRef={ctx.threadRef} />
     </div>
   );
 }

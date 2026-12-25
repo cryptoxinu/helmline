@@ -11,12 +11,15 @@ import { DriveError, type DrivePort } from "../port.ts";
 
 const INTERRUPTED = "Interrupted system call";
 
-/** @param command stands in for `ls` in a test */
-export const ask = (drive: string, command = "/bin/ls") =>
+/** @param inTest what stands in for `ls`, and whom to tell that the process ended */
+export const ask = (
+  drive: string,
+  inTest: { readonly command?: string; readonly onEnd?: () => void } = {},
+) =>
   Effect.sync(() => {
     let answer: Answer | null = null;
     let complaint = "";
-    const child = NodeChildProcess.spawn(command, ["-f", drive], {
+    const child = NodeChildProcess.spawn(inTest.command ?? "/bin/ls", ["-f", drive], {
       // Not where the server happens to be, which may be the drive itself.
       cwd: "/",
       env: { LC_ALL: "C" },
@@ -25,6 +28,7 @@ export const ask = (drive: string, command = "/bin/ls") =>
     // A process that does not start says nothing about the drive; nor does a drive that is gone.
     child.once("error", () => {
       answer = "fine";
+      inTest.onEnd?.();
     });
     // Out of file handles there is no pipe, which the types do not say.
     const stderr = child.stderr as NodeNet.Socket | undefined;
@@ -33,6 +37,7 @@ export const ask = (drive: string, command = "/bin/ls") =>
     });
     child.once("close", () => {
       answer = complaint.includes(INTERRUPTED) ? "interrupted" : "fine";
+      inTest.onEnd?.();
     });
     // The app can quit while it hangs.
     child.unref();

@@ -8,6 +8,8 @@ import * as NodeModule from "node:module";
 const TASK_CATEGORY_POLICY = 1;
 const TASK_BACKGROUND_APPLICATION = 2;
 
+const EVENLY = "the server shares the processor evenly with its agents";
+
 const requireForKoffi = NodeModule.createRequire(import.meta.url);
 
 /** @returns the kernel's answer; 0 is yes */
@@ -24,11 +26,10 @@ export const layer = (ask: () => number = askMac) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       if ((yield* HostProcess.Platform) !== "darwin") return;
-      const answer = yield* Effect.try({ try: ask, catch: (cause) => cause });
-      if (answer !== 0) yield* Effect.fail(`macOS answered ${answer}`);
+      const answer = yield* Effect.sync(ask);
+      if (answer !== 0) yield* Effect.logWarning(EVENLY, { answer });
     }).pipe(
-      Effect.catchCause((cause) =>
-        Effect.logWarning("the server shares the processor evenly with its agents", { cause }),
-      ),
+      // Also what a missing library throws.
+      Effect.catchCause((cause) => Effect.logWarning(EVENLY, { cause })),
     ),
   );

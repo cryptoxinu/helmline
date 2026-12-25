@@ -47,14 +47,13 @@ const roleOf = (pid: number): number => {
   return system.func("int getpriority(int, unsigned int)")(PRIO_DARWIN_ROLE, pid) as number;
 };
 
-it.effect.runIf(process.platform === "darwin")(
-  "this process gets the role of an open app, those it starts do not",
-  () =>
-    Effect.gen(function* () {
-      yield* startOn("darwin");
-      assert.strictEqual(roleOf(process.pid), PRIO_DARWIN_ROLE_UI_NON_FOCAL);
-      const child = NodeChildProcess.spawn("/bin/sleep", ["5"]);
-      assert.strictEqual(roleOf(child.pid ?? 0), 0);
-      child.kill();
-    }),
+it.effect("on a Mac this process gets the role of an open app, those it starts do not", () =>
+  Effect.gen(function* () {
+    if ((yield* HostProcess.Platform) !== "darwin") return;
+    yield* startOn("darwin");
+    assert.strictEqual(roleOf(process.pid), PRIO_DARWIN_ROLE_UI_NON_FOCAL);
+    const child = NodeChildProcess.spawn("/bin/sleep", ["5"]);
+    assert.strictEqual(roleOf(child.pid ?? 0), 0);
+    child.kill();
+  }),
 );

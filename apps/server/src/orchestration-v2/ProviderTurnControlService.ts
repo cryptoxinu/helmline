@@ -457,6 +457,7 @@ export const layer: Layer.Layer<
                       records: message.context?.records ?? [],
                     }),
                   ),
+                  message,
                 ),
                 attachments: message.attachments,
                 createdBy: message.createdBy,

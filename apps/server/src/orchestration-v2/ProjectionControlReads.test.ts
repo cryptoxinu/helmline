@@ -18,6 +18,7 @@ import {
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
+import { steerText } from "@t3tools/fork-core/steer";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -413,7 +414,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
         messageId,
       });
       yield* reply.respond({ threadId, providerSessionId, requestId, decision: "accept" });
-      assert.deepEqual(calls, ["interrupt", "Use the smaller fix.", "reply"]);
+      assert.deepEqual(calls, ["interrupt", steerText("Use the smaller fix."), "reply"]);
       const wrongSession = ProviderSessionId.make("session:wrong");
       assert.equal(
         (yield* Effect.exit(
@@ -473,7 +474,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
       yield* interrupt;
       assert.deepEqual(calls, [
         "interrupt",
-        "Use the smaller fix.",
+        steerText("Use the smaller fix."),
         "reply",
         "interrupt",
         "interrupt",

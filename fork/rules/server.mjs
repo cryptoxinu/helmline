@@ -3,6 +3,9 @@ import { anchored } from "./identity-edits.mjs";
 
 const SERVER = "apps/server/src/server.ts";
 const STEER = "apps/server/src/orchestration-v2/ProviderTurnControlService.ts";
+const STEER_TEST = "apps/server/src/orchestration-v2/ProjectionControlReads.test.ts";
+const REPLAYS = "apps/server/testkit/ProviderReplayFixtures.ts";
+const STEERED = "apps/server/testkit/fixtures/message_steering";
 const START = "apps/desktop/src/backend/DesktopBackendConfiguration";
 const after = (id, line, more) => anchored(id, SERVER, line, `${line}${more}`);
 
@@ -49,6 +52,7 @@ export const edits = [
                       records: message.context?.records ?? [],
                     }),
                   ),
+                  message,
                 ),`,
   ),
   // The stories ask what the person wrote; `fork-core/steer.test.ts` asks what stands above it.
@@ -57,6 +61,57 @@ export const edits = [
     "apps/server/testkit/story/StubAdapter.ts",
     "              text: steer.message.text,",
     '              text: steer.message.text.replace(/^\\[Helmline: this arrived [^\\]]*\\]\\n\\n/, ""),',
+  ),
+  anchored(
+    "test-steer-adds-import",
+    STEER_TEST,
+    'import * as Effect from "effect/Effect";\n',
+    'import { steerText } from "@t3tools/fork-core/steer";\nimport * as Effect from "effect/Effect";\n',
+  ),
+  anchored(
+    "test-steer-adds",
+    STEER_TEST,
+    'assert.deepEqual(calls, ["interrupt", "Use the smaller fix.", "reply"]);',
+    'assert.deepEqual(calls, ["interrupt", steerText("Use the smaller fix."), "reply"]);',
+  ),
+  anchored(
+    "test-steer-adds-again",
+    STEER_TEST,
+    '        "interrupt",\n        "Use the smaller fix.",\n',
+    '        "interrupt",\n        steerText("Use the smaller fix."),\n',
+  ),
+  anchored(
+    "replay-steer-adds-import",
+    REPLAYS,
+    'import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";\n',
+    'import { withSteerNote } from "../src/fork/inbox/adapters/recordings.testkit.ts";\nimport { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";\n',
+  ),
+  anchored(
+    "replay-steer-adds-prompt",
+    REPLAYS,
+    "  materializeFixtureInput,\n  type OrchestratorFixtureInput,",
+    "  MESSAGE_STEERING_STEER_PROMPT,\n  materializeFixtureInput,\n  type OrchestratorFixtureInput,",
+  ),
+  anchored(
+    "replay-steer-adds",
+    REPLAYS,
+    "  const rawTranscript = input.transformTranscript?.(recordedTranscript) ?? recordedTranscript;\n",
+    `  const rawTranscript = withSteerNote(
+    input.transformTranscript?.(recordedTranscript) ?? recordedTranscript,
+    MESSAGE_STEERING_STEER_PROMPT,
+  );\n`,
+  ),
+  anchored(
+    "replay-steer-adds-pi-import",
+    `${STEERED}/pi_output.ts`,
+    'import type { ProviderReplayTranscript } from "@t3tools/contracts";\n',
+    'import type { ProviderReplayTranscript } from "@t3tools/contracts";\nimport { steerText } from "@t3tools/fork-core/steer";\n',
+  ),
+  anchored(
+    "replay-steer-adds-pi",
+    `${STEERED}/pi_output.ts`,
+    '[MESSAGE_STEERING_STEER_PROMPT, "steer"]',
+    '[steerText(MESSAGE_STEERING_STEER_PROMPT), "steer"]',
   ),
   // The certificates that the computer trusts, as in a browser. A virus scanner or a company network
   // that signs connections again would otherwise cut the server off from the internet.

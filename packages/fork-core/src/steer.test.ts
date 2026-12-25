@@ -14,3 +14,8 @@ it.each(["/compact", "  /review the diff", "$deploy to staging", "€deploy", ""
   "puts nothing before %j",
   (text) => expect(steerText(text)).toBe(text),
 );
+
+it("leaves the reports of helpers and background commands as they are", () => {
+  expect(steerText("Done", { delegatedCompletion: {} })).toBe("Done");
+  expect(steerText("Done", { notification: {} })).toBe("Done");
+});

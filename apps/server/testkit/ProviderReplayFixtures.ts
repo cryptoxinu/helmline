@@ -9,10 +9,12 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import { readProviderReplayTranscript } from "@t3tools/provider-testing/replayTranscript";
 import type { ProviderInstanceRegistry } from "../src/provider/ProviderInstanceRegistry.ts";
+import { withSteerNote } from "../src/fork/inbox/adapters/recordings.testkit.ts";
 import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
 import { ORCHESTRATOR_REPLAY_FIXTURES } from "./fixtures/index.ts";
 import {
   assertProviderNativeSubagentRootTurns,
+  MESSAGE_STEERING_STEER_PROMPT,
   materializeFixtureInput,
   type OrchestratorFixtureInput,
   type ProviderOrchestratorReplayVariant,
@@ -118,7 +120,10 @@ const runFixtureProvider = Effect.fn("runOrchestratorReplayFixture")(function* <
   WorkspaceError,
 >(input: ReplayFixtureRun<Transcript, Error, WorkspaceError>) {
   const recordedTranscript = yield* readReplayFixtureTranscript(input.driver.transcriptFile);
-  const rawTranscript = input.transformTranscript?.(recordedTranscript) ?? recordedTranscript;
+  const rawTranscript = withSteerNote(
+    input.transformTranscript?.(recordedTranscript) ?? recordedTranscript,
+    MESSAGE_STEERING_STEER_PROMPT,
+  );
   const replayTranscript = materializeReplayTranscriptRuntimeInstructions(
     transcriptEntriesThroughLabel(rawTranscript, input.driver.transcriptEntriesThroughLabel),
     { driver: input.driver.driver, model: input.driver.modelSelection.model },

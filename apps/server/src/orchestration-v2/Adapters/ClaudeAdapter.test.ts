@@ -73,6 +73,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
@@ -4255,7 +4256,8 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
           [WAKE_TASK_ID],
         );
 
-        yield* h.startTurn("Request 2", { runtimePolicy: { workspace: undefined } });
+        const environment = { GH_TOKEN: Redacted.make("another login") };
+        yield* h.startTurn("Request 2", { runtimePolicy: { workspace: undefined, environment } });
         yield* h.finishTurn("Understood.");
         assert.deepEqual(
           h.publishedRoster().map((t) => t.taskId),

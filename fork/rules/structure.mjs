@@ -129,6 +129,10 @@ export const jsonSet = (n) => [
   ...Object.entries({
     switchAccountsAtLimit: false,
     switchProvidersAtLimit: false,
+    phonesToTell: {},
+    canTellPhones: false,
+    openToInternetUntil: null,
+    internetDoor: "closed",
     planPlanner: null,
     planBuilder: null,
   }).map(([key, value]) => ({

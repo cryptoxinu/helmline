@@ -3,6 +3,7 @@ import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
+import { readyPlanBadge } from "../../fork/compose";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
@@ -846,7 +847,7 @@ export function resolveSidebarThreadStatus(
           woke: isWoke,
           unread: isUnread,
         });
-  return { status, topStatus, isWoke, isUnread };
+  return { status, topStatus: readyPlanBadge(status, thread) ?? topStatus, isWoke, isUnread };
 }
 
 export function ThreadTopStatusLabel(props: {

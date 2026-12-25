@@ -104,7 +104,7 @@ export function PlanBarView(props: {
         {bar.kind === "waiting" ? null : (
           <ComposerBanner.Actions className="flex-nowrap">
             <Button type="button" size="xs" variant="ghost" onClick={onRead}>
-              Read
+              Open
             </Button>
             <Group>
               <Button

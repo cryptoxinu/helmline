@@ -13,6 +13,7 @@ import {
   type BuilderGroup,
   builderGroups,
   builderOf,
+  buildingIn,
   isAtWork,
   type ModelBuilder,
   planFactsOf,
@@ -21,6 +22,7 @@ import {
 } from "@t3tools/fork-core/adapters/plan";
 import {
   type BuildExtras,
+  type Building,
   type BuildWith,
   buildWith,
   type Mode,
@@ -81,15 +83,18 @@ export interface PlanPlace {
 /** A thread's plans for reading, and the thread itself while one of them can be built. */
 export function usePlansOf({ environmentId, threadId }: PlanPlace): {
   readonly versions: ReadonlyArray<PlanVersion>;
+  readonly building: Building | null;
   readonly builtFrom: Thread | null;
 } {
   const ref = useMemo(() => ({ environmentId, threadId }), [environmentId, threadId]);
   const structure = useQuietThreadStructure(ref)?.projection ?? null;
   const thread = useQuietThreadShell(ref);
   const mayAct = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  if (structure === null) return { versions: [], builtFrom: null };
+  if (structure === null) return { versions: [], building: null, builtFrom: null };
+  const versions = versionsIn(structure);
   return {
-    versions: versionsIn(structure),
+    versions,
+    building: buildingIn(structure, versions),
     builtFrom: mayAct && !isAtWork(structure) ? thread : null,
   };
 }

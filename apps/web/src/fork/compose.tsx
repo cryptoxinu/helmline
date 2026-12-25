@@ -21,6 +21,9 @@ export { PlanBar as ComposerTopExtras };
 /** Below a plan in the conversation. */
 export { PlanFootnote as PlanCardExtras };
 
+/** On a thread in the sidebar. */
+export { readyPlanBadge } from "./plan/readyBadge";
+
 /** An answer that the agent offers with its question. */
 export { OptionLabel } from "./kit/OptionLabel";
 

@@ -197,20 +197,24 @@ it("builds in a new thread that carries the plan and its name", async () => {
 it("follows the build in the agent's task list", () => {
   const step = (status: string) => ({ id: status, text: status, status });
   const run = { id: "r1", status: "running", sourcePlanRef: { threadId: HERE, planId: "a" } };
-  const list = (runId: string, ...steps: ReadonlyArray<object>) => ({
-    type: "todo_list",
+  const list = (runId: string, reportedByRunId: string, ...steps: ReadonlyArray<object>) => ({
+    id: runId,
+    kind: "todo_list",
+    status: "active",
     runId,
+    reportedByRunId,
     steps,
   });
-  const turnItems = [
-    ...thread().turnItems,
-    list("r0", step("pending")),
-    list("r1", step("completed"), step("running")),
+  // The second list was begun while planning, and the build goes on with it.
+  const plans = [
+    ...thread().plans,
+    list("r-old", "r-old", step("pending")),
+    list("r0", "r1", step("completed"), step("running")),
   ];
-  expect(facts({ runs: [run], turnItems }).building).toEqual({
+  expect(facts({ runs: [run], plans }).building).toEqual({
     number: 2,
     progress: { done: 1, total: 2 },
   });
   expect(facts({ runs: [run] }).building).toEqual({ number: 2, progress: null });
-  expect(facts({ runs: [{ ...run, status: "completed" }], turnItems }).building).toBeNull();
+  expect(facts({ runs: [{ ...run, status: "completed" }], plans }).building).toBeNull();
 });

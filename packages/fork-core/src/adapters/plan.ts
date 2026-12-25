@@ -50,17 +50,21 @@ export function versionsIn(thread: ThreadStructure): ReadonlyArray<PlanVersion> 
 }
 
 /** The turn at work that was started by a Build, with the agent's own task list. */
-function buildingIn(
+export function buildingIn(
   thread: ThreadStructure,
   versions: ReadonlyArray<PlanVersion>,
 ): Building | null {
   const run = thread.runs.findLast(({ status }) => AT_WORK.has(status));
   if (run?.sourcePlanRef === undefined) return null;
   const { planId } = run.sourcePlanRef;
-  const list = thread.turnItems.findLast(
-    (item) => item.type === "todo_list" && item.runId === run.id,
+  // A list that was begun while planning belongs to that turn, and names the one that updates it.
+  const list = thread.plans.findLast(
+    (plan) =>
+      plan.kind === "todo_list" &&
+      plan.status !== "superseded" &&
+      (plan.reportedByRunId ?? plan.runId) === run.id,
   );
-  const steps = list?.type === "todo_list" ? list.steps : [];
+  const steps = list?.kind === "todo_list" ? list.steps : [];
   const done = steps.filter(({ status }) => status === "completed").length;
   return {
     number: versions.find(({ id }) => id === planId)?.number ?? null,

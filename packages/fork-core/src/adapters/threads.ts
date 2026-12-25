@@ -38,8 +38,9 @@ export const time = (value: string | null | undefined): number | null => {
 };
 
 /** A built plan stays open on the server, so only a thread that still plans has one for the person. */
-const hasPlanReady = (thread: Thread) =>
-  thread.interactionMode === "plan" && thread.hasActionableProposedPlan;
+export const hasPlanReady = (
+  thread: Pick<Thread, "interactionMode" | "hasActionableProposedPlan">,
+): boolean => thread.interactionMode === "plan" && thread.hasActionableProposedPlan;
 
 export function askOf(thread: Thread): Ask | null {
   const request = resolveThreadRequest(thread);

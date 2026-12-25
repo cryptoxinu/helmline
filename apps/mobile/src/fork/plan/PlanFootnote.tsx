@@ -17,9 +17,9 @@ function BuildingReader({ thread, ...reading }: Reading & { readonly thread: Thr
 }
 
 export function PlanFootnote({ planId, ...place }: PlanPlace & { readonly planId: string }) {
-  const { versions, builtFrom } = usePlansOf(place);
+  const { versions, building, builtFrom } = usePlansOf(place);
   const [reading, setReading] = useState<"text" | "changes" | null>(null);
-  const said = versionState(versions, planId);
+  const said = versionState(versions, planId, building);
   if (said === null) return null;
   const { plan, count, state, older } = said;
   const shown: Reading = {

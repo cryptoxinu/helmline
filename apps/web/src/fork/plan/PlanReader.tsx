@@ -43,7 +43,7 @@ export function PlanReader(props: PlanReaderProps) {
   const { threadRef, cwd, versions, startAt, builders, onBuild, onClose } = props;
   const [id, setId] = useState(startAt.id);
   const [isComparing, setComparing] = useState(props.startWithChanges);
-  const state = versionState(versions, id) ?? versionState(versions, startAt.id);
+  const state = versionState(versions, id, null) ?? versionState(versions, startAt.id, null);
   if (state === null) return null;
   const { plan, older } = state;
   const build = () => {

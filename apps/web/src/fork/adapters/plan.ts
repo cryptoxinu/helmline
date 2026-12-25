@@ -15,6 +15,7 @@ import {
   type BuilderGroup,
   builderGroups,
   builderOf,
+  buildingIn,
   isAtWork,
   type ModelBuilder,
   planFactsOf,
@@ -23,6 +24,7 @@ import {
 } from "@t3tools/fork-core/adapters/plan";
 import {
   type BuildExtras,
+  type Building,
   type BuildWith,
   buildWith,
   type Mode,
@@ -82,6 +84,7 @@ export function usePlanFacts({ threadRef, draftId, selection }: PlanTarget): Pla
 /** A thread's plans for reading, and whether one of them can be built now. */
 export function usePlansOf(threadRef: ScopedThreadRef): {
   readonly versions: ReadonlyArray<PlanVersion>;
+  readonly building: Building | null;
   readonly mayBuild: boolean;
   readonly cwd: string | undefined;
 } {
@@ -89,8 +92,10 @@ export function usePlansOf(threadRef: ScopedThreadRef): {
   const shell = useQuietThreadShell(threadRef);
   const mayAct = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
   const isWorking = shell === null || thread === null || isAtWork(thread);
+  const versions = thread === null ? [] : versionsIn(thread);
   return {
-    versions: thread === null ? [] : versionsIn(thread),
+    versions,
+    building: thread === null ? null : buildingIn(thread, versions),
     mayBuild: mayAct && !isWorking,
     cwd: shell?.worktreePath ?? undefined,
   };

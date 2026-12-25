@@ -8,11 +8,11 @@ import { PlanReader } from "./PlanReader";
 
 function Footnote(props: { readonly planId: string; readonly threadRef: ScopedThreadRef }) {
   const { planId, threadRef } = props;
-  const { versions, mayBuild, cwd } = usePlansOf(threadRef);
+  const { versions, building, mayBuild, cwd } = usePlansOf(threadRef);
   const builders = useBuilders(threadRef);
   const build = useBuild(threadRef);
   const [reading, setReading] = useState<"text" | "changes" | null>(null);
-  const said = versionState(versions, planId);
+  const said = versionState(versions, planId, building);
   if (said === null) return null;
   const { plan, count, state, older } = said;
   return (

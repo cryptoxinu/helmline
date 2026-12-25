@@ -23,6 +23,9 @@ const ROWS = "apps/web/src/components/chat/TimelineAssistantRows.tsx";
 const ROWS_IMPORT = 'import { ProposedPlanCard } from "./ProposedPlanCard";\n';
 const ASKED = "apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx";
 const ASKED_IMPORT = 'import { CheckboxMark } from "../ui/checkbox";\n';
+const SIDEBAR = "apps/web/src/components/sidebar/SidebarThreadRow.tsx";
+const SIDEBAR_IMPORT =
+  'import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";\n';
 const PHONE_LOG = "apps/mobile/src/features/threads/thread-work-log.tsx";
 const PHONE_ASKED = "apps/mobile/src/features/threads/PendingUserInputCard.tsx";
 const PHONE_ASKED_IMPORT = 'import { AppText as Text } from "../../components/ui/AppText";\n';
@@ -148,6 +151,21 @@ const macReading = [
   ),
 ];
 
+const macSidebar = [
+  anchored(
+    "plan-badge-import",
+    SIDEBAR,
+    SIDEBAR_IMPORT,
+    `${SIDEBAR_IMPORT}import { readyPlanBadge } from "../../fork/compose";\n`,
+  ),
+  anchored(
+    "plan-badge",
+    SIDEBAR,
+    "  return { status, topStatus, isWoke, isUnread };\n",
+    "  return { status, topStatus: readyPlanBadge(status, thread) ?? topStatus, isWoke, isUnread };\n",
+  ),
+];
+
 const phoneReading = [
   anchored(
     "plan-phone-card-import",
@@ -236,4 +254,4 @@ const phone = [
   ),
 ];
 
-export const edits = [...settings, ...mac, ...macReading, ...phone, ...phoneReading];
+export const edits = [...settings, ...mac, ...macReading, ...macSidebar, ...phone, ...phoneReading];

@@ -80,7 +80,7 @@ export interface VersionState {
   readonly plan: PlanVersion;
   /** Of how many finished versions. */
   readonly count: number;
-  readonly state: "Ready" | "Built" | "Replaced";
+  readonly state: "Ready" | "Building" | "Built" | "Replaced";
   /** What it is compared with. */
   readonly older: PlanVersion | null;
 }
@@ -89,16 +89,18 @@ export interface VersionState {
 export function versionState(
   versions: ReadonlyArray<PlanVersion>,
   id: string,
+  building: Building | null,
 ): VersionState | null {
   const finished = versions.filter(({ status }) => status !== "draft");
   const place = finished.findIndex((version) => version.id === id);
   const plan = finished[place];
   if (plan === undefined) return null;
   const isNewest = place === finished.length - 1;
+  const ended = plan.status === "completed" ? "Built" : isNewest ? "Ready" : "Replaced";
   return {
     plan,
     count: finished.length,
-    state: plan.status === "completed" ? "Built" : isNewest ? "Ready" : "Replaced",
+    state: building?.number === plan.number ? "Building" : ended,
     older: finished[place - 1] ?? null,
   };
 }

@@ -170,12 +170,14 @@ it("builds a part of a plan and leaves the plan open for the rest", () => {
 it("says which version a plan in the conversation is, and what became of it", () => {
   const versions = written(plan("a"), plan("b"), plan("c", "completed"), plan("d", "draft"));
   const said = (id: string) => {
-    const state = versionState(versions, id);
+    const state = versionState(versions, id, null);
     return state && [state.plan.number, state.count, state.state, state.older?.id];
   };
   expect(said("a")).toEqual([1, 3, "Replaced", undefined]);
   expect(said("b")).toEqual([2, 3, "Replaced", "a"]);
   expect(said("c")).toEqual([3, 3, "Built", "b"]);
   expect(said("d")).toBeNull();
-  expect(versionState(written(plan("a")), "a")?.state).toBe("Ready");
+  expect(versionState(written(plan("a")), "a", null)?.state).toBe("Ready");
+  // The server calls a plan built as soon as its turn is taken.
+  expect(versionState(versions, "c", { number: 3, progress: null })?.state).toBe("Building");
 });

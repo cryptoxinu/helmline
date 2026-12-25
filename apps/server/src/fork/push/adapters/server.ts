@@ -54,9 +54,12 @@ const inOurWords = Effect.mapError((cause: unknown) => new PushError({ cause }))
 const isQuiet = ({ archivedAt, snoozedUntil }: AgentAwarenessThread, now: DateTime.Utc) =>
   archivedAt !== null || (snoozedUntil != null && DateTime.isGreaterThan(snoozedUntil, now));
 
+/** A thread as the store tells it, and whether its last turn left a plan for the person. */
+export type Telling = AgentAwarenessThread & { readonly hasPlanReady: boolean };
+
 /** What a thread has to say, or nothing. A subagent speaks through the thread that started it. */
 export function toMoments(
-  threads: ReadonlyArray<AgentAwarenessThread>,
+  threads: ReadonlyArray<Telling>,
   now: DateTime.Utc,
 ): ReadonlyArray<ThreadMoment> {
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
@@ -75,8 +78,9 @@ export function toMoments(
       project: { title: "" },
       thread,
     });
-    const kind = KINDS[state?.phase ?? ""];
-    if (kind === undefined) return [];
+    const said = KINDS[state?.phase ?? ""];
+    if (said === undefined) return [];
+    const kind = said === "finished" && thread.hasPlanReady ? "plan" : said;
     const about = thread.pendingRuntimeRequest?.id ?? thread.latestRunId ?? "";
     return [
       { id: `${thread.id} ${kind} ${about}`, kind, threadId: thread.id, title: thread.title },
@@ -180,6 +184,17 @@ const makeCounter = Effect.fnUntraced(function* <E, R>(
   };
 });
 
+/** The server leaves a plan open that was built in part, so the thread must still be planning. */
+const makeWithPlan =
+  (threads: Pick<ThreadManagement.ThreadManagementService["Service"], "getThreadShell">) =>
+  (thread: AgentAwarenessThread) =>
+    thread.hasActionableProposedPlan && thread.activeRunId === null
+      ? Effect.map(threads.getThreadShell(thread.id), (shell) => ({
+          ...thread,
+          hasPlanReady: shell?.interactionMode === "plan",
+        }))
+      : Effect.succeed({ ...thread, hasPlanReady: false });
+
 const makePort = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const settings = yield* ServerSettings.ServerSettingsService;
@@ -187,6 +202,7 @@ const makePort = Effect.gen(function* () {
   const readKey = yield* makeReadKey;
   const tokenFor = makeTokens();
   const named = makeNamed(threads);
+  const withPlan = makeWithPlan(threads);
   const makeTakeChange = yield* makeCounter(threads.streamDomainEvents);
 
   const recentThreads = Effect.gen(function* () {
@@ -226,7 +242,9 @@ const makePort = Effect.gen(function* () {
       );
     }).pipe(inOurWords),
     moments: recentThreads.pipe(
-      Effect.map(({ list, now }) => toMoments(list, now)),
+      Effect.flatMap(({ list, now }) =>
+        Effect.map(Effect.forEach(list, withPlan), (telling) => toMoments(telling, now)),
+      ),
       inOurWords,
     ),
     send: Effect.fnUntraced(function* (phone: Phone, note: Note) {

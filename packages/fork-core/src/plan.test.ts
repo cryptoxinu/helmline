@@ -11,6 +11,7 @@ import {
   type PlanFacts,
   planVersions,
   usualBuilder,
+  versionState,
 } from "./plan.ts";
 
 const plan = (id: string, status: Plan["status"] = "active"): Plan => ({
@@ -29,6 +30,7 @@ const facts = (some: Partial<PlanFacts> = {}): PlanFacts => ({
   working: false,
   waiting: 0,
   versions: written(plan("a"), plan("b")),
+  building: null,
   mayAct: true,
   connected: true,
   ...some,
@@ -92,7 +94,7 @@ it("offers nothing when the newest plan was built, though an older one is still 
 const version = (status: Plan["status"] = "active") => written(plan("a"), plan("b", status))[1]!;
 
 it("points the planner to its own plan", () => {
-  const { text, reference } = buildOrder(version(), { knowsTheTalk: true, note: " " });
+  const { text, reference } = buildOrder(version(), { knowsTheTalk: true, note: " ", steps: null });
   expect(text).toMatch(/^Build the plan above \(version 2\)\. It is approved\./);
   expect(text).not.toContain("# b");
   expect(text).toMatch(/when it is done\.$/);
@@ -100,14 +102,18 @@ it("points the planner to its own plan", () => {
 });
 
 it("gives another builder the whole plan and the note", () => {
-  const { text } = buildOrder(version(), { knowsTheTalk: false, note: "keep the old address" });
+  const { text } = buildOrder(version(), {
+    knowsTheTalk: false,
+    note: "keep the old address",
+    steps: null,
+  });
   expect(text).toMatch(/^PLEASE IMPLEMENT THIS PLAN:\n# b\n/);
   expect(text).toContain("From me:\nkeep the old address");
   expect(text).toMatch(/when it is done\.$/);
 });
 
 it("builds a plan again without claiming it twice", () => {
-  const choice = { knowsTheTalk: true, note: "" };
+  const choice = { knowsTheTalk: true, note: "", steps: null };
   expect(buildOrder(version("completed"), choice).reference).toBe(false);
 });
 
@@ -142,4 +148,34 @@ it("remembers the builder, and falls back to the planner while that one cannot",
   expect(usualBuilder(other, planner)).toBe(other);
   expect(usualBuilder({ ...other, ready: false }, planner)).toBe(planner);
   expect(usualBuilder(null, planner)).toBe(planner);
+});
+
+it("counts the steps while a plan is built, also after the mode went back", () => {
+  const building = { number: 2, progress: { done: 3, total: 7 } };
+  const build = { mode: "default", building } as const;
+  expect(planBar(facts({ ...build, working: true }))).toEqual({ kind: "building", ...building });
+  expect(planBar(facts(build))).toBeNull();
+});
+
+it("builds a part of a plan and leaves the plan open for the rest", () => {
+  const [version] = written(plan("a"));
+  const steps = [{ id: "2", title: "Switch reads" }];
+  const order = buildOrder(version!, { knowsTheTalk: true, note: "", steps });
+  expect(order.reference).toBe(false);
+  expect(order.text).toMatch(
+    /^Build the plan above.*Build only these steps.*- Step 2: Switch reads/s,
+  );
+});
+
+it("says which version a plan in the conversation is, and what became of it", () => {
+  const versions = written(plan("a"), plan("b"), plan("c", "completed"), plan("d", "draft"));
+  const said = (id: string) => {
+    const state = versionState(versions, id);
+    return state && [state.plan.number, state.count, state.state, state.older?.id];
+  };
+  expect(said("a")).toEqual([1, 3, "Replaced", undefined]);
+  expect(said("b")).toEqual([2, 3, "Replaced", "a"]);
+  expect(said("c")).toEqual([3, 3, "Built", "b"]);
+  expect(said("d")).toBeNull();
+  expect(versionState(written(plan("a")), "a")?.state).toBe("Ready");
 });

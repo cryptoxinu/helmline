@@ -2,6 +2,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
+  type EnvironmentId,
   MessageId,
   type ModelSelection,
   type ScopedThreadRef,
@@ -12,11 +13,14 @@ import {
   type BuilderGroup,
   builderGroups,
   builderOf,
+  isAtWork,
   type ModelBuilder,
   planFactsOf,
   runBuild,
+  versionsIn,
 } from "@t3tools/fork-core/adapters/plan";
 import {
+  type BuildExtras,
   type BuildWith,
   buildWith,
   type Mode,
@@ -30,7 +34,7 @@ import * as Dialog from "../../components/ui/Dialog";
 import { useOpenLinkedThread } from "../../features/threads/useOpenLinkedThread";
 import { useNowMinuteMs } from "../../lib/clock";
 import { uuidv4 } from "../../lib/uuid";
-import { useEnvironmentServerConfig } from "../../state/entities";
+import { useEnvironmentServerConfig, useQuietThreadShell } from "../../state/entities";
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
@@ -67,6 +71,27 @@ export function usePlanFacts(thread: Thread, draftKey: string | null): PlanFacts
     mayAct: isDraft || mayAct,
     connected: isDraft || phase === "connected",
   });
+}
+
+export interface PlanPlace {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+}
+
+/** A thread's plans for reading, and the thread itself while one of them can be built. */
+export function usePlansOf({ environmentId, threadId }: PlanPlace): {
+  readonly versions: ReadonlyArray<PlanVersion>;
+  readonly builtFrom: Thread | null;
+} {
+  const ref = useMemo(() => ({ environmentId, threadId }), [environmentId, threadId]);
+  const structure = useQuietThreadStructure(ref)?.projection ?? null;
+  const thread = useQuietThreadShell(ref);
+  const mayAct = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  if (structure === null) return { versions: [], builtFrom: null };
+  return {
+    versions: versionsIn(structure),
+    builtFrom: mayAct && !isAtWork(structure) ? thread : null,
+  };
 }
 
 /** Turns Plan on or off, and says so when that did not reach the Mac. */
@@ -138,7 +163,7 @@ export function useBuild(thread: Thread) {
   const start = useToldCommand(threadEnvironment.startTurn, "build a plan");
   const remember = useToldCommand(serverEnvironment.updateSettings, "planner of plans");
   const openLinkedThread = useOpenLinkedThread();
-  return async (plan: PlanVersion, choice: BuildWith<ModelBuilder>, note: string) => {
+  return async (plan: PlanVersion, choice: BuildWith<ModelBuilder>, extras: BuildExtras) => {
     const commands: BuildCommands = {
       setMode,
       create: async (input) => {
@@ -168,7 +193,7 @@ export function useBuild(thread: Thread) {
       },
     };
     const newThreadId = ThreadId.make(uuidv4());
-    const built = await runBuild({ threadId, newThreadId, plan, choice, note, commands });
+    const built = await runBuild({ threadId, newThreadId, plan, choice, extras, commands });
     if (built === null) return;
     void remember({ environmentId, input: { patch: { planPlanner } } });
     if (built !== threadId) openLinkedThread({ environmentId, threadId: built });

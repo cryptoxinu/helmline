@@ -28,7 +28,7 @@ import * as Push from "./server.ts";
 const NOW = DateTime.makeUnsafe("2026-01-01T12:00:00.000Z");
 const ID = ThreadId.make("thread:1");
 
-const thread = (more: Partial<AgentAwarenessThread> = {}): AgentAwarenessThread => ({
+const thread = (more: Partial<Push.Telling> = {}): Push.Telling => ({
   id: ID,
   projectId: ProjectId.make("project:1"),
   title: "Fix the login",
@@ -39,6 +39,7 @@ const thread = (more: Partial<AgentAwarenessThread> = {}): AgentAwarenessThread 
   settledOverride: null,
   pendingRuntimeRequest: null,
   hasActionableProposedPlan: false,
+  hasPlanReady: false,
   activeRunId: null,
   latestRunId: RunId.make("run:1"),
   latestRunCompletedAt: null,
@@ -78,6 +79,8 @@ it.each([
   ["a command", [thread({ pendingRuntimeRequest: request("command") })], ["permission"]],
   ["a question", [thread({ pendingRuntimeRequest: request("user_input") })], ["question"]],
   ["a result", [thread({ status: "completed" })], ["finished"]],
+  ["a plan", [thread({ status: "completed", hasPlanReady: true })], ["plan"]],
+  ["a new version at work", [thread({ hasPlanReady: true })], []],
   ["an error", [thread({ status: "failed" })], ["failed"]],
   ["stopped by a person", [thread({ status: "interrupted" })], []],
   ["put off", [thread({ status: "failed", snoozedUntil: later })], []],

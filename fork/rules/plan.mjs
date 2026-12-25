@@ -19,6 +19,14 @@ const PHONE_TASK = "apps/mobile/src/features/threads/new-task-flow-provider.tsx"
 const PHONE_COMPOSER = "apps/mobile/src/features/threads/ThreadComposer.tsx";
 const PHONE_IMPORT = 'import { ComposerAttachmentButton } from "./ComposerAttachmentButton";\n';
 
+const ROWS = "apps/web/src/components/chat/TimelineAssistantRows.tsx";
+const ROWS_IMPORT = 'import { ProposedPlanCard } from "./ProposedPlanCard";\n';
+const ASKED = "apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx";
+const ASKED_IMPORT = 'import { CheckboxMark } from "../ui/checkbox";\n';
+const PHONE_LOG = "apps/mobile/src/features/threads/thread-work-log.tsx";
+const PHONE_ASKED = "apps/mobile/src/features/threads/PendingUserInputCard.tsx";
+const PHONE_ASKED_IMPORT = 'import { AppText as Text } from "../../components/ui/AppText";\n';
+
 const PINNED = "interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,\n";
 
 const settings = [
@@ -113,6 +121,67 @@ const mac = [
   ),
 ];
 
+const macReading = [
+  anchored(
+    "plan-card-import",
+    ROWS,
+    ROWS_IMPORT,
+    `${ROWS_IMPORT}import { PlanCardExtras } from "../../fork/compose";\n`,
+  ),
+  anchored(
+    "plan-card",
+    ROWS,
+    "          request: ctx.citationRequest,\n          listRef: ctx.listRef,\n        }}\n      />\n    </div>\n",
+    "          request: ctx.citationRequest,\n          listRef: ctx.listRef,\n        }}\n      />\n      <PlanCardExtras planId={row.proposedPlan.id} threadRef={ctx.threadRef} />\n    </div>\n",
+  ),
+  anchored(
+    "question-label-import",
+    ASKED,
+    ASKED_IMPORT,
+    `${ASKED_IMPORT}import { OptionLabel } from "../../fork/compose";\n`,
+  ),
+  anchored(
+    "question-label",
+    ASKED,
+    "                        {option.label}\n",
+    "                        <OptionLabel label={option.label} />\n",
+  ),
+];
+
+const phoneReading = [
+  anchored(
+    "plan-phone-card-import",
+    PHONE_LOG,
+    ROWS_IMPORT,
+    `${ROWS_IMPORT}import { PlanCardExtras } from "../../fork/compose";\n`,
+  ),
+  anchored(
+    "plan-phone-card",
+    PHONE_LOG,
+    /^ {6}<ProposedPlanCard\n[\s\S]*?^ {6}\/>\n/m,
+    `      <>
+$&        <PlanCardExtras
+          environmentId={props.environmentId}
+          threadId={plan.threadId}
+          planId={plan.planId}
+        />
+      </>
+`,
+  ),
+  anchored(
+    "question-phone-label-import",
+    PHONE_ASKED,
+    PHONE_ASKED_IMPORT,
+    `${PHONE_ASKED_IMPORT}import { OptionLabel } from "../../fork/compose";\n`,
+  ),
+  anchored(
+    "question-phone-label",
+    PHONE_ASKED,
+    "                            {option.label}\n",
+    "                            <OptionLabel label={option.label} />\n",
+  ),
+];
+
 const phone = [
   anchored(
     "plan-phone-mode",
@@ -167,4 +236,4 @@ const phone = [
   ),
 ];
 
-export const edits = [...settings, ...mac, ...phone];
+export const edits = [...settings, ...mac, ...macReading, ...phone, ...phoneReading];

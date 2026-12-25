@@ -13,7 +13,7 @@ const itemFor = (builder: Builder, detail: string, chosen: string) => ({
   state: builder.key === chosen ? ("on" as const) : ("off" as const),
 });
 
-export function buildMenu({ planner, usual, groups }: Builders): RowMenu {
+export function buildMenu({ planner, usual, groups }: Builders, hasSteps: boolean): RowMenu {
   const chosen = usual.builder.key;
   return [
     {
@@ -32,7 +32,8 @@ export function buildMenu({ planner, usual, groups }: Builders): RowMenu {
         })),
       ],
     },
-    { id: "newThread", title: "Build in a New Thread", image: "plus.message" },
+    { id: "newThread", title: "Build in a New Thread", image: "square.and.pencil" },
+    ...(hasSteps ? [{ id: "steps", title: "Choose Steps…", image: "list.number" as const }] : []),
     { id: "note", title: "Add a Note…", image: "text.bubble" },
   ];
 }

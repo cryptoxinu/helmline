@@ -15,6 +15,8 @@ import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { modelName } from "../models.ts";
 import {
   type Builder,
+  type BuildExtras,
+  type Building,
   buildOrder,
   type BuildWith,
   type Mode,
@@ -25,6 +27,9 @@ import {
 } from "../plan.ts";
 
 const AT_WORK: ReadonlySet<string> = new Set(["preparing", "starting", "running", "waiting"]);
+
+export const isAtWork = ({ runs }: ThreadStructure): boolean =>
+  runs.some(({ status }) => AT_WORK.has(status));
 
 const providerOf = (config: ServerConfig | null | undefined, id: ModelSelection["instanceId"]) =>
   config?.providers.find(({ instanceId }) => instanceId === id);
@@ -44,6 +49,25 @@ export function versionsIn(thread: ThreadStructure): ReadonlyArray<PlanVersion> 
   );
 }
 
+/** The turn at work that was started by a Build, with the agent's own task list. */
+function buildingIn(
+  thread: ThreadStructure,
+  versions: ReadonlyArray<PlanVersion>,
+): Building | null {
+  const run = thread.runs.findLast(({ status }) => AT_WORK.has(status));
+  if (run?.sourcePlanRef === undefined) return null;
+  const { planId } = run.sourcePlanRef;
+  const list = thread.turnItems.findLast(
+    (item) => item.type === "todo_list" && item.runId === run.id,
+  );
+  const steps = list?.type === "todo_list" ? list.steps : [];
+  const done = steps.filter(({ status }) => status === "completed").length;
+  return {
+    number: versions.find(({ id }) => id === planId)?.number ?? null,
+    progress: steps.length === 0 ? null : { done, total: steps.length },
+  };
+}
+
 export function planFactsOf(input: {
   readonly mode: Mode;
   /** The model that gets the next message. */
@@ -59,12 +83,14 @@ export function planFactsOf(input: {
     thread?.messages.filter(({ createdBy }) => createdBy === "user").map(({ id }) => id),
   );
   const runs = thread?.runs ?? [];
+  const versions = thread === null ? [] : versionsIn(thread);
   return {
     mode,
     canPlan: provider?.showInteractionModeToggle !== false,
-    working: runs.some(({ status }) => AT_WORK.has(status)),
+    working: thread !== null && isAtWork(thread),
     waiting: runs.filter((run) => run.status === "queued" && mine.has(run.userMessageId)).length,
-    versions: thread === null ? [] : versionsIn(thread),
+    versions,
+    building: thread === null ? null : buildingIn(thread, versions),
     mayAct,
     connected,
   };
@@ -156,14 +182,14 @@ export async function runBuild(input: {
   readonly newThreadId: ThreadId;
   readonly plan: PlanVersion;
   readonly choice: BuildWith<ModelBuilder>;
-  readonly note: string;
+  readonly extras: BuildExtras;
   readonly commands: BuildCommands;
 }): Promise<ThreadId | null> {
-  const { threadId, newThreadId, plan, choice, note, commands } = input;
+  const { threadId, newThreadId, plan, choice, extras, commands } = input;
   const { selection: modelSelection } = choice.builder;
   const order = buildOrder(plan, {
     knowsTheTalk: !choice.newThread && !choice.startClean,
-    note,
+    ...extras,
   });
   const target = choice.newThread ? newThreadId : threadId;
   const start = () =>

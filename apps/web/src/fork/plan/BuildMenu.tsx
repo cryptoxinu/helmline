@@ -46,8 +46,10 @@ export function BuildMenu(props: {
   readonly disabled: boolean;
   readonly onNewThread: () => void;
   readonly onNote: () => void;
+  /** Null when the plan has no steps to choose from. */
+  readonly onSteps: (() => void) | null;
 }) {
-  const { builders, disabled, onNewThread, onNote } = props;
+  const { builders, disabled, onNewThread, onNote, onSteps } = props;
   const { planner, usual, groups, choose } = builders;
   const chosen = usual.builder.key;
   return (
@@ -95,6 +97,7 @@ export function BuildMenu(props: {
         </MenuGroup>
         <MenuSeparator />
         <MenuItem onClick={onNewThread}>Build in a new thread</MenuItem>
+        {onSteps === null ? null : <MenuItem onClick={onSteps}>Choose steps…</MenuItem>}
         <MenuItem onClick={onNote}>Add a note for the builder…</MenuItem>
       </MenuPopup>
     </Menu>

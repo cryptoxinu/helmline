@@ -10,12 +10,19 @@ import { LimitsStrip } from "./limits/LimitsStrip";
 import { ConnectPhone } from "./phone/ConnectPhone";
 import { PlanBar } from "./plan/PlanBar";
 import { PlanButton } from "./plan/PlanButton";
+import { PlanFootnote } from "./plan/PlanFootnote";
 
 /** Beside the model under the message box. */
 export { PlanButton as ComposerControlExtras };
 
 /** On top of the message box of a thread that has started. */
 export { PlanBar as ComposerTopExtras };
+
+/** Below a plan in the conversation. */
+export { PlanFootnote as PlanCardExtras };
+
+/** An answer that the agent offers with its question. */
+export { OptionLabel } from "./kit/OptionLabel";
 
 /** Above the icons at the bottom of the sidebar. */
 export function SidebarFooterExtras() {

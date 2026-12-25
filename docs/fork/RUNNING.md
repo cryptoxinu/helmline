@@ -44,7 +44,7 @@ This needs a paid Apple Developer membership, because Apple delivers the message
 
 1. On developer.apple.com, under Certificates, Identifiers & Profiles, Keys, make a key with the Apple Push Notifications service switched on. Under Configure choose Production and Topic Specific, and tick only your own Helmline identifier: the key then works for no other app of your account. Download it, which works only once. It is a file named `AuthKey_XXXXXXXXXX.p8`.
 2. Put it on the Mac in `~/.helmline/push/<your team id>/`, with the name it came with, and start the Mac app again.
-3. On the phone: Settings, Notifications, switch on what you want to hear about.
+3. On the phone: Settings, Notifications, switch on what you want to hear about. A finished plan counts as a question.
 
 The phone also hears when an external drive with your projects stops answering, and when it is back. Every agent on it stands still meanwhile, and nothing else tells you: [Drives](../../apps/server/src/fork/drive/README.md).
 
@@ -75,7 +75,7 @@ On the phone the same two switches are on the Accounts tab.
 
 Turn on **Plan** in the message box (on the Mac also Shift+Tab, on the phone the checklist after "+"). The agent then reads, asks and proposes, and is told to change nothing. Its questions appear in a card above the message box.
 
-When the plan is there, answer it to have it changed, or choose **Build**. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the whole plan. Helmline remembers the pair, so one model can always plan and another always build. You can also build in a new thread or add a note for the builder.
+When the plan is there, answer it to have it changed, or choose **Build**. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the whole plan. Helmline remembers the pair, so one model can always plan and another always build. You can also build in a new thread, choose only some of the steps, or add a note for the builder. Every version of a plan stays readable, with what changed since the one before, and while one is built the bar counts its steps.
 
 Antigravity cannot plan; it can build. How it works: [Plan first](../../apps/web/src/fork/plan/README.md).
 

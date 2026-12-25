@@ -15,11 +15,14 @@ import {
   type BuilderGroup,
   builderGroups,
   builderOf,
+  isAtWork,
   type ModelBuilder,
   planFactsOf,
   runBuild,
+  versionsIn,
 } from "@t3tools/fork-core/adapters/plan";
 import {
+  type BuildExtras,
   type BuildWith,
   buildWith,
   type Mode,
@@ -74,6 +77,23 @@ export function usePlanFacts({ threadRef, draftId, selection }: PlanTarget): Pla
     connected:
       useAtomValue(environmentPresentations.connectionPhaseAtom(environmentId)) === "connected",
   });
+}
+
+/** A thread's plans for reading, and whether one of them can be built now. */
+export function usePlansOf(threadRef: ScopedThreadRef): {
+  readonly versions: ReadonlyArray<PlanVersion>;
+  readonly mayBuild: boolean;
+  readonly cwd: string | undefined;
+} {
+  const thread = useQuietThreadProjection(threadRef)?.projection ?? null;
+  const shell = useQuietThreadShell(threadRef);
+  const mayAct = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
+  const isWorking = shell === null || thread === null || isAtWork(thread);
+  return {
+    versions: thread === null ? [] : versionsIn(thread),
+    mayBuild: mayAct && !isWorking,
+    cwd: shell?.worktreePath ?? undefined,
+  };
 }
 
 /** Turns Plan on or off, and says so when that did not reach the Mac. */
@@ -154,7 +174,7 @@ export function useBuild(threadRef: ScopedThreadRef) {
   const start = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
   const remember = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
   const navigate = useNavigate();
-  return async (plan: PlanVersion, choice: BuildWith<ModelBuilder>, note: string) => {
+  return async (plan: PlanVersion, choice: BuildWith<ModelBuilder>, extras: BuildExtras) => {
     if (shell === null) return;
     const { runtimeMode, modelSelection: planPlanner } = shell;
     const commands: BuildCommands = {
@@ -184,7 +204,7 @@ export function useBuild(threadRef: ScopedThreadRef) {
       newThreadId: newThreadId(),
       plan,
       choice,
-      note,
+      extras,
       commands,
     });
     if (built === null) return;

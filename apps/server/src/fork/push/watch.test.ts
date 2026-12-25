@@ -167,3 +167,16 @@ it.effect("what was answered meanwhile, or is ten minutes old, stays quiet", () 
     assert.lengthOf(mac.said, 2);
   }),
 );
+
+it.effect("a plan waits for the person, so it buzzes like a question", () =>
+  Effect.gen(function* () {
+    const { mac, see } = setUp([phone({ results: false })]);
+    yield* see();
+    yield* see(moment("plan", "p"));
+    yield* see(moment("plan", "p"));
+    assert.deepStrictEqual(
+      mac.said.map(({ body }) => body),
+      ["Has a plan ready"],
+    );
+  }),
+);

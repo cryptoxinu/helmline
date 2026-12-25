@@ -87,12 +87,12 @@ const makeCandidates = Effect.fnUntraced(function* (
       if (event.payload.status === "queued") candidates.add(event.threadId);
     });
   yield* Stream.runForEach(threads.streamDomainEvents, note).pipe(
-    Effect.tapCause((cause) => {
+    Effect.tapError((cause) => {
       // What was missed meanwhile is found as after a start.
       isSeeded = false;
       return Effect.logWarning("the inbox listens again", { cause });
     }),
-    Effect.retry(Schedule.spaced("10 seconds")),
+    Effect.retry({ schedule: Schedule.spaced("1 minute"), times: 1_000 }),
     Effect.forkScoped,
   );
   const seed = Effect.gen(function* () {
@@ -139,7 +139,7 @@ const makePort = Effect.gen(function* () {
   const readOrSkip = (threadId: ThreadId) =>
     read(threadId).pipe(
       // A deleted thread stays out.
-      Effect.catchTag("ProjectionStoreThreadNotFoundError", () => Effect.succeed([])),
+      Effect.catchTags({ ProjectionStoreThreadNotFoundError: () => Effect.succeed([]) }),
       Effect.catch((cause) =>
         Effect.logWarning("cannot read a queue", { threadId, cause }).pipe(
           Effect.andThen(Effect.sync(() => void candidates.add(threadId))),

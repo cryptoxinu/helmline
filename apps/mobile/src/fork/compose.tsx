@@ -29,3 +29,7 @@ export { NotificationsScreen } from "./notifications/NotificationsScreen";
 export function EnvironmentsExtras() {
   return <InternetSection />;
 }
+
+/** The message box: Plan after the attachment button, and the bar of a ready plan on top. */
+export { PlanButton as ComposerLeadingExtras } from "./plan/PlanButton";
+export { PlanBar as ComposerTopExtras } from "./plan/PlanBar";

@@ -1,5 +1,6 @@
 export {
   Dialog,
+  DialogFooter,
   DialogHeader,
   DialogPanel,
   DialogPopup,

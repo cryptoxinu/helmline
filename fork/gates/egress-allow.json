@@ -12,6 +12,10 @@
     {
       "host": "api.meta.ai",
       "why": "the same for the Muse tool, when it is installed"
+    },
+    {
+      "host": "raw.githubusercontent.com",
+      "why": "this project's own list of models, and the public price list for cost estimates"
     }
   ]
 }

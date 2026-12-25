@@ -23,9 +23,10 @@ import type { WaitingMessage } from "../contract.ts";
 import { type BusyThread, InboxError, type InboxPort } from "../port.ts";
 
 /** A run that is more than its message: the turn would take the words and lose the rest. */
-const isMoreThanWords = (run: OrchestrationV2Run) =>
+export const isMoreThanWords = (run: Partial<OrchestrationV2Run>) =>
   run.outputSchema !== undefined ||
   run.freshContext === true ||
+  run.sourcePlanRef !== undefined ||
   run.workspacePreparation !== undefined ||
   run.delegatedTaskId !== undefined ||
   (run.restartContinuationOfRunId ??

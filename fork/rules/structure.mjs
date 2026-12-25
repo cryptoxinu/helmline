@@ -125,12 +125,17 @@ export const jsonSet = (n) => [
   })),
   // Uploads to upstream's own entries in the app stores.
   { id: "store-uploads", file: "apps/mobile/eas.json", path: ["submit"], remove: true },
-  // Upstream's list of every setting an administrator can lock, with our two in it.
-  ...["switchAccountsAtLimit", "switchProvidersAtLimit"].map((key) => ({
+  // Upstream's list of every setting an administrator can lock, with ours in it.
+  ...Object.entries({
+    switchAccountsAtLimit: false,
+    switchProvidersAtLimit: false,
+    planPlanner: null,
+    planBuilder: null,
+  }).map(([key, value]) => ({
     id: `policy ${key}`,
     file: "apps/server/src/policy/fixtures/current.json",
     path: ["settings", key],
-    value: { value: false, locked: true },
+    value: { value, locked: true },
   })),
 ];
 

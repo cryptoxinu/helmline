@@ -2,6 +2,7 @@ import { assert, it } from "@effect/vitest";
 import {
   CommandId,
   MessageId,
+  PlanId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -190,3 +191,9 @@ it.effect("notices a message that is sent after the app started", () =>
     }).pipe(Effect.provide(layer));
   }),
 );
+
+it("building a plan is a turn of its own, or the plan would stay open", () => {
+  const sourcePlanRef = { threadId: THREAD, planId: PlanId.make("plan:one") };
+  assert.isTrue(Inbox.isMoreThanWords({ sourcePlanRef }));
+  assert.isFalse(Inbox.isMoreThanWords({}));
+});

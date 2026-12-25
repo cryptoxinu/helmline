@@ -12,6 +12,7 @@ import * as identity from "./identity.mjs";
 import { namesFrom } from "./names.mjs";
 import { edits as internetEdits } from "./internet.mjs";
 import { edits as phoneEdits } from "./phone.mjs";
+import { edits as planEdits } from "./plan.mjs";
 import { drops, edits as privacyEdits } from "./privacy.mjs";
 import { edits as serverEdits } from "./server.mjs";
 import * as structure from "./structure.mjs";
@@ -32,6 +33,7 @@ export default function rules(values) {
       ...defaultEdits,
       ...crewEdits,
       ...accountEdits,
+      ...planEdits,
       ...accent.edits,
       ...identityEdits(names),
       ...testEdits(names),

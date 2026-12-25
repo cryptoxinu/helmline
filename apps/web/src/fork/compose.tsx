@@ -8,6 +8,14 @@ import { InternetSwitch } from "./internet/InternetSwitch";
 import type { InternetSettings } from "./adapters/internet";
 import { LimitsStrip } from "./limits/LimitsStrip";
 import { ConnectPhone } from "./phone/ConnectPhone";
+import { PlanBar } from "./plan/PlanBar";
+import { PlanButton } from "./plan/PlanButton";
+
+/** Beside the model under the message box. */
+export { PlanButton as ComposerControlExtras };
+
+/** On top of the message box of a thread that has started. */
+export { PlanBar as ComposerTopExtras };
 
 /** Above the icons at the bottom of the sidebar. */
 export function SidebarFooterExtras() {

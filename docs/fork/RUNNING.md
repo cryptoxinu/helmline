@@ -71,6 +71,14 @@ On the phone the same two switches are on the Accounts tab.
 
 **Claude Auto.** Each account has its own place in the model list, under the name you gave it. With two or more Claude accounts there is one more, "Claude Auto". A new thread goes to the account whose limit refills soonest as long as something is left on it, then to the next. A thread stays on its account until that one is used up, because moving means reading the whole conversation again. How it chooses: [Autopilot](../../apps/server/src/fork/autopilot/README.md).
 
+## Plan first
+
+Turn on **Plan** in the message box (on the Mac also Shift+Tab, on the phone the checklist after "+"). The agent then reads, asks and proposes, and is told to change nothing. Its questions appear in a card above the message box.
+
+When the plan is there, answer it to have it changed, or choose **Build**. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the whole plan. Helmline remembers the pair, so one model can always plan and another always build. You can also build in a new thread or add a note for the builder.
+
+Antigravity cannot plan; it can build. How it works: [Plan first](../../apps/web/src/fork/plan/README.md).
+
 ## Messages while an agent works
 
 - **Steer** hands your message to the agent between two of its steps, at once.

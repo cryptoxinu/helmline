@@ -37,12 +37,16 @@ export const time = (value: string | null | undefined): number | null => {
   return Number.isNaN(at) ? null : at;
 };
 
-function askOf(thread: Thread): Ask | null {
+/** A built plan stays open on the server, so only a thread that still plans has one for the person. */
+const hasPlanReady = (thread: Thread) =>
+  thread.interactionMode === "plan" && thread.hasActionableProposedPlan;
+
+export function askOf(thread: Thread): Ask | null {
   const request = resolveThreadRequest(thread);
   if (request === "action") return "finish";
   if (request === "input") return "question";
   if (request === "request") return "guest";
-  if (request === null) return thread.hasActionableProposedPlan ? "plan" : null;
+  if (request === null) return hasPlanReady(thread) ? "plan" : null;
   const kind = thread.source.pendingRuntimeRequest?.kind;
   if (kind === "command") return "command";
   return kind === "file-change" || kind === "file-read" ? "files" : "permission";

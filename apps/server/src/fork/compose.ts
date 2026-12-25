@@ -8,26 +8,37 @@ import * as backup from "./backup/keeper.ts";
 import * as Inbox from "./inbox/adapters/orchestrator.ts";
 import { makeSweep as makeInbox } from "./inbox/sweep.ts";
 import { layer as layerDoor } from "./internet/adapters/door.ts";
+import * as Drive from "./drive/adapters/listing.ts";
+import { makeKeeper as makeDrives } from "./drive/keeper.ts";
 import * as Internet from "./internet/adapters/tailscale.ts";
 import * as guard from "./internet/guard.ts";
 import { makeKeeper } from "./internet/keeper.ts";
+import * as Priority from "./priority/adapters/mac.ts";
 import { makeCards } from "./push/cards.ts";
 import * as Push from "./push/adapters/server.ts";
+import type { Notice } from "./push/contract.ts";
+import { withNotices } from "./push/notices.ts";
 import type { PushPort } from "./push/port.ts";
 import { makeWatch } from "./push/watch.ts";
 
 /** One look: first what buzzes, then what the Lock Screen shows. */
-const tellPhones = (port: PushPort) => {
-  const watch = makeWatch(port);
+const tellPhones = (notices: () => ReadonlyArray<Notice>) => (port: PushPort) => {
+  const watch = makeWatch(withNotices(port, notices));
   const cards = makeCards(port);
   return () => watch().pipe(Effect.andThen(cards()));
 };
 
+/** The phones, which also hear about drives. Without them: `Push.layer(tellPhones(() => []))`. */
+const layerPhones = Layer.unwrap(
+  Drive.start(makeDrives).pipe(Effect.map((notices) => Push.layer(tellPhones(notices)))),
+);
+
 /** Work that runs in the background beside upstream's own. */
 export const layerWorkers = Layer.mergeAll(
+  Priority.layer(),
   Autopilot.layer(makeSweep),
   Inbox.layer(makeInbox),
-  Push.layer(tellPhones),
+  layerPhones,
   Internet.layer(makeKeeper),
   Backup.layer(backup.makeDaily),
 );

@@ -57,6 +57,17 @@ const message = {
 };
 const only = (host: string) => ({ live: host, sandbox: host });
 
+it("a message about no thread names none, so that a tap just opens the app", () => {
+  assert.deepStrictEqual(payload({ ...NOTE, threadId: null }, "mac"), {
+    aps: {
+      alert: { title: NOTE.title, body: NOTE.body },
+      sound: "default",
+      "thread-id": "computer",
+      "interruption-level": "time-sensitive",
+    },
+  });
+});
+
 it("signs with the key so that Apple can check it", () => {
   const { privateKey, publicKey } = NodeCrypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
   const pem = privateKey.export({ type: "pkcs8", format: "pem" }) as string;

@@ -46,6 +46,8 @@ This needs a paid Apple Developer membership, because Apple delivers the message
 2. Put it on the Mac in `~/.helmline/push/<your team id>/`, with the name it came with, and start the Mac app again.
 3. On the phone: Settings, Notifications, switch on what you want to hear about.
 
+The phone also hears when an external drive with your projects stops answering, and when it is back. Every agent on it stands still meanwhile, and nothing else tells you: [Drives](../../apps/server/src/fork/drive/README.md).
+
 The switch "Show work on the Lock Screen" adds a card with the threads at work. The phone puts it there when you open the app while something runs; after that the Mac keeps it current, and takes it away five minutes after the last work ends. The Home Screen widget shows the same list and is refreshed while the app is open. A card that you swipe away stays away until new work starts.
 
 The key stays on the Mac as a plain file that your user can read. Leave that folder out of shared or synced folders. If somebody else may have got it, revoke it on the same page and make a new one.

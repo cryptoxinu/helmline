@@ -1,4 +1,4 @@
-// "Use a crew": what every agent is told, so that it works in any thread on the Mac and the phone.
+// What agents are told beyond upstream's words. First "Use a crew", which works in any thread on the Mac and the phone.
 // It uses upstream's own delegation, so each step shows up as a subagent.
 import { anchored } from "./identity-edits.mjs";
 
@@ -21,5 +21,12 @@ export const edits = [
     "packages/provider-core/src/server/orchestrationInstructions.ts",
     "  `### Visuals and preview\n",
     `  \`${CREW}\`,\n  \`### Visuals and preview\n`,
+  ),
+  // Agents sleep and look again although Claude Code wakes them. Each look reads the whole conversation once more.
+  anchored(
+    "wait-without-sleep",
+    "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
+    "Do not mark work you leave running, or PRs.\n`",
+    "Do not mark work you leave running, or PRs. A background command wakes you the moment it ends, so never sleep to look at its output again. For anything else you wait on, such as a file or a port, run a loop with a time limit that ends when it is there, as a background command, and wait for that the same way.\n`",
   ),
 ];

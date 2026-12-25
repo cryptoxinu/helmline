@@ -48,19 +48,23 @@ export function isUsable(pem: string): boolean {
   }
 }
 
-/** The app opens `deepLink` when the message is tapped. */
+/** The app opens `deepLink` when the message is tapped, or just itself without one. */
 export const payload = (note: Note, environmentId: string) => ({
   aps: {
     alert: { title: note.title, body: note.body },
     sound: "default",
-    "thread-id": note.threadId,
+    "thread-id": note.threadId ?? "computer",
     "interruption-level": "time-sensitive",
   },
-  body: {
-    environmentId,
-    threadId: note.threadId,
-    deepLink: `/threads/${encodeURIComponent(environmentId)}/${encodeURIComponent(note.threadId)}`,
-  },
+  ...(note.threadId === null
+    ? {}
+    : {
+        body: {
+          environmentId,
+          threadId: note.threadId,
+          deepLink: `/threads/${encodeURIComponent(environmentId)}/${encodeURIComponent(note.threadId)}`,
+        },
+      }),
 });
 
 /** The name under which the app registered the layout of its card. */

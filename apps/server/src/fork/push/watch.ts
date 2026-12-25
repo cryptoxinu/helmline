@@ -9,6 +9,10 @@ const AGAIN_AFTER_MS = 30_000;
 /** and for this long: a late buzz about something old is worse than none. */
 const GIVE_UP_AFTER_MS = 10 * 60_000;
 
+/** A notice ends when it is no longer true. */
+const untilWhen = ({ kind }: Moment, now: number) =>
+  kind === "notice" ? Number.POSITIVE_INFINITY : now + GIVE_UP_AFTER_MS;
+
 interface Message {
   readonly phone: Phone;
   readonly moment: Moment;
@@ -16,7 +20,7 @@ interface Message {
   readonly until: number;
 }
 
-/** @returns one look at the threads; the first one only learns what is already there */
+/** @returns one look at the threads; the first one only learns what the threads already say */
 export function makeWatch(port: PushPort) {
   const takeChange = port.makeTakeChange();
   let told: ReadonlySet<string> | null = null;
@@ -48,12 +52,9 @@ export function makeWatch(port: PushPort) {
     // Also with no phone yet: the first question after one joins has to be news.
     const phones = yield* port.phones;
     const moments = yield* port.moments;
-    const known = told;
     const current = new Set(moments.map(({ id }) => id));
-    if (known === null) {
-      told = current;
-      return;
-    }
+    const known =
+      told ?? new Set(moments.filter(({ kind }) => kind !== "notice").map(({ id }) => id));
     const unsaid = moments.filter(({ id }) => !known.has(id));
     const due = unsaid.filter((moment) => !isResult(moment) || fresh.has(moment.id));
     fresh = new Set(unsaid.filter((moment) => !due.includes(moment)).map(({ id }) => id));
@@ -61,7 +62,7 @@ export function makeWatch(port: PushPort) {
     const news = phones.flatMap((phone) =>
       due
         .filter((moment) => wants(phone, moment))
-        .map((moment) => ({ phone, moment, triedAt: now, until: now + GIVE_UP_AFTER_MS })),
+        .map((moment) => ({ phone, moment, triedAt: now, until: untilWhen(moment, now) })),
     );
     // The phone may have another address by now, and an answered question needs no buzz.
     const waiting = unsent.flatMap((message) => {

@@ -19,7 +19,7 @@ export interface Phone {
 export type Kind = "permission" | "question" | "failed" | "finished";
 
 /** Something in a thread that a person would want to know. */
-export interface Moment {
+export interface ThreadMoment {
   /** One question, one result: the same id never buzzes twice. */
   readonly id: string;
   readonly kind: Kind;
@@ -27,12 +27,22 @@ export interface Moment {
   readonly title: string;
 }
 
+/** Something about the computer itself, ready in words. It counts as long as it is there. */
+export interface Notice {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+}
+
+export type Moment = ThreadMoment | (Notice & { readonly kind: "notice" });
+
 export interface Note {
   /** The moment it is about. */
   readonly id: string;
   readonly title: string;
   readonly body: string;
-  readonly threadId: string;
+  /** What a tap opens; null when it is about no thread. */
+  readonly threadId: string | null;
 }
 
 const WORDS: Readonly<Record<Kind, string>> = {
@@ -48,9 +58,9 @@ export const isResult = ({ kind }: Moment): boolean => kind === "failed" || kind
 export const wants = (phone: Phone, moment: Moment): boolean =>
   phone.results || moment.kind !== "finished";
 
-export const noteFor = ({ id, kind, threadId, title }: Moment): Note => ({
-  id,
-  title,
-  body: WORDS[kind],
-  threadId,
-});
+export const noteFor = (moment: Moment): Note => {
+  const { id, title } = moment;
+  return moment.kind === "notice"
+    ? { id, title, body: moment.body, threadId: null }
+    : { id, title, body: WORDS[moment.kind], threadId: moment.threadId };
+};

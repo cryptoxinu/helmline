@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { TestClock } from "effect/testing";
-import type { Moment, Note, Phone } from "./contract.ts";
+import type { Kind, Moment, Note, Phone, ThreadMoment } from "./contract.ts";
 import { PushError } from "./port.ts";
 import { makeWatch } from "./watch.ts";
 
@@ -15,7 +15,7 @@ const phone = (more: Partial<Phone> = {}): Phone => ({
   card: null,
   ...more,
 });
-const moment = (kind: Moment["kind"], id: string = kind): Moment => ({
+const moment = (kind: Kind, id: string = kind): ThreadMoment => ({
   id,
   kind,
   threadId: "t1",

@@ -18,7 +18,7 @@ import type { AgentAwarenessThread } from "../../../orchestration-v2/ProjectionS
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
-import type { Kind, Moment, Note, Phone } from "../contract.ts";
+import type { Kind, Note, Phone, ThreadMoment } from "../contract.ts";
 import { PushError, type PushPort } from "../port.ts";
 import { makeNamed } from "./names.ts";
 import { type AppleKey, cardPayload, isUsable, payload, send, signedToken } from "./apple.ts";
@@ -58,9 +58,9 @@ const isQuiet = ({ archivedAt, snoozedUntil }: AgentAwarenessThread, now: DateTi
 export function toMoments(
   threads: ReadonlyArray<AgentAwarenessThread>,
   now: DateTime.Utc,
-): ReadonlyArray<Moment> {
+): ReadonlyArray<ThreadMoment> {
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
-  return threads.flatMap((thread): ReadonlyArray<Moment> => {
+  return threads.flatMap((thread): ReadonlyArray<ThreadMoment> => {
     if (isQuiet(thread, now)) return [];
     const wait = subagentUserWait(thread);
     if (wait !== null) {

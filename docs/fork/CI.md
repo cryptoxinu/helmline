@@ -10,7 +10,7 @@ Everything runs on GitHub's free runners for public repositories. No workflow us
 | `fork-mac`      | by hand, or for a `v*` tag                                     | Runs our server tests on a Mac, then builds the unsigned app and keeps it for two weeks: `mac-arm64` is the zip, `mac-arm64-dmg` the disk image                                                     |
 | `fork-ios`      | every Monday, by hand, and when its own parts change on `main` | Builds the iPhone app and keeps it as an archive for a month. It is not signed; `./fk testflight` on the Mac does that. By hand it can also build the app for the simulator, in demo mode           |
 | `fork-radar`    | every Monday, or by hand                                       | Lists what other tools released that week in one issue and closes last week's                                                                                                                       |
-| `fork-models` | twice a day, or by hand | Takes over upstream's list of models when it is newer; running apps read ours |
+| `fork-models`   | twice a day, or by hand                                        | Takes over upstream's list of models when it is newer; running apps read ours                                                                                                                       |
 
 ## Taking an upstream release
 

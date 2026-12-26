@@ -16588,6 +16588,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           );
           const backgroundWorkPolicyKey = claudeEffectiveQueryPolicyKey(queryPolicy, {
             ...mcpOverrides,
+            environmentKey: ProviderAdapter.runtimePolicyEnvironmentAccountKey(
+              turnInput.runtimePolicy,
+            ),
           });
           const resumeSessionAt = yield* getNativeConversationHeadId(turnInput.providerThread);
           const existing = yield* Ref.get(queryContext);
@@ -16615,7 +16618,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             }
             return existing;
           }
-          // A changed folder list or login alone must not end background work, including a
+          // A changed folder list or a renewed token alone must not end background work, including a
           // finished task whose notification has not arrived yet; a later process picks them up.
           const queryPolicyKey =
             existing !== null &&

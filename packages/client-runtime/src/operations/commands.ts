@@ -620,6 +620,32 @@ function simpleThreadCommand(
   );
 }
 
+export interface CreateThreadInput extends CommandMetadata {
+  readonly threadId: ThreadId;
+  readonly projectId: ProjectId;
+  readonly title: string;
+  readonly modelSelection: ModelSelection;
+  readonly runtimeMode: RuntimeMode;
+  readonly interactionMode: ProviderInteractionMode;
+  readonly branch: string | null;
+  readonly worktreePath: string | null;
+}
+
+export const createThread = Effect.fn("EnvironmentCommands.createThread")(function* ({
+  creationSource = "web",
+  createdAt: _createdAt,
+  ...input
+}: CreateThreadInput) {
+  const commandId = yield* allocateCommandId(input);
+  return yield* dispatch({
+    ...input,
+    type: "thread.create",
+    commandId,
+    createdBy: "user",
+    creationSource,
+  });
+});
+
 export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(function* (
   input: DeleteThreadInput,
 ) {

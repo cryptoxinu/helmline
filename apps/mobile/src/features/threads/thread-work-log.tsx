@@ -569,8 +569,7 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
         />
         <PlanCardExtras
           environmentId={props.environmentId}
-          threadId={plan.threadId}
-          planId={plan.planId}
+          row={props.activities[0]?.projectedItem}
         />
       </>
     );

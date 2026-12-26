@@ -4,6 +4,9 @@ import { anchored } from "./identity-edits.mjs";
 import { serverEdits } from "./planServer.mjs";
 
 const SETTINGS = "packages/contracts/src/settings.ts";
+const APPLIED = "packages/shared/src/serverSettings.ts";
+const APPLIED_LAYOUT =
+  "    // A set layout replaces the old one whole, so `{}` restores the stock layout.\n";
 const HOSTS =
   "  deviceHosts: SshDeviceHostConfigs.pipe(Schema.withDecodingDefault(Effect.succeed([]))),\n";
 const HOSTS_CHANGE = "  deviceHosts: Schema.optionalKey(SshDeviceHostConfigs),\n";
@@ -55,6 +58,15 @@ const settings = [
     `${HOSTS_CHANGE}  planPlanner: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   planBuilder: Schema.optionalKey(Schema.NullOr(ModelSelection)),
 `,
+  ),
+  // Merged into the old one, a model would keep the effort of the model before it.
+  anchored(
+    "plan-pair-whole",
+    APPLIED,
+    APPLIED_LAYOUT,
+    `    ...(patch.planPlanner === undefined ? {} : { planPlanner: patch.planPlanner }),
+    ...(patch.planBuilder === undefined ? {} : { planBuilder: patch.planBuilder }),
+${APPLIED_LAYOUT}`,
   ),
 ];
 

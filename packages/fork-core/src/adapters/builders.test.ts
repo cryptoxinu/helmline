@@ -3,6 +3,8 @@ import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerConfig } from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
 import { expect, it } from "vite-plus/test";
 
 import { buildLabel } from "../planBuild.ts";
@@ -124,6 +126,15 @@ it("remembers the effort of another model, and forgets it with the model", () =>
   expect(words(builders)).toBe("Build with Maker Quick 5.6 (HIGH)");
   expect(pickedModel(builders, builders.groups[1]!.builders[0]!)).toEqual(saved);
   expect(pickedModel(builders, builders.planner)).toEqual(pick("work", "maker-big-5"));
+});
+
+it("replaces what was remembered whole, so an effort goes when its choice does", () => {
+  const high = pick("home", "maker-quick-5-6", "high");
+  const before = { ...DEFAULT_SERVER_SETTINGS, planBuilder: high, planPlanner: high };
+  const patch = { planBuilder: pickedEffort(remembering(high), "medium"), planPlanner: PLANNER };
+  expect(applyServerSettingsPatch(before, patch)).toMatchObject(patch);
+  expect(applyServerSettingsPatch(before, patch).planBuilder).not.toHaveProperty("options");
+  expect(applyServerSettingsPatch(before, {})).toMatchObject({ planBuilder: high });
 });
 
 it("offers no effort for a model without that choice", () => {

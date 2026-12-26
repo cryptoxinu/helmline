@@ -37,6 +37,11 @@ for (const workflow of workflows) {
   });
 }
 
+test("upstream's record is not kept with a part missing", () => {
+  const { text } = workflows.find(({ name }) => name === "fork-baseline.yml");
+  assert.match(text, /path: record-\*\.json\n(?: +#.*\n)* +if-no-files-found: error\n/);
+});
+
 test("an unsafe workflow is caught", () => {
   const text =
     "on: pull_request_target\npermissions: write-all\n  contents: write\n" +

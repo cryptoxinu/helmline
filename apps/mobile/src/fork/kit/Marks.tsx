@@ -32,9 +32,8 @@ const PIECES = 12;
 function pieces(agents: ReadonlyArray<AgentState>): ReadonlyArray<AgentState> {
   if (agents.length <= PIECES) return agents;
   const every = agents.length / PIECES;
-  const shares = Array.from({ length: PIECES }, (_, index) => agents[Math.floor(index * every)]!);
   // The first piece always shows the most urgent state, so a single question is never lost.
-  return [agents[0]!, ...shares.slice(1)];
+  return Array.from({ length: PIECES }, (_, index) => agents[Math.floor(index * every)]!);
 }
 
 /** One piece per subagent, with the same thing in words beside it. */

@@ -4,7 +4,6 @@ export {
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
-  MenuItemDetail,
   MenuPopup,
   MenuSeparator,
   MenuSub,

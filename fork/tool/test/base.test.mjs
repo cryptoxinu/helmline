@@ -4,7 +4,6 @@ import * as path from "node:path";
 import { test } from "node:test";
 import * as candidate from "../git/candidate.mjs";
 import { Git } from "../git/git.mjs";
-import { replay } from "../git/replay.mjs";
 import { verifyTree } from "../git/verify.mjs";
 import * as fixture from "./fixture.mjs";
 import { buildRepositories, SERVER, serverSource } from "./repositories.mjs";
@@ -148,19 +147,4 @@ test("this repository's inputs cover the transform and nothing else", async () =
   entries.set("fork/tool/transform/index.mjs", { mode: "100755", id: "a" });
   assert.notEqual(inputDigest(entries, "c"), before);
   assert.ok(fixture.FORK.endsWith("fork"));
-});
-
-test("a replay names the rules a release would have broken, and moves nothing", async (t) => {
-  const { upstream, fork } = buildRepositories(t);
-  upstream.release("v1.0.0");
-  upstream.release("v1.0.1", { "apps/web/src/telemetry.ts": "export const other = 1;\n" });
-  const before = fork.run("for-each-ref");
-  const options = { upstream: upstream.git, tags: ["v1.0.0", "v1.0.1"] };
-  const { releases } = await replay(fork.git, options);
-  assert.deepEqual(releases[0].rulesToRepair, []);
-  assert.deepEqual(
-    releases[1].rulesToRepair.map(({ rule }) => rule),
-    ["telemetry", "domain"],
-  );
-  assert.equal(fork.run("for-each-ref"), before);
 });

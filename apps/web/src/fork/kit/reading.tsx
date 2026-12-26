@@ -5,7 +5,6 @@ import { CheckboxMark } from "../../components/ui/checkbox";
 import { cn } from "../../lib/utils";
 
 export { default as Markdown } from "../../components/ChatMarkdown";
-export { Badge } from "../../components/ui/badge";
 
 export function CheckRow(props: {
   readonly checked: boolean;

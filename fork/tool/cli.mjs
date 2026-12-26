@@ -1,5 +1,4 @@
 // The `./fk` command line. Each command prints what it did and exits non-zero when it failed.
-import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
@@ -10,7 +9,6 @@ import { readCommit, readWorktree } from "./gate/sources.mjs";
 import * as candidate from "./git/candidate.mjs";
 import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
-import { replay } from "./git/replay.mjs";
 import { verifyTree } from "./git/verify.mjs";
 import { ios } from "./ios.mjs";
 import { mac } from "./mac.mjs";
@@ -43,13 +41,6 @@ function parse(args, names, flags = []) {
     ...flags.map((name) => [name, { type: "boolean" }]),
   ]);
   return parseArgs({ args, options, allowPositionals: true });
-}
-
-/** A committed report, formatted like every other file. */
-function writeReport(file, value) {
-  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-  const [command, ...args] = loadFormatter(FORK).command;
-  execFileSync(command, [...args, file], { stdio: "ignore" });
 }
 
 const readIdentity = () => JSON.parse(fs.readFileSync(path.join(FORK, "identity.json"), "utf8"));
@@ -159,23 +150,6 @@ const COMMANDS = {
       const result = await candidate.rederive(git, { upstream, commit, rules });
       console.log(`pinned  ${result.expected}\nrebuilt ${result.rebuilt}`);
       return result.matches ? 0 : 1;
-    },
-  },
-
-  replay: {
-    help: "<tag> [...] [--report <file>] [--upstream <folder>]   try today's rules on past releases",
-    async run(argv) {
-      const { values, positionals } = parse(argv, ["report", "upstream"]);
-      if (positionals.length === 0) throw new Error("replay needs at least one release tag");
-      const upstream = upstreamFrom(values.upstream);
-      const result = await replay(git, { upstream, tags: positionals });
-      if (values.report) writeReport(values.report, result);
-      for (const { tag, rulesToRepair, picturesChangedByUpstream } of result.releases) {
-        const pictures = `${picturesChangedByUpstream} replaced pictures changed`;
-        console.log(`${tag}: ${rulesToRepair.length} rules to repair, ${pictures}`);
-        for (const { rule, reason } of rulesToRepair) console.log(`  [${rule}] ${reason}`);
-      }
-      return 0;
     },
   },
 

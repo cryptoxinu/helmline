@@ -40,7 +40,6 @@ export interface HomeRow {
   /** What the button says, on rows that wait for the person. */
   readonly action: string | null;
   readonly time: string;
-  readonly unseen: boolean;
   /** Its Mac is connected, so what its subagents do is current. */
   readonly reachable: boolean;
 }
@@ -144,7 +143,6 @@ export function homeRow(facts: ThreadFacts, now: number): HomeRow {
     ask: ask === null ? null : facts.ask,
     action: ask?.[1] ?? null,
     time: shortAge(bucket === "working" ? facts.startedAt : lastMoved(facts), now),
-    unseen: facts.unseen,
     reachable: facts.status !== "offline",
   };
 }

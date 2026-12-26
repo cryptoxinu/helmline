@@ -50,7 +50,7 @@ Some of upstream's tests fail on some machines, so ours are compared with upstre
 ./fk compare-baseline <file>
 ```
 
-The comparison fails when a test fails that passes upstream, and when a test no longer runs. `fork/reports/baseline-<tag>.<system>.json` is upstream's record on that system: `./fk tests --root <clone at the tag> --record <file>`, then `./fk save-baseline <file>`. A difference we want is listed with its reason in `fork/rules/expected-differences.json`.
+The comparison fails when a test fails that passes upstream, and when one of upstream's tests no longer runs. `fork/reports/baseline-<tag>.<system>.json` is upstream's record on that system: `./fk tests --root <clone at the tag> --record <file>`, then `./fk save-baseline <file>`. A difference we want is listed with its reason in `fork/rules/expected-differences.json`.
 
 ## What an update costs
 

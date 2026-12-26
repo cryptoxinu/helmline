@@ -94,6 +94,7 @@ A new build may change the database so that the build before it no longer opens 
 2. In `~/.helmline/userdata`, move `statev2.sqlite`, `statev2.sqlite-wal` and `statev2.sqlite-shm` to another folder. All that are there: an old `-wal` file beside another database damages it.
 3. Copy the files named `statev2.sqlite` and `statev2.sqlite-wal` from the copy you chose to `~/.helmline/userdata`.
 4. Start the build that belongs to it: the older one after an upgrade, the same one otherwise.
+5. A phone or browser that you removed after that copy was made may connect again. Remove it once more: Settings, Sharing & access.
 
 What the threads did after that copy is then missing from the app. Your projects' files are not touched. The copies are on the same disk, so they do not replace Time Machine. More: [Copies of the database](../../apps/server/src/fork/backup/README.md).
 

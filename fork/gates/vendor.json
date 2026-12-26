@@ -195,18 +195,8 @@
       "why": "the rule that takes it out"
     },
     {
-      "rule": "vendor-repo",
-      "path": "fork/rules/identity-edits.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
       "rule": "vendor-team",
       "path": "fork/rules/identity.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
-      "rule": "vendor-team",
-      "path": "fork/rules/identity-edits.mjs",
       "why": "the rule that takes it out"
     },
     {
@@ -289,11 +279,6 @@
     },
     {
       "rule": "vendor-name",
-      "path": "fork/rules/identity-edits.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
-      "rule": "vendor-name",
       "path": "fork/rules/egress.mjs",
       "why": "the rule that takes it out"
     },
@@ -362,11 +347,6 @@
     {
       "rule": "brand-name",
       "path": "fork/rules/identity-tests.mjs",
-      "why": "the rule that takes it out"
-    },
-    {
-      "rule": "vendor-domain",
-      "path": "fork/rules/links.mjs",
       "why": "the rule that takes it out"
     },
     {

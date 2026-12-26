@@ -26,9 +26,7 @@ export function AccountsScreen(props: { readonly headerTrailing?: ReactNode }) {
 export { NotificationsScreen } from "./notifications/NotificationsScreen";
 
 /** Settings, Environments, below the list of Macs. */
-export function EnvironmentsExtras() {
-  return <InternetSection />;
-}
+export { InternetSection as EnvironmentsExtras };
 
 /** The message box: Plan after the attachment button, and the bar of a ready plan on top. */
 export { PlanButton as ComposerLeadingExtras } from "./plan/PlanButton";

@@ -5,7 +5,6 @@ import { FindAccounts } from "./accounts/FindAccounts";
 import type { EnvironmentId } from "./adapters/furtherAccounts";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
 import { InternetSwitch } from "./internet/InternetSwitch";
-import type { InternetSettings } from "./adapters/internet";
 import { LimitsStrip } from "./limits/LimitsStrip";
 import { ConnectPhone } from "./phone/ConnectPhone";
 import { PlanBar } from "./plan/PlanBar";
@@ -31,19 +30,13 @@ export { readyPlanBadge } from "./plan/readyBadge";
 export { OptionLabel } from "./kit/OptionLabel";
 
 /** Above the icons at the bottom of the sidebar. */
-export function SidebarFooterExtras() {
-  return <LimitsStrip />;
-}
+export { LimitsStrip as SidebarFooterExtras };
 
 /** The first thing in Settings, General. */
-export function GeneralSettingsExtras() {
-  return <ConnectPhone />;
-}
+export { ConnectPhone as GeneralSettingsExtras };
 
 /** At the top of Settings, Threads, Usage limits. */
-export function UsageLimitSettingsExtras() {
-  return <SwitchingSettings />;
-}
+export { SwitchingSettings as UsageLimitSettingsExtras };
 
 /** In Settings, Providers, below the list of accounts. */
 export function ProviderSettingsExtras(props: {
@@ -55,9 +48,4 @@ export function ProviderSettingsExtras(props: {
 }
 
 /** In Settings, Sharing & access, among the ways to reach this Mac. */
-export function ConnectionExtras(props: {
-  readonly environmentId: EnvironmentId;
-  readonly settings: InternetSettings;
-}) {
-  return <InternetSwitch {...props} />;
-}
+export { InternetSwitch as ConnectionExtras };

@@ -64,8 +64,9 @@ it("shows the code that was asked for last when an earlier one arrives late", as
   await connect();
   await userEvent.keyboard("{Escape}");
   await connect();
-  answers[0]?.({ id: "code", link: "helmline://first", endsAt: 0 });
   answers[1]?.({ id: "code", link: "helmline://second", endsAt: ENDS });
+  await expect.element(page.getByRole("img", { name: "Pairing code" })).toBeInTheDocument();
+  answers[0]?.({ id: "code", link: "helmline://first", endsAt: 0 });
   await expect.element(page.getByRole("img", { name: "Pairing code" })).toBeInTheDocument();
   await expect.element(page.getByText("This code has expired.")).not.toBeInTheDocument();
 });

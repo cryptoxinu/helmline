@@ -54,6 +54,8 @@ jobs:
         with:
           name: upstream-${{ strategy.job-index }}
           path: record-*.json
+          # A suite that crashed writes none; a record with a hole hides what it no longer covers.
+          if-no-files-found: error
 
   keep:
     name: Keep the record

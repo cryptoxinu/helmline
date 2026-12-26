@@ -59,6 +59,9 @@ export async function egress({ repo, port, cli, allow, seconds }) {
       "node_modules/.bin/vp",
       "run",
       "dev",
+      // The checkout may hold the home of an earlier run, with choices that keep a feature silent.
+      "--home-dir",
+      path.join(folder, "home"),
     ],
     port,
     cli,

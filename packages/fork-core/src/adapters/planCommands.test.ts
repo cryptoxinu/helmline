@@ -5,14 +5,15 @@ import { expect, it } from "vite-plus/test";
 
 import type { PlanVersion } from "../plan.ts";
 import { buildWith, NO_EXTRAS } from "../planBuild.ts";
-import type { ModelBuilder } from "./plan.ts";
+import type { ModelBuilder } from "./builders.ts";
 import { type Before, type PlanCommands, runBuild, runChange } from "./planCommands.ts";
 
 const HERE = ThreadId.make("here");
 const NEW = ThreadId.make("new");
 const builder = (account: string, model: string): ModelBuilder => {
   const selection: ModelSelection = { instanceId: ProviderInstanceId.make(account), model };
-  return { key: model, label: model, account, selection, ready: true, fitsThread: true };
+  const free = { ready: true, fitsThread: true, effort: null, asked: null };
+  return { key: model, label: model, account, selection, ...free };
 };
 const PLANNER = builder("work", "big");
 const OTHER = builder("home", "quick");

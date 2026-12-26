@@ -51,8 +51,8 @@ it("builds a plan again without claiming it twice", () => {
   expect(buildOrder(version("completed"), choice).reference).toBe(false);
 });
 
-const planner: Builder = { key: "p", label: "Planner", ready: true, fitsThread: true };
-const other: Builder = { key: "o", label: "Other 5", ready: true, fitsThread: true };
+const planner: Builder = { key: "p", label: "Planner", ready: true, fitsThread: true, asked: null };
+const other: Builder = { key: "o", label: "Other 5", ready: true, fitsThread: true, asked: null };
 const here = { planner, newThread: false, canStartClean: true };
 
 it("lets the planner go on where it is", () => {
@@ -84,8 +84,10 @@ it("remembers the builder, and falls back to the planner while that one cannot",
   expect(usualBuilder(other, planner)).toBe(other);
   expect(usualBuilder({ ...other, ready: false }, planner)).toBe(planner);
   expect(usualBuilder(null, planner)).toBe(planner);
-  // The same model in the settings may have another effort than the one that planned.
+  // The planner keeps the effort it planned with, unless another one was chosen for building.
   expect(usualBuilder({ ...planner }, planner)).toBe(planner);
+  const harder = { ...planner, asked: "High" };
+  expect(usualBuilder(harder, planner)).toBe(harder);
 });
 
 it("takes a new thread when this one belongs to another account by now", () => {

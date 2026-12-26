@@ -1,7 +1,7 @@
-// Who builds the plan, and where. The choice stays for the next plan.
+// Who builds the plan, how hard it thinks, and where. The choice stays for the next plan.
 import { ChevronDownIcon } from "lucide-react";
 
-import type { Builders } from "../adapters/plan";
+import { type Builders, effortWords } from "../adapters/plan";
 import { Button } from "../kit/settings";
 import {
   Menu,
@@ -38,6 +38,44 @@ function Choice(props: {
         <span className="shrink-0 text-xs text-muted-foreground">{detail}</span>
       </span>
     </MenuCheckboxItem>
+  );
+}
+
+/** How hard the chosen builder thinks. */
+function EffortChoice({ builders }: { readonly builders: Builders }) {
+  const { effort } = builders.usual.builder;
+  if (effort === null) return null;
+  return (
+    <MenuSub>
+      <MenuSubTrigger>
+        <span className="flex min-w-0 flex-1 items-baseline justify-between gap-4">
+          <span>Effort</span>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {effortWords(builders.usual.builder)}
+          </span>
+        </span>
+      </MenuSubTrigger>
+      <MenuSubPopup>
+        {effort.levels.map(({ id, label }) => (
+          <MenuCheckboxItem
+            key={id}
+            checked={id === effort.chosen}
+            closeOnClick
+            onClick={() => builders.chooseEffort(id)}
+            className="min-w-40"
+          >
+            <span className="flex min-w-0 items-baseline justify-between gap-4">
+              <span>{label}</span>
+              {id === effort.usual ? (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {builders.usual.isPlanner ? "As planned" : "Default"}
+                </span>
+              ) : null}
+            </span>
+          </MenuCheckboxItem>
+        ))}
+      </MenuSubPopup>
+    </MenuSub>
   );
 }
 
@@ -83,6 +121,7 @@ export function BuildMenu(props: {
               onChoose={choose}
             />
           )}
+          <EffortChoice builders={builders} />
         </MenuGroup>
         <MenuGroup>
           <MenuGroupLabel>Another model</MenuGroupLabel>

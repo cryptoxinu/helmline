@@ -2,13 +2,8 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import {
-  builderOf,
-  type ModelBuilder,
-  plannerIn,
-  remembersPlan,
-  versionsIn,
-} from "@t3tools/fork-core/adapters/plan";
+import { builderOf, type ModelBuilder } from "@t3tools/fork-core/adapters/builders";
+import { plannerIn, remembersPlan, versionsIn } from "@t3tools/fork-core/adapters/plan";
 import {
   type Before,
   type PlanCommands,

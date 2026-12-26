@@ -1,12 +1,7 @@
 // Build and "Send changes" on the phone, on upstream's commands.
 import { MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import {
-  builderOf,
-  type ModelBuilder,
-  plannerIn,
-  remembersPlan,
-  versionsIn,
-} from "@t3tools/fork-core/adapters/plan";
+import { builderOf, type ModelBuilder } from "@t3tools/fork-core/adapters/builders";
+import { plannerIn, remembersPlan, versionsIn } from "@t3tools/fork-core/adapters/plan";
 import {
   type Before,
   type PlanCommands,

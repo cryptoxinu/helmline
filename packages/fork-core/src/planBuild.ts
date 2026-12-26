@@ -120,6 +120,8 @@ export interface Builder {
   readonly ready: boolean;
   /** This thread can go on with it. */
   readonly fitsThread: boolean;
+  /** The effort that was chosen for it, in words; null for its usual one. */
+  readonly asked: string | null;
 }
 
 export interface BuildWith<B extends Builder> {
@@ -146,8 +148,10 @@ export function buildWith<B extends Builder>(input: {
 
 /** The builder of one tap: the one chosen last time, or the planner while that one cannot. */
 export const usualBuilder = <B extends Builder>(remembered: B | null, planner: B): B =>
-  // The planner itself, with the effort it planned with.
-  remembered?.ready !== true || remembered.key === planner.key ? planner : remembered;
+  // The planner itself has the effort it planned with, unless another one was chosen for building.
+  remembered?.ready !== true || (remembered.key === planner.key && remembered.asked === null)
+    ? planner
+    : remembered;
 
 /** What the button below the choice of steps says. */
 export const stepsLabel = (count: number): string =>
@@ -156,6 +160,8 @@ export const stepsLabel = (count: number): string =>
 /** What the button says; it is the whole decision. */
 export function buildLabel(choice: BuildWith<Builder>, part: Part | null): string {
   const what = part?.isLast === true ? "Build the rest" : "Build";
-  const who = choice.isPlanner ? what : `${what} with ${choice.builder.label}`;
-  return choice.newThread ? `${who} in a new thread` : who;
+  const { label, asked } = choice.builder;
+  const who = choice.isPlanner ? what : `${what} with ${label}`;
+  const how = asked === null ? who : `${who} (${asked})`;
+  return choice.newThread ? `${how} in a new thread` : how;
 }

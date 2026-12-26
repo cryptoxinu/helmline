@@ -1,0 +1,133 @@
+import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerConfig } from "@t3tools/contracts/server";
+import { expect, it } from "vite-plus/test";
+
+import { buildLabel } from "../planBuild.ts";
+import {
+  type Builders,
+  builderGroups,
+  builderOf,
+  buildersIn,
+  pickedEffort,
+  pickedModel,
+} from "./builders.ts";
+
+const pick = (account: string, model: string, effort?: string): ModelSelection => ({
+  instanceId: ProviderInstanceId.make(account),
+  model,
+  ...(effort === undefined ? {} : { options: [{ id: "effort", value: effort }] }),
+});
+const LEVELS = ["low", "medium", "high"].map((id) => ({
+  id,
+  label: id.toUpperCase(),
+  ...(id === "medium" ? { isDefault: true } : {}),
+}));
+const capabilities = {
+  optionDescriptors: [
+    { id: "contextWindow", label: "Context", type: "select", options: LEVELS },
+    { id: "effort", label: "Effort", type: "select", options: LEVELS },
+  ],
+};
+const provider = (instanceId: string, some: object = {}) => ({
+  instanceId,
+  driver: "claudeAgent",
+  displayName: instanceId,
+  enabled: true,
+  installed: true,
+  auth: { status: "authenticated" },
+  models: [
+    { slug: "maker-big-5", name: "maker-big-5", capabilities },
+    { slug: "maker-quick-5-6", name: "maker-quick-5-6", capabilities },
+    { slug: "maker-plain-1", name: "maker-plain-1", capabilities: {} },
+    { slug: "maker-old-3", name: "maker-old-3", isLegacy: true },
+  ],
+  ...some,
+});
+// Only what these functions read; the rest of the server's answer is long.
+const configWith = (planBuilder: ModelSelection | null) =>
+  ({
+    providers: [
+      provider("work"),
+      provider("home"),
+      provider("out", { auth: { status: "unauthenticated" } }),
+    ],
+    environment: { capabilities: { freshContext: true } },
+    settings: {
+      providerModelPreferences: { home: { hiddenModels: ["maker-big-5"] } },
+      planBuilder,
+    },
+  }) as unknown as ServerConfig;
+const thread = (modelSelection: ModelSelection) =>
+  ({
+    thread: { id: ThreadId.make("here"), modelSelection },
+    plans: [],
+    turnItems: [],
+    messages: [],
+    runs: [],
+    providerSessions: [],
+    providerThreads: [],
+  }) as unknown as ThreadStructure;
+const PLANNER = pick("work", "maker-big-5", "low");
+const known = { config: configWith(null), thread: thread(PLANNER), now: 0 };
+const remembering = (planBuilder: ModelSelection | null, planner = PLANNER): Builders =>
+  buildersIn({ config: configWith(planBuilder), thread: thread(planner), now: 0 });
+const words = ({ usual }: Builders) => buildLabel(usual, null);
+
+it("offers the models that can build now, by account", () => {
+  const groups = builderGroups(known);
+  expect(
+    groups.map(({ account, builders }) => [account, builders.map(({ label }) => label)]),
+  ).toEqual([
+    ["work", ["Maker Big 5", "Maker Quick 5.6", "Maker Plain 1"]],
+    ["home", ["Maker Quick 5.6", "Maker Plain 1"]],
+  ]);
+});
+
+it("keeps a remembered model that is gone, but not as ready", () => {
+  const gone = builderOf({ ...known, selection: pick("work", "maker-gone-4") });
+  expect(gone).toMatchObject({ label: "Maker Gone 4", ready: false, effort: null, asked: null });
+});
+
+it("lets the planner build with the effort it planned with", () => {
+  const { usual } = remembering(null);
+  expect(usual.builder.selection).toEqual(PLANNER);
+  expect(usual.builder.effort).toMatchObject({ option: "effort", chosen: "low", usual: "low" });
+  expect(words(remembering(null))).toBe("Build");
+});
+
+it("gives the planner another effort for building, and leaves its other settings", () => {
+  const saved = pickedEffort(remembering(null), "high");
+  expect(saved).toEqual(pick("work", "maker-big-5", "high"));
+  const context = { id: "contextWindow", value: "high" };
+  const planner = { ...PLANNER, options: [context, ...(PLANNER.options ?? [])] };
+  const builders = remembering(saved, planner);
+  expect(builders.usual).toMatchObject({ isPlanner: true, startClean: false });
+  expect(builders.usual.builder.selection.options).toEqual([
+    context,
+    { id: "effort", value: "high" },
+  ]);
+  expect(words(builders)).toBe("Build (HIGH)");
+  // Its own effort again is no choice, so the next plan may bring another one.
+  expect(pickedEffort(builders, "low")).toEqual(pick("work", "maker-big-5"));
+});
+
+it("remembers the effort of another model, and forgets it with the model", () => {
+  const quick = remembering(pick("home", "maker-quick-5-6"));
+  expect(quick.usual.builder.effort).toMatchObject({ chosen: "medium", usual: "medium" });
+  expect(words(quick)).toBe("Build with Maker Quick 5.6");
+  const saved = pickedEffort(quick, "high");
+  const builders = remembering(saved);
+  expect(builders.usual.builder.selection).toEqual(pick("home", "maker-quick-5-6", "high"));
+  expect(words(builders)).toBe("Build with Maker Quick 5.6 (HIGH)");
+  expect(pickedModel(builders, builders.groups[1]!.builders[0]!)).toEqual(saved);
+  expect(pickedModel(builders, builders.planner)).toEqual(pick("work", "maker-big-5"));
+});
+
+it("offers no effort for a model without that choice", () => {
+  const plain = remembering(pick("home", "maker-plain-1"));
+  expect(plain.usual.builder.effort).toBeNull();
+  expect(pickedEffort(plain, "high")).toEqual(pick("home", "maker-plain-1"));
+});

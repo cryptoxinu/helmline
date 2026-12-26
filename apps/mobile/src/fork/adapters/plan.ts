@@ -5,13 +5,16 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
-  type BuilderGroup,
-  builderGroups,
+  type Builders as Building,
   builderOf,
-  isAtWork,
+  buildersIn,
   type ModelBuilder,
+  pickedEffort,
+  pickedModel,
+} from "@t3tools/fork-core/adapters/builders";
+import {
+  isAtWork,
   planFactsOf,
-  plannerIn,
   versionsIn,
   waitingIn,
   workIn,
@@ -24,7 +27,6 @@ import {
   type PlanVersion,
   type PlanWork,
 } from "@t3tools/fork-core/plan";
-import { type BuildWith, buildWith, usualBuilder } from "@t3tools/fork-core/planBuild";
 import { useMemo } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -126,14 +128,11 @@ export function usualPlanner(
 
 export const useMac = ({ environmentId }: Thread) => useEnvironmentServerConfig(environmentId);
 
-export interface Builders {
-  readonly planner: ModelBuilder;
-  /** What one tap on Build does. */
-  readonly usual: BuildWith<ModelBuilder>;
-  readonly elsewhere: BuildWith<ModelBuilder>;
-  readonly groups: ReadonlyArray<BuilderGroup>;
+export interface Builders extends Building {
   /** Makes it the builder of this and later plans, on every device. */
   readonly choose: (builder: ModelBuilder) => void;
+  /** The same for how hard that builder thinks. */
+  readonly chooseEffort: (level: string) => void;
 }
 
 export function useBuilders(thread: Thread): Builders | null {
@@ -143,18 +142,12 @@ export function useBuilders(thread: Thread): Builders | null {
   const save = useToldCommand(serverEnvironment.updateSettings, "builder of plans");
   const now = useNowMinuteMs();
   if (structure === null || config === null) return null;
-  const known = { config, thread: structure, now };
-  const planner = builderOf({ ...known, selection: plannerIn(structure) });
-  const { planBuilder } = config.settings;
-  const remembered = planBuilder && builderOf({ ...known, selection: planBuilder });
-  const canStartClean = config.environment.capabilities.freshContext === true;
-  const builder = usualBuilder(remembered, planner);
+  const builders = buildersIn({ config, thread: structure, now });
+  const remember = (planBuilder: ModelSelection) =>
+    void save({ environmentId, input: { patch: { planBuilder } } });
   return {
-    planner,
-    usual: buildWith({ builder, planner, newThread: false, canStartClean }),
-    elsewhere: buildWith({ builder, planner, newThread: true, canStartClean }),
-    groups: builderGroups(known),
-    choose: ({ selection }) =>
-      void save({ environmentId, input: { patch: { planBuilder: selection } } }),
+    ...builders,
+    choose: (builder) => remember(pickedModel(builders, builder)),
+    chooseEffort: (level) => remember(pickedEffort(builders, level)),
   };
 }

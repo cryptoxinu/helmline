@@ -32,7 +32,7 @@ import { Button } from "../kit/Button";
 import { Text } from "../kit/Card";
 import { ComposerCard, PLAN_ICON } from "../kit/composer";
 import { MenuIcon } from "../kit/MenuIcon";
-import { buildMenu, pickedBuilder } from "./buildMenu";
+import { buildMenu, pickedBuilder, pickedEffort } from "./buildMenu";
 import { BuildSteps } from "./BuildSteps";
 import { PlanReader } from "./PlanReader";
 
@@ -61,11 +61,13 @@ function BuildButton(props: {
   readonly onSteps: () => void;
 }) {
   const { builders, rest, note, onNote, hasSteps, isDim, onBuild, onSteps } = props;
-  const { usual, elsewhere, choose } = builders;
+  const { usual, elsewhere, choose, chooseEffort } = builders;
   const label = buildLabel(usual, rest);
   const onMenu = (id: string) => {
     const picked = pickedBuilder(id, builders);
+    const effort = pickedEffort(id);
     if (picked !== null) choose(picked);
+    else if (effort !== null) chooseEffort(effort);
     else if (id === "newThread") onBuild(elsewhere);
     else if (id === "steps") onSteps();
     else if (id === "note")

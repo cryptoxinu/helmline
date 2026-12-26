@@ -1,7 +1,7 @@
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { NO_WORK, type PlanFacts, planVersions } from "@t3tools/fork-core/plan";
+import { NO_WORK, planVersions } from "@t3tools/fork-core/plan";
 import { buildWith, NO_EXTRAS } from "@t3tools/fork-core/planBuild";
 import type { ComponentProps } from "react";
 import { expect, it, vi } from "vite-plus/test";
@@ -10,16 +10,30 @@ import "~/index.css";
 import { render } from "../../../test/render";
 import type { Builders } from "../adapters/plan";
 import { BuildingBar, PlanBarView } from "./PlanBar";
-import { PlanSwitch } from "./PlanButton";
 import { PlanReader, type PlanReaderProps } from "./PlanReader";
 
 const builder = (model: string, label: string, account: string) => {
   const selection: ModelSelection = { instanceId: ProviderInstanceId.make(account), model };
-  return { key: model, label, account, selection, ready: true, fitsThread: true };
+  const levels = ["Low", "Medium", "High"].map((name) => ({ id: name.toLowerCase(), label: name }));
+  const effort = { option: "effort", levels, chosen: "medium", usual: "medium" };
+  return {
+    key: model,
+    label,
+    account,
+    selection,
+    ready: true,
+    fitsThread: true,
+    effort,
+    asked: null,
+  };
 };
 const planner = builder("big", "Maker Big 5", "Work");
 const other = builder("quick", "Maker Quick 5.6", "Home");
-const buildersWith = (chosen: Builders["planner"], choose = () => {}): Builders => {
+const buildersWith = (
+  chosen: Builders["planner"],
+  choose = () => {},
+  chooseEffort: Builders["chooseEffort"] = () => {},
+): Builders => {
   const how = { builder: chosen, planner, canStartClean: true };
   return {
     planner,
@@ -30,6 +44,7 @@ const buildersWith = (chosen: Builders["planner"], choose = () => {}): Builders 
       { account: "Home", builders: [other] },
     ],
     choose,
+    chooseEffort,
   };
 };
 const versions = planVersions(
@@ -62,6 +77,22 @@ it("builds with one tap and says who builds", async () => {
     expect.objectContaining({ startClean: true, newThread: false }),
     NO_EXTRAS,
   );
+});
+
+it("lets you choose how hard the builder thinks, and says so on the button", async () => {
+  const chooseEffort = vi.fn();
+  const harder = { ...other, asked: "High", effort: { ...other.effort, chosen: "high" } };
+  await using _screen = await show(buildersWith(harder, undefined, chooseEffort));
+  await expect
+    .element(page.getByRole("button", { name: "Build with Maker Quick 5.6 (High)" }))
+    .toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Choose who builds and where" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /Effort/ }));
+  await expect
+    .element(page.getByRole("menuitemcheckbox", { name: "High" }))
+    .toHaveAttribute("aria-checked", "true");
+  await userEvent.click(page.getByRole("menuitemcheckbox", { name: /Low/ }));
+  expect(chooseEffort).toHaveBeenCalledWith("low");
 });
 
 it("lets you choose another builder, a new thread and a note", async () => {
@@ -249,41 +280,4 @@ it("keeps Build in view when the window is narrow", async () => {
   await using _screen = await show(buildersWith(other), undefined, 340);
   const build = page.getByRole("button", { name: /^Build with/ }).element();
   expect(build.getBoundingClientRect().right).toBeLessThanOrEqual(340);
-});
-
-const facts = (some: Partial<PlanFacts>): PlanFacts => ({
-  mode: "default",
-  canPlan: true,
-  working: false,
-  waiting: 0,
-  versions: [],
-  work: NO_WORK,
-  mayAct: true,
-  connected: true,
-  ...some,
-});
-const showSwitch = (some: Partial<PlanFacts>, onChange: (on: boolean) => void) =>
-  render(
-    <form>
-      <div contentEditable suppressContentEditableWarning role="textbox" aria-label="Message">
-        text
-      </div>
-      <PlanSwitch facts={facts(some)} size="sm" onChange={onChange} />
-    </form>,
-  );
-
-it("turns Plan on with a click or with Shift+Tab in the message box", async () => {
-  const onChange = vi.fn();
-  await using _screen = await showSwitch({}, onChange);
-  await userEvent.click(page.getByRole("button", { name: "Plan", pressed: false }));
-  await userEvent.click(page.getByRole("textbox"));
-  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
-  expect(onChange.mock.calls).toEqual([[true], [true]]);
-});
-
-it("shows Plan as on, and holds still while a turn runs", async () => {
-  const onChange = vi.fn();
-  await using _screen = await showSwitch({ mode: "plan", working: true }, onChange);
-  await userEvent.click(page.getByRole("button", { name: "Plan", pressed: true }), { force: true });
-  expect(onChange).not.toHaveBeenCalled();
 });

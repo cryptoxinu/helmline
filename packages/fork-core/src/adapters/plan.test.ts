@@ -8,15 +8,7 @@ import { expect, it } from "vite-plus/test";
 import { currentPlan, planBar } from "../plan.ts";
 import { buildOrder, partOf } from "../planBuild.ts";
 import { planSteps } from "../planSteps.ts";
-import {
-  builderGroups,
-  builderOf,
-  planFactsOf,
-  plannerIn,
-  planPlaceOf,
-  remembersPlan,
-  versionsIn,
-} from "./plan.ts";
+import { planFactsOf, plannerIn, planPlaceOf, remembersPlan, versionsIn } from "./plan.ts";
 
 const HERE = ThreadId.make("here");
 const pick = (account: string, model: string): ModelSelection => ({
@@ -110,26 +102,6 @@ it("knows which agent cannot plan", () => {
   const cannot = config(provider("work", { showInteractionModeToggle: false }));
   expect(facts({}, PLANNER, cannot).canPlan).toBe(false);
   expect(facts().canPlan).toBe(true);
-});
-
-it("offers the models that can build now, by account", () => {
-  const groups = builderGroups({ config: CONFIG, thread: thread(), now: 0 });
-  expect(
-    groups.map(({ account, builders }) => [account, builders.map(({ label }) => label)]),
-  ).toEqual([
-    ["work", ["Maker Big 5", "Maker Quick 5.6"]],
-    ["home", ["Maker Quick 5.6"]],
-  ]);
-});
-
-it("keeps a remembered model that is gone, but not as ready", () => {
-  const gone = builderOf({
-    selection: pick("work", "maker-gone-4"),
-    config: CONFIG,
-    thread: thread(),
-    now: 0,
-  });
-  expect(gone).toMatchObject({ label: "Maker Gone 4", ready: false });
 });
 
 it("offers the version before one that was stopped halfway", () => {

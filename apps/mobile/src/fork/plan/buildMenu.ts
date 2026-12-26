@@ -1,10 +1,13 @@
-// The menu beside Build: who builds, and where. The choice stays for the next plan.
+// The menu beside Build: who builds, how hard it thinks, and where. The choice stays for the next plan.
+import { effortWords } from "@t3tools/fork-core/adapters/builders";
+
 import type { Builders } from "../adapters/plan";
 import type { RowMenu } from "../kit/RowActions";
 
 type Builder = Builders["planner"];
 
 const PICK = "pick:";
+const EFFORT = "effort:";
 
 const itemFor = (builder: Builder, detail: string, chosen: string) => ({
   id: `${PICK}${builder.key}`,
@@ -13,7 +16,21 @@ const itemFor = (builder: Builder, detail: string, chosen: string) => ({
   state: builder.key === chosen ? ("on" as const) : ("off" as const),
 });
 
-export function buildMenu({ planner, usual, groups }: Builders, hasSteps: boolean): RowMenu {
+/** How hard the chosen builder thinks. */
+function effortMenu({ usual }: Builders): RowMenu {
+  const { effort } = usual.builder;
+  if (effort === null) return [];
+  const subactions = effort.levels.map(({ id, label }) => ({
+    id: `${EFFORT}${id}`,
+    title: label,
+    ...(id === effort.usual ? { subtitle: usual.isPlanner ? "As planned" : "Default" } : {}),
+    state: id === effort.chosen ? ("on" as const) : ("off" as const),
+  }));
+  return [{ id: "effort", title: `Effort: ${effortWords(usual.builder)}`, subactions }];
+}
+
+export function buildMenu(builders: Builders, hasSteps: boolean): RowMenu {
+  const { planner, usual, groups } = builders;
   const chosen = usual.builder.key;
   return [
     {
@@ -23,6 +40,7 @@ export function buildMenu({ planner, usual, groups }: Builders, hasSteps: boolea
       subactions: [
         itemFor(planner, `Planner · ${planner.account}`, chosen),
         ...(usual.isPlanner ? [] : [itemFor(usual.builder, usual.builder.account, chosen)]),
+        ...effortMenu(builders),
         ...groups.map(({ account, builders }, index) => ({
           id: `account:${index}`,
           title: account,
@@ -44,3 +62,7 @@ export function pickedBuilder(id: string, { planner, usual, groups }: Builders):
   const all = [planner, usual.builder, ...groups.flatMap(({ builders }) => builders)];
   return all.find(({ key }) => `${PICK}${key}` === id) ?? null;
 }
+
+/** The effort that a menu entry stands for. */
+export const pickedEffort = (id: string): string | null =>
+  id.startsWith(EFFORT) ? id.slice(EFFORT.length) : null;

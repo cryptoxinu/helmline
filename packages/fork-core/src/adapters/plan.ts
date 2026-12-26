@@ -1,13 +1,9 @@
-// Planning in upstream's words: a thread's plans, who can build, and the commands of one Build.
+// Planning in upstream's words: a thread's plans, and how far they are built.
 import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
-import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
-import { threadSupportsProviderHandoff } from "@t3tools/client-runtime/state/thread-workflows";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
-import type { ServerConfig, ServerProvider } from "@t3tools/contracts/server";
-import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
+import type { ServerConfig } from "@t3tools/contracts/server";
 
-import { modelName } from "../models.ts";
 import {
   type Building,
   currentPlan,
@@ -19,7 +15,7 @@ import {
   planVersions,
   type PlanWork,
 } from "../plan.ts";
-import { type Builder, type ReadOrder, readOrder, resumed } from "../planBuild.ts";
+import { type ReadOrder, readOrder, resumed } from "../planBuild.ts";
 import { planSteps, type Step } from "../planSteps.ts";
 
 type Run = ThreadStructure["runs"][number];
@@ -29,8 +25,10 @@ const AT_WORK: ReadonlySet<string> = new Set(["preparing", "starting", "running"
 export const isAtWork = ({ runs }: ThreadStructure): boolean =>
   runs.some(({ status }) => AT_WORK.has(status));
 
-const providerOf = (config: ServerConfig | null | undefined, id: ModelSelection["instanceId"]) =>
-  config?.providers.find(({ instanceId }) => instanceId === id);
+export const providerOf = (
+  config: ServerConfig | null | undefined,
+  id: ModelSelection["instanceId"],
+) => config?.providers.find(({ instanceId }) => instanceId === id);
 
 /** A plan as it stands in the conversation. */
 export type PlanRow = OrchestrationV2ProjectedTurnItem | undefined;
@@ -231,63 +229,4 @@ export function planFactsOf(input: {
     mayAct,
     connected,
   };
-}
-
-export interface ModelBuilder extends Builder {
-  readonly selection: ModelSelection;
-  readonly account: string;
-}
-
-const keyOf = ({ instanceId, model }: ModelSelection) => `${instanceId} ${model}`;
-
-const canRun = ({ enabled, installed, auth, availability }: ServerProvider) =>
-  enabled && installed && auth.status !== "unauthenticated" && availability !== "unavailable";
-
-/** A chosen model as a builder; one that is gone keeps its id as its name and is not ready. */
-export function builderOf(input: {
-  readonly selection: ModelSelection;
-  readonly config: ServerConfig | null | undefined;
-  readonly thread: ThreadStructure | null;
-  readonly now: number;
-}): ModelBuilder {
-  const { selection, config, thread, now } = input;
-  const provider = providerOf(config, selection.instanceId);
-  const model = provider?.models.find(({ slug }) => slug === selection.model);
-  const isSameAccount = thread?.thread.modelSelection.instanceId === selection.instanceId;
-  return {
-    key: keyOf(selection),
-    selection,
-    label: model?.shortName ?? modelName(model?.name ?? selection.model),
-    account: provider === undefined ? "" : resolveProviderInstanceDisplayName(provider),
-    ready:
-      provider !== undefined &&
-      canRun(provider) &&
-      model !== undefined &&
-      exhaustedUsageWindow(provider, now, selection.model) === undefined,
-    fitsThread: isSameAccount || threadSupportsProviderHandoff(thread),
-  };
-}
-
-export interface BuilderGroup {
-  readonly account: string;
-  readonly builders: ReadonlyArray<ModelBuilder>;
-}
-
-/** Every model that can build now, by account, without old and hidden ones. */
-export function builderGroups(input: {
-  readonly config: ServerConfig | null | undefined;
-  readonly thread: ThreadStructure | null;
-  readonly now: number;
-}): ReadonlyArray<BuilderGroup> {
-  const { config, thread, now } = input;
-  return (config?.providers ?? []).flatMap((provider): ReadonlyArray<BuilderGroup> => {
-    const { instanceId, models } = provider;
-    const hidden = config?.settings.providerModelPreferences?.[instanceId]?.hiddenModels ?? [];
-    const builders = models
-      .filter(({ slug, isLegacy }) => isLegacy !== true && !hidden.includes(slug))
-      .map(({ slug }) => builderOf({ selection: { instanceId, model: slug }, config, thread, now }))
-      .filter(({ ready }) => ready);
-    const account = resolveProviderInstanceDisplayName(provider);
-    return builders.length === 0 ? [] : [{ account, builders }];
-  });
 }

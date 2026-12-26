@@ -6,7 +6,7 @@ import { proposedPlanTitle } from "@t3tools/shared/proposedPlanText";
 
 import type { Mode, PlanVersion } from "../plan.ts";
 import { type BuildExtras, buildOrder, type BuildWith } from "../planBuild.ts";
-import type { ModelBuilder } from "./plan.ts";
+import type { ModelBuilder } from "./builders.ts";
 
 /** Each says whether it reached the Mac and was taken. */
 export interface PlanCommands {

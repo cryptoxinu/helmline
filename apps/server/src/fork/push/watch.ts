@@ -24,6 +24,8 @@ interface Message {
 export function makeWatch(port: PushPort) {
   const takeChange = port.makeTakeChange();
   let told: ReadonlySet<string> | null = null;
+  /** Something changed that no look has read yet: it failed, or is under way. */
+  let isOwed = false;
   /** Results of the last look. One counts when it is still there at the next. */
   let fresh: ReadonlySet<string> = new Set();
   let unsent: ReadonlyArray<Message> = [];
@@ -45,13 +47,14 @@ export function makeWatch(port: PushPort) {
     );
 
   return Effect.fnUntraced(function* () {
-    const hasChanged = yield* takeChange;
+    if (yield* takeChange) isOwed = true;
     const now = yield* Clock.currentTimeMillis;
     const isTimeAgain = unsent.some(({ triedAt }) => now - triedAt >= AGAIN_AFTER_MS);
-    if (!hasChanged && fresh.size === 0 && !isTimeAgain) return;
+    if (!isOwed && fresh.size === 0 && !isTimeAgain) return;
     // Also with no phone yet: the first question after one joins has to be news.
     const phones = yield* port.phones;
     const moments = yield* port.moments;
+    isOwed = false;
     const current = new Set(moments.map(({ id }) => id));
     const known =
       told ?? new Set(moments.filter(({ kind }) => kind !== "notice").map(({ id }) => id));
@@ -64,11 +67,12 @@ export function makeWatch(port: PushPort) {
         .filter((moment) => wants(phone, moment))
         .map((moment) => ({ phone, moment, triedAt: now, until: untilWhen(moment, now) })),
     );
-    // The phone may have another address by now, and an answered question needs no buzz.
+    // The phone may have another address by now, and an answered question needs no buzz, nor does a result once those are off.
     const waiting = unsent.flatMap((message) => {
       const phone = phones.find(({ id }) => id === message.phone.id);
+      if (phone === undefined || !wants(phone, message.moment)) return [];
       const isOver = now >= message.until || !current.has(message.moment.id);
-      return phone === undefined || isOver ? [] : [{ ...message, phone }];
+      return isOver ? [] : [{ ...message, phone }];
     });
     const isDue = ({ triedAt }: Message) => now - triedAt >= AGAIN_AFTER_MS;
     const again = waiting.filter(isDue).map((message) => ({ ...message, triedAt: now }));

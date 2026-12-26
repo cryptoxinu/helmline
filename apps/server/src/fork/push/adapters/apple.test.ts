@@ -94,7 +94,8 @@ it.live("one message goes to one phone and opens its thread", () =>
     const [{ headers, body } = { headers: {}, body: "{}" }] = seen;
     assert.strictEqual(headers[":path"], "/3/device/aabb");
     assert.strictEqual(headers["apns-topic"], PHONE.app);
-    assert.isAtMost(String(headers["apns-collapse-id"]).length, 64);
+    // A SHA-256; Apple takes up to 64 characters.
+    assert.match(String(headers["apns-collapse-id"]), /^[\w-]{43}$/);
     assert.strictEqual(headers.authorization, "bearer signed");
     const { aps, body: data } = JSON.parse(body);
     assert.deepStrictEqual(aps.alert, { title: NOTE.title, body: NOTE.body });

@@ -29,13 +29,17 @@ function setUp(phones: ReadonlyArray<Phone> = [phone()]) {
     now: [] as ReadonlyArray<Moment>,
     said: [] as Array<Note & { readonly to: string }>,
     answer: Effect.succeed("sent") as Effect.Effect<"sent" | "gone", PushError>,
+    hasChanged: Effect.succeed(true) as Effect.Effect<boolean>,
+    canRead: true,
   };
   const look = makeWatch({
-    makeTakeChange: () => Effect.succeed(true),
+    makeTakeChange: () => Effect.suspend(() => mac.hasChanged),
     card: Effect.never,
     showCard: () => Effect.never,
     phones: Effect.sync(() => mac.phones),
-    moments: Effect.sync(() => mac.now),
+    moments: Effect.suspend(() =>
+      mac.canRead ? Effect.succeed(mac.now) : Effect.fail(new PushError({ cause: "busy" })),
+    ),
     send: (to, note) =>
       Effect.suspend(() => {
         mac.said.push({ ...note, to: to.id });
@@ -165,6 +169,48 @@ it.effect("what was answered meanwhile, or is ten minutes old, stays quiet", () 
     yield* TestClock.adjust("10 minutes");
     yield* see(moment("question", "q2"));
     assert.lengthOf(mac.said, 2);
+  }),
+);
+
+it.effect("a look that failed is made again, though nothing else changes", () =>
+  Effect.gen(function* () {
+    const { mac, see } = setUp();
+    const failing = (...moments: ReadonlyArray<Moment>) => {
+      mac.canRead = false;
+      mac.hasChanged = Effect.succeed(true);
+      return Effect.exit(see(...moments)).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            mac.canRead = true;
+            mac.hasChanged = Effect.succeed(false);
+          }),
+        ),
+      );
+    };
+    // What was there at the start stays quiet, also when the first look fails.
+    yield* failing(moment("question", "old"));
+    yield* see(moment("question", "old"));
+    assert.lengthOf(mac.said, 0);
+    yield* failing(moment("question", "q1"));
+    yield* see(moment("question", "q1"));
+    yield* see(moment("question", "q1"));
+    assert.lengthOf(mac.said, 1);
+  }),
+);
+
+it.effect("a result that did not get through stays away once results are off", () =>
+  Effect.gen(function* () {
+    const { mac, see } = setUp();
+    yield* see();
+    mac.answer = Effect.fail(new PushError({ cause: "offline" }));
+    const both = [moment("finished", "f"), moment("question", "q")];
+    yield* see(...both);
+    yield* see(...both);
+    assert.lengthOf(mac.said, 2);
+    mac.phones = [phone({ results: false })];
+    yield* TestClock.adjust("30 seconds");
+    yield* see(...both);
+    assert.deepStrictEqual(mac.said.map(({ id }) => id).toSorted(), ["f", "q", "q"]);
   }),
 );
 

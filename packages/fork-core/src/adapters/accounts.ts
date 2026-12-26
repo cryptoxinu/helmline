@@ -22,7 +22,10 @@ function accountWindows({ driver, limits }: LimitAccount) {
   if (stopsAll.length > 0) return stopsAll;
   // Separate allowances for separate models: the account works while one of them does.
   const open = limits.windows.filter(({ usedPercent }) => usedPercent < 100);
-  return open.length > 0 ? open : limits.windows;
+  // Every one is used up: the limit that ends first lets the account work again.
+  const account: Partial<ServerProvider> = { driver, usageLimits: limits };
+  const blocker = exhaustedUsageWindow(account as ServerProvider, 0, null);
+  return blocker === undefined ? open : [blocker, ...open];
 }
 
 export function limitedAccounts(

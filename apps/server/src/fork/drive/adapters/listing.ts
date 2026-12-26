@@ -27,7 +27,7 @@ export const ask = (
     });
     // A process that does not start says nothing about the drive; nor does a drive that is gone.
     child.once("error", () => {
-      answer = "fine";
+      answer = "unknown";
       inTest.onEnd?.();
     });
     // Out of file handles there is no pipe, which the types do not say.
@@ -35,8 +35,9 @@ export const ask = (
     stderr?.setEncoding("utf8").on("data", (text: string) => {
       complaint = (complaint + text).slice(-1000);
     });
-    child.once("close", () => {
-      answer = complaint.includes(INTERRUPTED) ? "interrupted" : "fine";
+    child.once("close", (code) => {
+      if (complaint.includes(INTERRUPTED)) answer = "interrupted";
+      else answer = code === 0 ? "fine" : "unknown";
       inTest.onEnd?.();
     });
     // The app can quit while it hangs.

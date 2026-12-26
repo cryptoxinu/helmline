@@ -82,6 +82,27 @@ it.effect(
     }),
 );
 
+it.effect("a frozen drive that disappears is not back", () =>
+  Effect.gen(function* () {
+    const { mac, looks, titles } = setUp();
+    mac.says = "unknown";
+    yield* looks(13);
+    assert.isEmpty(titles());
+    mac.says = "interrupted";
+    yield* looks(8);
+    mac.says = "unknown";
+    yield* looks(2);
+    assert.deepStrictEqual(titles(), ["The drive “Work” is not answering"]);
+    // Asked twice a minute, as any other.
+    const { length } = mac.asked;
+    yield* looks(12);
+    assert.isAtMost(mac.asked.length - length, 2);
+    mac.says = "fine";
+    yield* looks(7);
+    assert.deepStrictEqual(titles(), ["The drive “Work” is back"]);
+  }),
+);
+
 it.effect("a drive no project is on any more is let go, but not while it hangs", () =>
   Effect.gen(function* () {
     const { mac, looks, titles } = setUp();

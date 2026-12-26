@@ -15,11 +15,14 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
+import { TestClock } from "effect/testing";
 import * as ServerConfig from "../../../config.ts";
 import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import type { AgentAwarenessThread } from "../../../orchestration-v2/ProjectionStore.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as AuthSessions from "../../../persistence/AuthSessions.ts";
 import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import type { PushPort } from "../port.ts";
@@ -134,8 +137,15 @@ it("work that goes on does not change the card", () => {
   assert.deepStrictEqual(at(NOW), at(later));
 });
 
+type SignedIn = Effect.Effect<ReadonlyArray<{ client: { deviceType: string } }>, string>;
+const signedIn = (...types: ReadonlyArray<string>): SignedIn =>
+  Effect.succeed(types.map((deviceType) => ({ client: { deviceType } })));
+
 /** The port on a made-up Mac with one phone and no key yet. */
-const withPort = <A, E, R>(use: (port: PushPort) => Effect.Effect<A, E, R>) => {
+const withPort = <A, E, R>(
+  use: (port: PushPort) => Effect.Effect<A, E, R>,
+  sessions: { now: SignedIn } = { now: signedIn("mobile") },
+) => {
   const ports: Array<PushPort> = [];
   const layer = Push.layer((port) => {
     ports.push(port);
@@ -155,6 +165,9 @@ const withPort = <A, E, R>(use: (port: PushPort) => Effect.Effect<A, E, R>) => {
           getEnvironmentId: Effect.succeed(EnvironmentId.make("mac")),
         }),
         Layer.succeed(Scheduler.Scheduler, { register: () => Effect.void }),
+        Layer.succeed(AuthSessions.AuthSessionRepository, {
+          listActive: () => Effect.suspend(() => sessions.now),
+        } as never),
       ),
     ),
     Layer.provideMerge(NodeServices.layer),
@@ -162,21 +175,67 @@ const withPort = <A, E, R>(use: (port: PushPort) => Effect.Effect<A, E, R>) => {
   return Effect.suspend(() => use(ports[0]!)).pipe(Effect.provide(layer));
 };
 
+const putKey = Effect.fnUntraced(function* (text: string) {
+  const files = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const { baseDir } = yield* ServerConfig.ServerConfig;
+  const folder = path.join(baseDir, "push", "TEAM000000");
+  yield* files.makeDirectory(folder, { recursive: true });
+  yield* files.writeFileString(path.join(folder, "AuthKey_KEY0000000.p8"), text);
+});
+const goodKey = () =>
+  NodeCrypto.generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({
+    type: "pkcs8",
+    format: "pem",
+  }) as string;
+
+it.live("a phone that was removed hears nothing until it is paired again", () => {
+  const sessions = { now: signedIn("desktop", "mobile") };
+  const told = (port: PushPort) => Effect.map(port.phones, ({ length }) => length);
+  return withPort(
+    (port) =>
+      Effect.gen(function* () {
+        yield* putKey(goodKey());
+        assert.strictEqual(yield* told(port), 1);
+        sessions.now = signedIn("desktop");
+        assert.strictEqual(yield* told(port), 0);
+        sessions.now = Effect.fail("busy");
+        assert.strictEqual(yield* told(port), 1);
+        sessions.now = signedIn("unknown");
+        assert.strictEqual(yield* told(port), 1);
+      }),
+    sessions,
+  );
+});
+
+it.effect("a listener that broke is no reason to miss something", () =>
+  Effect.gen(function* () {
+    const events = yield* Queue.unbounded<never>();
+    let isBroken = true;
+    const stream = Stream.suspend(() =>
+      isBroken ? Stream.fail("closed") : Stream.fromQueue(events),
+    );
+    const takeChange = (yield* Push.makeCounter(stream))();
+    yield* TestClock.adjust("1 second");
+    assert.isTrue(yield* takeChange);
+    assert.isTrue(yield* takeChange);
+    isBroken = false;
+    yield* TestClock.adjust("1 minute");
+    yield* Queue.offer(events, { type: "message.updated" } as never);
+    yield* TestClock.adjust("1 second");
+    assert.isTrue(yield* takeChange);
+    assert.isFalse(yield* takeChange);
+  }).pipe(Effect.scoped),
+);
+
 it.live("phones can be told once the Apple key is in its folder", () =>
   withPort((port) =>
     Effect.gen(function* () {
-      const files = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
       const settings = yield* ServerSettings.ServerSettingsService;
-      const { baseDir } = yield* ServerConfig.ServerConfig;
       assert.lengthOf(yield* port.phones, 0);
-      const folder = path.join(baseDir, "push", "TEAM000000");
-      yield* files.makeDirectory(folder, { recursive: true });
-      yield* files.writeFileString(path.join(folder, "AuthKey_KEY0000000.p8"), "no key");
+      yield* putKey("no key");
       assert.lengthOf(yield* port.phones, 0);
-      const { privateKey } = NodeCrypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
-      const pem = privateKey.export({ type: "pkcs8", format: "pem" }) as string;
-      yield* files.writeFileString(path.join(folder, "AuthKey_KEY0000000.p8"), pem);
+      yield* putKey(goodKey());
       assert.deepStrictEqual(yield* port.phones, [PHONE]);
       assert.isTrue((yield* settings.getSettings).canTellPhones);
       // It came back with another address while Apple said that the old one is gone.

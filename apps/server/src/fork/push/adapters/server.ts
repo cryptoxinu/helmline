@@ -11,11 +11,13 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import * as ServerConfig from "../../../config.ts";
 import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import type { AgentAwarenessThread } from "../../../orchestration-v2/ProjectionStore.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as AuthSessions from "../../../persistence/AuthSessions.ts";
 import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import type { Kind, Note, Phone, ThreadMoment } from "../contract.ts";
@@ -37,6 +39,7 @@ export const isTelling = (event: OrchestrationV2DomainEvent): boolean =>
   TELLING.has(event.type) ||
   (event.type === "turn-item.updated" && turnItemCanChangeUserWait(event.payload));
 
+const NO_PHONE: ReadonlySet<string> = new Set(["desktop", "bot"]);
 const RECENT = { minutes: 10 };
 const TOKEN_LASTS_SECONDS = 40 * 60;
 const KEY_FILE = /^AuthKey_([A-Z0-9]{10})\.p8$/;
@@ -165,20 +168,30 @@ function makeTokens() {
   };
 }
 
-/** Counts what matters in the threads; everyone who asks sees each change once. */
-const makeCounter = Effect.fnUntraced(function* <E, R>(
+/** Counts what matters in the threads; everyone who asks sees each change once, and one while nobody listens. */
+export const makeCounter = Effect.fnUntraced(function* <E, R>(
   events: Stream.Stream<OrchestrationV2DomainEvent, E, R>,
 ) {
   let changes = 0;
+  let isDeaf = false;
   const count = (event: OrchestrationV2DomainEvent) =>
     Effect.sync(() => {
-      if (isTelling(event)) changes += 1;
+      // The first one after a break also stands for what was missed.
+      if (isDeaf || isTelling(event)) changes += 1;
+      isDeaf = false;
     });
-  yield* Stream.runForEach(events, count).pipe(Effect.forkScoped);
+  yield* Stream.runForEach(events, count).pipe(
+    Effect.tapError((cause) => {
+      isDeaf = true;
+      return Effect.logWarning("the phones' news listens again", { cause });
+    }),
+    Effect.retry({ schedule: Schedule.spaced("1 minute"), times: 1_000 }),
+    Effect.forkScoped,
+  );
   return () => {
     let seen = -1;
     return Effect.sync(() => {
-      const answer = seen !== changes;
+      const answer = isDeaf || seen !== changes;
       seen = changes;
       return answer;
     });
@@ -204,10 +217,24 @@ const makeWithPlan =
         )
       : Effect.succeed({ ...thread, hasPlanReady: false });
 
+/** Signed in here, and not as a computer. A phone that you remove is signed out. */
+const makeHasPhone = Effect.map(AuthSessions.AuthSessionRepository, (sessions) =>
+  Effect.gen(function* () {
+    const active = yield* sessions.listActive({ now: yield* DateTime.now });
+    return active.some(({ client: { deviceType } }) => !NO_PHONE.has(deviceType));
+  }).pipe(
+    // A message too many is better than a question that nobody hears of.
+    Effect.catch((cause) =>
+      Effect.logWarning("the signed-in phones could not be read", { cause }).pipe(Effect.as(true)),
+    ),
+  ),
+);
+
 const makePort = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const settings = yield* ServerSettings.ServerSettingsService;
   const environment = yield* ServerEnvironment.ServerEnvironmentIdentity;
+  const hasPhone = yield* makeHasPhone;
   const readKey = yield* makeReadKey;
   const tokenFor = makeTokens();
   const named = makeNamed(threads);
@@ -245,7 +272,7 @@ const makePort = Effect.gen(function* () {
       const hasKey = (yield* readKey) !== null;
       // The phone shows whether this Mac can reach it.
       if (hasKey !== canTellPhones) yield* settings.updateSettings({ canTellPhones: hasKey });
-      if (!hasKey) return [];
+      if (!hasKey || !(yield* hasPhone)) return [];
       return Object.entries(phonesToTell).flatMap(([id, phone]) =>
         phone === null ? [] : [{ id, ...phone }],
       );
@@ -280,6 +307,9 @@ const makePort = Effect.gen(function* () {
     }, inOurWords),
   } satisfies PushPort;
 });
+
+/** Who is signed in, out of the database that upstream keeps. */
+export const layerSessions = AuthSessions.layer;
 
 /** @param start makes the look that the scheduler repeats every few seconds */
 export const layer = <E>(start: (port: PushPort) => () => Effect.Effect<void, E>) =>

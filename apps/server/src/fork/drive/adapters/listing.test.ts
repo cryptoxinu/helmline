@@ -25,11 +25,11 @@ const script = Effect.fnUntraced(function* (text: string) {
   return file;
 });
 
-it.live("a folder answers, and so does one that is not there", () =>
+it.live("a folder answers; one that is not there, or cannot be asked, says nothing", () =>
   Effect.gen(function* () {
     assert.deepStrictEqual(yield* answersOf("/"), [null, "fine"]);
-    assert.deepStrictEqual(yield* answersOf("/no such folder"), [null, "fine"]);
-    assert.deepStrictEqual(yield* answersOf("/", "/no such command"), [null, "fine"]);
+    assert.deepStrictEqual(yield* answersOf("/no such folder"), [null, "unknown"]);
+    assert.deepStrictEqual(yield* answersOf("/", "/no such command"), [null, "unknown"]);
   }),
 );
 

@@ -1,7 +1,10 @@
 // When a drive counts as frozen, and what a person then reads.
 
-/** `interrupted`: the system gave up on the call, which it does when a frozen drive thaws or is about to freeze. */
-export type Answer = "fine" | "interrupted";
+/**
+ * `interrupted`: the system gave up on the call, which it does when a frozen drive thaws or is about to freeze.
+ * `unknown`: the drive is not there, or could not be asked.
+ */
+export type Answer = "fine" | "interrupted" | "unknown";
 
 export interface Watched {
   readonly askedAt: number;
@@ -43,7 +46,9 @@ export const firstAsked = (now: number): Watched => ({
 
 /** What one more look says about the drive. */
 export function judge(watched: Watched, answer: Answer | null, now: number): Watched {
-  if (answer === "fine") {
+  // Gone is not back, and one that was never silent is no news.
+  if (answer === "unknown" && watched.frozenSince !== null) return watched;
+  if (answer === "fine" || answer === "unknown") {
     const { frozenSince } = watched;
     const back = frozenSince === null ? watched.back : { at: now, after: now - frozenSince };
     return { ...watched, misses: 0, frozenSince: null, back };
@@ -60,7 +65,8 @@ export function judge(watched: Watched, answer: Answer | null, now: number): Wat
 
 /** Never while the last question is open: each one that hangs is a process that cannot be ended. */
 export const isTimeToAsk = (watched: Watched, answer: Answer | null, now: number): boolean =>
-  answer !== null && (watched.misses > 0 || now - watched.askedAt >= ASK_EVERY_MS);
+  answer !== null &&
+  ((watched.misses > 0 && answer !== "unknown") || now - watched.askedAt >= ASK_EVERY_MS);
 
 const nameOf = (drive: string) => drive.slice(drive.lastIndexOf("/") + 1);
 

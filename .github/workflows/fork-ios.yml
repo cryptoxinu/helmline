@@ -41,6 +41,16 @@ jobs:
           node-version-file: package.json
       - run: npm install --global "$(node -p "require('./package.json').packageManager.split('+')[0]")"
       - run: ./fk install
+      - id: xcode
+        run: echo "version=$(xcodebuild -version | tr -cd '[:alnum:].')" >> "$GITHUB_OUTPUT"
+      # What was compiled before: 15 minutes instead of 36. Monday's build does without, so a
+      # wrong result in there cannot last.
+      - if: ${{ !inputs.simulator && github.event_name != 'schedule' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fork-tool/ios-derived/CompilationCache.noindex
+          key: archive-${{ steps.xcode.outputs.version }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: archive-${{ steps.xcode.outputs.version }}-
       - if: ${{ !inputs.simulator }}
         run: ./fk ios --out "$RUNNER_TEMP/app"
       - if: ${{ inputs.simulator }}

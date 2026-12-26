@@ -68,7 +68,9 @@ export async function ios({ repo, port, cli, out, isSimulator = false, isDemo = 
     const archive = path.join(out, ARCHIVE);
     fs.rmSync(archive, { recursive: true, force: true });
     const where = ["-destination", "generic/platform=iOS", "-archivePath", archive];
-    const built = await xcode(...where, ...TO_SIGN_LATER, "archive");
+    // Xcode keeps every compiled file by its content, for the next build to take.
+    const cached = "COMPILATION_CACHE_ENABLE_CACHING=YES";
+    const built = await xcode(...where, ...TO_SIGN_LATER, cached, "archive");
     if (built === 0) console.log(`ios: ${archive}`);
     return built;
   }

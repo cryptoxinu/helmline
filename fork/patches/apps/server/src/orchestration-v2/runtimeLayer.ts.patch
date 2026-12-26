@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/orchestration-v2/runtimeLayer.ts b/apps/server/src/orchestration-v2/runtimeLayer.ts
-index 20375008a3b9be0ee9e3cf1b6fe63fda10d6fd66..8c8c17cf92954691bfe2eea36fac8f737b94ae8d 100644
+index 061f11c97915dd39b43effced8ff786f331fa7fd..17457b6ece7e4dcf230564c7cd0097497f5a41ce 100644
 --- a/apps/server/src/orchestration-v2/runtimeLayer.ts
 +++ b/apps/server/src/orchestration-v2/runtimeLayer.ts
 @@ -1,5 +1,6 @@
@@ -9,7 +9,7 @@ index 20375008a3b9be0ee9e3cf1b6fe63fda10d6fd66..8c8c17cf92954691bfe2eea36fac8f73
  import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
  import * as Scheduler from "../scheduling/Scheduler.ts";
  import * as Layer from "effect/Layer";
-@@ -454,6 +455,7 @@ export const layerProduction = Layer.mergeAll(
+@@ -460,6 +461,7 @@ export const layerProduction = Layer.mergeAll(
    layerSecretRequestsProvided,
    layerFeedbackStoreProvided,
    GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),

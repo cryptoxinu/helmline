@@ -241,7 +241,7 @@ const config: ExpoConfig = {
   slug: "helmline",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.HELMLINE_MOBILE_VERSION ?? "2.6.2",
+  version: repoEnv.HELMLINE_MOBILE_VERSION ?? "2.6.3",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -263,7 +263,8 @@ const config: ExpoConfig = {
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
     appleTeamId: repoEnv.HELMLINE_APPLE_TEAM_ID ?? "TEAMID0000",
     entitlements: {
-      "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
+      "aps-environment": APP_VARIANT === "development" ? "development" : "production",
+      "keychain-access-groups": [`$(AppIdentifierPrefix)${iosBundleIdentifier}`],
     },
     infoPlist: {
       UISupportedInterfaceOrientations: [
@@ -475,6 +476,7 @@ const config: ExpoConfig = {
     // Mods run in reverse order; expo-widgets must create and wipe the target before assets are added.
     ...(!isIosPersonalTeamBuild ? ["./plugins/withWidgetLogoAsset.cjs", widgetsPlugin] : []),
     "./plugins/withAndroidNetworkSecurityConfig.cjs",
+    "./plugins/withAndroidOptionalHardwareFeatures.cjs",
     "./plugins/withAndroidGradleHeap.cjs",
     "./plugins/withAndroidInputBackground.cjs",
     "./plugins/withAndroidModernPopupMenu.cjs",

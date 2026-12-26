@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/settings/SettingsPanels.tsx b/apps/web/src/components/settings/SettingsPanels.tsx
-index aef20f7f0d49a9a8e1cd899f9581386fa3675d60..5080697e631fd63baf546a839e9ed4f0bf7f3c10 100644
+index eeb8e018a6071592b5afa264a537a11f83cd2be9..4e94e1638ad32d0b24a4784aafa795d26443f594 100644
 --- a/apps/web/src/components/settings/SettingsPanels.tsx
 +++ b/apps/web/src/components/settings/SettingsPanels.tsx
 @@ -45,7 +45,6 @@ import * as Schema from "effect/Schema";
@@ -10,7 +10,7 @@ index aef20f7f0d49a9a8e1cd899f9581386fa3675d60..5080697e631fd63baf546a839e9ed4f0
  import {
    canCheckForUpdate,
    getDesktopUpdateButtonTooltip,
-@@ -105,6 +104,7 @@ import { DraftInput } from "../ui/draft-input";
+@@ -104,6 +103,7 @@ import { DraftInput } from "../ui/draft-input";
  import { Input } from "../ui/input";
  import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
  import { Switch } from "../ui/switch";
@@ -18,7 +18,7 @@ index aef20f7f0d49a9a8e1cd899f9581386fa3675d60..5080697e631fd63baf546a839e9ed4f0
  import { ScopedSwitch } from "./ScopedSwitch";
  import { stackedThreadToast, toastManager } from "../ui/toast";
  import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-@@ -877,6 +877,7 @@ export function GeneralSettingsPanel() {
+@@ -889,6 +889,7 @@ export function GeneralSettingsPanel() {
  
    return (
      <SettingsPageContainer>
@@ -26,7 +26,7 @@ index aef20f7f0d49a9a8e1cd899f9581386fa3675d60..5080697e631fd63baf546a839e9ed4f0
        <SettingsSection id="notifications" title={gt`Notifications`}>
          <NotificationSettings />
          <SettingsRow
-@@ -2168,6 +2169,7 @@ export function ThreadsSettingsPanel() {
+@@ -2266,6 +2267,7 @@ export function ThreadsSettingsPanel() {
        ) : null}
  
        <SettingsSection id="usage-limits" title={gt`Usage limits`}>
@@ -34,7 +34,7 @@ index aef20f7f0d49a9a8e1cd899f9581386fa3675d60..5080697e631fd63baf546a839e9ed4f0
          <SettingsRow
            serverScoped
            {...setting("auto-resume-limited-threads")}
-@@ -2655,7 +2657,6 @@ export function AboutSettingsPanel() {
+@@ -2830,7 +2832,6 @@ export function AboutSettingsPanel() {
              />
            </>
          )}

@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { T, useGT } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
@@ -10,7 +11,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
+import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { useDeadlinePassed } from "../../lib/clock";
+import { openStorePage, storeUpdateAtom } from "../app-store/storeUpdate";
 import {
   type AppUpdateCheckState,
   isAppUpdateCheckAvailable,
@@ -50,6 +53,7 @@ function AppSettingsSection() {
   const confirmationExpired = useDeadlinePassed(checkState.settledUntil);
   const updateState =
     checkState.state === "current" && confirmationExpired ? "idle" : checkState.state;
+  const storeUpdate = useAtomValue(storeUpdateAtom);
   const updateInFlight = useRef(false);
   const hiddenUpdateTapCount = useRef(0);
 
@@ -102,7 +106,7 @@ function AppSettingsSection() {
           ? gt`Update ready`
           : updateState === "restarting"
             ? gt`Restarting…`
-            : updateState === "current"
+            : updateState === "current" && storeUpdate === null
               ? gt`Up to date`
               : null;
 
@@ -129,6 +133,13 @@ function AppSettingsSection() {
 
   return (
     <SettingsSection title={gt({ context: "settings section about this mobile app" })`App`}>
+      {storeUpdate === null ? null : (
+        <SettingsRow
+          icon="arrow.down.circle"
+          label={gt`Update available`}
+          onPress={openStorePage}
+        />
+      )}
       <SettingsRow icon="internaldrive" label={gt`Client Storage`} target="SettingsClientStorage" />
       <SettingsRow icon="stethoscope" label={gt`Diagnostics`} target="SettingsDiagnostics" />
       <SettingsRow

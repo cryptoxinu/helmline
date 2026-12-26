@@ -27,11 +27,11 @@ See [Install Helmline](../fork/RUNNING.md) for installation (`curl -fsSL https:/
 
 ## Threads, projects, and workflows
 
-| Command             | Description                                                                                                                                                                                                                |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `helmline thread`   | Script threads on the host (`start`, `send`, `show`, `configure`, `list`; supports `--wait`, `--json`, `--worktree`, `--provider`, `--model`, `--option`). See [Host scripts](./outside-agents.md#host-scripts-t3-thread). |
-| `helmline project`  | Manage projects on the host (e.g. `helmline project add <path> --track <folder>`).                                                                                                                                         |
-| `helmline workflow` | Start and steer durable workflows (`start`, `list`, `show`, `resume`, `cancel`, `questions`, `signal`, `withdraw`, `hooks`, `store`). See [Workflows](./workflows.md).                                                     |
+| Command             | Description                                                                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `helmline thread`   | Script threads on the host (`start`, `send`, `show`, `configure`, `settle`, `unsettle`, `list`; supports `--wait`, `--json`, `--worktree`, `--provider`, `--model`, `--option`). See [Host scripts](./outside-agents.md#host-scripts-t3-thread). |
+| `helmline project`  | Manage projects on the host (e.g. `helmline project add <path> --track <folder>`).                                                                                                                                                               |
+| `helmline workflow` | Start and steer durable workflows (`start`, `list`, `show`, `resume`, `cancel`, `questions`, `signal`, `withdraw`, `hooks`, `store`). See [Workflows](./workflows.md).                                                                           |
 
 ## Environments, auth, themes, and policy
 
@@ -40,7 +40,7 @@ See [Install Helmline](../fork/RUNNING.md) for installation (`curl -fsSL https:/
 | `helmline environment` | Name this environment on every device (`helmline environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
 | `helmline auth`        | Manage pairing codes, sessions, and Helmline Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                |
 | `helmline theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                         |
-| `helmline policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                   |
+| `helmline policy`      | Validate, inspect, sign, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`, `sign`).                                     |
 
 ## Diagnostics and maintenance
 

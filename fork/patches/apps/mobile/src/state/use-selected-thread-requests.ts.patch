@@ -1,8 +1,8 @@
 diff --git a/apps/mobile/src/state/use-selected-thread-requests.ts b/apps/mobile/src/state/use-selected-thread-requests.ts
-index 9e14c3b18ebdc26f6b04fb25ad711efa9fdcbbcf..cc42230910ec82c9bdb83ff57e3a9b2557c4fb19 100644
+index ac107c5981ebcc50cb50c513103d727b317d2b5c..c2e1e431789d89d7ec6d25467b03c36cb92910d3 100644
 --- a/apps/mobile/src/state/use-selected-thread-requests.ts
 +++ b/apps/mobile/src/state/use-selected-thread-requests.ts
-@@ -59,7 +59,7 @@ import {
+@@ -56,7 +56,7 @@ import {
  import { appAtomRegistry } from "./atom-registry";
  import { useSelectedThreadPendingRequests } from "./use-thread-detail";
  import { useThreadSelection } from "./use-thread-selection";
@@ -11,7 +11,7 @@ index 9e14c3b18ebdc26f6b04fb25ad711efa9fdcbbcf..cc42230910ec82c9bdb83ff57e3a9b25
  import { readEnvironmentScope } from "./session";
  
  const EMPTY_PENDING_REQUESTS: PendingThreadRequests = { approvals: [], userInputs: [] };
-@@ -219,15 +219,15 @@ function collectAnsweredRequestDrafts(
+@@ -213,15 +213,15 @@ function collectAnsweredRequestDrafts(
  
  export function useSelectedThreadRequests() {
    const m = useMessages();

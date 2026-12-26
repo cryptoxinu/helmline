@@ -212,6 +212,26 @@ describe("parseAppLink", () => {
     expect(parseAppLink("helmline-nitro://workflows/env")).toBeNull();
     expect(parseAppLink("helmline-nitro://pull-requests/env/proj/repo/abc")).toBeNull();
     expect(parseAppLink("helmline://settings/constructor")).toBeNull();
+    expect(parseAppLink("helmline://settings/voice/advanced/extra")).toBeNull();
+    expect(parseAppLink("helmline://settings/voice/other")).toBeNull();
+    expect(parseAppLink("helmline://new/other")).toBeNull();
+    expect(parseAppLink("helmline://new/project/extra")).toBeNull();
+  });
+
+  it("maps classic thread-preferences, voice/advanced, and new/project links", () => {
+    expect(parseAppLink("helmline://settings/thread-preferences")).toEqual({
+      kind: "settings",
+      screen: { name: "ServerSettings", page: "threads" },
+    });
+    expect(parseAppLink("https://app.helmline.invalid/settings/voice/advanced")).toEqual({
+      kind: "settings",
+      screen: { name: "VoiceAdvanced" },
+    });
+    expect(parseAppLink("helmline://new/project")).toEqual({ kind: "new-chat" });
+    expect(parseAppLink("https://app.helmline.invalid/new/project?prompt=Start+app")).toEqual({
+      kind: "new-chat",
+      promptSearch: "prompt=Start+app",
+    });
   });
 });
 

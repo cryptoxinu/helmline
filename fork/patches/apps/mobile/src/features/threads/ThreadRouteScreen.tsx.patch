@@ -1,8 +1,8 @@
 diff --git a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
-index 3c51e330f368c1717121121b794930c256671898..606cbc1fb72354993f31d9c12bf666238ddd0859 100644
+index d63a06202f9fde1c8a3d5da2d9182c0ce65b80c5..cfb0e93f12be53542fb8f23c19b66554be387fe8 100644
 --- a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
-@@ -110,6 +110,7 @@ import { GitOverviewSheet } from "./git/GitOverviewSheet";
+@@ -114,6 +114,7 @@ import { GitOverviewSheet } from "./git/GitOverviewSheet";
  import { ThreadAgentsSheet, useThreadHasSubagents } from "./ThreadAgentsSheet";
  import { useHardwareKeyboardCommand } from "../keyboard/hardwareKeyboardCommands";
  import { useAtomCommand } from "../../state/use-atom-command";
@@ -10,7 +10,7 @@ index 3c51e330f368c1717121121b794930c256671898..606cbc1fb72354993f31d9c12bf66623
  import { useSelectedThreadGitActions } from "../../state/use-selected-thread-git-actions";
  import { useSelectedThreadGitState } from "../../state/use-selected-thread-git-state";
  import { useSelectedThreadRequests } from "../../state/use-selected-thread-requests";
-@@ -778,7 +779,7 @@ function ThreadRouteContent(
+@@ -801,7 +802,7 @@ function ThreadRouteContent(
      run: composer.selectedThreadAnnouncedRun,
      detailBehind: composer.selectedThreadDetailBehindShell,
    });
@@ -19,7 +19,7 @@ index 3c51e330f368c1717121121b794930c256671898..606cbc1fb72354993f31d9c12bf66623
    const resumeThreadQueue = useAtomCommand(threadEnvironment.resumeThreadQueue, {
      label: "resume queue",
      reportFailure: false,
-@@ -1345,7 +1346,10 @@ function ThreadRouteContent(
+@@ -1370,7 +1371,10 @@ function ThreadRouteContent(
      worktreeSetup !== null
        ? worktreeSetup.phase === "running" && !worktreeSetupAgentStarted(worktreeSetup)
        : (selectedThreadDetail?.runs.some((run) => run.status === "preparing") ?? false);

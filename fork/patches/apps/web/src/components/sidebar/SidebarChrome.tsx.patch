@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
-index b8bf939898635995217818569c5ed3d230f67ed2..94f1903ef5d6bb4d9fe80776bff4324362674be0 100644
+index dae15d1c234fa6dbbdb73ac11aa587e8185fd685..f400603f86bd00f6038aba42495c4ff1eb9a6946 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx
 +++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
-@@ -38,6 +38,7 @@ import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPr
+@@ -46,6 +46,7 @@ import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPr
  import { readIssueListPreferences } from "../issue/issueListPreferences";
  import { IssueGlyph } from "../issue/issuePresentation";
  import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
@@ -10,7 +10,7 @@ index b8bf939898635995217818569c5ed3d230f67ed2..94f1903ef5d6bb4d9fe80776bff43243
  import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
  import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
  import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
-@@ -341,6 +342,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
+@@ -378,6 +379,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
        <div className="-mb-1 flex flex-col gap-2 empty:hidden">
          <SidebarProviderUpdatePill />
          <SidebarUpdateArchitectureWarning />

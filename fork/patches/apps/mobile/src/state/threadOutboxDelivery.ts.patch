@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/state/threadOutboxDelivery.ts b/apps/mobile/src/state/threadOutboxDelivery.ts
-index 7fd824b6b93ab913ae40bee764d3283a8da4d8d9..95ebccd4f8ec8ee1abf50eaa69c59a953071af77 100644
+index 99f4641821cdf568ff296b16b295021e7fec4f54..b0949d1322405c4f14b37f3c10d30c333f514f2b 100644
 --- a/apps/mobile/src/state/threadOutboxDelivery.ts
 +++ b/apps/mobile/src/state/threadOutboxDelivery.ts
 @@ -1,3 +1,4 @@
@@ -7,7 +7,7 @@ index 7fd824b6b93ab913ae40bee764d3283a8da4d8d9..95ebccd4f8ec8ee1abf50eaa69c59a95
  import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
  import { trimMessageText } from "@t3tools/shared/model";
  import { changeRequestTermKind } from "../lib/changeRequestTerm";
-@@ -1060,7 +1061,7 @@ export function createThreadOutboxDelivery(): {
+@@ -1091,7 +1092,7 @@ export function createThreadOutboxDelivery(): {
          runtimeMode: sendSettings.runtimeMode,
          interactionMode: sendSettings.interactionMode,
          createdAt: queuedMessage.createdAt,
@@ -16,7 +16,7 @@ index 7fd824b6b93ab913ae40bee764d3283a8da4d8d9..95ebccd4f8ec8ee1abf50eaa69c59a95
          ...(queuedMessage.freshContext ? { freshContext: true } : {}),
          resendAfterSocketLoss: false,
        },
-@@ -1492,6 +1493,7 @@ export function createThreadOutboxDelivery(): {
+@@ -1538,6 +1539,7 @@ export function createThreadOutboxDelivery(): {
              m(msg("Archived threads can't receive messages. Unarchive the thread to send this.")),
            );
          }

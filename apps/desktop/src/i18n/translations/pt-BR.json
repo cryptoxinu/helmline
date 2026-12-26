@@ -34,6 +34,7 @@
   "2a1bb6d6e945a5e9": "Copiar detalhes",
   "36376190a4b2e0fa": "Sair",
   "8ac85f6f6b935f15": "O servidor não gerou saída.",
+  "7ac6c5e098aabe51": "O tempo de espera do wslpath pela resposta do WSL se esgotou.",
   "4b99117c06a10209": ["Versão ", ["version"], ". Logs: ", ["logDir"]],
   "992ad6930f2c270a": [
     "Versão ",
@@ -87,6 +88,9 @@
     ["port"],
     "). Se um app do Helmline em outra máquina o iniciou por SSH, esse app o reinicia: remova ou desconecte esse ambiente SSH lá ou feche esse app. Depois, pare o servidor e reabra o Helmline. Você também pode definir um HELMLINE_HOME separado e parear com o servidor em execução."
   ],
+  "98f22d2462790e6b": "Desativar o ambiente local?",
+  "7aa78435c0574b2d": "O serviço em segundo plano já está em execução, então o Helmline não pode iniciar o próprio servidor. O serviço continua em execução, e você pode se conectar a ele em Configurações → Ambientes.",
+  "ef38662af2745542": "Desativar e abrir",
   "8d0e24a49eef1cd1": "Verifique o servidor de desenvolvimento e tente novamente.",
   "84da4a267b180590": "Compile o app web nesta pasta. A janela recarrega quando o index.html aparecer.",
   "248cca9d2ff58753": "Frontend personalizado indisponível",
@@ -179,6 +183,7 @@
   "ed6261c81e85b1be": "Ocultar outros",
   "683ee862a8f20cb3": "Mostrar tudo",
   "3b81d07d6c446645": ["Sair do ", ["appName"]],
+  "e7526290d42a763c": ["Abrir ", ["appName"]],
   "0d91c5bf1f88e860": "Arquivo",
   "3d4f5cfdfbc1ee83": "Fechar ferramentas do desenvolvedor",
   "2fc9e196cf9b50a6": "Fechar janela",

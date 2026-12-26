@@ -71,6 +71,8 @@ export function toolActivityFaviconUrl(
   );
 }
 
+// Google's s2/favicons answers a missing favicon with a 404 globe PNG, which <img> treats as loaded.
+// nfrp=2 on the endpoint it redirects to makes that 404 empty, so <img> fires error instead.
 export function faviconUrlForOrigin(rawUrl: string | null | undefined, _size = 32): string | null {
   if (!rawUrl) return null;
   try {

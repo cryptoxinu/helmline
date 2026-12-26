@@ -1,8 +1,8 @@
 diff --git a/packages/client-runtime/src/connection/supervisor.ts b/packages/client-runtime/src/connection/supervisor.ts
-index 7d0a254eacc215f900299ef8665a3f5c5be6422c..5235e062818b6d50ec00df00347eb4b43c4e4daf 100644
+index 5cc47b2183539c32f3dbfcb41f4601851747f8ef..443e7f3d2f855c184b674b55605eadaf22dd6df8 100644
 --- a/packages/client-runtime/src/connection/supervisor.ts
 +++ b/packages/client-runtime/src/connection/supervisor.ts
-@@ -52,7 +52,7 @@ import {
+@@ -53,7 +53,7 @@ import {
  
  const RETRY_BASE_DELAY_MS = 1_000;
  const LEARNED_ROUTE_SAVE_RETRY_DELAY_MS = 1_000;

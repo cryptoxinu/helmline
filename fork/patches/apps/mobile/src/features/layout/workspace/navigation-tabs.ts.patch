@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/features/layout/workspace/navigation-tabs.ts b/apps/mobile/src/features/layout/workspace/navigation-tabs.ts
-index 13a107435ef27a4e40ae1e72718e72cde066a0ee..0f44a4b19a546e6efb12b53fc90d6af299d7eb16 100644
+index 7b50166b6942cdf8497556ac9279f17068e1ec9c..6cc6e5231498ecbf69544b7540ca48e803428cf6 100644
 --- a/apps/mobile/src/features/layout/workspace/navigation-tabs.ts
 +++ b/apps/mobile/src/features/layout/workspace/navigation-tabs.ts
 @@ -22,10 +22,12 @@ export const WORKSPACE_TAB_LABELS = {

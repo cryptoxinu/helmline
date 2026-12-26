@@ -1,16 +1,16 @@
 diff --git a/apps/mobile/src/features/threads/ThreadQueueControl.tsx b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
-index 5cd6d559ee3cd57afe9b999d7fbc90d768524649..aa2b385478d71c1a240312a29c217da88a285297 100644
+index 8a1d801892739023e17cbd6144dc6c8efb3d9811..de5dd73b03e83d8ea2ce416aaa8d20991530be76 100644
 --- a/apps/mobile/src/features/threads/ThreadQueueControl.tsx
 +++ b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
-@@ -56,6 +56,7 @@ import { appAtomRegistry } from "../../state/atom-registry";
- import { beginQueuedRunEdit, useQueuedRunEdit } from "../../state/queued-run-edit";
+@@ -59,6 +59,7 @@ import {
+ } from "../../state/queued-run-edit";
  import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
  import { useAtomCommand } from "../../state/use-atom-command";
 +import { useToldCommand } from "../../fork/adapters/commands";
  import {
    REMOVE_QUEUED_MESSAGE_ACCESSIBILITY_LABEL,
    buildCancelQueuedRunCommand,
-@@ -160,7 +161,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
+@@ -164,7 +165,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
      m,
    );
    const promote = useAtomCommand(threadEnvironment.promoteQueuedRun, "promote queued message");

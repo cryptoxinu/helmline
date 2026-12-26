@@ -137,6 +137,10 @@ it("offers the version before one that was stopped halfway", () => {
   const [first, second] = thread().turnItems;
   const { versions } = facts({ turnItems: [first, { ...second, status: "interrupted" }] });
   expect(currentPlan(versions)?.id).toBe("z");
+  // The agent put this one away after it was built.
+  const plans = [{ ...thread().plans[1]!, status: "completed" }];
+  const built = facts({ plans, turnItems: [{ ...second, status: "cancelled" }] });
+  expect(currentPlan(built.versions)).toMatchObject({ id: "a", status: "completed" });
 });
 
 /** Both plans, and then a turn for each of these messages. */

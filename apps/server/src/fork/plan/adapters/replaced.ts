@@ -1,6 +1,7 @@
 // A finished plan takes the place of the ones before it. Upstream leaves that to each agent, and only some do it, so
 // older plans stayed open and were offered for building.
 import type {
+  OrchestrationV2AppThread,
   OrchestrationV2PlanArtifact,
   OrchestrationV2TurnItem,
   PlanId,
@@ -47,13 +48,28 @@ export const recordWritten = <Event, E1, E2>(
       )
     : Effect.succeed([]);
 
-/** What an agent says about a plan, with what only we know: that it was built, or which parts were. */
-export const keepBuilt = <E>(
-  read: (threadId: ThreadId, planId: PlanId) => Effect.Effect<Plan | undefined, E>,
+/**
+ * What an agent says about a plan, with what only we know: that it was built, or which parts were. Some agents have
+ * one plan for a whole session: they tick its steps off while building, and write a new version over it.
+ */
+export const keepBuilt = Effect.fnUntraced(function* <E>(
+  store: {
+    readonly getPlan: (threadId: ThreadId, planId: PlanId) => Effect.Effect<Plan | undefined, E>;
+    readonly getThread: (
+      threadId: ThreadId,
+    ) => Effect.Effect<Pick<OrchestrationV2AppThread, "interactionMode">, E>;
+  },
   plan: ProposedPlan,
-): Effect.Effect<ProposedPlan, E> =>
-  Effect.map(read(plan.threadId, plan.id), (known) => {
-    if (known?.kind !== "proposed_plan") return plan;
-    if (known.status === "completed" && plan.status === "superseded") return known;
-    return known.builtParts === undefined ? plan : { ...plan, builtParts: known.builtParts };
-  });
+) {
+  const known = yield* store.getPlan(plan.threadId, plan.id);
+  if (known?.kind !== "proposed_plan") return plan;
+  const { builtParts } = known;
+  const isBuilt = known.status === "completed";
+  if (!isBuilt && builtParts === undefined) return plan;
+  if (plan.status !== "superseded" && plan.markdown !== known.markdown) {
+    const { interactionMode } = yield* store.getThread(plan.threadId);
+    if (interactionMode === "plan") return plan;
+  }
+  const status = isBuilt ? known.status : plan.status;
+  return { ...plan, status, ...(builtParts && { builtParts }) };
+});

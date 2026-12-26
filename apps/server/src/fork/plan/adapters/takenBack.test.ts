@@ -67,6 +67,14 @@ it("a building that is taken back leaves the plan to be built", () => {
   assert.deepEqual(after({ plans, runs: [run("a"), run("talk")], turnItems }, "talk"), []);
 });
 
+it("a plan that was built and put away does not make room for an older one", () => {
+  const plans = [plan("a", "superseded"), plan("c", "completed")];
+  assert.deepEqual(
+    after({ plans, runs: [run("a"), run("c"), run("talk")], turnItems }, "talk"),
+    [],
+  );
+});
+
 it("a part that is taken back is not built any more", () => {
   const plans = [plan("a", "active", "one", "two")];
   const runs = [run("a"), run("one"), run("two")];

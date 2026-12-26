@@ -42,7 +42,9 @@ export function versionsIn(thread: ThreadStructure): ReadonlyArray<PlanVersion> 
     const item = written.get(plan.id);
     if (plan.status === "superseded" && item === undefined) return [];
     // Some agents call a plan active from its first words on, and after a stop.
-    const isWhole = item === undefined || item.status === "completed";
+    // One that was built was whole, also when the agent put it away afterwards.
+    const isWhole =
+      item === undefined || item.status === "completed" || plan.status === "completed";
     return [
       {
         id: plan.id,

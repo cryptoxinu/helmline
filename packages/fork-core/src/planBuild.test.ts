@@ -133,3 +133,14 @@ it("takes a person's own words for what they are", () => {
   expect(readOrder("Build the plan above. But first, which steps touch the data?")).toBeNull();
   expect(readOrder("Build the plan above. It is approved. Or is it?")).toBeNull();
 });
+
+it("knows a plan from one that goes on after the same words", () => {
+  const longer = {
+    ...version(),
+    id: "c",
+    markdown: `${version().markdown}3. Take the old one out\n`,
+  };
+  const { text } = buildOrder(longer, { knowsTheTalk: false, note: "", part: null });
+  expect(readOrder(text)?.isFor(version(), longer)).toBe(false);
+  expect(readOrder(text)?.isFor(longer, longer)).toBe(true);
+});

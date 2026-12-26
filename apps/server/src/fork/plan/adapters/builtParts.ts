@@ -39,7 +39,8 @@ export const recordPart = Effect.fnUntraced(function* <Event, E>(
   const { plans } = yield* store.getThreadRecords(threadId, ["plans"]);
   const known = plans.filter((plan) => plan.kind === "proposed_plan");
   const newest = known.find((plan) => plan.status === "active");
-  const plan = known.find((one) => one.status !== "draft" && isFor(one, newest));
+  const isMeant = (one: ProposedPlan) => one.status !== "draft" && isFor(one, newest);
+  const plan = newest !== undefined && isMeant(newest) ? newest : known.findLast(isMeant);
   if (plan === undefined) return [];
   const others = (plan.builtParts ?? []).filter((part) => part.runId !== runId);
   return [yield* toEvent({ ...plan, builtParts: [...others, { runId, steps }] })];

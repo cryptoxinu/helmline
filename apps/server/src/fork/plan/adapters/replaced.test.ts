@@ -44,15 +44,34 @@ it("an older plan that is told of again replaces nothing", () => {
   assert.deepEqual(changes("completed", plan("c", "superseded"), plan("d")), []);
 });
 
+const told = (known: ProposedPlan | undefined, next: ProposedPlan, mode: "plan" | "default") =>
+  keepBuilt(
+    {
+      getPlan: () => Effect.succeed(known),
+      getThread: () => Effect.succeed({ interactionMode: mode }),
+    },
+    next,
+  );
+const builtParts = [{ runId: RunId.make("r"), steps: ["1"] }];
+const ticked = { ...plan("a"), markdown: "# a, one step done" };
+
 it.effect("what an agent says does not undo what was built", () =>
   Effect.gen(function* () {
-    const after = (known: ProposedPlan | undefined, next: ProposedPlan) =>
-      keepBuilt(() => Effect.succeed(known), next);
-    const isBuilt = yield* after(plan("a", "completed"), plan("a", "superseded"));
-    assert.equal(isBuilt.status, "completed");
-    const builtParts = [{ runId: RunId.make("r"), steps: ["1"] }];
-    const inParts = yield* after({ ...plan("a"), builtParts }, plan("a"));
-    assert.deepEqual(inParts.builtParts, builtParts);
-    assert.equal((yield* after(undefined, plan("a"))).status, "active");
+    const { status } = yield* told(plan("a", "completed"), plan("a", "superseded"), "default");
+    assert.equal(status, "completed");
+    assert.deepEqual(yield* told({ ...plan("a"), builtParts }, ticked, "default"), {
+      ...ticked,
+      builtParts,
+    });
+    assert.equal((yield* told(plan("a", "completed"), ticked, "default")).status, "completed");
+    assert.deepEqual(yield* told(undefined, plan("a"), "plan"), plan("a"));
+  }),
+);
+
+it.effect("a new version that is written over a built one is still to build", () =>
+  Effect.gen(function* () {
+    const built = { ...plan("a", "completed"), builtParts };
+    assert.deepEqual(yield* told(built, ticked, "plan"), ticked);
+    assert.deepEqual(yield* told(built, plan("a"), "plan"), built);
   }),
 );

@@ -16,7 +16,7 @@ export interface Plan {
 }
 
 export interface PlanVersion extends Plan {
-  /** 1 for the first plan of the thread; one that was never finished does not count. */
+  /** 1 for the first plan of the thread; 0 for one that was never finished. */
   readonly number: number;
 }
 
@@ -99,7 +99,7 @@ export function planVersions(
   let finished = 0;
   return [...plans]
     .sort((left, right) => (place.get(left.id) ?? -1) - (place.get(right.id) ?? -1))
-    .map((plan) => ({ ...plan, number: plan.status === "draft" ? finished + 1 : ++finished }));
+    .map((plan) => ({ ...plan, number: plan.status === "draft" ? 0 : ++finished }));
 }
 
 /**

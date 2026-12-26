@@ -70,6 +70,8 @@ it("does not count a plan that was cut off", () => {
   const versions = written(plan("a"), plan("half", "draft"), plan("b"));
   expect(currentPlan(versions)).toMatchObject({ id: "b", number: 2 });
   expect(versionState(versions, "b", NO_WORK)).toMatchObject({ count: 2, older: { id: "a" } });
+  // The bar finds its plan by the number.
+  expect(versions.filter(({ number }) => number === 2)).toHaveLength(1);
 });
 
 it("keeps the plans that a newer one replaced", () => {

@@ -28,6 +28,11 @@ const ACP_STATUS = `              status: completed ? "completed" : "running",
               startedAt: planState.startedAt,
 `;
 
+const RECOVERY = "apps/server/src/orchestration-v2/ProviderRuntimeRecoveryService.ts";
+const RECOVERY_IMPORT = 'import * as EventSink from "./EventSink.ts";\n';
+const RECOVERY_ITEM =
+  "          // Cut native subagents do not resume; record them for the continuation to restart.\n";
+
 export const serverEdits = [
   anchored(
     "plan-replaces-import",
@@ -52,7 +57,7 @@ ${INGEST_ITEM.slice(INGEST_ITEM.indexOf("\n") + 1)}`,
     "plan-stays-built",
     INGEST,
     "                    }\n                  : plan;\n",
-    "                    }\n                  : yield* keepBuilt(projections.getPlan, plan);\n",
+    "                    }\n                  : yield* keepBuilt(projections, plan);\n",
   ),
   anchored(
     "plan-event",
@@ -139,5 +144,42 @@ ${ROLLBACK_RUNS}`,
                     ? "completed"
                     : "running"`,
     ),
+  ),
+  anchored(
+    "plan-cut-by-restart-import",
+    RECOVERY,
+    RECOVERY_IMPORT,
+    `${RECOVERY_IMPORT}import { recordWritten } from "../fork/plan/adapters/replaced.ts";\n`,
+  ),
+  anchored(
+    "plan-cut-by-restart",
+    RECOVERY,
+    RECOVERY_ITEM,
+    `          const cutPlans = yield* recordWritten(
+            projections.getThreadRecords,
+            cancelledItem(item, now),
+            (plan) =>
+              Effect.map(allocateEventId(), (id) => ({
+                id,
+                type: "plan.updated" as const,
+                threadId: plan.threadId,
+                ...(plan.runId === null ? {} : { runId: plan.runId }),
+                nodeId: plan.nodeId,
+                providerInstanceId: run.providerInstanceId,
+                occurredAt: now,
+                payload: plan,
+              })),
+          ).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ProviderRuntimeRecoveryError({
+                  operation: "reconcile",
+                  threadId: projection.thread.id,
+                  cause,
+                }),
+            ),
+          );
+          events.push(...cutPlans);
+${RECOVERY_ITEM}`,
   ),
 ];

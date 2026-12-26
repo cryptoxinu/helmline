@@ -57,12 +57,18 @@ const doneWords = ({ done }: Part) =>
 const ABOVE = "Build the plan above. It is approved.";
 const ASKED_STEP = /^- Step (.+?): /;
 
+type PlanText = Pick<PlanVersion, "id" | "markdown">;
+
+// The sentence below it marks the plan's end: a longer version may begin with the same words.
+const carried = ({ markdown }: Pick<PlanText, "markdown">) =>
+  `${CARRIES_PLAN}\n${markdown.trim()}\n\n${LOOK_FIRST}`;
+
 /** The message that starts the building; `readOrder` knows it again. */
 export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
   const note = choice.note.trim();
   const { part } = choice;
   const parts = [
-    choice.knowsTheTalk ? ABOVE : `${CARRIES_PLAN}\n${plan.markdown.trim()}\n\n${LOOK_FIRST}`,
+    choice.knowsTheTalk ? ABOVE : carried(plan),
     ...(part === null
       ? []
       : [`${ONLY_THESE}\n${part.steps.map(asItem).join("\n")}`, ...doneWords(part)]),
@@ -72,8 +78,6 @@ export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
   const isWhole = part === null || part.isLast;
   return { text: parts.join("\n\n"), reference: plan.status === "active" && isWhole };
 }
-
-type PlanText = Pick<PlanVersion, "id" | "markdown">;
 
 export interface ReadOrder {
   /** Null for the whole plan. */
@@ -91,10 +95,7 @@ export function readOrder(text: string): ReadOrder | null {
   const lines = listed?.split("\n") ?? [];
   return {
     steps: listed === undefined ? null : lines.flatMap((line) => ASKED_STEP.exec(line)?.[1] ?? []),
-    isFor: (plan, newest) =>
-      carries
-        ? text.startsWith(`${CARRIES_PLAN}\n${plan.markdown.trim()}`)
-        : plan.id === newest?.id,
+    isFor: (plan, newest) => (carries ? text.startsWith(carried(plan)) : plan.id === newest?.id),
   };
 }
 

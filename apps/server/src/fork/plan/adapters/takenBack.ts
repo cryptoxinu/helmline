@@ -19,9 +19,11 @@ export function whenTakenBack(
     ...going,
     ...runs.filter(({ status }) => status === "rolled_back").map(({ id }) => id),
   ]);
+  // One that was built was whole, also when the agent put it away afterwards.
+  const built = new Set(plans.filter(({ status }) => status === "completed").map(({ id }) => id));
   const places = new Map(
     turnItems.flatMap((item) =>
-      item.type === "proposed_plan" && item.status === "completed"
+      item.type === "proposed_plan" && (item.status === "completed" || built.has(item.planId))
         ? [[item.planId, item.ordinal] as const]
         : [],
     ),

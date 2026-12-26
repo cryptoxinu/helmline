@@ -119,7 +119,10 @@ const makeApp = Effect.fnUntraced(function* (switchAccountsAtLimit: boolean) {
   return { cwd, turns, work, accounts, layer };
 });
 
-const startThread = Effect.fnUntraced(function* (cwd: string) {
+const startThread = Effect.fnUntraced(function* (
+  cwd: string,
+  interactionMode: "default" | "plan" = "default",
+) {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   yield* orchestrator.dispatch({
     type: "thread.create",
@@ -129,7 +132,7 @@ const startThread = Effect.fnUntraced(function* (cwd: string) {
     title: "Thread",
     modelSelection: { instanceId: FIRST, model: MODEL },
     runtimeMode: "full-access",
-    interactionMode: "default",
+    interactionMode,
     branch: null,
     worktreePath: cwd,
     createdBy: "user",
@@ -333,6 +336,28 @@ it.effect("a thread stays when the chosen account stops offering its model", () 
       yield* work.get("autopilot")!;
       yield* drain;
       assert.deepEqual(yield* accountsUsed(THREAD), [FIRST]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect.each([
+  { canPlan: true, accounts: [FIRST, SECOND] },
+  { canPlan: false, accounts: [FIRST] },
+] as const)("a thread that plans, and a second account that can plan: $canPlan", (row) =>
+  Effect.gen(function* () {
+    const { cwd, turns, work, accounts, layer } = yield* makeApp(true);
+    accounts.list = [
+      provider(FIRST, "Work"),
+      { ...provider(SECOND, "Home"), showInteractionModeToggle: row.canPlan },
+    ];
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd, "plan");
+      yield* drain;
+      yield* hitLimit(turns[0]!);
+      yield* drain;
+      yield* work.get("autopilot")!;
+      yield* drain;
+      assert.deepEqual(yield* accountsUsed(THREAD), [...row.accounts]);
     }).pipe(Effect.provide(layer));
   }),
 );

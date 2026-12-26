@@ -1,5 +1,6 @@
 // Planning on upstream's thread store, drafts and commands.
 import { useAtomValue } from "@effect/atom-react";
+export { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
@@ -15,6 +16,7 @@ import {
   planFactsOf,
   plannerIn,
   versionsIn,
+  waitingIn,
   workIn,
 } from "@t3tools/fork-core/adapters/plan";
 import {
@@ -97,7 +99,7 @@ export function usePlansOf(threadRef: ScopedThreadRef): {
   return {
     versions,
     work: thread === null ? NO_WORK : workIn(thread, versions),
-    mayBuild: mayAct && !isWorking,
+    mayBuild: mayAct && !isWorking && waitingIn(thread) === 0,
     cwd: shell?.worktreePath ?? undefined,
   };
 }

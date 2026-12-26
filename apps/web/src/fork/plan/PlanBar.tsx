@@ -14,6 +14,7 @@ import { type ReactNode, useState } from "react";
 import {
   type Builders,
   type PlanTarget,
+  scopedThreadKey,
   useBuilders,
   usePlanFacts,
   usePlansOf,
@@ -41,7 +42,7 @@ function readyWords(bar: OpenBar): string {
   if (bar.kind === "waiting") return waitingWords(bar.count);
   return bar.parts === null
     ? "Reply to change it"
-    : `${bar.parts.built} of ${bar.parts.total} steps built`;
+    : `${bar.parts.done.length} of ${bar.parts.total} steps built`;
 }
 
 function BarRow(props: {
@@ -124,7 +125,7 @@ export function PlanBarView(props: {
   const rest = restOf(bar.kind === "ready" ? bar.parts : null);
   const label = buildLabel(builders.usual, rest);
   const isDisabled = building || !mayAct;
-  const steps = rest?.steps ?? planSteps(bar.plan.markdown);
+  const left = rest ?? { steps: planSteps(bar.plan.markdown), done: [], isLast: true };
   const build = async (choice: Choice, extras: Partial<BuildExtras> = {}) => {
     setBuilding(true);
     const isBuilding = await onBuild(choice, { ...NO_EXTRAS, part: rest, ...extras });
@@ -152,7 +153,7 @@ export function PlanBarView(props: {
                 disabled={isDisabled}
                 onNewThread={() => void build(builders.elsewhere)}
                 onNote={() => setAsking("note")}
-                onSteps={steps.length < 2 ? null : () => setAsking("steps")}
+                onSteps={left.steps.length < 2 ? null : () => setAsking("steps")}
               />
             </Group>
           </>
@@ -168,17 +169,17 @@ export function PlanBarView(props: {
       ) : null}
       {asking === "steps" ? (
         <BuildSteps
-          steps={steps}
+          steps={left.steps}
           disabled={isDisabled}
           onClose={() => setAsking(null)}
-          onBuild={(picked) => void build(builders.usual, { part: partOf(picked, steps) })}
+          onBuild={(picked) => void build(builders.usual, { part: partOf(picked, left) })}
         />
       ) : null}
     </ComposerBanner.Attachment>
   );
 }
 
-export function PlanBar(props: Omit<PlanTarget, "draftId">) {
+function ThreadBar(props: Omit<PlanTarget, "draftId">) {
   const { threadRef } = props;
   const facts = usePlanFacts({ ...props, draftId: null });
   const { cwd } = usePlansOf(threadRef);
@@ -235,3 +236,8 @@ export function PlanBar(props: Omit<PlanTarget, "draftId">) {
     </>
   );
 }
+
+/** Each thread has its own; upstream keeps the message box while it changes threads. */
+export const PlanBar = (props: Omit<PlanTarget, "draftId">) => (
+  <ThreadBar key={scopedThreadKey(props.threadRef)} {...props} />
+);

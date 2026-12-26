@@ -5,6 +5,7 @@ import {
   buildLabel,
   buildOrder,
   buildWith,
+  type Part,
   partOf,
   readOrder,
   restOf,
@@ -89,16 +90,17 @@ it("takes a new thread when this one belongs to another account by now", () => {
   expect(buildWith({ ...here, planner: moved, builder: moved }).newThread).toBe(true);
 });
 
+const ALL: Part = { steps: STEPS, done: [], isLast: true };
 const order = (knowsTheTalk: boolean, picked: typeof STEPS | null, note = "") =>
-  buildOrder(version(), { knowsTheTalk, note, part: picked && partOf(picked, STEPS) });
+  buildOrder(version(), { knowsTheTalk, note, part: picked && partOf(picked, ALL) });
 
 it("builds a part and leaves the plan open for the rest, which closes it", () => {
   const first = order(true, [STEPS[1]!]);
   expect(first.reference).toBe(false);
   expect(first.text).toMatch(/^Build the plan above.*Build only these.*- Step 2: Switch reads/s);
   expect(order(true, STEPS).reference).toBe(true);
-  const rest = restOf({ total: 2, built: 1, rest: [STEPS[0]!] });
-  expect(rest).toEqual({ steps: [STEPS[0]], isLast: true });
+  const rest = restOf({ total: 2, done: ["2"], rest: [STEPS[0]!] });
+  expect(rest).toEqual({ steps: [STEPS[0]], done: ["2"], isLast: true });
   expect(buildLabel(buildWith({ ...here, builder: other }), rest)).toBe(
     "Build the rest with Other 5",
   );
@@ -117,4 +119,13 @@ it("knows its own orders again, whatever the note says", () => {
   expect(carried?.isFor(own, another)).toBe(true);
   expect(carried?.isFor(another, another)).toBe(false);
   expect(readOrder("Build the shed")).toBeNull();
+});
+
+it("names the steps that were built before, for the builder and for later", () => {
+  const part: Part = { steps: [STEPS[1]!], done: ["1", "3a"], isLast: true };
+  const note = "Already built: Step 9.";
+  const { text } = buildOrder(version(), { knowsTheTalk: false, note, part });
+  expect(text).toContain("Already built: Step 1, Step 3a.");
+  expect(readOrder(text)).toMatchObject({ steps: ["2"], done: ["1", "3a"] });
+  expect(readOrder(order(true, null, note).text)).toMatchObject({ steps: null, done: [] });
 });

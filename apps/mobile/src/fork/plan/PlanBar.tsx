@@ -41,7 +41,7 @@ function readyWords(bar: OpenBar): string {
   const version = bar.plan.number > 1 ? `Version ${bar.plan.number}. ` : "";
   return bar.parts === null
     ? `${version}Reply to change it`
-    : `${version}${bar.parts.built} of ${bar.parts.total} steps built`;
+    : `${version}${bar.parts.done.length} of ${bar.parts.total} steps built`;
 }
 
 function BuildButton(props: {
@@ -161,7 +161,7 @@ function PlanBarView(props: {
   const [isPicking, setPicking] = useState(false);
   const [note, setNote] = useState("");
   const rest = restOf(bar.kind === "ready" ? bar.parts : null);
-  const steps = rest?.steps ?? planSteps(bar.plan.markdown);
+  const left = rest ?? { steps: planSteps(bar.plan.markdown), done: [], isLast: true };
   const isDim = building || !mayAct;
   const build = async (choice: Choice, extras: Partial<BuildExtras> = {}) => {
     setBuilding(true);
@@ -179,7 +179,7 @@ function PlanBarView(props: {
           rest={rest}
           note={note}
           onNote={setNote}
-          hasSteps={steps.length > 1}
+          hasSteps={left.steps.length > 1}
           isDim={isDim}
           onBuild={(choice, extras) => void build(choice, extras)}
           onSteps={() => setPicking(true)}
@@ -187,10 +187,10 @@ function PlanBarView(props: {
       )}
       {isPicking ? (
         <BuildSteps
-          steps={steps}
+          steps={left.steps}
           disabled={isDim}
           onClose={() => setPicking(false)}
-          onBuild={(picked) => void build(builders.usual, { part: partOf(picked, steps) })}
+          onBuild={(picked) => void build(builders.usual, { part: partOf(picked, left) })}
         />
       ) : null}
     </ComposerCard>
@@ -221,7 +221,7 @@ function Reader(props: {
   );
 }
 
-export function PlanBar({ thread }: { readonly thread: Thread }) {
+function ThreadBar({ thread }: { readonly thread: Thread }) {
   const facts = usePlanFacts(thread, null);
   const builders = useBuilders(thread);
   const planning = usePlanning(thread);
@@ -268,3 +268,8 @@ export function PlanBar({ thread }: { readonly thread: Thread }) {
     </>
   );
 }
+
+/** Each thread has its own. */
+export const PlanBar = ({ thread }: { readonly thread: Thread }) => (
+  <ThreadBar key={`${thread.environmentId} ${thread.id}`} thread={thread} />
+);

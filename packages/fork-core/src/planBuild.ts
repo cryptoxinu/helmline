@@ -11,6 +11,8 @@ export interface BuildExtras {
 
 export interface Part {
   readonly steps: ReadonlyArray<Step>;
+  /** The steps that were built before. */
+  readonly done: ReadonlyArray<string>;
   /** Nothing of the plan is left after these. */
   readonly isLast: boolean;
 }
@@ -19,12 +21,13 @@ export const NO_EXTRAS: BuildExtras = { note: "", part: null };
 
 /** What is built when nothing else was chosen: all of a plan, or the rest of it. */
 export const restOf = (parts: Parts | null): Part | null =>
-  parts === null ? null : { steps: parts.rest, isLast: true };
+  parts === null ? null : { steps: parts.rest, done: parts.done, isLast: true };
 
-/** The chosen steps of those that are still to build. */
-export const partOf = (picked: ReadonlyArray<Step>, left: ReadonlyArray<Step>): Part => ({
+/** Some of the steps that are still to build. */
+export const partOf = (picked: ReadonlyArray<Step>, left: Part): Part => ({
   steps: picked,
-  isLast: picked.length === left.length,
+  done: left.done,
+  isLast: picked.length === left.steps.length,
 });
 
 export interface BuildChoice extends BuildExtras {
@@ -46,6 +49,12 @@ const TASK_LIST =
 const ONLY_THESE = "Build only these steps now, and leave the others as they are:";
 const asItem = ({ id, title }: Step) => `- Step ${id}: ${title}`;
 
+const DONE = "Already built: ";
+const NOTE = "From me:";
+const LOOK_FIRST = "Look at what is there first, and leave what is already built.";
+const doneWords = ({ done }: Part) =>
+  done.length === 0 ? [] : [`${DONE}${done.map((id) => `Step ${id}`).join(", ")}.`];
+
 const ABOVE = "Build the plan above.";
 const ASKED_STEP = /^- Step (.+?): /;
 
@@ -54,9 +63,13 @@ export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
   const note = choice.note.trim();
   const { part } = choice;
   const parts = [
-    choice.knowsTheTalk ? `${ABOVE} It is approved.` : `${CARRIES_PLAN}\n${plan.markdown.trim()}`,
-    ...(part === null ? [] : [`${ONLY_THESE}\n${part.steps.map(asItem).join("\n")}`]),
-    ...(note === "" ? [] : [`From me:\n${note}`]),
+    choice.knowsTheTalk
+      ? `${ABOVE} It is approved.`
+      : `${CARRIES_PLAN}\n${plan.markdown.trim()}\n\n${LOOK_FIRST}`,
+    ...(part === null
+      ? []
+      : [`${ONLY_THESE}\n${part.steps.map(asItem).join("\n")}`, ...doneWords(part)]),
+    ...(note === "" ? [] : [`${NOTE}\n${note}`]),
     TASK_LIST,
   ];
   const isWhole = part === null || part.isLast;
@@ -66,6 +79,8 @@ export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
 export interface ReadOrder {
   /** Null for the whole plan. */
   readonly steps: ReadonlyArray<string> | null;
+  /** The steps it says were built before. */
+  readonly done: ReadonlyArray<string>;
   /** Whether it is about this plan; one that carries no plan is about the newest at that time. */
   readonly isFor: (plan: PlanVersion, newest: PlanVersion | undefined) => boolean;
 }
@@ -74,13 +89,16 @@ export interface ReadOrder {
 export function readOrder(text: string): ReadOrder | null {
   const carries = text.startsWith(`${CARRIES_PLAN}\n`);
   if (!carries && !text.startsWith(ABOVE)) return null;
-  const [, listed] = text.split(`\n\n${ONLY_THESE}\n`);
-  const steps = listed
-    ?.split("\n\n")[0]
-    ?.split("\n")
-    .flatMap((line) => ASKED_STEP.exec(line)?.[1] ?? []);
+  const [ours = ""] = text.split(`\n\n${NOTE}\n`);
+  const [, listed] = ours.split(`\n\n${ONLY_THESE}\n`);
+  const lines = listed?.split("\n") ?? [];
+  const done = lines.find((line) => line.startsWith(DONE));
   return {
-    steps: steps ?? null,
+    steps: listed === undefined ? null : lines.flatMap((line) => ASKED_STEP.exec(line)?.[1] ?? []),
+    done:
+      done === undefined
+        ? []
+        : Array.from(done.matchAll(/Step ([^,]+?)(?=, |\.$)/g), ([, id = ""]) => id),
     isFor: (plan, newest) =>
       carries
         ? text.startsWith(`${CARRIES_PLAN}\n${plan.markdown.trim()}`)

@@ -77,14 +77,16 @@ function Versions(props: {
 
 /** Ask for the next version, or build this one. While something is written, only sending it is offered. */
 function NextStep(props: {
-  readonly buildLabel: string;
+  /** Null while nothing can be sent. What was written stays. */
+  readonly buildLabel: string | null;
+  readonly wish: string;
+  readonly onWish: (wish: string) => void;
   /** Null for an older version, which nobody changes. */
   readonly onChange: ((text: string) => Promise<boolean>) | null;
   readonly onBuild: () => Promise<boolean>;
   readonly onDone: () => void;
 }) {
-  const { onChange, onBuild, onDone } = props;
-  const [wish, setWish] = useState("");
+  const { buildLabel, wish, onWish, onChange, onBuild, onDone } = props;
   const [isBusy, setBusy] = useState(false);
   // The page stays open, with what was written, when nothing started.
   const run = async (start: () => Promise<boolean>) => {
@@ -103,22 +105,22 @@ function NextStep(props: {
           placeholder="What should change?"
           className="max-h-32"
           value={wish}
-          onChangeText={setWish}
+          onChangeText={onWish}
         />
       )}
       {onChange === null || text === "" ? (
         <Button
           fullWidth
           tone="contrast"
-          disabled={isBusy}
-          label={props.buildLabel}
+          disabled={isBusy || buildLabel === null}
+          label={buildLabel ?? "Build"}
           onPress={() => void run(onBuild)}
         />
       ) : (
         <Button
           fullWidth
           tone="contrast"
-          disabled={isBusy}
+          disabled={isBusy || buildLabel === null}
           label="Send changes"
           onPress={() => void run(() => onChange(text))}
         />
@@ -131,11 +133,15 @@ export function PlanReader(props: PlanReaderProps) {
   const { versions, work, startAt, builders, onBuild, onChange, onClose } = props;
   const [id, setId] = useState(startAt.id);
   const [isComparing, setComparing] = useState(props.startWithChanges);
+  // Kept here, so that it outlasts a lost connection.
+  const [wish, setWish] = useState("");
   const shown = versionState(versions, id, work) ?? versionState(versions, startAt.id, work);
   if (shown === null) return null;
   const { plan, older, count, parts } = shown;
   const isNewest = versions.findLast(({ status }) => status !== "draft") === plan;
   const part = restOf(parts);
+  const build = async () =>
+    builders !== null && onBuild(plan, builders.usual, { ...NO_EXTRAS, part });
   const compare = { isOn: isComparing, onToggle: () => setComparing(!isComparing) };
   return (
     <Sheet
@@ -152,11 +158,13 @@ export function PlanReader(props: PlanReaderProps) {
         )
       }
       bottom={
-        builders === null ? null : (
+        builders === null && wish === "" ? null : (
           <NextStep
-            buildLabel={buildLabel(builders.usual, part)}
+            buildLabel={builders && buildLabel(builders.usual, part)}
+            wish={wish}
+            onWish={setWish}
             onChange={isNewest ? onChange : null}
-            onBuild={() => onBuild(plan, builders.usual, { ...NO_EXTRAS, part })}
+            onBuild={build}
             onDone={onClose}
           />
         )

@@ -77,7 +77,8 @@ it("keeps the plans that a newer one replaced", () => {
 it("takes the newest finished plan", () => {
   expect(currentPlan(written(plan("a"), plan("b")))?.id).toBe("b");
   expect(currentPlan(written(plan("a"), plan("b", "draft")))?.id).toBe("a");
-  expect(currentPlan(written(plan("a"), plan("b", "superseded")))).toBeNull();
+  // The one that replaced it was taken back.
+  expect(currentPlan(written(plan("a", "superseded"), plan("b", "superseded")))?.id).toBe("b");
   expect(currentPlan([])).toBeNull();
 });
 
@@ -94,6 +95,10 @@ it("lets waiting messages go first", () => {
 
 it("offers nothing when the newest plan was built, though an older one is still open", () => {
   expect(planBar(facts({ versions: written(plan("a"), plan("b", "completed")) }))).toBeNull();
+  // The server cannot call a plan built that it had called replaced.
+  const again = { versions: written(plan("a", "superseded")) };
+  expect(planBar(facts(again))?.kind).toBe("ready");
+  expect(planBar(facts({ ...again, work: { ...NO_WORK, isBuilt: true } }))).toBeNull();
 });
 
 const work = (some: Partial<PlanWork>): PlanWork => ({ ...NO_WORK, ...some });
@@ -109,12 +114,12 @@ it("offers the rest of a plan after a part of it, though Plan is off", () => {
   const partly = facts({ mode: "default", work: work({ built: ["2"], inParts: true }) });
   expect(planBar(partly)).toMatchObject({
     kind: "ready",
-    parts: { total: 3, built: 1, rest: [{ id: "1" }, { id: "3" }] },
+    parts: { total: 3, done: ["2"], rest: [{ id: "1" }, { id: "3" }] },
   });
   // After another message the bar is gone, and comes back with Plan.
   const later = work({ built: ["2"] });
   expect(planBar(facts({ mode: "default", work: later }))).toBeNull();
-  expect(planBar(facts({ work: later }))).toMatchObject({ parts: { built: 1 } });
+  expect(planBar(facts({ work: later }))).toMatchObject({ parts: { done: ["2"] } });
   expect(planBar(facts())).toMatchObject({ kind: "ready", parts: null });
 });
 
@@ -148,5 +153,6 @@ it("says which version a plan in the conversation is, and what became of it", ()
   expect(said("c", { stopped: true })?.[2]).toBe("Building stopped");
   const alone = (some: Partial<PlanWork>) => versionState(written(plan("a")), "a", work(some));
   expect(alone({})?.state).toBe("Ready");
+  expect(alone({ isBuilt: true })?.state).toBe("Built");
   expect(alone({ built: ["1", "2"] })?.state).toBe("2 of 3 steps built");
 });

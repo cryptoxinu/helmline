@@ -13,14 +13,22 @@ type Reading = Omit<PlanReaderProps, "builders" | "onBuild" | "onChange">;
 
 const nothing = async () => false;
 
-function BuildingReader({ thread, ...reading }: Reading & { readonly thread: Thread }) {
+function BuildingReader(props: Reading & { readonly thread: Thread; readonly mayBuild: boolean }) {
+  const { thread, mayBuild, ...reading } = props;
   const builders = useBuilders(thread);
   const { build, change } = usePlanning(thread);
-  return <PlanReader {...reading} builders={builders} onBuild={build} onChange={change} />;
+  return (
+    <PlanReader
+      {...reading}
+      builders={mayBuild ? builders : null}
+      onBuild={build}
+      onChange={change}
+    />
+  );
 }
 
 export function PlanFootnote({ planId, ...place }: PlanPlace & { readonly planId: string }) {
-  const { versions, work, builtFrom } = usePlansOf(place);
+  const { versions, work, thread, mayBuild } = usePlansOf(place);
   const [reading, setReading] = useState<"text" | "changes" | null>(null);
   const said = versionState(versions, planId, work);
   if (said === null) return null;
@@ -47,10 +55,10 @@ export function PlanFootnote({ planId, ...place }: PlanPlace & { readonly planId
         />
       )}
       <Button size="compact" tone="text" label="Open" onPress={() => setReading("text")} />
-      {reading === null ? null : builtFrom === null ? (
+      {reading === null ? null : thread === null ? (
         <PlanReader {...shown} builders={null} onBuild={nothing} onChange={nothing} />
       ) : (
-        <BuildingReader {...shown} thread={builtFrom} />
+        <BuildingReader {...shown} thread={thread} mayBuild={mayBuild} />
       )}
     </View>
   );

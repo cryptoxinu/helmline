@@ -25,6 +25,24 @@ const makeRefuse =
         : Effect.void;
     });
 
+type Command = Parameters<ThreadManagement.ThreadManagementService["Service"]["dispatch"]>[0];
+
+/** What a person sends, moves to another model or answers with one, and what goes on after a stop. */
+function mayChooseAgent(
+  command: Command,
+): command is Extract<
+  Command,
+  { type: "message.dispatch" | "queued-run.edit" | "runtime-request.respond" }
+> {
+  // Reports of helpers and other agents arrive in any mode; they belong to work that is under way.
+  if (command.type === "message.dispatch")
+    return command.createdBy === "user" || command.manualContinuationOfRunId !== undefined;
+  return (
+    (command.type === "queued-run.edit" || command.type === "runtime-request.respond") &&
+    command.modelSelection !== undefined
+  );
+}
+
 const makeThreads = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
   // Upstream runs its threads without a list of accounts in many of its tests.
@@ -34,8 +52,7 @@ const makeThreads = Effect.gen(function* () {
   return ThreadManagement.ThreadManagementService.of({
     ...threads,
     dispatch: Effect.fnUntraced(function* (command) {
-      // Reports of helpers and other agents arrive in any mode; they belong to work that is under way.
-      if (command.type === "message.dispatch" && command.createdBy === "user") {
+      if (mayChooseAgent(command)) {
         const { thread } = yield* threads.getThreadRecords(command.threadId, []);
         if (thread.interactionMode === "plan")
           yield* refuse(thread.projectId, command.modelSelection ?? thread.modelSelection);

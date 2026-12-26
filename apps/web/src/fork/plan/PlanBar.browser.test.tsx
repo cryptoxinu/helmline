@@ -95,7 +95,7 @@ it("builds only the steps you choose", async () => {
   await userEvent.click(page.getByRole("button", { name: "Build 1 step" }));
   expect(onBuild).toHaveBeenLastCalledWith(expect.anything(), {
     ...NO_EXTRAS,
-    part: { steps: [{ id: "2", title: "Do b" }], isLast: false },
+    part: { steps: [{ id: "2", title: "Do b" }], done: [], isLast: false },
   });
 });
 
@@ -112,7 +112,7 @@ it("keeps your note when the building does not start", async () => {
 
 it("offers the rest of a plan that is built in part", async () => {
   const rest = [{ id: "2", title: "Do b" }];
-  const bar = { ...ready, parts: { total: 2, built: 1, rest } };
+  const bar = { ...ready, parts: { total: 2, done: ["1"], rest } };
   const onBuild = vi.fn(taken);
   await using _screen = await render(
     <div style={{ paddingTop: 320 }}>
@@ -129,7 +129,7 @@ it("offers the rest of a plan that is built in part", async () => {
   await userEvent.click(page.getByRole("button", { name: "Build the rest" }));
   expect(onBuild).toHaveBeenCalledWith(expect.anything(), {
     ...NO_EXTRAS,
-    part: { steps: rest, isLast: true },
+    part: { steps: rest, done: ["1"], isLast: true },
   });
 });
 
@@ -164,6 +164,29 @@ it("sends what should change from the open plan, and keeps the words when that f
   onChange.mockResolvedValue(true);
   await userEvent.click(page.getByRole("button", { name: "Send changes" }));
   await expect.poll(() => onClose.mock.calls.length).toBe(1);
+});
+
+it("keeps the words while the connection is gone", async () => {
+  const reader = (builders: Builders | null) => (
+    <PlanReader
+      threadRef={{ environmentId: EnvironmentId.make("mac"), threadId: ThreadId.make("t") }}
+      cwd={undefined}
+      versions={versions}
+      work={NO_WORK}
+      startAt={versions[1]!}
+      startWithChanges={false}
+      builders={builders}
+      onBuild={async () => true}
+      onChange={async () => true}
+      onClose={() => {}}
+    />
+  );
+  await using screen = await render(reader(buildersWith(planner)));
+  await userEvent.fill(page.getByLabelText("What should change?"), "Keep the door");
+  await screen.rerender(reader(null));
+  await expect.element(page.getByRole("button", { name: "Send changes" })).toBeDisabled();
+  await screen.rerender(reader(buildersWith(planner)));
+  await expect.element(page.getByLabelText("What should change?")).toHaveValue("Keep the door");
 });
 
 it("shows what a version changed, and builds the version that is open", async () => {

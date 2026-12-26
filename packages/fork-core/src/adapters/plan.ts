@@ -18,6 +18,7 @@ import {
   type PlanWork,
 } from "../plan.ts";
 import { type Builder, type ReadOrder, readOrder } from "../planBuild.ts";
+import { planSteps, type Step } from "../planSteps.ts";
 
 type Run = ThreadStructure["runs"][number];
 
@@ -31,18 +32,26 @@ const providerOf = (config: ServerConfig | null | undefined, id: ModelSelection[
 
 export function versionsIn(thread: ThreadStructure): ReadonlyArray<PlanVersion> {
   const items = thread.turnItems.filter((item) => item.type === "proposed_plan");
-  // What the server clips from an old plan is still in the conversation.
-  const texts = new Map<string, string>(items.map((item) => [item.planId, item.markdown]));
+  const written = new Map<string, (typeof items)[number]>(items.map((item) => [item.planId, item]));
   const takenBack = new Set(
     thread.runs.filter(({ status }) => status === "rolled_back").map(({ id }) => id),
   );
   const plans = thread.plans.flatMap((plan): ReadonlyArray<Plan> => {
     if (plan.kind !== "proposed_plan" || (plan.runId !== null && takenBack.has(plan.runId)))
       return [];
-    const text = texts.get(plan.id);
-    if (plan.status === "superseded" && text === undefined) return [];
-    const { id, status, runId: turn } = plan;
-    return [{ id, status, turn, markdown: text ?? plan.markdown }];
+    const item = written.get(plan.id);
+    if (plan.status === "superseded" && item === undefined) return [];
+    // Some agents call a plan active from its first words on, and after a stop.
+    const isWhole = item === undefined || item.status === "completed";
+    return [
+      {
+        id: plan.id,
+        status: isWhole ? plan.status : "draft",
+        turn: plan.runId,
+        // What the server clips from an old plan is still in the conversation.
+        markdown: item?.markdown ?? plan.markdown,
+      },
+    ];
   });
   return planVersions(
     plans,
@@ -66,33 +75,49 @@ function progressOf(thread: ThreadStructure, run: Run): Building["progress"] {
   return { done, total: steps.length, step };
 }
 
-interface Order {
+interface Order extends Pick<ReadOrder, "steps" | "done"> {
+  /** The last turn for it; a turn that was stopped may have been resumed. */
   readonly run: Run;
-  readonly steps: ReadOrder["steps"];
   /** Null for a plan of another thread. */
   readonly plan: PlanVersion | null;
 }
 
-/** The turns that built a plan, by what their messages ask for. */
+const resumed = (run: Run) =>
+  run.manualContinuationOfRunId ??
+  run.usageLimitContinuationOfRunId ??
+  run.restartContinuationOfRunId;
+
+/** What was asked to be built, by the messages of the turns. */
 function ordersIn(
   thread: ThreadStructure,
   versions: ReadonlyArray<PlanVersion>,
 ): ReadonlyArray<Order> {
   const texts = new Map(thread.messages.map(({ id, text }) => [id, text]));
   const places = new Map<string, number>(thread.runs.map(({ id }, index) => [id, index]));
-  return thread.runs.flatMap((run, index): ReadonlyArray<Order> => {
-    if (run.status === "queued" || run.status === "rolled_back") return [];
+  const orders = new Map<string, Order>();
+  thread.runs.forEach((run, index) => {
+    if (run.status === "queued" || run.status === "rolled_back") return;
+    const first = resumed(run);
+    const goesOn = first === undefined ? undefined : orders.get(first);
+    if (first !== undefined && goesOn !== undefined) {
+      orders.delete(first);
+      orders.set(run.id, { ...goesOn, run });
+      return;
+    }
     const order = readOrder(texts.get(run.userMessageId) ?? "");
     const source = run.sourcePlanRef;
-    if (order === null && source === undefined) return [];
+    if (order === null && source === undefined) return;
     const earlier = versions.filter(
-      ({ turn }) => turn === null || (places.get(turn) ?? -1) < index,
+      ({ turn, status }) =>
+        status !== "draft" && (turn === null || (places.get(turn) ?? -1) < index),
     );
     const plan = source
       ? versions.find(({ id }) => id === source.planId)
       : earlier.findLast((version) => order?.isFor(version, earlier.at(-1)));
-    return [{ run, steps: order?.steps ?? null, plan: plan ?? null }];
+    const { steps, done } = order ?? { steps: null, done: [] };
+    orders.set(run.id, { run, steps, done, plan: plan ?? null });
   });
+  return [...orders.values()];
 }
 
 const STOPPED: ReadonlySet<string> = new Set(["interrupted", "failed", "cancelled"]);
@@ -104,16 +129,23 @@ export function workIn(thread: ThreadStructure, versions: ReadonlyArray<PlanVers
   const current = currentPlan(versions);
   const ofCurrent = orders.filter(({ plan }) => plan !== null && plan.id === current?.id);
   const last = ofCurrent.at(-1);
-  if (atWork === undefined && last === undefined) return NO_WORK;
-  const lastRun = thread.runs.findLast(({ status }) => status !== "queued");
+  const finished = ofCurrent.filter(({ run }) => run.status === "completed");
+  // Each order names what was built before it, for when its turns are no longer loaded.
+  const built = new Set([...(last?.done ?? []), ...finished.flatMap(({ steps }) => steps ?? [])]);
+  const isAll = (steps: ReadonlyArray<Step>) =>
+    steps.length > 0 && steps.every(({ id }) => built.has(id));
   return {
     building: atWork
       ? { number: atWork.plan?.number ?? null, progress: progressOf(thread, atWork.run) }
       : null,
-    built: ofCurrent.flatMap(({ run, steps }) =>
-      run.status === "completed" && steps !== null ? steps : [],
-    ),
-    inParts: last !== undefined && last.steps !== null && last.run === lastRun,
+    built: [...built],
+    inParts:
+      last !== undefined &&
+      last.steps !== null &&
+      last.run === thread.runs.findLast(({ status }) => status !== "queued"),
+    isBuilt:
+      current !== null &&
+      (finished.some(({ steps }) => steps === null) || isAll(planSteps(current.markdown))),
     stopped: last !== undefined && STOPPED.has(last.run.status),
   };
 }
@@ -127,13 +159,20 @@ export function remembersPlan(
   const start = thread.runs.findIndex(({ id }) => id === plan.turn);
   const planning = thread.runs[start];
   if (planning === undefined || currentPlan(versions)?.id !== plan.id) return false;
-  return thread.runs
-    .slice(start + 1)
-    .every(
+  const since = thread.runs.slice(start);
+  const turns = new Set<string | null>(since.map(({ id }) => id));
+  const isShortened = thread.turnItems.some(
+    ({ type, runId }) => type === "compaction" && (runId === null || turns.has(runId)),
+  );
+  return (
+    !isShortened &&
+    since.every(
       (run) =>
+        run === planning ||
         run.status === "queued" ||
         (run.freshContext !== true && run.providerInstanceId === planning.providerInstanceId),
-    );
+    )
+  );
 }
 
 /** The model that planned. After a change of account, the one that has the thread now. */
@@ -142,6 +181,14 @@ export function plannerIn(thread: ThreadStructure): ModelSelection {
   const plan = currentPlan(versionsIn(thread));
   const planned = thread.runs.find(({ id }) => id === plan?.turn)?.modelSelection;
   return planned === undefined || planned.model === now.model ? now : planned;
+}
+
+/** How many of the person's own messages wait for their turn; they go before a build. */
+export function waitingIn({ messages, runs }: ThreadStructure): number {
+  const mine = new Set(
+    messages.filter(({ createdBy }) => createdBy === "user").map(({ id }) => id),
+  );
+  return runs.filter((run) => run.status === "queued" && mine.has(run.userMessageId)).length;
 }
 
 export function planFactsOf(input: {
@@ -155,16 +202,12 @@ export function planFactsOf(input: {
 }): PlanFacts {
   const { mode, selection, config, thread, mayAct, connected } = input;
   const provider = selection === null ? undefined : providerOf(config, selection.instanceId);
-  const mine = new Set(
-    thread?.messages.filter(({ createdBy }) => createdBy === "user").map(({ id }) => id),
-  );
-  const runs = thread?.runs ?? [];
   const versions = thread === null ? [] : versionsIn(thread);
   return {
     mode,
     canPlan: provider?.showInteractionModeToggle !== false,
     working: thread !== null && isAtWork(thread),
-    waiting: runs.filter((run) => run.status === "queued" && mine.has(run.userMessageId)).length,
+    waiting: thread === null ? 0 : waitingIn(thread),
     versions,
     work: thread === null ? NO_WORK : workIn(thread, versions),
     mayAct,

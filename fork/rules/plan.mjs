@@ -32,9 +32,10 @@ const PHONE_ASKED_IMPORT = 'import { AppText as Text } from "../../components/ui
 
 const INGEST = "apps/server/src/orchestration-v2/ProviderEventIngestor.ts";
 const INGEST_IMPORT = 'import { boundFileChangeForStorage } from "./WireProjection.ts";\n';
-const INGEST_PLAN = `              return [
+const INGEST_ITEM = `              return [
                 yield* makeDomainEvent(input, {
-                  type: "plan.updated",
+                  type: "turn-item.updated",
+                  threadId: input.event.turnItem.threadId,
 `;
 const SEVERAL = "apps/web/src/components/chat/useMultipleModelSend.ts";
 const OUTBOX = "apps/mobile/src/state/thread-outbox-model.ts";
@@ -66,27 +67,32 @@ const server = [
     "plan-replaces-import",
     INGEST,
     INGEST_IMPORT,
-    `${INGEST_IMPORT}import { recordReplaced } from "../fork/plan/adapters/replaced.ts";\n`,
+    `${INGEST_IMPORT}import { recordReplaced, stillBuilt } from "../fork/plan/adapters/replaced.ts";\n`,
   ),
   anchored(
     "plan-replaces",
     INGEST,
-    INGEST_PLAN,
-    INGEST_PLAN.replace(
-      "return [\n",
-      `return [
-                ...(yield* recordReplaced(projections.getThreadRecords, plan, (older) =>
-                  makeDomainEvent(input, {
-                    type: "plan.updated",
-                    threadId: older.threadId,
-                    payload: older,
-                    runId: older.runId,
-                    nodeId: older.nodeId,
-                    occurredAt,
-                  }),
+    INGEST_ITEM,
+    `              return [
+                ...(yield* recordReplaced(
+                  projections.getThreadRecords,
+                  input.event.turnItem,
+                  (older) =>
+                    makeDomainEvent(input, {
+                      type: "plan.updated",
+                      threadId: older.threadId,
+                      payload: older,
+                      runId: older.runId,
+                      nodeId: older.nodeId,
+                    }),
                 )),
-`,
-    ),
+${INGEST_ITEM.slice(INGEST_ITEM.indexOf("\n") + 1)}`,
+  ),
+  anchored(
+    "plan-stays-built",
+    INGEST,
+    "                    }\n                  : plan;\n",
+    "                    }\n                  : yield* stillBuilt(projections.getPlan, plan);\n",
   ),
 ];
 

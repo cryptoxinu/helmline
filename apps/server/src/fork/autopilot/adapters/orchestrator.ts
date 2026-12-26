@@ -127,7 +127,10 @@ const makePort = Effect.gen(function* () {
         Effect.map(({ shell, isWanted, providers, settings }) =>
           isWanted
             ? toAccounts({
-                providers,
+                providers: providers.filter(
+                  ({ showInteractionModeToggle }) =>
+                    shell.interactionMode !== "plan" || showInteractionModeToggle !== false,
+                ),
                 settings,
                 projectId: shell.projectId,
                 thread: shell.modelSelection,

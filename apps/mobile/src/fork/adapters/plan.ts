@@ -16,6 +16,7 @@ import {
   planFactsOf,
   plannerIn,
   versionsIn,
+  waitingIn,
   workIn,
 } from "@t3tools/fork-core/adapters/plan";
 import {
@@ -79,22 +80,24 @@ export interface PlanPlace {
   readonly threadId: ThreadId;
 }
 
-/** A thread's plans for reading, and the thread itself while one of them can be built. */
+/** A thread's plans for reading, and whether one of them can be built now. */
 export function usePlansOf({ environmentId, threadId }: PlanPlace): {
   readonly versions: ReadonlyArray<PlanVersion>;
   readonly work: PlanWork;
-  readonly builtFrom: Thread | null;
+  readonly thread: Thread | null;
+  readonly mayBuild: boolean;
 } {
   const ref = useMemo(() => ({ environmentId, threadId }), [environmentId, threadId]);
   const structure = useQuietThreadStructure(ref)?.projection ?? null;
   const thread = useQuietThreadShell(ref);
   const mayAct = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  if (structure === null) return { versions: [], work: NO_WORK, builtFrom: null };
+  if (structure === null) return { versions: [], work: NO_WORK, thread, mayBuild: false };
   const versions = versionsIn(structure);
   return {
     versions,
     work: workIn(structure, versions),
-    builtFrom: mayAct && !isAtWork(structure) ? thread : null,
+    thread,
+    mayBuild: mayAct && !isAtWork(structure) && waitingIn(structure) === 0,
   };
 }
 

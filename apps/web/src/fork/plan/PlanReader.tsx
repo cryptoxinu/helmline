@@ -55,14 +55,16 @@ function VersionTabs(props: {
 
 /** Ask for the next version, or build this one. While something is written, only sending it is offered. */
 function NextStep(props: {
-  readonly buildLabel: string;
+  /** Null while nothing can be sent. What was written stays. */
+  readonly buildLabel: string | null;
+  readonly wish: string;
+  readonly onWish: (wish: string) => void;
   /** Null for an older version, which nobody changes. */
   readonly onChange: ((text: string) => Promise<boolean>) | null;
   readonly onBuild: () => Promise<boolean>;
   readonly onDone: () => void;
 }) {
-  const { onChange, onBuild, onDone } = props;
-  const [wish, setWish] = useState("");
+  const { buildLabel, wish, onWish, onChange, onBuild, onDone } = props;
   const [isBusy, setBusy] = useState(false);
   // The page stays open, with what was written, when nothing started.
   const run = async (start: () => Promise<boolean>) => {
@@ -82,16 +84,16 @@ function NextStep(props: {
             aria-label="What should change?"
             placeholder="What should change?"
             value={wish}
-            onChange={(event) => setWish(event.target.value)}
+            onChange={(event) => onWish(event.target.value)}
           />
         )}
       </div>
       <Button
         type="button"
-        disabled={isBusy}
+        disabled={isBusy || buildLabel === null}
         onClick={() => void run(isChange ? () => onChange(text) : onBuild)}
       >
-        {isChange ? "Send changes" : props.buildLabel}
+        {isChange ? "Send changes" : buildLabel}
       </Button>
     </DialogFooter>
   );
@@ -101,11 +103,15 @@ export function PlanReader(props: PlanReaderProps) {
   const { threadRef, cwd, versions, work, startAt, builders, onBuild, onChange, onClose } = props;
   const [id, setId] = useState(startAt.id);
   const [isComparing, setComparing] = useState(props.startWithChanges);
+  // Kept here, so that it outlasts a lost connection.
+  const [wish, setWish] = useState("");
   const shown = versionState(versions, id, work) ?? versionState(versions, startAt.id, work);
   if (shown === null) return null;
   const { plan, older, parts, count } = shown;
   const isNewest = versions.findLast(({ status }) => status !== "draft") === plan;
   const rest = restOf(parts);
+  const build = async () =>
+    builders !== null && onBuild(plan, builders.usual, { ...NO_EXTRAS, part: rest });
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogPopup className="max-w-3xl">
@@ -133,11 +139,13 @@ export function PlanReader(props: PlanReaderProps) {
             <Markdown text={plan.markdown} cwd={cwd} threadRef={threadRef} />
           )}
         </DialogPanel>
-        {builders === null ? null : (
+        {builders === null && wish === "" ? null : (
           <NextStep
-            buildLabel={buildLabel(builders.usual, rest)}
+            buildLabel={builders && buildLabel(builders.usual, rest)}
+            wish={wish}
+            onWish={setWish}
             onChange={isNewest ? onChange : null}
-            onBuild={() => onBuild(plan, builders.usual, { ...NO_EXTRAS, part: rest })}
+            onBuild={build}
             onDone={onClose}
           />
         )}

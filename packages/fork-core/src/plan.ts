@@ -38,11 +38,19 @@ export interface PlanWork {
   readonly built: ReadonlyArray<string>;
   /** The last turn was for some of its steps, so the rest is what comes next. */
   readonly inParts: boolean;
+  /** All of it was built, also when the server does not call it so. */
+  readonly isBuilt: boolean;
   /** Its building was stopped or failed. */
   readonly stopped: boolean;
 }
 
-export const NO_WORK: PlanWork = { building: null, built: [], inParts: false, stopped: false };
+export const NO_WORK: PlanWork = {
+  building: null,
+  built: [],
+  inParts: false,
+  isBuilt: false,
+  stopped: false,
+};
 
 export interface PlanFacts {
   readonly mode: Mode;
@@ -91,15 +99,20 @@ export function planVersions(
     .map((plan, index) => ({ ...plan, number: index + 1 }));
 }
 
-/** The newest finished plan, unless it was taken back. */
-export function currentPlan(versions: ReadonlyArray<PlanVersion>): PlanVersion | null {
-  const newest = versions.findLast(({ status }) => status !== "draft");
-  return newest === undefined || newest.status === "superseded" ? null : newest;
-}
+/**
+ * The newest finished plan. When it counts as replaced, what replaced it was taken back or never
+ * finished, so it is the plan again.
+ */
+export const currentPlan = (versions: ReadonlyArray<PlanVersion>): PlanVersion | null =>
+  versions.findLast(({ status }) => status !== "draft") ?? null;
+
+const isOpen = (plan: PlanVersion, work: PlanWork): boolean =>
+  plan.status !== "completed" && !work.isBuilt;
 
 export interface Parts {
   readonly total: number;
-  readonly built: number;
+  /** The steps that are built. */
+  readonly done: ReadonlyArray<string>;
   /** The steps that are still to build. */
   readonly rest: ReadonlyArray<Step>;
 }
@@ -108,9 +121,10 @@ export interface Parts {
 export function partsOf(plan: PlanVersion, built: ReadonlyArray<string>): Parts | null {
   const steps = planSteps(plan.markdown);
   const rest = steps.filter(({ id }) => !built.includes(id));
+  const done = steps.filter((step) => !rest.includes(step)).map(({ id }) => id);
   return rest.length === 0 || rest.length === steps.length
     ? null
-    : { total: steps.length, built: steps.length - rest.length, rest };
+    : { total: steps.length, done, rest };
 }
 
 export interface VersionState {
@@ -125,12 +139,10 @@ export interface VersionState {
 
 function stateOf(plan: PlanVersion, isCurrent: boolean, work: PlanWork): string {
   if (work.building?.number === plan.number) return "Building";
-  if (plan.status !== "completed") {
-    const parts = isCurrent ? partsOf(plan, work.built) : null;
-    if (parts !== null) return `${parts.built} of ${parts.total} steps built`;
-    return isCurrent ? "Ready" : "Replaced";
-  }
-  return isCurrent && work.stopped ? "Building stopped" : "Built";
+  if (!isCurrent) return plan.status === "completed" ? "Built" : "Replaced";
+  if (!isOpen(plan, work)) return work.stopped ? "Building stopped" : "Built";
+  const parts = partsOf(plan, work.built);
+  return parts === null ? "Ready" : `${parts.done.length} of ${parts.total} steps built`;
 }
 
 /** What is said below a plan in the conversation; null while it is being written. */
@@ -166,7 +178,7 @@ export function planBar(facts: PlanFacts): Bar | null {
   if (working) return work.building === null ? null : { kind: "building", ...work.building };
   const plan = currentPlan(facts.versions);
   const isOn = facts.mode === "plan";
-  if (plan?.status === "active" && (isOn || work.inParts))
+  if (plan !== null && isOpen(plan, work) && (isOn || work.inParts))
     return waiting > 0
       ? { kind: "waiting", plan, count: waiting }
       : { kind: "ready", plan, parts: partsOf(plan, work.built) };

@@ -119,6 +119,29 @@ it.effect("an agent that cannot plan gets no message while Plan is on", () =>
   }),
 );
 
+it.effect("a waiting message cannot be moved to such an agent either", () =>
+  Effect.gen(function* () {
+    const { cwd, layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      yield* startThread(cwd, "plan");
+      yield* say("planner");
+      const { runs } = yield* threads.getThreadRecords(THREAD, ["runs"]);
+      const error = yield* Effect.flip(
+        threads.dispatch({
+          type: "queued-run.edit",
+          commandId: CommandId.make("edit"),
+          threadId: THREAD,
+          runId: runs[0]!.id,
+          text: "Add a window",
+          modelSelection: { instanceId: ProviderInstanceId.make("doer"), model: "one" },
+        }),
+      );
+      assert.match(error.message, /^This agent cannot plan/);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
 it.effect("it gets the report of a helper, and any message once Plan is off", () =>
   Effect.gen(function* () {
     const reporting = yield* makeApp;

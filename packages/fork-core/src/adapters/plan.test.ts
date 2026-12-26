@@ -63,8 +63,8 @@ const thread = (some: object = {}) =>
       { id: "list", kind: "todo_list", status: "active", steps: [] },
     ],
     turnItems: [
-      { type: "proposed_plan", planId: "z", markdown: "# First" },
-      { type: "proposed_plan", planId: "a", markdown: SECOND },
+      { type: "proposed_plan", planId: "z", markdown: "# First", status: "completed" },
+      { type: "proposed_plan", planId: "a", markdown: SECOND, status: "completed" },
     ],
     messages: [
       { id: "m1", createdBy: "user" },
@@ -133,6 +133,12 @@ it("keeps a remembered model that is gone, but not as ready", () => {
   expect(gone).toMatchObject({ label: "Maker Gone 4", ready: false });
 });
 
+it("offers the version before one that was stopped halfway", () => {
+  const [first, second] = thread().turnItems;
+  const { versions } = facts({ turnItems: [first, { ...second, status: "interrupted" }] });
+  expect(currentPlan(versions)?.id).toBe("z");
+});
+
 /** Both plans, and then a turn for each of these messages. */
 const after = (
   ...turns: ReadonlyArray<{ readonly text?: string; readonly [key: string]: unknown }>
@@ -155,7 +161,7 @@ const PLAN = currentPlan(versionsIn(thread()))!;
 const STEPS = planSteps(SECOND);
 const orderFor = (knowsTheTalk: boolean, ...ids: ReadonlyArray<string>) => {
   const picked = STEPS.filter(({ id }) => ids.includes(id));
-  const part = ids.length === 0 ? null : partOf(picked, STEPS);
+  const part = ids.length === 0 ? null : partOf(picked, { steps: STEPS, done: [], isLast: true });
   return buildOrder(PLAN, { knowsTheTalk, note: "", part }).text;
 };
 const workOf = (of: ThreadStructure) => facts(of).work;
@@ -203,6 +209,29 @@ it("adds up the steps that were built, not those that were stopped", () => {
   expect(workOf(later)).toMatchObject({ built: ["2"], inParts: false });
 });
 
+it("goes on counting when a stopped building was resumed", () => {
+  const first = { text: orderFor(true, "2"), status: "interrupted" };
+  for (const link of [
+    "manualContinuationOfRunId",
+    "usageLimitContinuationOfRunId",
+    "restartContinuationOfRunId",
+  ]) {
+    expect(workOf(after(first, { [link]: "r0", status: "running" })).building?.number).toBe(2);
+    const done = workOf(after(first, { [link]: "r0" }));
+    expect(done).toMatchObject({ built: ["2"], inParts: true, stopped: false });
+  }
+});
+
+it("remembers parts whose turns are no longer loaded, and knows when all is built", () => {
+  const part = { steps: [STEPS[1]!], done: ["1"], isLast: false };
+  const later = (steps: typeof part) =>
+    after({ text: buildOrder(PLAN, { knowsTheTalk: false, note: "", part: steps }).text });
+  expect(workOf(later(part))).toMatchObject({ built: ["1", "2"], isBuilt: false });
+  expect(workOf(later({ ...part, done: ["1", "3"] })).isBuilt).toBe(true);
+  expect(workOf(after({ text: orderFor(true) })).isBuilt).toBe(true);
+  expect(workOf(after({ text: orderFor(true), status: "failed" })).isBuilt).toBe(false);
+});
+
 it("sends the plan again once the agent may have lost it", () => {
   const remembers = (of: ThreadStructure, id = "a") => {
     const versions = versionsIn(of);
@@ -216,6 +245,13 @@ it("sends the plan again once the agent may have lost it", () => {
   expect(remembers(after({ freshContext: true }))).toBe(false);
   expect(remembers(after({ providerInstanceId: "home" }))).toBe(false);
   expect(remembers(after(), "z")).toBe(false);
+  // A summary of the conversation is not the plan that was approved.
+  const compacted = (runId: string | null) => ({
+    ...after({ text: "And the door?" }),
+    turnItems: [...thread().turnItems, { type: "compaction", runId }],
+  });
+  expect(remembers(compacted("r0") as ThreadStructure)).toBe(false);
+  expect(remembers(compacted("r-z") as ThreadStructure)).toBe(true);
   // Its turn is older than what is loaded.
   expect(remembers(thread())).toBe(false);
 });

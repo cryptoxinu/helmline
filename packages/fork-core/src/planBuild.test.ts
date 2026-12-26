@@ -20,6 +20,7 @@ const version = (status: PlanVersion["status"] = "active", id = "b"): PlanVersio
   id,
   status,
   turn: null,
+  built: [],
   number: 2,
   markdown: `# ${id}\n\n1. Add the table\n2. Switch reads\n`,
 });
@@ -121,11 +122,14 @@ it("knows its own orders again, whatever the note says", () => {
   expect(readOrder("Build the shed")).toBeNull();
 });
 
-it("names the steps that were built before, for the builder and for later", () => {
+it("names the steps that were built before", () => {
   const part: Part = { steps: [STEPS[1]!], done: ["1", "3a"], isLast: true };
-  const note = "Already built: Step 9.";
-  const { text } = buildOrder(version(), { knowsTheTalk: false, note, part });
+  const { text } = buildOrder(version(), { knowsTheTalk: false, note: "", part });
   expect(text).toContain("Already built: Step 1, Step 3a.");
-  expect(readOrder(text)).toMatchObject({ steps: ["2"], done: ["1", "3a"] });
-  expect(readOrder(order(true, null, note).text)).toMatchObject({ steps: null, done: [] });
+  expect(readOrder(text)?.steps).toEqual(["2"]);
+});
+
+it("takes a person's own words for what they are", () => {
+  expect(readOrder("Build the plan above. But first, which steps touch the data?")).toBeNull();
+  expect(readOrder("Build the plan above. It is approved. Or is it?")).toBeNull();
 });

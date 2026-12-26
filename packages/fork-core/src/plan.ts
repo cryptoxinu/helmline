@@ -11,10 +11,12 @@ export interface Plan {
   readonly status: "draft" | "active" | "completed" | "superseded";
   /** The turn that wrote it. */
   readonly turn: string | null;
+  /** The steps that were built on their own, as the server keeps them. */
+  readonly built: ReadonlyArray<string>;
 }
 
 export interface PlanVersion extends Plan {
-  /** 1 for the first plan of the thread. */
+  /** 1 for the first plan of the thread; one that was never finished does not count. */
   readonly number: number;
 }
 
@@ -94,9 +96,10 @@ export function planVersions(
   writtenOrder: ReadonlyArray<string>,
 ): ReadonlyArray<PlanVersion> {
   const place = new Map(writtenOrder.map((id, index) => [id, index]));
+  let finished = 0;
   return [...plans]
     .sort((left, right) => (place.get(left.id) ?? -1) - (place.get(right.id) ?? -1))
-    .map((plan, index) => ({ ...plan, number: index + 1 }));
+    .map((plan) => ({ ...plan, number: plan.status === "draft" ? finished + 1 : ++finished }));
 }
 
 /**

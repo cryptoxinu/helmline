@@ -17,6 +17,7 @@ const plan = (id: string, status: Plan["status"] = "active"): Plan => ({
   status,
   markdown: `# ${id}\n\n1. One\n2. Two\n3. Three\n`,
   turn: null,
+  built: [],
 });
 const written = (...plans: ReadonlyArray<Plan>) =>
   planVersions(
@@ -63,6 +64,12 @@ it("numbers plans as they were written, however the server lists them", () => {
     ["z", 2],
     ["a", 3],
   ]);
+});
+
+it("does not count a plan that was cut off", () => {
+  const versions = written(plan("a"), plan("half", "draft"), plan("b"));
+  expect(currentPlan(versions)).toMatchObject({ id: "b", number: 2 });
+  expect(versionState(versions, "b", NO_WORK)).toMatchObject({ count: 2, older: { id: "a" } });
 });
 
 it("keeps the plans that a newer one replaced", () => {

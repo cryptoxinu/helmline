@@ -1,6 +1,7 @@
 // The hooks of plan mode; see `fork/plan` in each app. Upstream's server plans, but its apps took the switch away and
 // every message of theirs put the thread back to building.
 import { anchored } from "./identity-edits.mjs";
+import { serverEdits } from "./planServer.mjs";
 
 const SETTINGS = "packages/contracts/src/settings.ts";
 const HOSTS =
@@ -30,13 +31,6 @@ const PHONE_LOG = "apps/mobile/src/features/threads/thread-work-log.tsx";
 const PHONE_ASKED = "apps/mobile/src/features/threads/PendingUserInputCard.tsx";
 const PHONE_ASKED_IMPORT = 'import { AppText as Text } from "../../components/ui/AppText";\n';
 
-const INGEST = "apps/server/src/orchestration-v2/ProviderEventIngestor.ts";
-const INGEST_IMPORT = 'import { boundFileChangeForStorage } from "./WireProjection.ts";\n';
-const INGEST_ITEM = `              return [
-                yield* makeDomainEvent(input, {
-                  type: "turn-item.updated",
-                  threadId: input.event.turnItem.threadId,
-`;
 const SEVERAL = "apps/web/src/components/chat/useMultipleModelSend.ts";
 const OUTBOX = "apps/mobile/src/state/thread-outbox-model.ts";
 
@@ -59,40 +53,6 @@ const settings = [
     `${HOSTS_CHANGE}  planPlanner: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   planBuilder: Schema.optionalKey(Schema.NullOr(ModelSelection)),
 `,
-  ),
-];
-
-const server = [
-  anchored(
-    "plan-replaces-import",
-    INGEST,
-    INGEST_IMPORT,
-    `${INGEST_IMPORT}import { recordReplaced, stillBuilt } from "../fork/plan/adapters/replaced.ts";\n`,
-  ),
-  anchored(
-    "plan-replaces",
-    INGEST,
-    INGEST_ITEM,
-    `              return [
-                ...(yield* recordReplaced(
-                  projections.getThreadRecords,
-                  input.event.turnItem,
-                  (older) =>
-                    makeDomainEvent(input, {
-                      type: "plan.updated",
-                      threadId: older.threadId,
-                      payload: older,
-                      runId: older.runId,
-                      nodeId: older.nodeId,
-                    }),
-                )),
-${INGEST_ITEM.slice(INGEST_ITEM.indexOf("\n") + 1)}`,
-  ),
-  anchored(
-    "plan-stays-built",
-    INGEST,
-    "                    }\n                  : plan;\n",
-    "                    }\n                  : yield* stillBuilt(projections.getPlan, plan);\n",
   ),
 ];
 
@@ -354,7 +314,7 @@ const phone = [
 
 export const edits = [
   ...settings,
-  ...server,
+  ...serverEdits,
   ...mac,
   ...macReading,
   ...macSidebar,

@@ -19,6 +19,7 @@ const PLAN: PlanVersion = {
   number: 1,
   status: "active",
   turn: null,
+  built: [],
   markdown: "# Second",
 };
 const BEFORE: Before = {

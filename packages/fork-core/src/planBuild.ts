@@ -49,13 +49,12 @@ const TASK_LIST =
 const ONLY_THESE = "Build only these steps now, and leave the others as they are:";
 const asItem = ({ id, title }: Step) => `- Step ${id}: ${title}`;
 
-const DONE = "Already built: ";
 const NOTE = "From me:";
 const LOOK_FIRST = "Look at what is there first, and leave what is already built.";
 const doneWords = ({ done }: Part) =>
-  done.length === 0 ? [] : [`${DONE}${done.map((id) => `Step ${id}`).join(", ")}.`];
+  done.length === 0 ? [] : [`Already built: ${done.map((id) => `Step ${id}`).join(", ")}.`];
 
-const ABOVE = "Build the plan above.";
+const ABOVE = "Build the plan above. It is approved.";
 const ASKED_STEP = /^- Step (.+?): /;
 
 /** The message that starts the building; `readOrder` knows it again. */
@@ -63,9 +62,7 @@ export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
   const note = choice.note.trim();
   const { part } = choice;
   const parts = [
-    choice.knowsTheTalk
-      ? `${ABOVE} It is approved.`
-      : `${CARRIES_PLAN}\n${plan.markdown.trim()}\n\n${LOOK_FIRST}`,
+    choice.knowsTheTalk ? ABOVE : `${CARRIES_PLAN}\n${plan.markdown.trim()}\n\n${LOOK_FIRST}`,
     ...(part === null
       ? []
       : [`${ONLY_THESE}\n${part.steps.map(asItem).join("\n")}`, ...doneWords(part)]),
@@ -76,35 +73,40 @@ export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
   return { text: parts.join("\n\n"), reference: plan.status === "active" && isWhole };
 }
 
+type PlanText = Pick<PlanVersion, "id" | "markdown">;
+
 export interface ReadOrder {
   /** Null for the whole plan. */
   readonly steps: ReadonlyArray<string> | null;
-  /** The steps it says were built before. */
-  readonly done: ReadonlyArray<string>;
   /** Whether it is about this plan; one that carries no plan is about the newest at that time. */
-  readonly isFor: (plan: PlanVersion, newest: PlanVersion | undefined) => boolean;
+  readonly isFor: (plan: PlanText, newest: PlanText | undefined) => boolean;
 }
 
 /** A message that started a building, or null for any other. */
 export function readOrder(text: string): ReadOrder | null {
   const carries = text.startsWith(`${CARRIES_PLAN}\n`);
-  if (!carries && !text.startsWith(ABOVE)) return null;
+  if (!carries && !text.startsWith(`${ABOVE}\n\n`)) return null;
   const [ours = ""] = text.split(`\n\n${NOTE}\n`);
   const [, listed] = ours.split(`\n\n${ONLY_THESE}\n`);
   const lines = listed?.split("\n") ?? [];
-  const done = lines.find((line) => line.startsWith(DONE));
   return {
     steps: listed === undefined ? null : lines.flatMap((line) => ASKED_STEP.exec(line)?.[1] ?? []),
-    done:
-      done === undefined
-        ? []
-        : Array.from(done.matchAll(/Step ([^,]+?)(?=, |\.$)/g), ([, id = ""]) => id),
     isFor: (plan, newest) =>
       carries
         ? text.startsWith(`${CARRIES_PLAN}\n${plan.markdown.trim()}`)
         : plan.id === newest?.id,
   };
 }
+
+/** The turn that this one goes on with, after a stop, a limit or a restart. */
+export const resumed = <Id>(run: {
+  readonly manualContinuationOfRunId?: Id | undefined;
+  readonly usageLimitContinuationOfRunId?: Id | undefined;
+  readonly restartContinuationOfRunId?: Id | undefined;
+}): Id | undefined =>
+  run.manualContinuationOfRunId ??
+  run.usageLimitContinuationOfRunId ??
+  run.restartContinuationOfRunId;
 
 export interface Builder {
   readonly key: string;

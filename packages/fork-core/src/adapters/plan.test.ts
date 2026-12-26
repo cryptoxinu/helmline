@@ -223,11 +223,16 @@ it("goes on counting when a stopped building was resumed", () => {
 });
 
 it("remembers parts whose turns are no longer loaded, and knows when all is built", () => {
-  const part = { steps: [STEPS[1]!], done: ["1"], isLast: false };
-  const later = (steps: typeof part) =>
-    after({ text: buildOrder(PLAN, { knowsTheTalk: false, note: "", part: steps }).text });
-  expect(workOf(later(part))).toMatchObject({ built: ["1", "2"], isBuilt: false });
-  expect(workOf(later({ ...part, done: ["1", "3"] })).isBuilt).toBe(true);
+  const kept = (...builtParts: ReadonlyArray<{ runId: string; steps: ReadonlyArray<string> }>) => {
+    const talk = after({ text: "And the door?" }, { status: "rolled_back" });
+    const plans = talk.plans.map((plan) => (plan.id === "a" ? { ...plan, builtParts } : plan));
+    return workOf({ ...talk, plans } as unknown as ThreadStructure);
+  };
+  const first = { runId: "old", steps: ["2"] };
+  expect(kept(first)).toMatchObject({ built: ["2"], inParts: false, isBuilt: false });
+  // The second turn was taken back, and what it built with it.
+  expect(kept(first, { runId: "r1", steps: ["1", "3"] }).built).toEqual(["2"]);
+  expect(kept(first, { runId: "other", steps: ["1", "3"] }).isBuilt).toBe(true);
   expect(workOf(after({ text: orderFor(true) })).isBuilt).toBe(true);
   expect(workOf(after({ text: orderFor(true), status: "failed" })).isBuilt).toBe(false);
 });
@@ -252,6 +257,9 @@ it("sends the plan again once the agent may have lost it", () => {
   });
   expect(remembers(compacted("r0") as ThreadStructure)).toBe(false);
   expect(remembers(compacted("r-z") as ThreadStructure)).toBe(true);
+  // The turn is loaded for its task list alone, and a summary after it may be missing.
+  const partly = { ...after({ text: "And the door?" }), turnItems: [] };
+  expect(remembers(partly as unknown as ThreadStructure)).toBe(false);
   // Its turn is older than what is loaded.
   expect(remembers(thread())).toBe(false);
 });

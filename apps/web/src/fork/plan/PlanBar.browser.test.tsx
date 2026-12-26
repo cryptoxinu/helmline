@@ -36,6 +36,7 @@ const versions = planVersions(
     id,
     status: "active",
     turn: null,
+    built: [],
     markdown: `# Plan\n\n1. Keep this\n2. Do ${id}`,
   })),
   ["a", "b"],

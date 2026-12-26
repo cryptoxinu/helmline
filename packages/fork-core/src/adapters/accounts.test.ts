@@ -58,7 +58,7 @@ it("shows each group of models as an allowance of its own, used up or not", () =
 });
 
 it("is back when every limit of that group has refilled", () => {
-  const backIn = (...limits: Parameters<typeof antigravity>) =>
+  const backIn = (...limits: ReadonlyArray<Limit | null>) =>
     antigravity(...limits).map((row) => row.backIn);
   expect(backIn([100, 3], [100, 2], [100, 60], [10, 50])).toEqual([60, 2]);
   // This limit has refilled since the account was read.

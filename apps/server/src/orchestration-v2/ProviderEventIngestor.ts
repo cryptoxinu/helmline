@@ -806,7 +806,7 @@ export const layer: Layer.Layer<
                       ),
                       ...(input.runId === undefined ? {} : { reportedByRunId: input.runId }),
                     }
-                  : yield* keepBuilt(projections.getPlan, plan);
+                  : yield* keepBuilt(projections, plan);
               return [
                 yield* makeDomainEvent(input, {
                   type: "plan.updated",

@@ -22,6 +22,7 @@ import * as Schema from "effect/Schema";
 import * as DelegateLaunches from "./DelegateLaunches.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
+import { recordWritten } from "../fork/plan/adapters/replaced.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -794,6 +795,31 @@ export const make = Effect.gen(function* () {
               candidate.status === "running" ||
               candidate.status === "waiting"),
         )) {
+          const cutPlans = yield* recordWritten(
+            projections.getThreadRecords,
+            cancelledItem(item, now),
+            (plan) =>
+              Effect.map(allocateEventId(), (id) => ({
+                id,
+                type: "plan.updated" as const,
+                threadId: plan.threadId,
+                ...(plan.runId === null ? {} : { runId: plan.runId }),
+                nodeId: plan.nodeId,
+                providerInstanceId: run.providerInstanceId,
+                occurredAt: now,
+                payload: plan,
+              })),
+          ).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ProviderRuntimeRecoveryError({
+                  operation: "reconcile",
+                  threadId: projection.thread.id,
+                  cause,
+                }),
+            ),
+          );
+          events.push(...cutPlans);
           // Cut native subagents do not resume; record them for the continuation to restart.
           if (run.status === "waiting") recordCancelledBackgroundItem(item);
           else if (item.type === "subagent" && item.origin === "provider_native")

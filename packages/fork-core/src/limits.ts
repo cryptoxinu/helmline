@@ -12,6 +12,8 @@ export interface LimitedAccount {
   readonly key: string;
   readonly driver: string;
   readonly name: string;
+  /** The models this allowance is for, when the account has several allowances. */
+  readonly part?: string | null;
   readonly windows: ReadonlyArray<AccountWindow>;
 }
 
@@ -19,6 +21,7 @@ export interface AccountRow {
   readonly key: string;
   readonly driver: string;
   readonly name: string;
+  readonly part?: string | null;
   readonly leftPercent: number;
   readonly state: "usedUp" | "low" | "fine";
   /** The limit that leaves the least, which is the one to watch. */

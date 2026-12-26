@@ -20,11 +20,14 @@ function Account({ row, now }: { readonly row: AccountRow; readonly now: number 
   const { tightest } = row;
   const refill = tightest.resetsAt === null ? "" : `, refills in ${until(tightest.resetsAt, now)}`;
   const isUsedUp = row.state === "usedUp";
+  // The narrow strip has no room for both; the icon says whose models they are.
+  const name = row.part ?? row.name;
+  const whose = row.part == null ? "" : `${row.name}, `;
   return (
-    <Hint text={`${tightest.label}${refill}`}>
+    <Hint text={`${whose}${tightest.label}${refill}`}>
       <span className="flex h-6 items-center gap-2">
         <ProviderIcon driver={row.driver} name={row.name} />
-        <span className="min-w-0 flex-1 truncate">{row.name}</span>
+        <span className="min-w-0 flex-1 truncate">{name}</span>
         {/* An empty bar says nothing that "Back in 2 days" does not, and the name needs the room. */}
         {isUsedUp ? null : (
           <span

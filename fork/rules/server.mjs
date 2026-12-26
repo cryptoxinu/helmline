@@ -14,6 +14,8 @@ const LOCK =
 const CODEX = "apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts";
 const CODEX_IMPORT = 'import { ServerConfig } from "../../config.ts";\n';
 const STORE = "apps/server/src/orchestration-v2/ProjectionStore.ts";
+const AGY = "apps/server/src/provider/antigravityUsageLimits.ts";
+const AGY_TEST = "apps/server/src/provider/antigravityUsageLimits.test.ts";
 const after = (id, line, more) => anchored(id, SERVER, line, `${line}${more}`);
 
 export const edits = [
@@ -65,6 +67,36 @@ export const edits = [
     CODEX,
     "=>\n  Array.isArray(server.args) &&\n  BROWSER_MCP_START.test(",
     "=>\n  startsOnDemand(server) ||\n  Array.isArray(server.args) &&\n  BROWSER_MCP_START.test(",
+  ),
+  // Google still sends a number for a limit that does not count for now, such as the short one of a used-up week.
+  anchored(
+    "antigravity-limit-off-field",
+    AGY,
+    "  remaining_fraction: Schema.optional(Schema.Number),\n",
+    "  remaining_fraction: Schema.optional(Schema.Number),\n  disabled: Schema.optional(Schema.Boolean),\n",
+  ),
+  anchored(
+    "antigravity-limit-off",
+    AGY,
+    "      if (fraction === undefined || !Number.isFinite(fraction)) continue;\n",
+    "      if (bucket.disabled || fraction === undefined || !Number.isFinite(fraction)) continue;\n",
+  ),
+  anchored(
+    "antigravity-limit-off-test",
+    AGY_TEST,
+    `              reset_time: "1970-01-01T00:00:00Z",
+            },
+`,
+    `              reset_time: "1970-01-01T00:00:00Z",
+            },
+            {
+              id: "3p-weekly",
+              name: "Weekly Limit Remaining",
+              window: "weekly",
+              disabled: true,
+              remaining_fraction: 0.93,
+            },
+`,
   ),
   // A message that reaches an agent in its work adds to the task; see `fork/inbox`.
   anchored(

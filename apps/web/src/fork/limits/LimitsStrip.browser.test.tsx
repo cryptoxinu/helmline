@@ -48,6 +48,16 @@ it("leaves room to tell accounts of one vendor apart", async () => {
   }
 });
 
+it("names the models when one account has several allowances", async () => {
+  await using _screen = await show([
+    { ...account("Antigravity", 100), key: "a", part: "Gemini" },
+    { ...account("Antigravity", 0), key: "b", part: "Claude, GPT" },
+  ]);
+  await expect.element(page.getByText("Gemini")).toBeVisible();
+  const label = page.getByText("Claude, GPT").element();
+  expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+});
+
 it("takes no space without accounts that have limits", async () => {
   await using _screen = await show([]);
   expect(page.getByRole("button").elements()).toHaveLength(0);

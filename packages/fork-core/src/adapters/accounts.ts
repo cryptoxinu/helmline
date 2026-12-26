@@ -9,6 +9,30 @@ import {
 
 import type { LimitedAccount } from "../limits.ts";
 
+type Windows = LimitAccount["limits"]["windows"];
+
+/** Antigravity counts these groups of models apart; the ids of their limits start like this. */
+const GROUPS = [
+  { part: "Gemini", prefix: "gemini-" },
+  { part: "Claude, GPT", prefix: "3p-" },
+] as const;
+
+/** One entry per allowance: work goes on with one group of models while the other is used up. */
+function allowances(
+  account: LimitAccount,
+): ReadonlyArray<{ part: string | null; windows: Windows }> {
+  const { driver, limits } = account;
+  const groupOf = (id: string) => GROUPS.find(({ prefix }) => id.startsWith(prefix));
+  const found = GROUPS.filter((group) => limits.windows.some(({ id }) => groupOf(id) === group));
+  if (driver !== "antigravity" || found.length < 2)
+    return [{ part: null, windows: accountWindows(account) }];
+  return found.map((group) => ({
+    part: group.part,
+    // A limit of neither group stops both.
+    windows: limits.windows.filter(({ id }) => (groupOf(id) ?? group) === group),
+  }));
+}
+
 /** The limits that stop the whole account, not one model or the extra spending beyond its plan. */
 function accountWindows({ driver, limits }: LimitAccount) {
   const stopsAll = limits.windows.filter(({ id }) => {
@@ -32,15 +56,18 @@ function accountWindows({ driver, limits }: LimitAccount) {
 export function limitedAccounts(
   presentations: Parameters<typeof collectLimitAccounts>[0],
 ): ReadonlyArray<LimitedAccount> {
-  return collectLimitAccounts(presentations).map((account) => ({
-    key: account.key,
-    driver: account.driver,
-    name: account.displayName ?? PROVIDER_DISPLAY_NAMES[account.driver] ?? account.driver,
-    windows: accountWindows(account).map(({ label, kind, usedPercent, resetsAt }) => ({
-      label,
-      kind: kind === "session" || kind === "weekly" ? kind : "other",
-      usedPercent,
-      resetsAt: resetsAt === undefined ? null : Date.parse(resetsAt),
+  return collectLimitAccounts(presentations).flatMap((account) =>
+    allowances(account).map(({ part, windows }) => ({
+      key: part === null ? account.key : `${account.key}:${part}`,
+      driver: account.driver,
+      name: account.displayName ?? PROVIDER_DISPLAY_NAMES[account.driver] ?? account.driver,
+      part,
+      windows: windows.map(({ label, kind, usedPercent, resetsAt }) => ({
+        label,
+        kind: kind === "session" || kind === "weekly" ? kind : "other",
+        usedPercent,
+        resetsAt: resetsAt === undefined ? null : Date.parse(resetsAt),
+      })),
     })),
-  }));
+  );
 }

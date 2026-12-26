@@ -4,16 +4,25 @@ Run the coding agents on your Mac, and follow and steer them from your iPhone.
 
 Helmline is a Mac app and an iPhone app for the agents you already have installed: Claude Code, Codex, Antigravity and others. The Mac does the work and holds every thread. The phone shows the same threads, and from it you can send, queue and steer messages, answer questions and approvals, and look at subagents and checks.
 
-It is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code) that sends no usage data and has no account and no servers of its own. **It is not affiliated with, endorsed by or maintained by T3 Tools Inc.** What it adds: threads that carry on with another account when one reaches its limit, and messages and a Lock Screen card through your own Apple key. For the original, supported app, use T3 Code. Report problems with this fork here, never to upstream.
+It is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code) that sends no usage data and has no account and no servers of its own. **It is not affiliated with, endorsed by or maintained by T3 Tools Inc.** For the original, supported app, use T3 Code. Report problems with this fork here, never to upstream.
+
+What it adds:
+
+- **Plan first:** an agent reads, asks and proposes before anything changes. You change the plan by answering, then choose which model builds it and how hard it thinks.
+- **Several accounts:** a thread carries on with another account when one reaches its limit.
+- **Messages that arrive:** what you send while an agent works joins the running task instead of waiting for its end.
+- **On the iPhone:** messages when a thread needs you, and a Lock Screen card, through your own Apple key.
 
 ## Before you start
 
-This is a personal project, shared as it is. There is no download, no App Store entry and no support: you build both apps yourself.
+This is a personal project, shared as it is. There is no ready download and no App Store entry: you build both apps yourself. Issues are welcome; answers are not promised.
+
+**The quickest try, on the Mac only:** fork this repository, switch on the workflows on your fork's Actions page and run "Mac app" there. When it is green, download `mac-arm64-dmg` from that run and open the app. macOS stops an unsigned app the first time; allow it under System Settings, Privacy & Security. You need a Mac with Apple silicon and one agent that is installed and signed in, and no Apple membership.
 
 | For            | You need                                                                                                                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The Mac app    | A Mac with Apple silicon that stays awake while agents work, Xcode 27, Node, pnpm and Rust (or GitHub builds it, unsigned), and at least one agent that is installed and signed in |
-| The iPhone app | An iPhone with iOS 18 or newer, a paid Apple Developer membership (yearly fee), and a GitHub account                                                                               |
+| The iPhone app | An iPhone with iOS 18 or newer, a paid Apple Developer membership (yearly fee), a GitHub account, and a Mac with Xcode, Node and GitHub's command-line tool                        |
 | Connecting     | [Tailscale](https://tailscale.com), free for personal use, on the Mac and the iPhone                                                                                               |
 
 ## Set it up

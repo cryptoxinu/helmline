@@ -34,12 +34,12 @@ Below, `<id>` is your `bundleId`.
 
 1. **Your team id.** [developer.apple.com/account](https://developer.apple.com/account), Membership details: ten letters and digits.
 2. **A key for sending the app.** [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api), Users and Access, Integrations, App Store Connect API, Team Keys. Make one with the role **Admin**; a lesser role cannot use the certificate that Apple keeps for you. Download it, which works only once, and copy the **Issuer ID** above the list.
-3. **Register the identifiers.** Run the command under "Each time". It registers `<id>`, `<id>.sharing` and `<id>.widgets` and ends with "App Store Connect has no app". That is expected.
+3. **Register the identifiers.** Run the command under "Each time"; it needs no finished build yet. It registers `<id>`, `<id>.sharing` and `<id>.widgets` and ends with "App Store Connect has no app". That is expected.
 4. **The app itself.** App Store Connect, Apps, +, New App: iOS, any name that is free, your language, the identifier from step 3, any SKU. Under User Access, choose **Limited Access** and only the people who may see it; admins of the account always can. Nothing else has to be filled in.
 5. **The app group,** through which the app fills its widget and the Lock Screen card. [developer.apple.com/account](https://developer.apple.com/account/resources/identifiers/list/applicationGroup), Identifiers, App Groups, +: `group.<id>`. Then open each of the three identifiers of step 3, App Groups, Edit, and choose the group. Apple has no way to do this with a key.
 6. **Send the first build.** When "iPhone app" is green on GitHub, run the same command again.
 7. **Yourself as a tester.** On the app's TestFlight page: Internal Testing, +, make a group with automatic distribution and add yourself. The builds are marked for internal testing only, so Apple does not let them go to outside testers, and testers of your other apps do not get them. Then install Apple's TestFlight app on the iPhone and sign in with the same Apple Account.
-8. **A key for messages and the Lock Screen card.** This is another key than the one in step 2; [RUNNING.md](RUNNING.md) has the three steps.
+8. **A key for messages and the Lock Screen card.** This is another key than the one in step 2; [Messages when a thread needs you](RUNNING.md#messages-when-a-thread-needs-you) has the three steps.
 
 ## Each time
 

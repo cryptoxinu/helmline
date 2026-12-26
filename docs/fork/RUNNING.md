@@ -4,7 +4,7 @@ Helmline has two parts. The Mac app runs the agents and holds every thread. The 
 
 ## Build the Mac app
 
-You need a Mac with Apple silicon, Xcode 27, [Rust](https://rustup.rs), and the versions of Node and pnpm that `package.json` names.
+You need a Mac with Apple silicon, Xcode 27, [Rust](https://rustup.rs), and the versions of Node and pnpm that `package.json` names. Already cloned your fork for the iPhone app? Skip the first line. Only the Mac app? Then you can clone this repository itself, without a fork.
 
 ```
 git clone https://github.com/<you>/<your fork>.git helmline && cd helmline
@@ -29,7 +29,7 @@ First [put the app on it](APPLE-SETUP.md). The phone reaches the Mac over your o
 
 1. Install [Tailscale](https://tailscale.com/download) on the Mac and the iPhone and sign in to the same network on both.
 2. **Give the Mac a neutral name** in Tailscale's admin console, such as `studio`. The next step puts that name into a public list of certificates, where it stays.
-3. In that console, under DNS, switch on MagicDNS and HTTPS certificates. In Helmline on the Mac: Settings, Sharing & access, Tailscale HTTPS.
+3. In that console, under DNS, switch on MagicDNS and HTTPS certificates. Then, in Helmline on the Mac, open Settings, Sharing & access, and turn on Tailscale HTTPS.
 4. On the Mac: Settings, **Connect iPhone**. On the phone: Settings, Environments, +, and scan the code. A code works once, for five minutes.
 
 Helmline keeps the Mac awake while agents work. To reach it at other times too, prevent sleeping in System Settings, Battery or Energy. With the lid closed, a laptop sleeps anyway.
@@ -58,7 +58,7 @@ Helmline starts with one account of each kind: the one that the agent's own prog
 
 The quick way for Claude accounts that are already on the Mac: Settings, Providers, **Find accounts**. It looks for folders beside the usual one, such as `~/.claude-work`, and shows each with an Add button. It only looks when you press the button, and it lists folder names: it opens no file and reads no sign-in. An account whose folder has another name is added by hand.
 
-Settings, Providers, Add provider: choose the kind and give it a name. For Claude, fill in **CLAUDE_CONFIG_DIR path**, the folder that holds that account's sign-in. For an account that upstream's app already uses, copy the path from its settings exactly as it is written there, and no new sign-in is needed. For a new one, name a new folder, such as `~/.claude_work`, and sign in. Each account needs a folder of its own.
+Settings, Providers, Add provider: choose the kind and give it a name. For Claude, fill in **CLAUDE_CONFIG_DIR path**, the folder that holds that account's sign-in. For an account that upstream's app already uses, copy the path from its settings exactly as it is written there, and no new sign-in is needed. For a new one, name a new folder, such as `~/.claude-work`, and sign in. Each account needs a folder of its own.
 
 What is left on each account is at the bottom of the sidebar and under Usage, Limits.
 
@@ -75,7 +75,7 @@ On the phone the same two switches are on the Accounts tab.
 
 Turn on **Plan** in the message box (on the Mac also Shift+Tab, on the phone the checklist after "+"). The agent then reads, asks and proposes, and is told to change nothing. Its questions appear in a card above the message box.
 
-When the plan is there, answer it to have it changed, or choose **Build**. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the whole plan. Helmline remembers the pair, so one model can always plan and another always build. You can also build in a new thread, choose only some of the steps and the rest later, or add a note for the builder. **Open** shows the plan alone, with every version, what changed since the one before, and a field for what should change. While a plan is built the bar counts its steps.
+When the plan is there, answer it to have it changed, or choose **Build**. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the whole plan. **Effort** in the same menu says how hard the builder thinks. Helmline remembers these choices, so one model can always plan and another always build. You can also build in a new thread, choose only some of the steps and the rest later, or add a note for the builder. **Open** shows the plan alone, with every version, what changed since the one before, and a field for what should change. While a plan is built the bar counts its steps.
 
 Some agents cannot plan, Antigravity for one. While Plan is on they get no message, so nothing is built by surprise; they can build a plan that another one made. How it works: [Plan first](../../apps/web/src/fork/plan/README.md).
 

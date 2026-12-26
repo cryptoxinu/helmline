@@ -44,6 +44,7 @@ import { makeProviderFailureTurnItem } from "@t3tools/provider-core/server/failu
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import { stripUnservedToolOutputImageBytes } from "./toolOutputImageBytes.ts";
 import { boundFileChangeForStorage } from "./WireProjection.ts";
+import { recordReplaced } from "../fork/plan/adapters/replaced.ts";
 
 export class ProviderEventNormalizeError extends Schema.TaggedError<ProviderEventNormalizeError>()(
   "ProviderEventNormalizeError",
@@ -792,6 +793,16 @@ export const layer: Layer.Layer<
                     }
                   : plan;
               return [
+                ...(yield* recordReplaced(projections.getThreadRecords, plan, (older) =>
+                  makeDomainEvent(input, {
+                    type: "plan.updated",
+                    threadId: older.threadId,
+                    payload: older,
+                    runId: older.runId,
+                    nodeId: older.nodeId,
+                    occurredAt,
+                  }),
+                )),
                 yield* makeDomainEvent(input, {
                   type: "plan.updated",
                   threadId: plan.threadId,

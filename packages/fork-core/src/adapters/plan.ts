@@ -2,29 +2,24 @@
 import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import { threadSupportsProviderHandoff } from "@t3tools/client-runtime/state/thread-workflows";
-import {
-  type ModelSelection,
-  PlanId,
-  type ServerConfig,
-  type ServerProvider,
-  type ThreadId,
-} from "@t3tools/contracts";
-import { proposedPlanTitle } from "@t3tools/shared/proposedPlanText";
+import { type ModelSelection, type ServerConfig, type ServerProvider } from "@t3tools/contracts";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 
 import { modelName } from "../models.ts";
 import {
-  type Builder,
-  type BuildExtras,
   type Building,
-  buildOrder,
-  type BuildWith,
+  currentPlan,
   type Mode,
+  NO_WORK,
   type Plan,
   type PlanFacts,
   type PlanVersion,
   planVersions,
+  type PlanWork,
 } from "../plan.ts";
+import { type Builder, type ReadOrder, readOrder } from "../planBuild.ts";
+
+type Run = ThreadStructure["runs"][number];
 
 const AT_WORK: ReadonlySet<string> = new Set(["preparing", "starting", "running", "waiting"]);
 
@@ -38,25 +33,25 @@ export function versionsIn(thread: ThreadStructure): ReadonlyArray<PlanVersion> 
   const items = thread.turnItems.filter((item) => item.type === "proposed_plan");
   // What the server clips from an old plan is still in the conversation.
   const texts = new Map<string, string>(items.map((item) => [item.planId, item.markdown]));
-  const plans = thread.plans.flatMap((plan): ReadonlyArray<Plan> =>
-    plan.kind === "proposed_plan"
-      ? [{ id: plan.id, status: plan.status, markdown: texts.get(plan.id) ?? plan.markdown }]
-      : [],
+  const takenBack = new Set(
+    thread.runs.filter(({ status }) => status === "rolled_back").map(({ id }) => id),
   );
+  const plans = thread.plans.flatMap((plan): ReadonlyArray<Plan> => {
+    if (plan.kind !== "proposed_plan" || (plan.runId !== null && takenBack.has(plan.runId)))
+      return [];
+    const text = texts.get(plan.id);
+    if (plan.status === "superseded" && text === undefined) return [];
+    const { id, status, runId: turn } = plan;
+    return [{ id, status, turn, markdown: text ?? plan.markdown }];
+  });
   return planVersions(
     plans,
     items.map(({ planId }) => planId),
   );
 }
 
-/** The turn at work that was started by a Build, with the agent's own task list. */
-export function buildingIn(
-  thread: ThreadStructure,
-  versions: ReadonlyArray<PlanVersion>,
-): Building | null {
-  const run = thread.runs.findLast(({ status }) => AT_WORK.has(status));
-  if (run?.sourcePlanRef === undefined) return null;
-  const { planId } = run.sourcePlanRef;
+/** The agent's own task list for a turn. */
+function progressOf(thread: ThreadStructure, run: Run): Building["progress"] {
   // A list that was begun while planning belongs to that turn, and names the one that updates it.
   const list = thread.plans.findLast(
     (plan) =>
@@ -65,11 +60,88 @@ export function buildingIn(
       (plan.reportedByRunId ?? plan.runId) === run.id,
   );
   const steps = list?.kind === "todo_list" ? list.steps : [];
+  if (steps.length === 0) return null;
   const done = steps.filter(({ status }) => status === "completed").length;
+  const step = steps.find(({ status }) => status === "running")?.text ?? null;
+  return { done, total: steps.length, step };
+}
+
+interface Order {
+  readonly run: Run;
+  readonly steps: ReadOrder["steps"];
+  /** Null for a plan of another thread. */
+  readonly plan: PlanVersion | null;
+}
+
+/** The turns that built a plan, by what their messages ask for. */
+function ordersIn(
+  thread: ThreadStructure,
+  versions: ReadonlyArray<PlanVersion>,
+): ReadonlyArray<Order> {
+  const texts = new Map(thread.messages.map(({ id, text }) => [id, text]));
+  const places = new Map<string, number>(thread.runs.map(({ id }, index) => [id, index]));
+  return thread.runs.flatMap((run, index): ReadonlyArray<Order> => {
+    if (run.status === "queued" || run.status === "rolled_back") return [];
+    const order = readOrder(texts.get(run.userMessageId) ?? "");
+    const source = run.sourcePlanRef;
+    if (order === null && source === undefined) return [];
+    const earlier = versions.filter(
+      ({ turn }) => turn === null || (places.get(turn) ?? -1) < index,
+    );
+    const plan = source
+      ? versions.find(({ id }) => id === source.planId)
+      : earlier.findLast((version) => order?.isFor(version, earlier.at(-1)));
+    return [{ run, steps: order?.steps ?? null, plan: plan ?? null }];
+  });
+}
+
+const STOPPED: ReadonlySet<string> = new Set(["interrupted", "failed", "cancelled"]);
+
+/** What is being built, and how far the newest plan is. */
+export function workIn(thread: ThreadStructure, versions: ReadonlyArray<PlanVersion>): PlanWork {
+  const orders = ordersIn(thread, versions);
+  const atWork = orders.findLast(({ run }) => AT_WORK.has(run.status));
+  const current = currentPlan(versions);
+  const ofCurrent = orders.filter(({ plan }) => plan !== null && plan.id === current?.id);
+  const last = ofCurrent.at(-1);
+  if (atWork === undefined && last === undefined) return NO_WORK;
+  const lastRun = thread.runs.findLast(({ status }) => status !== "queued");
   return {
-    number: versions.find(({ id }) => id === planId)?.number ?? null,
-    progress: steps.length === 0 ? null : { done, total: steps.length },
+    building: atWork
+      ? { number: atWork.plan?.number ?? null, progress: progressOf(thread, atWork.run) }
+      : null,
+    built: ofCurrent.flatMap(({ run, steps }) =>
+      run.status === "completed" && steps !== null ? steps : [],
+    ),
+    inParts: last !== undefined && last.steps !== null && last.run === lastRun,
+    stopped: last !== undefined && STOPPED.has(last.run.status),
   };
+}
+
+/** The agent still has this plan in its conversation, so it need not be sent again. */
+export function remembersPlan(
+  thread: ThreadStructure,
+  versions: ReadonlyArray<PlanVersion>,
+  plan: PlanVersion,
+): boolean {
+  const start = thread.runs.findIndex(({ id }) => id === plan.turn);
+  const planning = thread.runs[start];
+  if (planning === undefined || currentPlan(versions)?.id !== plan.id) return false;
+  return thread.runs
+    .slice(start + 1)
+    .every(
+      (run) =>
+        run.status === "queued" ||
+        (run.freshContext !== true && run.providerInstanceId === planning.providerInstanceId),
+    );
+}
+
+/** The model that planned. After a change of account, the one that has the thread now. */
+export function plannerIn(thread: ThreadStructure): ModelSelection {
+  const now = thread.thread.modelSelection;
+  const plan = currentPlan(versionsIn(thread));
+  const planned = thread.runs.find(({ id }) => id === plan?.turn)?.modelSelection;
+  return planned === undefined || planned.model === now.model ? now : planned;
 }
 
 export function planFactsOf(input: {
@@ -94,7 +166,7 @@ export function planFactsOf(input: {
     working: thread !== null && isAtWork(thread),
     waiting: runs.filter((run) => run.status === "queued" && mine.has(run.userMessageId)).length,
     versions,
-    building: thread === null ? null : buildingIn(thread, versions),
+    work: thread === null ? NO_WORK : workIn(thread, versions),
     mayAct,
     connected,
   };
@@ -157,64 +229,4 @@ export function builderGroups(input: {
     const account = resolveProviderInstanceDisplayName(provider);
     return builders.length === 0 ? [] : [{ account, builders }];
   });
-}
-
-export interface BuildCommands {
-  /** Each says whether it reached the Mac and was taken. */
-  readonly setMode: (mode: Mode) => Promise<boolean>;
-  readonly create: (thread: {
-    readonly threadId: ThreadId;
-    readonly title: string;
-    readonly modelSelection: ModelSelection;
-  }) => Promise<boolean>;
-  readonly start: (turn: {
-    readonly threadId: ThreadId;
-    readonly text: string;
-    readonly modelSelection: ModelSelection;
-    readonly freshContext: boolean;
-    readonly sourceProposedPlan?: { readonly threadId: ThreadId; readonly planId: PlanId };
-  }) => Promise<boolean>;
-}
-
-/**
- * One Build. In the same thread Plan goes off first, because a turn takes the mode it finds; it
- * comes back when the turn does not start. In a new thread nothing changes here until it works.
- * @returns the thread that builds, or null when nothing was started
- */
-export async function runBuild(input: {
-  readonly threadId: ThreadId;
-  readonly newThreadId: ThreadId;
-  readonly plan: PlanVersion;
-  readonly choice: BuildWith<ModelBuilder>;
-  readonly extras: BuildExtras;
-  readonly commands: BuildCommands;
-}): Promise<ThreadId | null> {
-  const { threadId, newThreadId, plan, choice, extras, commands } = input;
-  const { selection: modelSelection } = choice.builder;
-  const order = buildOrder(plan, {
-    knowsTheTalk: !choice.newThread && !choice.startClean,
-    ...extras,
-  });
-  const target = choice.newThread ? newThreadId : threadId;
-  const start = () =>
-    commands.start({
-      threadId: target,
-      text: order.text,
-      modelSelection,
-      freshContext: choice.startClean,
-      ...(order.reference
-        ? { sourceProposedPlan: { threadId, planId: PlanId.make(plan.id) } }
-        : {}),
-    });
-  if (choice.newThread) {
-    const title = proposedPlanTitle(plan.markdown) ?? "Build the plan";
-    if (!(await commands.create({ threadId: target, title, modelSelection }))) return null;
-    if (!(await start())) return null;
-    await commands.setMode("default");
-    return target;
-  }
-  if (!(await commands.setMode("default"))) return null;
-  if (await start()) return target;
-  await commands.setMode("plan");
-  return null;
 }

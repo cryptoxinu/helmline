@@ -14,11 +14,12 @@ import { Button } from "../kit/settings";
 /** A last word for the builder. It goes below the plan and changes nothing in it. */
 export function BuildNote(props: {
   readonly buildLabel: string;
+  readonly disabled: boolean;
   readonly onClose: () => void;
   readonly onBuild: (note: string) => void;
 }) {
   const [note, setNote] = useState("");
-  const { buildLabel, onClose, onBuild } = props;
+  const { buildLabel, disabled, onClose, onBuild } = props;
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogPopup>
@@ -38,7 +39,7 @@ export function BuildNote(props: {
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="button" onClick={() => onBuild(note)}>
+          <Button type="button" disabled={disabled} onClick={() => onBuild(note)}>
             {buildLabel}
           </Button>
         </DialogFooter>

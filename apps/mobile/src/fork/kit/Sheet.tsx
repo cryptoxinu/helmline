@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Modal, ScrollView, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import { KeyboardAvoidingView, Modal, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { SheetHeader } from "../../components/ui/SheetHeader";
@@ -14,22 +14,38 @@ export function Sheet(props: {
   readonly children: ReactNode;
 }) {
   const { title, onClose, top, bottom, children } = props;
+  const [height, setHeight] = useState<number | null>(null);
+  const screen = useWindowDimensions().height;
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       {/* A modal is a window of its own and measures its own safe area. */}
-      <SafeAreaProvider style={{ flex: 1 }}>
-        <View className="flex-1 bg-screen">
-          <SheetHeader presentation="inline" title={title} onClose={onClose} />
-          {top}
-          <ScrollView className="flex-1" contentContainerClassName="px-5 pt-2 pb-8">
-            {children}
-          </ScrollView>
-          {bottom === null ? null : (
-            <SafeAreaView edges={["bottom"]}>
-              <View className="px-5 pt-3 pb-2">{bottom}</View>
-            </SafeAreaView>
-          )}
-        </View>
+      <SafeAreaProvider
+        style={{ flex: 1 }}
+        onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+      >
+        <KeyboardAvoidingView
+          behavior="padding"
+          // The keyboard is measured on the screen, and this page begins below its top.
+          keyboardVerticalOffset={height === null ? 0 : screen - height}
+          style={{ flex: 1 }}
+        >
+          <View className="flex-1 bg-screen">
+            <SheetHeader presentation="inline" title={title} onClose={onClose} />
+            {top}
+            <ScrollView
+              className="flex-1"
+              contentContainerClassName="px-5 pt-2 pb-8"
+              keyboardDismissMode="interactive"
+            >
+              {children}
+            </ScrollView>
+            {bottom === null ? null : (
+              <SafeAreaView edges={["bottom"]}>
+                <View className="px-5 pt-3 pb-2">{bottom}</View>
+              </SafeAreaView>
+            )}
+          </View>
+        </KeyboardAvoidingView>
       </SafeAreaProvider>
     </Modal>
   );

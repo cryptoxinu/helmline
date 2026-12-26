@@ -75,9 +75,9 @@ On the phone the same two switches are on the Accounts tab.
 
 Turn on **Plan** in the message box (on the Mac also Shift+Tab, on the phone the checklist after "+"). The agent then reads, asks and proposes, and is told to change nothing. Its questions appear in a card above the message box.
 
-When the plan is there, answer it to have it changed, or choose **Build**. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the whole plan. Helmline remembers the pair, so one model can always plan and another always build. You can also build in a new thread, choose only some of the steps, or add a note for the builder. Every version of a plan stays readable, with what changed since the one before, and while one is built the bar counts its steps.
+When the plan is there, answer it to have it changed, or choose **Build**. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the whole plan. Helmline remembers the pair, so one model can always plan and another always build. You can also build in a new thread, choose only some of the steps and the rest later, or add a note for the builder. **Open** shows the plan alone, with every version, what changed since the one before, and a field for what should change. While a plan is built the bar counts its steps.
 
-Antigravity cannot plan; it can build. How it works: [Plan first](../../apps/web/src/fork/plan/README.md).
+Some agents cannot plan, Antigravity for one. While Plan is on they get no message, so nothing is built by surprise; they can build a plan that another one made. How it works: [Plan first](../../apps/web/src/fork/plan/README.md).
 
 ## Messages while an agent works
 

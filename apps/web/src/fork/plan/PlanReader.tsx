@@ -1,14 +1,10 @@
-// A plan on its own: read it, look at another version or at what changed, and build that version.
-import {
-  buildLabel,
-  type BuildExtras,
-  NO_EXTRAS,
-  type PlanVersion,
-  versionState,
-} from "@t3tools/fork-core/plan";
+// A plan on its own: read it, look at another version or at what changed, ask for changes, or build it.
+import { type PlanVersion, type PlanWork, versionState } from "@t3tools/fork-core/plan";
+import { buildLabel, NO_EXTRAS, restOf } from "@t3tools/fork-core/planBuild";
 import { useState } from "react";
 
 import type { Builders, ScopedThreadRef } from "../adapters/plan";
+import type { Planning } from "../adapters/planCommands";
 import {
   Dialog,
   DialogFooter,
@@ -17,64 +13,107 @@ import {
   DialogPopup,
   DialogTitle,
 } from "../kit/dialog";
+import { Textarea } from "../kit/menu";
 import { Markdown } from "../kit/reading";
 import { Button } from "../kit/settings";
 import { PlanChanges } from "./PlanChanges";
-
-export type OnBuild = (
-  plan: PlanVersion,
-  choice: Builders["usual"],
-  extras: BuildExtras,
-) => Promise<void>;
 
 export interface PlanReaderProps {
   readonly threadRef: ScopedThreadRef;
   readonly cwd: string | undefined;
   readonly versions: ReadonlyArray<PlanVersion>;
+  readonly work: PlanWork;
   readonly startAt: PlanVersion;
   readonly startWithChanges: boolean;
   /** Null while nothing can be built. */
   readonly builders: Builders | null;
-  readonly onBuild: OnBuild;
+  readonly onBuild: Planning["build"];
+  readonly onChange: Planning["change"];
   readonly onClose: () => void;
 }
 
+function VersionTabs(props: {
+  readonly versions: ReadonlyArray<PlanVersion>;
+  readonly shown: string;
+  readonly onPick: (id: string) => void;
+}) {
+  const finished = props.versions.filter(({ status }) => status !== "draft");
+  if (finished.length < 2) return null;
+  return finished.toReversed().map(({ id, number }) => (
+    <Button
+      key={id}
+      type="button"
+      size="xs"
+      variant={id === props.shown ? "outline" : "ghost-muted"}
+      aria-pressed={id === props.shown}
+      onClick={() => props.onPick(id)}
+    >
+      Version {number}
+    </Button>
+  ));
+}
+
+/** Ask for the next version, or build this one. While something is written, only sending it is offered. */
+function NextStep(props: {
+  readonly buildLabel: string;
+  /** Null for an older version, which nobody changes. */
+  readonly onChange: ((text: string) => Promise<boolean>) | null;
+  readonly onBuild: () => Promise<boolean>;
+  readonly onDone: () => void;
+}) {
+  const { onChange, onBuild, onDone } = props;
+  const [wish, setWish] = useState("");
+  const [isBusy, setBusy] = useState(false);
+  // The page stays open, with what was written, when nothing started.
+  const run = async (start: () => Promise<boolean>) => {
+    setBusy(true);
+    const isStarted = await start();
+    setBusy(false);
+    if (isStarted) onDone();
+  };
+  const text = wish.trim();
+  const isChange = onChange !== null && text !== "";
+  return (
+    <DialogFooter className="sm:items-end">
+      <div className="min-w-0 flex-1">
+        {onChange === null ? null : (
+          <Textarea
+            size="sm"
+            aria-label="What should change?"
+            placeholder="What should change?"
+            value={wish}
+            onChange={(event) => setWish(event.target.value)}
+          />
+        )}
+      </div>
+      <Button
+        type="button"
+        disabled={isBusy}
+        onClick={() => void run(isChange ? () => onChange(text) : onBuild)}
+      >
+        {isChange ? "Send changes" : props.buildLabel}
+      </Button>
+    </DialogFooter>
+  );
+}
+
 export function PlanReader(props: PlanReaderProps) {
-  const { threadRef, cwd, versions, startAt, builders, onBuild, onClose } = props;
+  const { threadRef, cwd, versions, work, startAt, builders, onBuild, onChange, onClose } = props;
   const [id, setId] = useState(startAt.id);
   const [isComparing, setComparing] = useState(props.startWithChanges);
-  const state = versionState(versions, id, null) ?? versionState(versions, startAt.id, null);
-  if (state === null) return null;
-  const { plan, older } = state;
-  const build = () => {
-    if (builders === null) return;
-    onClose();
-    void onBuild(plan, builders.usual, NO_EXTRAS);
-  };
+  const shown = versionState(versions, id, work) ?? versionState(versions, startAt.id, work);
+  if (shown === null) return null;
+  const { plan, older, parts, count } = shown;
+  const isNewest = versions.findLast(({ status }) => status !== "draft") === plan;
+  const rest = restOf(parts);
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogPopup className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Plan</DialogTitle>
           <div className="flex flex-wrap items-center gap-1">
-            {versions.length < 2
-              ? null
-              : versions
-                  .filter(({ status }) => status !== "draft")
-                  .toReversed()
-                  .map((version) => (
-                    <Button
-                      key={version.id}
-                      type="button"
-                      size="xs"
-                      variant={version.id === plan.id ? "secondary" : "ghost"}
-                      aria-pressed={version.id === plan.id}
-                      onClick={() => setId(version.id)}
-                    >
-                      Version {version.number}
-                    </Button>
-                  ))}
-            {older === null ? null : (
+            <VersionTabs versions={versions} shown={plan.id} onPick={setId} />
+            {count < 2 || older === null ? null : (
               <Button
                 type="button"
                 size="xs"
@@ -94,16 +133,14 @@ export function PlanReader(props: PlanReaderProps) {
             <Markdown text={plan.markdown} cwd={cwd} threadRef={threadRef} />
           )}
         </DialogPanel>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Close
-          </Button>
-          {builders === null ? null : (
-            <Button type="button" onClick={build}>
-              {buildLabel(builders.usual)}
-            </Button>
-          )}
-        </DialogFooter>
+        {builders === null ? null : (
+          <NextStep
+            buildLabel={buildLabel(builders.usual, rest)}
+            onChange={isNewest ? onChange : null}
+            onBuild={() => onBuild(plan, builders.usual, { ...NO_EXTRAS, part: rest })}
+            onDone={onClose}
+          />
+        )}
       </DialogPopup>
     </Dialog>
   );

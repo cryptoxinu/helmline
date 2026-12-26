@@ -15,10 +15,11 @@ import { Button } from "../kit/settings";
 /** Part of a plan now. The plan stays open for the rest. */
 export function BuildSteps(props: {
   readonly steps: ReadonlyArray<Step>;
+  readonly disabled: boolean;
   readonly onClose: () => void;
   readonly onBuild: (steps: ReadonlyArray<Step>) => void;
 }) {
-  const { steps, onClose, onBuild } = props;
+  const { steps, disabled, onClose, onBuild } = props;
   const [picked, setPicked] = useState<ReadonlySet<Step>>(new Set());
   const pick = (step: Step, isPicked: boolean) => {
     const next = new Set(picked);
@@ -31,9 +32,7 @@ export function BuildSteps(props: {
       <DialogPopup>
         <DialogHeader>
           <DialogTitle>Steps to build now</DialogTitle>
-          <p className="text-sm text-muted-foreground">
-            The plan stays open. Turn Plan on again to build the rest.
-          </p>
+          <p className="text-sm text-muted-foreground">The plan stays open for the rest.</p>
         </DialogHeader>
         <DialogPanel>
           {steps.map((step) => (
@@ -52,7 +51,7 @@ export function BuildSteps(props: {
           </Button>
           <Button
             type="button"
-            disabled={picked.size === 0}
+            disabled={disabled || picked.size === 0}
             onClick={() => onBuild(steps.filter((step) => picked.has(step)))}
           >
             {picked.size === 1 ? "Build 1 step" : `Build ${picked.size} steps`}

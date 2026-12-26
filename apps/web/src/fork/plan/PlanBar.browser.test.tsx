@@ -1,6 +1,8 @@
 import type { ModelSelection } from "@t3tools/contracts";
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
-import { buildWith, NO_EXTRAS, type PlanFacts, planVersions } from "@t3tools/fork-core/plan";
+import { NO_WORK, type PlanFacts, planVersions } from "@t3tools/fork-core/plan";
+import { buildWith, NO_EXTRAS } from "@t3tools/fork-core/planBuild";
+import type { ComponentProps } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
@@ -8,7 +10,7 @@ import { render } from "../../../test/render";
 import type { Builders } from "../adapters/plan";
 import { BuildingBar, PlanBarView } from "./PlanBar";
 import { PlanSwitch } from "./PlanButton";
-import { PlanReader } from "./PlanReader";
+import { PlanReader, type PlanReaderProps } from "./PlanReader";
 
 const builder = (model: string, label: string, account: string) => {
   const selection: ModelSelection = { instanceId: ProviderInstanceId.make(account), model };
@@ -33,13 +35,16 @@ const versions = planVersions(
   ["a", "b"].map((id) => ({
     id,
     status: "active",
+    turn: null,
     markdown: `# Plan\n\n1. Keep this\n2. Do ${id}`,
   })),
   ["a", "b"],
 );
-const ready = { kind: "ready", plan: versions[1]! } as const;
+const ready = { kind: "ready", plan: versions[1]!, parts: null } as const;
 
-const show = (builders: Builders, onBuild = async () => {}, width = 640) =>
+type OnBuild = ComponentProps<typeof PlanBarView>["onBuild"];
+const taken: OnBuild = async () => true;
+const show = (builders: Builders, onBuild = taken, width = 640) =>
   render(
     <div style={{ width, paddingTop: 320 }}>
       <PlanBarView bar={ready} builders={builders} mayAct onRead={() => {}} onBuild={onBuild} />
@@ -47,7 +52,7 @@ const show = (builders: Builders, onBuild = async () => {}, width = 640) =>
   );
 
 it("builds with one tap and says who builds", async () => {
-  const onBuild = vi.fn(async () => {});
+  const onBuild = vi.fn(taken);
   await using _screen = await show(buildersWith(other), onBuild);
   await expect.element(page.getByText("Version 2")).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Build with Maker Quick 5.6" }));
@@ -58,7 +63,7 @@ it("builds with one tap and says who builds", async () => {
 });
 
 it("lets you choose another builder, a new thread and a note", async () => {
-  const onBuild = vi.fn(async () => {});
+  const onBuild = vi.fn(taken);
   const choose = vi.fn();
   await using _screen = await show(buildersWith(planner, choose), onBuild);
   const more = page.getByRole("button", { name: "Choose who builds and where" });
@@ -82,7 +87,7 @@ it("lets you choose another builder, a new thread and a note", async () => {
 });
 
 it("builds only the steps you choose", async () => {
-  const onBuild = vi.fn(async () => {});
+  const onBuild = vi.fn(taken);
   await using _screen = await show(buildersWith(planner), onBuild);
   await userEvent.click(page.getByRole("button", { name: "Choose who builds and where" }));
   await userEvent.click(page.getByRole("menuitem", { name: "Choose steps…" }));
@@ -90,37 +95,96 @@ it("builds only the steps you choose", async () => {
   await userEvent.click(page.getByRole("button", { name: "Build 1 step" }));
   expect(onBuild).toHaveBeenLastCalledWith(expect.anything(), {
     ...NO_EXTRAS,
-    steps: [{ id: "2", title: "Do b" }],
+    part: { steps: [{ id: "2", title: "Do b" }], isLast: false },
   });
 });
 
-it("shows what a version changed, and builds the version that is open", async () => {
-  const onBuild = vi.fn(async () => {});
-  const threadRef = { environmentId: EnvironmentId.make("mac"), threadId: ThreadId.make("t") };
+it("keeps your note when the building does not start", async () => {
+  const onBuild = vi.fn<OnBuild>(async () => false);
+  await using _screen = await show(buildersWith(planner), onBuild);
+  await userEvent.click(page.getByRole("button", { name: "Choose who builds and where" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /Add a note/ }));
+  await userEvent.fill(page.getByRole("textbox"), "keep the old address");
+  await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Build" }));
+  expect(onBuild).toHaveBeenCalledOnce();
+  await expect.element(page.getByRole("textbox")).toHaveValue("keep the old address");
+});
+
+it("offers the rest of a plan that is built in part", async () => {
+  const rest = [{ id: "2", title: "Do b" }];
+  const bar = { ...ready, parts: { total: 2, built: 1, rest } };
+  const onBuild = vi.fn(taken);
   await using _screen = await render(
+    <div style={{ paddingTop: 320 }}>
+      <PlanBarView
+        bar={bar}
+        builders={buildersWith(planner)}
+        mayAct
+        onRead={() => {}}
+        onBuild={onBuild}
+      />
+    </div>,
+  );
+  await expect.element(page.getByText("1 of 2 steps built")).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Build the rest" }));
+  expect(onBuild).toHaveBeenCalledWith(expect.anything(), {
+    ...NO_EXTRAS,
+    part: { steps: rest, isLast: true },
+  });
+});
+
+const showReader = (some: Partial<PlanReaderProps>) =>
+  render(
     <PlanReader
-      threadRef={threadRef}
+      threadRef={{ environmentId: EnvironmentId.make("mac"), threadId: ThreadId.make("t") }}
       cwd={undefined}
       versions={versions}
+      work={NO_WORK}
       startAt={versions[1]!}
-      startWithChanges
+      startWithChanges={false}
       builders={buildersWith(planner)}
-      onBuild={onBuild}
+      onBuild={async () => true}
+      onChange={async () => true}
       onClose={() => {}}
+      {...some}
     />,
   );
+
+it("sends what should change from the open plan, and keeps the words when that fails", async () => {
+  const onChange = vi.fn(async () => false);
+  const onClose = vi.fn();
+  await using _screen = await showReader({ onChange, onClose });
+  await userEvent.fill(page.getByLabelText("What should change?"), "Keep the door ");
+  // Building now would drop those words.
+  await expect.element(page.getByRole("button", { name: "Build" })).not.toBeInTheDocument();
+  await userEvent.click(page.getByRole("button", { name: "Send changes" }));
+  expect(onChange).toHaveBeenCalledWith("Keep the door");
+  expect(onClose).not.toHaveBeenCalled();
+  await expect.element(page.getByLabelText("What should change?")).toHaveValue("Keep the door ");
+  onChange.mockResolvedValue(true);
+  await userEvent.click(page.getByRole("button", { name: "Send changes" }));
+  await expect.poll(() => onClose.mock.calls.length).toBe(1);
+});
+
+it("shows what a version changed, and builds the version that is open", async () => {
+  const onBuild = vi.fn(async () => true);
+  await using _screen = await showReader({ startWithChanges: true, onBuild });
   await expect.element(page.getByText("Added: 2. Do b")).toBeVisible();
   await expect.element(page.getByText("Removed: 2. Do a")).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Version 1" }));
+  // Only the newest version can be changed.
+  await expect.element(page.getByLabelText("What should change?")).not.toBeInTheDocument();
   await expect.element(page.getByText("Do a")).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Build" }));
   expect(onBuild).toHaveBeenCalledWith(versions[0], expect.anything(), NO_EXTRAS);
 });
 
 it("counts the steps while it is built", async () => {
-  const bar = { kind: "building", number: 2, progress: { done: 3, total: 7 } } as const;
-  await using _screen = await render(<BuildingBar bar={bar} />);
-  await expect.element(page.getByText("3 of 7 steps done")).toBeVisible();
+  const progress = { done: 3, total: 7, step: "Switch reads" };
+  const bar = { kind: "building", number: 2, progress } as const;
+  await using _screen = await render(<BuildingBar bar={bar} onRead={() => {}} />);
+  await expect.element(page.getByText("3 of 7 steps done · Switch reads")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Open" })).toBeVisible();
 });
 
 it("keeps Build in view when the window is narrow", async () => {
@@ -135,7 +199,7 @@ const facts = (some: Partial<PlanFacts>): PlanFacts => ({
   working: false,
   waiting: 0,
   versions: [],
-  building: null,
+  work: NO_WORK,
   mayAct: true,
   connected: true,
   ...some,

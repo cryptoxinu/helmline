@@ -1,20 +1,17 @@
-// A plan on its own: read it, look at another version or at what changed, and build that version.
-import {
-  buildLabel,
-  type BuildExtras,
-  NO_EXTRAS,
-  type PlanVersion,
-  versionState,
-} from "@t3tools/fork-core/plan";
+// A plan on its own: read it, look at another version or at what changed, ask for changes, or build it.
+import { type PlanVersion, type PlanWork, versionState } from "@t3tools/fork-core/plan";
+import { buildLabel, NO_EXTRAS, restOf } from "@t3tools/fork-core/planBuild";
 import { hasChanges, planChanges, readable } from "@t3tools/fork-core/planChanges";
 import { useState } from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import type { Builders } from "../adapters/plan";
+import type { Planning } from "../adapters/planCommands";
 import { Button } from "../kit/Button";
 import { Text } from "../kit/Card";
 import { ChangedLine, Markdown } from "../kit/reading";
 import { Sheet } from "../kit/Sheet";
+import { TextField } from "../kit/TextField";
 
 function Changes(props: { readonly older: PlanVersion; readonly newer: PlanVersion }) {
   const { older, newer } = props;
@@ -30,67 +27,138 @@ function Changes(props: { readonly older: PlanVersion; readonly newer: PlanVersi
 
 export interface PlanReaderProps {
   readonly versions: ReadonlyArray<PlanVersion>;
+  readonly work: PlanWork;
   readonly startAt: PlanVersion;
   readonly startWithChanges: boolean;
   /** Null while nothing can be built. */
   readonly builders: Builders | null;
-  readonly onBuild: (
-    plan: PlanVersion,
-    choice: Builders["usual"],
-    extras: BuildExtras,
-  ) => Promise<void>;
+  readonly onBuild: Planning["build"];
+  readonly onChange: Planning["change"];
   readonly onClose: () => void;
 }
 
+function Versions(props: {
+  readonly versions: ReadonlyArray<PlanVersion>;
+  readonly shown: string;
+  readonly onPick: (id: string) => void;
+  /** Null when there is nothing to compare with. */
+  readonly compare: { readonly isOn: boolean; readonly onToggle: () => void } | null;
+}) {
+  const { versions, shown, onPick, compare } = props;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      className="grow-0"
+      contentContainerClassName="gap-2 px-5 pb-3"
+    >
+      {compare === null ? null : (
+        <Button
+          size="compact"
+          label={compare.isOn ? "Whole plan" : "What changed"}
+          onPress={compare.onToggle}
+        />
+      )}
+      {versions
+        .filter(({ status }) => status !== "draft")
+        .reverse()
+        .map(({ id, number }) => (
+          <Button
+            key={id}
+            size="compact"
+            tone={id === shown ? "contrast" : "text"}
+            label={`Version ${number}`}
+            onPress={() => onPick(id)}
+          />
+        ))}
+    </ScrollView>
+  );
+}
+
+/** Ask for the next version, or build this one. While something is written, only sending it is offered. */
+function NextStep(props: {
+  readonly buildLabel: string;
+  /** Null for an older version, which nobody changes. */
+  readonly onChange: ((text: string) => Promise<boolean>) | null;
+  readonly onBuild: () => Promise<boolean>;
+  readonly onDone: () => void;
+}) {
+  const { onChange, onBuild, onDone } = props;
+  const [wish, setWish] = useState("");
+  const [isBusy, setBusy] = useState(false);
+  // The page stays open, with what was written, when nothing started.
+  const run = async (start: () => Promise<boolean>) => {
+    setBusy(true);
+    const isStarted = await start();
+    setBusy(false);
+    if (isStarted) onDone();
+  };
+  const text = wish.trim();
+  return (
+    <View className="gap-3">
+      {onChange === null ? null : (
+        <TextField
+          multiline
+          accessibilityLabel="What should change?"
+          placeholder="What should change?"
+          className="max-h-32"
+          value={wish}
+          onChangeText={setWish}
+        />
+      )}
+      {onChange === null || text === "" ? (
+        <Button
+          fullWidth
+          tone="contrast"
+          disabled={isBusy}
+          label={props.buildLabel}
+          onPress={() => void run(onBuild)}
+        />
+      ) : (
+        <Button
+          fullWidth
+          tone="contrast"
+          disabled={isBusy}
+          label="Send changes"
+          onPress={() => void run(() => onChange(text))}
+        />
+      )}
+    </View>
+  );
+}
+
 export function PlanReader(props: PlanReaderProps) {
-  const { versions, startAt, builders, onBuild, onClose } = props;
+  const { versions, work, startAt, builders, onBuild, onChange, onClose } = props;
   const [id, setId] = useState(startAt.id);
   const [isComparing, setComparing] = useState(props.startWithChanges);
-  const state = versionState(versions, id, null) ?? versionState(versions, startAt.id, null);
-  if (state === null) return null;
-  const { plan, older, count } = state;
-  const build = () => {
-    if (builders === null) return;
-    onClose();
-    void onBuild(plan, builders.usual, NO_EXTRAS);
-  };
+  const shown = versionState(versions, id, work) ?? versionState(versions, startAt.id, work);
+  if (shown === null) return null;
+  const { plan, older, count, parts } = shown;
+  const isNewest = versions.findLast(({ status }) => status !== "draft") === plan;
+  const part = restOf(parts);
+  const compare = { isOn: isComparing, onToggle: () => setComparing(!isComparing) };
   return (
     <Sheet
       title="Plan"
       onClose={onClose}
       top={
         count < 2 ? null : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="grow-0"
-            contentContainerClassName="gap-2 px-5 pb-3"
-          >
-            {older === null ? null : (
-              <Button
-                size="compact"
-                label={isComparing ? "Whole plan" : "What changed"}
-                onPress={() => setComparing(!isComparing)}
-              />
-            )}
-            {versions
-              .filter(({ status }) => status !== "draft")
-              .reverse()
-              .map((version) => (
-                <Button
-                  key={version.id}
-                  size="compact"
-                  tone={version.id === plan.id ? "contrast" : "text"}
-                  label={`Version ${version.number}`}
-                  onPress={() => setId(version.id)}
-                />
-              ))}
-          </ScrollView>
+          <Versions
+            versions={versions}
+            shown={plan.id}
+            onPick={setId}
+            compare={older === null ? null : compare}
+          />
         )
       }
       bottom={
         builders === null ? null : (
-          <Button fullWidth tone="contrast" label={buildLabel(builders.usual)} onPress={build} />
+          <NextStep
+            buildLabel={buildLabel(builders.usual, part)}
+            onChange={isNewest ? onChange : null}
+            onBuild={() => onBuild(plan, builders.usual, { ...NO_EXTRAS, part })}
+            onDone={onClose}
+          />
         )
       }
     >

@@ -33,6 +33,7 @@ export function EnvironmentsExtras() {
 /** The message box: Plan after the attachment button, and the bar of a ready plan on top. */
 export { PlanButton as ComposerLeadingExtras } from "./plan/PlanButton";
 export { PlanBar as ComposerTopExtras } from "./plan/PlanBar";
+export { useComposerHint } from "./adapters/plan";
 
 /** Below a plan in the conversation. */
 export { PlanFootnote as PlanCardExtras } from "./plan/PlanFootnote";

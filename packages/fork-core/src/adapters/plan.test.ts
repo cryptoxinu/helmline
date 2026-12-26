@@ -7,11 +7,19 @@ import {
 } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 
-import { buildWith, planBar, planVersions } from "../plan.ts";
-import { type BuildCommands, builderGroups, builderOf, planFactsOf, runBuild } from "./plan.ts";
+import { currentPlan, planBar } from "../plan.ts";
+import { buildOrder, partOf } from "../planBuild.ts";
+import { planSteps } from "../planSteps.ts";
+import {
+  builderGroups,
+  builderOf,
+  planFactsOf,
+  plannerIn,
+  remembersPlan,
+  versionsIn,
+} from "./plan.ts";
 
 const HERE = ThreadId.make("here");
-const NEW = ThreadId.make("new");
 const pick = (account: string, model: string): ModelSelection => ({
   instanceId: ProviderInstanceId.make(account),
   model,
@@ -45,17 +53,18 @@ const CONFIG = config(
   provider("out", { auth: { status: "unauthenticated" } }),
 );
 
+const SECOND = "# Second\n\n1. Add the table\n2. Switch reads\n3. Drop the old one";
 const thread = (some: object = {}) =>
   ({
     thread: { id: HERE, modelSelection: PLANNER },
     plans: [
-      { id: "z", kind: "proposed_plan", status: "active", markdown: "" },
-      { id: "a", kind: "proposed_plan", status: "active", markdown: "# Second" },
+      { id: "z", kind: "proposed_plan", status: "superseded", markdown: "", runId: "r-z" },
+      { id: "a", kind: "proposed_plan", status: "active", markdown: SECOND, runId: "r-a" },
       { id: "list", kind: "todo_list", status: "active", steps: [] },
     ],
     turnItems: [
       { type: "proposed_plan", planId: "z", markdown: "# First" },
-      { type: "proposed_plan", planId: "a", markdown: "# Second" },
+      { type: "proposed_plan", planId: "a", markdown: SECOND },
     ],
     messages: [
       { id: "m1", createdBy: "user" },
@@ -80,8 +89,14 @@ const facts = (some: object = {}, selection = PLANNER, of = CONFIG) =>
 it("reads the plans in the order of the conversation, with their full text", () => {
   expect(facts().versions).toMatchObject([
     { id: "z", number: 1, markdown: "# First" },
-    { id: "a", number: 2, markdown: "# Second" },
+    { id: "a", number: 2, markdown: SECOND },
   ]);
+});
+
+it("leaves out a plan that was taken back, and one that is not in the conversation", () => {
+  const ids = (some: object) => facts(some).versions.map(({ id }) => id);
+  expect(ids({ runs: [{ id: "r-z", status: "rolled_back" }] })).toEqual(["a"]);
+  expect(ids({ turnItems: thread().turnItems.slice(1) })).toEqual(["a"]);
 });
 
 it("tells a working thread and a person's waiting message from an agent's report", () => {
@@ -118,85 +133,37 @@ it("keeps a remembered model that is gone, but not as ready", () => {
   expect(gone).toMatchObject({ label: "Maker Gone 4", ready: false });
 });
 
-const PLAN = planVersions([{ id: "a", status: "active", markdown: "# Second" }], ["a"])[0]!;
-const builder = (selection: ModelSelection) => ({
-  ...builderOf({ selection, config: CONFIG, thread: thread(), now: 0 }),
-  fitsThread: true,
-});
-const build = async (
-  selection: ModelSelection,
-  newThread = false,
-  refuse: keyof BuildCommands | null = null,
-) => {
-  const sent: Array<unknown> = [];
-  const note = (name: keyof BuildCommands) => async (input: unknown) => {
-    sent.push([name, input]);
-    return name !== refuse;
-  };
-  const result = await runBuild({
-    threadId: HERE,
-    newThreadId: NEW,
-    plan: PLAN,
-    choice: buildWith({
-      builder: builder(selection),
-      planner: builder(PLANNER),
-      newThread,
-      canStartClean: true,
-    }),
-    extras: { note: "", steps: null },
-    commands: { setMode: note("setMode"), create: note("create"), start: note("start") },
+/** Both plans, and then a turn for each of these messages. */
+const after = (
+  ...turns: ReadonlyArray<{ readonly text?: string; readonly [key: string]: unknown }>
+) =>
+  thread({
+    messages: turns.map(({ text = "" }, index) => ({ id: `m${index}`, text, createdBy: "user" })),
+    runs: [
+      { id: "r-z", status: "completed", userMessageId: "", providerInstanceId: "work" },
+      { id: "r-a", status: "completed", userMessageId: "", providerInstanceId: "work" },
+      ...turns.map((turn, index) => ({
+        id: `r${index}`,
+        status: "completed",
+        userMessageId: `m${index}`,
+        providerInstanceId: "work",
+        ...turn,
+      })),
+    ],
   });
-  return { sent, result };
+const PLAN = currentPlan(versionsIn(thread()))!;
+const STEPS = planSteps(SECOND);
+const orderFor = (knowsTheTalk: boolean, ...ids: ReadonlyArray<string>) => {
+  const picked = STEPS.filter(({ id }) => ids.includes(id));
+  const part = ids.length === 0 ? null : partOf(picked, STEPS);
+  return buildOrder(PLAN, { knowsTheTalk, note: "", part }).text;
 };
-const reference = { threadId: HERE, planId: "a" };
-
-it("turns Plan off, then lets the planner build", async () => {
-  const { sent, result } = await build(PLANNER);
-  expect(result).toBe(HERE);
-  expect(sent).toMatchObject([
-    ["setMode", "default"],
-    ["start", { threadId: HERE, freshContext: false, sourceProposedPlan: reference }],
-  ]);
-});
-
-it("gives another model the whole plan and a clean start", async () => {
-  const { sent } = await build(OTHER);
-  expect(sent[1]).toMatchObject([
-    "start",
-    {
-      modelSelection: OTHER,
-      freshContext: true,
-      text: expect.stringMatching(/^PLEASE IMPLEMENT THIS PLAN:\n# Second/),
-    },
-  ]);
-});
-
-it("puts Plan back on when the building does not start", async () => {
-  const { sent, result } = await build(PLANNER, false, "start");
-  expect(result).toBeNull();
-  expect(sent.at(-1)).toEqual(["setMode", "plan"]);
-});
-
-it("does not start while Plan is still on", async () => {
-  const { sent, result } = await build(PLANNER, false, "setMode");
-  expect(result).toBeNull();
-  expect(sent).toHaveLength(1);
-});
-
-it("builds in a new thread that carries the plan and its name", async () => {
-  const { sent, result } = await build(OTHER, true);
-  expect(result).toBe(NEW);
-  expect(sent).toMatchObject([
-    ["create", { threadId: NEW, title: "Second", modelSelection: OTHER }],
-    ["start", { threadId: NEW, freshContext: false, sourceProposedPlan: reference }],
-    ["setMode", "default"],
-  ]);
-  expect((await build(OTHER, true, "create")).sent).toHaveLength(1);
-});
+const workOf = (of: ThreadStructure) => facts(of).work;
 
 it("follows the build in the agent's task list", () => {
   const step = (status: string) => ({ id: status, text: status, status });
-  const run = { id: "r1", status: "running", sourcePlanRef: { threadId: HERE, planId: "a" } };
+  const sourcePlanRef = { threadId: HERE, planId: "a" };
+  const building = after({ status: "running", sourcePlanRef });
   const list = (runId: string, reportedByRunId: string, ...steps: ReadonlyArray<object>) => ({
     id: runId,
     kind: "todo_list",
@@ -208,13 +175,55 @@ it("follows the build in the agent's task list", () => {
   // The second list was begun while planning, and the build goes on with it.
   const plans = [
     ...thread().plans,
-    list("r-old", "r-old", step("pending")),
-    list("r0", "r1", step("completed"), step("running")),
+    list("r-z", "r-z", step("pending")),
+    list("r-a", "r0", step("completed"), step("running")),
   ];
-  expect(facts({ runs: [run], plans }).building).toEqual({
+  expect(facts({ ...building, plans }).work.building).toEqual({
     number: 2,
-    progress: { done: 1, total: 2 },
+    progress: { done: 1, total: 2, step: "running" },
   });
-  expect(facts({ runs: [run] }).building).toEqual({ number: 2, progress: null });
-  expect(facts({ runs: [{ ...run, status: "completed" }], plans }).building).toBeNull();
+  expect(workOf(building).building).toEqual({ number: 2, progress: null });
+  expect(workOf(after({ sourcePlanRef })).building).toBeNull();
+});
+
+it("knows a part and a second building by what they ask for", () => {
+  const status = "running";
+  const number = (text: string) => workOf(after({ status, text })).building?.number;
+  expect(number(orderFor(true, "2"))).toBe(2);
+  expect(number(orderFor(false))).toBe(2);
+  expect(number("Fix the door")).toBeUndefined();
+});
+
+it("adds up the steps that were built, not those that were stopped", () => {
+  const done = after({ text: orderFor(true, "2") }, { text: orderFor(false, "1") });
+  expect(workOf(done)).toMatchObject({ built: ["2", "1"], inParts: true, stopped: false });
+  const stopped = after({ text: orderFor(true, "2"), status: "interrupted" });
+  expect(workOf(stopped)).toMatchObject({ built: [], inParts: true, stopped: true });
+  const later = after({ text: orderFor(true, "2") }, { text: "And the door?" });
+  expect(workOf(later)).toMatchObject({ built: ["2"], inParts: false });
+});
+
+it("sends the plan again once the agent may have lost it", () => {
+  const remembers = (of: ThreadStructure, id = "a") => {
+    const versions = versionsIn(of);
+    return remembersPlan(
+      of,
+      versions,
+      versions.find((version) => version.id === id)!,
+    );
+  };
+  expect(remembers(after({ text: "And the door?" }))).toBe(true);
+  expect(remembers(after({ freshContext: true }))).toBe(false);
+  expect(remembers(after({ providerInstanceId: "home" }))).toBe(false);
+  expect(remembers(after(), "z")).toBe(false);
+  // Its turn is older than what is loaded.
+  expect(remembers(thread())).toBe(false);
+});
+
+it("takes the model that wrote the plan for the planner", () => {
+  const run = (modelSelection: ModelSelection) => [{ id: "r-a", modelSelection }];
+  expect(plannerIn(thread({ runs: run(OTHER) }))).toBe(OTHER);
+  expect(plannerIn(thread())).toBe(PLANNER);
+  // The same model on another account: the thread has moved there since.
+  expect(plannerIn(thread({ runs: run(pick("home", "maker-big-5")) }))).toBe(PLANNER);
 });

@@ -83,7 +83,8 @@ export function toMoments(
     const kind = said === "finished" && thread.hasPlanReady ? "plan" : said;
     const about = thread.pendingRuntimeRequest?.id ?? thread.latestRunId ?? "";
     return [
-      { id: `${thread.id} ${kind} ${about}`, kind, threadId: thread.id, title: thread.title },
+      // One name for both, so that a plan that is built or replaced later does not ring again as finished.
+      { id: `${thread.id} ${said} ${about}`, kind, threadId: thread.id, title: thread.title },
     ];
   });
 }
@@ -186,13 +187,21 @@ const makeCounter = Effect.fnUntraced(function* <E, R>(
 
 /** The server leaves a plan open that was built in part, so the thread must still be planning. */
 const makeWithPlan =
-  (threads: Pick<ThreadManagement.ThreadManagementService["Service"], "getThreadShell">) =>
+  (threads: Pick<ThreadManagement.ThreadManagementService["Service"], "getThreadRecords">) =>
   (thread: AgentAwarenessThread) =>
     thread.hasActionableProposedPlan && thread.activeRunId === null
-      ? Effect.map(threads.getThreadShell(thread.id), (shell) => ({
-          ...thread,
-          hasPlanReady: shell?.interactionMode === "plan",
-        }))
+      ? Effect.map(
+          threads.getThreadRecords(thread.id, ["plans"]),
+          ({ thread: { interactionMode }, plans }) => ({
+            ...thread,
+            hasPlanReady:
+              interactionMode === "plan" &&
+              plans.some(
+                ({ kind, status, runId }) =>
+                  kind === "proposed_plan" && status === "active" && runId === thread.latestRunId,
+              ),
+          }),
+        )
       : Effect.succeed({ ...thread, hasPlanReady: false });
 
 const makePort = Effect.gen(function* () {

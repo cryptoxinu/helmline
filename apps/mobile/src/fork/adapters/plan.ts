@@ -3,39 +3,34 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
-  MessageId,
   type ModelSelection,
   type ScopedThreadRef,
-  ThreadId,
+  type ThreadId,
 } from "@t3tools/contracts";
 import {
-  type BuildCommands,
   type BuilderGroup,
   builderGroups,
   builderOf,
-  buildingIn,
   isAtWork,
   type ModelBuilder,
   planFactsOf,
-  runBuild,
+  plannerIn,
   versionsIn,
+  workIn,
 } from "@t3tools/fork-core/adapters/plan";
 import {
-  type BuildExtras,
-  type Building,
-  type BuildWith,
-  buildWith,
   type Mode,
+  NO_WORK,
   type PlanFacts,
+  planHint,
   type PlanVersion,
-  usualBuilder,
+  type PlanWork,
 } from "@t3tools/fork-core/plan";
+import { type BuildWith, buildWith, usualBuilder } from "@t3tools/fork-core/planBuild";
 import { useMemo } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
-import { useOpenLinkedThread } from "../../features/threads/useOpenLinkedThread";
 import { useNowMinuteMs } from "../../lib/clock";
-import { uuidv4 } from "../../lib/uuid";
 import { useEnvironmentServerConfig, useQuietThreadShell } from "../../state/entities";
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
@@ -53,7 +48,7 @@ export type { ModelSelection, Thread };
 
 export const askForNote = Dialog.prompt;
 
-const useThreadRef = ({ environmentId, id }: Thread): ScopedThreadRef =>
+export const useThreadRef = ({ environmentId, id }: Thread): ScopedThreadRef =>
   useMemo(() => ({ environmentId, threadId: id }), [environmentId, id]);
 
 /** @param draftKey set while the task has not been sent yet */
@@ -75,6 +70,10 @@ export function usePlanFacts(thread: Thread, draftKey: string | null): PlanFacts
   });
 }
 
+/** The words of the empty message box while Plan is on. */
+export const useComposerHint = (thread: Thread, draftKey: string | null): string | null =>
+  planHint(usePlanFacts(thread, draftKey));
+
 export interface PlanPlace {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -83,18 +82,18 @@ export interface PlanPlace {
 /** A thread's plans for reading, and the thread itself while one of them can be built. */
 export function usePlansOf({ environmentId, threadId }: PlanPlace): {
   readonly versions: ReadonlyArray<PlanVersion>;
-  readonly building: Building | null;
+  readonly work: PlanWork;
   readonly builtFrom: Thread | null;
 } {
   const ref = useMemo(() => ({ environmentId, threadId }), [environmentId, threadId]);
   const structure = useQuietThreadStructure(ref)?.projection ?? null;
   const thread = useQuietThreadShell(ref);
   const mayAct = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  if (structure === null) return { versions: [], building: null, builtFrom: null };
+  if (structure === null) return { versions: [], work: NO_WORK, builtFrom: null };
   const versions = versionsIn(structure);
   return {
     versions,
-    building: buildingIn(structure, versions),
+    work: workIn(structure, versions),
     builtFrom: mayAct && !isAtWork(structure) ? thread : null,
   };
 }
@@ -145,7 +144,7 @@ export function useBuilders(thread: Thread): Builders | null {
   const now = useNowMinuteMs();
   if (structure === null || config === null) return null;
   const known = { config, thread: structure, now };
-  const planner = builderOf({ ...known, selection: structure.thread.modelSelection });
+  const planner = builderOf({ ...known, selection: plannerIn(structure) });
   const { planBuilder } = config.settings;
   const remembered = planBuilder && builderOf({ ...known, selection: planBuilder });
   const canStartClean = config.environment.capabilities.freshContext === true;
@@ -157,50 +156,5 @@ export function useBuilders(thread: Thread): Builders | null {
     groups: builderGroups(known),
     choose: ({ selection }) =>
       void save({ environmentId, input: { patch: { planBuilder: selection } } }),
-  };
-}
-
-/** Builds a plan, remembers who planned it, and opens the new thread when it made one. */
-export function useBuild(thread: Thread) {
-  const { environmentId, id: threadId, runtimeMode, modelSelection: planPlanner } = thread;
-  const setMode = useSetPlan(thread, null);
-  const create = useToldCommand(threadEnvironment.create, "new thread for a plan");
-  const start = useToldCommand(threadEnvironment.startTurn, "build a plan");
-  const remember = useToldCommand(serverEnvironment.updateSettings, "planner of plans");
-  const openLinkedThread = useOpenLinkedThread();
-  return async (plan: PlanVersion, choice: BuildWith<ModelBuilder>, extras: BuildExtras) => {
-    const commands: BuildCommands = {
-      setMode,
-      create: async (input) => {
-        const { projectId, branch, worktreePath } = thread;
-        const place = { projectId, branch, worktreePath, runtimeMode };
-        const made = { ...input, ...place, interactionMode: "default" as const };
-        const result = await create({
-          environmentId,
-          input: { ...made, creationSource: "mobile" },
-        });
-        return result._tag === "Success";
-      },
-      start: async ({ text, ...turn }) => {
-        const messageId = MessageId.make(uuidv4());
-        const result = await start({
-          environmentId,
-          input: {
-            ...turn,
-            message: { messageId, role: "user", text, attachments: [] },
-            runtimeMode,
-            interactionMode: "default",
-            dispatchMode: "start",
-            creationSource: "mobile",
-          },
-        });
-        return result._tag === "Success";
-      },
-    };
-    const newThreadId = ThreadId.make(uuidv4());
-    const built = await runBuild({ threadId, newThreadId, plan, choice, extras, commands });
-    if (built === null) return;
-    void remember({ environmentId, input: { patch: { planPlanner } } });
-    if (built !== threadId) openLinkedThread({ environmentId, threadId: built });
   };
 }

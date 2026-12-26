@@ -64,7 +64,7 @@ export function PlanSwitch(props: {
         onClick={toggle}
         // The row counts the width of an element with this name before it hides anything.
         data-resting-controls-separator
-        className={`aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/85 aria-pressed:hover:text-background [&[aria-pressed=true]_svg]:text-background ${enabled ? "" : "cursor-default opacity-64"}`}
+        className={`aria-pressed:bg-info/12 aria-pressed:text-info-foreground aria-pressed:hover:bg-info/20 aria-pressed:hover:text-info-foreground [&[aria-pressed=true]_svg]:text-info-foreground ${enabled ? "" : "cursor-default opacity-64"}`}
       >
         <ComposerControlIcon icon={ListChecksIcon} size={size} />
         Plan

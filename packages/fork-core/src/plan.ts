@@ -1,6 +1,6 @@
-// Plan first, build later: what the Plan button, the bar above the message box and Build do.
+// Plan first, build later: what the Plan button, the bar above the message box and a plan's footnote say.
 
-import type { Step } from "./planSteps.ts";
+import { planSteps, type Step } from "./planSteps.ts";
 
 export type Mode = "plan" | "default";
 
@@ -9,6 +9,8 @@ export interface Plan {
   readonly markdown: string;
   /** "draft" is still being written, or was cut off by a stop. */
   readonly status: "draft" | "active" | "completed" | "superseded";
+  /** The turn that wrote it. */
+  readonly turn: string | null;
 }
 
 export interface PlanVersion extends Plan {
@@ -20,9 +22,27 @@ export interface PlanVersion extends Plan {
 export interface Building {
   /** The version, or null when the plan is in another thread. */
   readonly number: number | null;
-  /** How far the agent's own task list is; null before it wrote one. */
-  readonly progress: { readonly done: number; readonly total: number } | null;
+  /** The agent's own task list; null before it wrote one. */
+  readonly progress: {
+    readonly done: number;
+    readonly total: number;
+    /** The step at work. */
+    readonly step: string | null;
+  } | null;
 }
+
+/** What became of the newest plan. */
+export interface PlanWork {
+  readonly building: Building | null;
+  /** The steps that were built on their own. */
+  readonly built: ReadonlyArray<string>;
+  /** The last turn was for some of its steps, so the rest is what comes next. */
+  readonly inParts: boolean;
+  /** Its building was stopped or failed. */
+  readonly stopped: boolean;
+}
+
+export const NO_WORK: PlanWork = { building: null, built: [], inParts: false, stopped: false };
 
 export interface PlanFacts {
   readonly mode: Mode;
@@ -32,7 +52,7 @@ export interface PlanFacts {
   /** The person's own messages that still wait for their turn. */
   readonly waiting: number;
   readonly versions: ReadonlyArray<PlanVersion>;
-  readonly building: Building | null;
+  readonly work: PlanWork;
   readonly mayAct: boolean;
   readonly connected: boolean;
 }
@@ -66,138 +86,97 @@ export function planVersions(
   writtenOrder: ReadonlyArray<string>,
 ): ReadonlyArray<PlanVersion> {
   const place = new Map(writtenOrder.map((id, index) => [id, index]));
-  return plans
-    .filter(({ status }) => status !== "superseded")
+  return [...plans]
     .sort((left, right) => (place.get(left.id) ?? -1) - (place.get(right.id) ?? -1))
-    .map(({ id, markdown, status }, index) => ({ id, markdown, status, number: index + 1 }));
+    .map((plan, index) => ({ ...plan, number: index + 1 }));
 }
 
-/** The newest finished plan. The server leaves older ones open too, so their status says little. */
-export const currentPlan = (versions: ReadonlyArray<PlanVersion>): PlanVersion | null =>
-  versions.findLast(({ status }) => status !== "draft") ?? null;
+/** The newest finished plan, unless it was taken back. */
+export function currentPlan(versions: ReadonlyArray<PlanVersion>): PlanVersion | null {
+  const newest = versions.findLast(({ status }) => status !== "draft");
+  return newest === undefined || newest.status === "superseded" ? null : newest;
+}
+
+export interface Parts {
+  readonly total: number;
+  readonly built: number;
+  /** The steps that are still to build. */
+  readonly rest: ReadonlyArray<Step>;
+}
+
+/** How a plan stands that is built in parts; null for one of which nothing or everything is built. */
+export function partsOf(plan: PlanVersion, built: ReadonlyArray<string>): Parts | null {
+  const steps = planSteps(plan.markdown);
+  const rest = steps.filter(({ id }) => !built.includes(id));
+  return rest.length === 0 || rest.length === steps.length
+    ? null
+    : { total: steps.length, built: steps.length - rest.length, rest };
+}
 
 export interface VersionState {
   readonly plan: PlanVersion;
   /** Of how many finished versions. */
   readonly count: number;
-  readonly state: "Ready" | "Building" | "Built" | "Replaced";
+  readonly state: string;
   /** What it is compared with. */
   readonly older: PlanVersion | null;
+  readonly parts: Parts | null;
+}
+
+function stateOf(plan: PlanVersion, isCurrent: boolean, work: PlanWork): string {
+  if (work.building?.number === plan.number) return "Building";
+  if (plan.status !== "completed") {
+    const parts = isCurrent ? partsOf(plan, work.built) : null;
+    if (parts !== null) return `${parts.built} of ${parts.total} steps built`;
+    return isCurrent ? "Ready" : "Replaced";
+  }
+  return isCurrent && work.stopped ? "Building stopped" : "Built";
 }
 
 /** What is said below a plan in the conversation; null while it is being written. */
 export function versionState(
   versions: ReadonlyArray<PlanVersion>,
   id: string,
-  building: Building | null,
+  work: PlanWork,
 ): VersionState | null {
   const finished = versions.filter(({ status }) => status !== "draft");
   const place = finished.findIndex((version) => version.id === id);
   const plan = finished[place];
   if (plan === undefined) return null;
-  const isNewest = place === finished.length - 1;
-  const ended = plan.status === "completed" ? "Built" : isNewest ? "Ready" : "Replaced";
+  const isCurrent = plan === currentPlan(versions);
   return {
     plan,
     count: finished.length,
-    state: building?.number === plan.number ? "Building" : ended,
+    state: stateOf(plan, isCurrent, work),
     older: finished[place - 1] ?? null,
+    parts: isCurrent ? partsOf(plan, work.built) : null,
   };
 }
 
 export type Bar =
   | ({ readonly kind: "building" } & Building)
-  | { readonly kind: "ready"; readonly plan: PlanVersion }
-  | { readonly kind: "waiting"; readonly plan: PlanVersion; readonly count: number };
+  | { readonly kind: "ready"; readonly plan: PlanVersion; readonly parts: Parts | null }
+  | { readonly kind: "waiting"; readonly plan: PlanVersion; readonly count: number }
+  /** Plan is on for an agent that would build at once. */
+  | { readonly kind: "cannotPlan" };
 
 /** What stands above the message box, or nothing. */
 export function planBar(facts: PlanFacts): Bar | null {
-  if (facts.working && facts.building !== null) return { kind: "building", ...facts.building };
+  const { working, waiting, work } = facts;
+  if (working) return work.building === null ? null : { kind: "building", ...work.building };
   const plan = currentPlan(facts.versions);
-  if (facts.mode !== "plan" || facts.working || plan?.status !== "active") return null;
-  return facts.waiting > 0
-    ? { kind: "waiting", plan, count: facts.waiting }
-    : { kind: "ready", plan };
+  const isOn = facts.mode === "plan";
+  if (plan?.status === "active" && (isOn || work.inParts))
+    return waiting > 0
+      ? { kind: "waiting", plan, count: waiting }
+      : { kind: "ready", plan, parts: partsOf(plan, work.built) };
+  return isOn && !facts.canPlan ? { kind: "cannotPlan" } : null;
 }
 
-export interface BuildExtras {
-  readonly note: string;
-  /** Null for the whole plan. */
-  readonly steps: ReadonlyArray<Step> | null;
-}
-
-export const NO_EXTRAS: BuildExtras = { note: "", steps: null };
-
-export interface BuildChoice extends BuildExtras {
-  /** The builder reads the conversation that made the plan. */
-  readonly knowsTheTalk: boolean;
-}
-
-export interface BuildOrder {
-  readonly text: string;
-  /** Marks the plan as built, which the server takes once for each plan. Not for a part of it. */
-  readonly reference: boolean;
-}
-
-// Upstream leaves messages that begin like this out of the list of earlier prompts.
-const CARRIES_PLAN = "PLEASE IMPLEMENT THIS PLAN:";
-const TASK_LIST =
-  "Keep your task list to the plan's steps, in the plan's order and with its step names, and mark each one when it is done.";
-
-const ONLY_THESE = "Build only these steps now, and leave the others as they are:";
-const asItem = ({ id, title }: Step) => `- Step ${id}: ${title}`;
-
-/** The message that starts the building. */
-export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
-  const note = choice.note.trim();
-  const { steps } = choice;
-  const parts = [
-    choice.knowsTheTalk
-      ? `Build the plan above (version ${plan.number}). It is approved.`
-      : `${CARRIES_PLAN}\n${plan.markdown.trim()}`,
-    ...(steps === null ? [] : [`${ONLY_THESE}\n${steps.map(asItem).join("\n")}`]),
-    ...(note === "" ? [] : [`From me:\n${note}`]),
-    TASK_LIST,
-  ];
-  return { text: parts.join("\n\n"), reference: plan.status === "active" && steps === null };
-}
-
-export interface Builder {
-  readonly key: string;
-  readonly label: string;
-  /** Signed in, with room left, and offered. */
-  readonly ready: boolean;
-  /** This thread can go on with it. */
-  readonly fitsThread: boolean;
-}
-
-export interface BuildWith<B extends Builder> {
-  readonly builder: B;
-  readonly isPlanner: boolean;
-  readonly startClean: boolean;
-  readonly newThread: boolean;
-}
-
-/** How a builder builds: the planner goes on, another model starts clean with the plan alone. */
-export function buildWith<B extends Builder>(input: {
-  readonly builder: B;
-  readonly planner: B;
-  readonly newThread: boolean;
-  /** The Mac can start a clean session inside a thread. */
-  readonly canStartClean: boolean;
-}): BuildWith<B> {
-  const { builder, planner, canStartClean } = input;
-  const isPlanner = builder.key === planner.key;
-  const newThread = input.newThread || (!isPlanner && !(canStartClean && builder.fitsThread));
-  return { builder, isPlanner, newThread, startClean: !isPlanner && !newThread };
-}
-
-/** The builder of one tap: the one chosen last time, or the planner while that one cannot. */
-export const usualBuilder = <B extends Builder>(remembered: B | null, planner: B): B =>
-  remembered?.ready === true ? remembered : planner;
-
-/** What the button says; it is the whole decision. */
-export function buildLabel(choice: BuildWith<Builder>): string {
-  const who = choice.isPlanner ? "Build" : `Build with ${choice.builder.label}`;
-  return choice.newThread ? `${who} in a new thread` : who;
+/** What the empty message box asks for, or null for the usual words. */
+export function planHint(facts: PlanFacts): string | null {
+  if (facts.mode !== "plan" || facts.working || !facts.canPlan) return null;
+  return planBar(facts)?.kind === "ready"
+    ? "Say what to change in the plan"
+    : "Describe what you want, and get a plan first";
 }

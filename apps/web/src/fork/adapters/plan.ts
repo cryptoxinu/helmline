@@ -1,42 +1,34 @@
 // Planning on upstream's thread store, drafts and commands.
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  type AtomCommandResult,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   type ModelSelection,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import {
-  type BuildCommands,
   type BuilderGroup,
   builderGroups,
   builderOf,
-  buildingIn,
   isAtWork,
   type ModelBuilder,
   planFactsOf,
-  runBuild,
+  plannerIn,
   versionsIn,
+  workIn,
 } from "@t3tools/fork-core/adapters/plan";
 import {
-  type BuildExtras,
-  type Building,
-  type BuildWith,
-  buildWith,
   type Mode,
+  NO_WORK,
   type PlanFacts,
+  planHint,
   type PlanVersion,
-  usualBuilder,
+  type PlanWork,
 } from "@t3tools/fork-core/plan";
-import { useNavigate } from "@tanstack/react-router";
+import { type BuildWith, buildWith, usualBuilder } from "@t3tools/fork-core/planBuild";
 
 import { stackedThreadToast, toastManager } from "../../components/ui/toast";
 import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
-import { newMessageId, newThreadId } from "../../lib/utils";
 import { useQuietThreadProjection, useQuietThreadShell } from "../../state/entities";
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
@@ -44,7 +36,6 @@ import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
-import { buildThreadRouteParams } from "../../threadRoutes";
 import { useMinute } from "./accounts";
 
 export type { DraftId, ModelSelection, ScopedThreadRef };
@@ -57,10 +48,10 @@ export interface PlanTarget {
   readonly selection: ModelSelection;
 }
 
-const tell = (title: string, description: string) =>
+export const tell = (title: string, description: string) =>
   toastManager.add(stackedThreadToast({ type: "error", title, description }));
 
-const useServerConfig = ({ environmentId }: ScopedThreadRef) =>
+export const useServerConfig = ({ environmentId }: ScopedThreadRef) =>
   useAtomValue(serverEnvironment.configValueAtom(environmentId));
 
 export function usePlanFacts({ threadRef, draftId, selection }: PlanTarget): PlanFacts {
@@ -81,10 +72,20 @@ export function usePlanFacts({ threadRef, draftId, selection }: PlanTarget): Pla
   });
 }
 
+/** The words of the empty message box while Plan is on. */
+export const useComposerHint = (target: PlanTarget): string | null =>
+  planHint(usePlanFacts(target));
+
+/** The mode of a thread that has not been sent yet. */
+export const draftMode = (draftId: DraftId | null): Mode =>
+  (draftId === null
+    ? undefined
+    : useComposerDraftStore.getState().getDraftSession(draftId)?.interactionMode) ?? "default";
+
 /** A thread's plans for reading, and whether one of them can be built now. */
 export function usePlansOf(threadRef: ScopedThreadRef): {
   readonly versions: ReadonlyArray<PlanVersion>;
-  readonly building: Building | null;
+  readonly work: PlanWork;
   readonly mayBuild: boolean;
   readonly cwd: string | undefined;
 } {
@@ -95,7 +96,7 @@ export function usePlansOf(threadRef: ScopedThreadRef): {
   const versions = thread === null ? [] : versionsIn(thread);
   return {
     versions,
-    building: thread === null ? null : buildingIn(thread, versions),
+    work: thread === null ? NO_WORK : workIn(thread, versions),
     mayBuild: mayAct && !isWorking,
     cwd: shell?.worktreePath ?? undefined,
   };
@@ -122,7 +123,7 @@ export function useSetPlan(
   };
 }
 
-const reason = (result: Parameters<typeof squashAtomCommandFailure>[0]): string => {
+export const reason = (result: Parameters<typeof squashAtomCommandFailure>[0]): string => {
   const error = squashAtomCommandFailure(result);
   return error instanceof Error ? error.message : "Check the connection and try again.";
 };
@@ -144,7 +145,7 @@ export function useBuilders(threadRef: ScopedThreadRef): Builders | null {
   const save = useAtomCommand(serverEnvironment.updateSettings, "builder of plans");
   if (thread === null || config === null) return null;
   const known = { config, thread, now };
-  const planner = builderOf({ ...known, selection: thread.thread.modelSelection });
+  const planner = builderOf({ ...known, selection: plannerIn(thread) });
   const { planBuilder } = config.settings;
   const remembered = planBuilder && builderOf({ ...known, selection: planBuilder });
   const canStartClean = config.environment.capabilities.freshContext === true;
@@ -168,60 +169,4 @@ export function useUsualPlanner(threadRef: ScopedThreadRef): ModelBuilder | null
   if (selection === null) return null;
   const planner = builderOf({ selection, config, thread: null, now });
   return planner.ready ? planner : null;
-}
-
-/** Builds a plan, remembers who planned it, and opens the new thread when it made one. */
-export function useBuild(threadRef: ScopedThreadRef) {
-  const { environmentId, threadId } = threadRef;
-  const shell = useQuietThreadShell(threadRef);
-  const setPlan = useSetPlan(threadRef, null);
-  const create = useOrchestrationCommand(threadEnvironment.create, { reportFailure: false });
-  const start = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
-  const remember = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
-  const navigate = useNavigate();
-  return async (plan: PlanVersion, choice: BuildWith<ModelBuilder>, extras: BuildExtras) => {
-    if (shell === null) return;
-    const { runtimeMode, modelSelection: planPlanner } = shell;
-    const commands: BuildCommands = {
-      setMode: setPlan,
-      create: async (input) => {
-        const { projectId, branch, worktreePath } = shell;
-        const place = { projectId, branch, worktreePath, runtimeMode };
-        const thread = { ...input, ...place, interactionMode: "default" as const };
-        return succeeded(await create({ environmentId, input: thread }));
-      },
-      start: async ({ text, ...turn }) =>
-        succeeded(
-          await start({
-            environmentId,
-            input: {
-              ...turn,
-              message: { messageId: newMessageId(), role: "user", text, attachments: [] },
-              runtimeMode,
-              interactionMode: "default",
-              dispatchMode: "start",
-            },
-          }),
-        ),
-    };
-    const built = await runBuild({
-      threadId,
-      newThreadId: newThreadId(),
-      plan,
-      choice,
-      extras,
-      commands,
-    });
-    if (built === null) return;
-    void remember({ environmentId, input: { patch: { planPlanner } } });
-    if (built === threadId) return;
-    const params = buildThreadRouteParams(scopeThreadRef(environmentId, built));
-    await navigate({ to: "/$environmentId/$threadId", params });
-  };
-}
-
-function succeeded(result: AtomCommandResult<unknown, unknown>): boolean {
-  if (result._tag === "Success") return true;
-  tell("The plan is not being built", reason(result));
-  return false;
 }

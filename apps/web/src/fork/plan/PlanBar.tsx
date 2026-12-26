@@ -1,12 +1,12 @@
 // The bar on top of the message box: a plan is ready, with Build in reach, or is being built.
+import { type Bar, planBar, type PlanVersion } from "@t3tools/fork-core/plan";
 import {
-  type Bar,
   buildLabel,
   type BuildExtras,
   NO_EXTRAS,
-  planBar,
-  type PlanVersion,
-} from "@t3tools/fork-core/plan";
+  partOf,
+  restOf,
+} from "@t3tools/fork-core/planBuild";
 import { planSteps } from "@t3tools/fork-core/planSteps";
 import { ListChecksIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -14,11 +14,12 @@ import { type ReactNode, useState } from "react";
 import {
   type Builders,
   type PlanTarget,
-  useBuild,
   useBuilders,
   usePlanFacts,
   usePlansOf,
+  useSetPlan,
 } from "../adapters/plan";
+import { usePlanning } from "../adapters/planCommands";
 import { ComposerBanner } from "../kit/composer";
 import { Group } from "../kit/menu";
 import { Button } from "../kit/settings";
@@ -28,12 +29,20 @@ import { BuildSteps } from "./BuildSteps";
 import { PlanReader } from "./PlanReader";
 
 type Choice = Builders["usual"];
+type OpenBar = Extract<Bar, { kind: "ready" | "waiting" }>;
 
 const waitingWords = (count: number) =>
   count === 1 ? "Your waiting message goes first" : `Your ${count} waiting messages go first`;
 
 const versionWords = (number: number | null) =>
   number !== null && number > 1 ? `Version ${number}` : null;
+
+function readyWords(bar: OpenBar): string {
+  if (bar.kind === "waiting") return waitingWords(bar.count);
+  return bar.parts === null
+    ? "Reply to change it"
+    : `${bar.parts.built} of ${bar.parts.total} steps built`;
+}
 
 function BarRow(props: {
   readonly title: string;
@@ -58,54 +67,77 @@ function BarRow(props: {
           )}
           <span className="ms-1 min-w-0 truncate text-muted-foreground">{detail}</span>
         </ComposerBanner.Content>
-        {children}
+        {children === undefined ? null : (
+          <ComposerBanner.Actions className="flex-nowrap">{children}</ComposerBanner.Actions>
+        )}
       </ComposerBanner.Row>
     </ComposerBanner.Root>
   );
 }
 
-/** How far the agent's own task list is. */
-export function BuildingBar({ bar }: { readonly bar: Extract<Bar, { kind: "building" }> }) {
-  const { number, progress } = bar;
-  const detail = progress === null ? "" : `${progress.done} of ${progress.total} steps done`;
+const OpenButton = ({ onClick }: { readonly onClick: () => void }) => (
+  <Button type="button" size="xs" variant="ghost" onClick={onClick}>
+    Open
+  </Button>
+);
+
+/** How far the agent's own task list is, and what it does now. */
+export function BuildingBar(props: {
+  readonly bar: Extract<Bar, { kind: "building" }>;
+  /** Null for a plan of another thread. */
+  readonly onRead: (() => void) | null;
+}) {
+  const { number, progress } = props.bar;
+  const counted = progress === null ? "" : `${progress.done} of ${progress.total} steps done`;
+  const detail = progress?.step ? `${counted} · ${progress.step}` : counted;
   return (
     <ComposerBanner.Attachment>
-      <BarRow title="Building the plan" version={versionWords(number)} detail={detail} />
+      <BarRow title="Building the plan" version={versionWords(number)} detail={detail}>
+        {props.onRead === null ? undefined : <OpenButton onClick={props.onRead} />}
+      </BarRow>
+    </ComposerBanner.Attachment>
+  );
+}
+
+function CannotPlanBar({ onOff }: { readonly onOff: () => void }) {
+  return (
+    <ComposerBanner.Attachment>
+      <BarRow title="This agent cannot plan" version={null} detail="Choose another model, or">
+        <Button type="button" size="xs" variant="outline" onClick={onOff}>
+          Turn Plan off
+        </Button>
+      </BarRow>
     </ComposerBanner.Attachment>
   );
 }
 
 export function PlanBarView(props: {
-  readonly bar: Exclude<Bar, { kind: "building" }>;
+  readonly bar: OpenBar;
   readonly builders: Builders;
   readonly mayAct: boolean;
   readonly onRead: () => void;
-  readonly onBuild: (choice: Choice, extras: BuildExtras) => Promise<void>;
+  readonly onBuild: (choice: Choice, extras: BuildExtras) => Promise<boolean>;
 }) {
   const { bar, builders, mayAct, onRead, onBuild } = props;
   const [building, setBuilding] = useState(false);
   const [asking, setAsking] = useState<"note" | "steps" | null>(null);
-  const label = buildLabel(builders.usual);
+  const rest = restOf(bar.kind === "ready" ? bar.parts : null);
+  const label = buildLabel(builders.usual, rest);
   const isDisabled = building || !mayAct;
-  const steps = planSteps(bar.plan.markdown);
+  const steps = rest?.steps ?? planSteps(bar.plan.markdown);
   const build = async (choice: Choice, extras: Partial<BuildExtras> = {}) => {
-    setAsking(null);
     setBuilding(true);
-    await onBuild(choice, { ...NO_EXTRAS, ...extras });
+    const isBuilding = await onBuild(choice, { ...NO_EXTRAS, part: rest, ...extras });
     setBuilding(false);
+    // What was written or picked is still there when nothing started.
+    if (isBuilding) setAsking(null);
   };
   return (
     <ComposerBanner.Attachment>
-      <BarRow
-        title="Plan ready"
-        version={versionWords(bar.plan.number)}
-        detail={bar.kind === "waiting" ? waitingWords(bar.count) : "Reply to change it"}
-      >
-        {bar.kind === "waiting" ? null : (
-          <ComposerBanner.Actions className="flex-nowrap">
-            <Button type="button" size="xs" variant="ghost" onClick={onRead}>
-              Open
-            </Button>
+      <BarRow title="Plan ready" version={versionWords(bar.plan.number)} detail={readyWords(bar)}>
+        {bar.kind === "waiting" ? undefined : (
+          <>
+            <OpenButton onClick={onRead} />
             <Group>
               <Button
                 type="button"
@@ -120,15 +152,16 @@ export function PlanBarView(props: {
                 disabled={isDisabled}
                 onNewThread={() => void build(builders.elsewhere)}
                 onNote={() => setAsking("note")}
-                onSteps={steps.length === 0 ? null : () => setAsking("steps")}
+                onSteps={steps.length < 2 ? null : () => setAsking("steps")}
               />
             </Group>
-          </ComposerBanner.Actions>
+          </>
         )}
       </BarRow>
       {asking === "note" ? (
         <BuildNote
           buildLabel={label}
+          disabled={isDisabled}
           onClose={() => setAsking(null)}
           onBuild={(note) => void build(builders.usual, { note })}
         />
@@ -136,8 +169,9 @@ export function PlanBarView(props: {
       {asking === "steps" ? (
         <BuildSteps
           steps={steps}
+          disabled={isDisabled}
           onClose={() => setAsking(null)}
-          onBuild={(picked) => void build(builders.usual, { steps: picked })}
+          onBuild={(picked) => void build(builders.usual, { part: partOf(picked, steps) })}
         />
       ) : null}
     </ComposerBanner.Attachment>
@@ -149,32 +183,52 @@ export function PlanBar(props: Omit<PlanTarget, "draftId">) {
   const facts = usePlanFacts({ ...props, draftId: null });
   const { cwd } = usePlansOf(threadRef);
   const builders = useBuilders(threadRef);
-  const build = useBuild(threadRef);
+  const { build, change } = usePlanning(threadRef);
+  const setPlan = useSetPlan(threadRef, null);
   const [reading, setReading] = useState<PlanVersion | null>(null);
-  const bar = planBar(facts);
-  if (bar?.kind === "building") return <BuildingBar bar={bar} />;
-  if (bar === null || builders === null) return null;
+  // Plan goes off before the turn starts. The bar waits for the turn, and is still there without one.
+  const [held, setHeld] = useState<OpenBar | null>(null);
+  const bar = held ?? planBar(facts);
   const mayAct = facts.mayAct && facts.connected;
+  const buildHere = async (
+    from: OpenBar,
+    ...[plan, choice, extras]: Parameters<typeof build>
+  ): Promise<boolean> => {
+    setHeld(from);
+    const isBuilding = await build(plan, choice, extras);
+    setHeld(null);
+    return isBuilding;
+  };
+  const read = (number: number | null) => {
+    const plan = facts.versions.find((version) => version.number === number);
+    return plan === undefined ? null : () => setReading(plan);
+  };
   return (
     <>
-      <PlanBarView
-        // Another plan starts with an empty note.
-        key={bar.plan.id}
-        bar={bar}
-        builders={builders}
-        mayAct={mayAct}
-        onRead={() => setReading(bar.plan)}
-        onBuild={(choice, extras) => build(bar.plan, choice, extras)}
-      />
+      {bar?.kind === "building" ? <BuildingBar bar={bar} onRead={read(bar.number)} /> : null}
+      {bar?.kind === "cannotPlan" ? <CannotPlanBar onOff={() => void setPlan("default")} /> : null}
+      {(bar?.kind === "ready" || bar?.kind === "waiting") && builders !== null ? (
+        <PlanBarView
+          // Another plan starts with an empty note.
+          key={bar.plan.id}
+          bar={bar}
+          builders={builders}
+          mayAct={mayAct}
+          onRead={() => setReading(bar.plan)}
+          onBuild={(choice, extras) => buildHere(bar, bar.plan, choice, extras)}
+        />
+      ) : null}
       {reading === null ? null : (
         <PlanReader
           threadRef={threadRef}
           cwd={cwd}
           versions={facts.versions}
+          work={facts.work}
           startAt={reading}
           startWithChanges={false}
-          builders={mayAct && bar.kind === "ready" ? builders : null}
+          builders={mayAct && !facts.working && facts.waiting === 0 ? builders : null}
           onBuild={build}
+          onChange={change}
           onClose={() => setReading(null)}
         />
       )}

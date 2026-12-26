@@ -21,7 +21,7 @@ export function buildMenu({ planner, usual, groups }: Builders, hasSteps: boolea
       title: "Who builds",
       displayInline: true,
       subactions: [
-        itemFor(planner, "The planner", chosen),
+        itemFor(planner, `Planner · ${planner.account}`, chosen),
         ...(usual.isPlanner ? [] : [itemFor(usual.builder, usual.builder.account, chosen)]),
         ...groups.map(({ account, builders }, index) => ({
           id: `account:${index}`,

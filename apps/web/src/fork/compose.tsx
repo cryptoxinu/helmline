@@ -18,6 +18,9 @@ export { PlanButton as ComposerControlExtras };
 /** On top of the message box of a thread that has started. */
 export { PlanBar as ComposerTopExtras };
 
+/** What the empty message box says while Plan is on, and the mode of a thread not sent yet. */
+export { draftMode, useComposerHint } from "./adapters/plan";
+
 /** Below a plan in the conversation. */
 export { PlanFootnote as PlanCardExtras };
 

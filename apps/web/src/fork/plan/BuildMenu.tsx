@@ -69,7 +69,12 @@ export function BuildMenu(props: {
       <MenuPopup align="end" side="top">
         <MenuGroup>
           <MenuGroupLabel>Who builds</MenuGroupLabel>
-          <Choice builder={planner} detail="The planner" chosen={chosen} onChoose={choose} />
+          <Choice
+            builder={planner}
+            detail={`Planner · ${planner.account}`}
+            chosen={chosen}
+            onChoose={choose}
+          />
           {usual.isPlanner ? null : (
             <Choice
               builder={usual.builder}
@@ -78,6 +83,9 @@ export function BuildMenu(props: {
               onChoose={choose}
             />
           )}
+        </MenuGroup>
+        <MenuGroup>
+          <MenuGroupLabel>Another model</MenuGroupLabel>
           {groups.map(({ account, builders: models }) => (
             <MenuSub key={models[0]?.key ?? account}>
               <MenuSubTrigger>{account}</MenuSubTrigger>

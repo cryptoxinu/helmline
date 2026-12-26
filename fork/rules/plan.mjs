@@ -30,6 +30,15 @@ const PHONE_LOG = "apps/mobile/src/features/threads/thread-work-log.tsx";
 const PHONE_ASKED = "apps/mobile/src/features/threads/PendingUserInputCard.tsx";
 const PHONE_ASKED_IMPORT = 'import { AppText as Text } from "../../components/ui/AppText";\n';
 
+const INGEST = "apps/server/src/orchestration-v2/ProviderEventIngestor.ts";
+const INGEST_IMPORT = 'import { boundFileChangeForStorage } from "./WireProjection.ts";\n';
+const INGEST_PLAN = `              return [
+                yield* makeDomainEvent(input, {
+                  type: "plan.updated",
+`;
+const SEVERAL = "apps/web/src/components/chat/useMultipleModelSend.ts";
+const OUTBOX = "apps/mobile/src/state/thread-outbox-model.ts";
+
 const PINNED = "interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,\n";
 
 const settings = [
@@ -49,6 +58,35 @@ const settings = [
     `${HOSTS_CHANGE}  planPlanner: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   planBuilder: Schema.optionalKey(Schema.NullOr(ModelSelection)),
 `,
+  ),
+];
+
+const server = [
+  anchored(
+    "plan-replaces-import",
+    INGEST,
+    INGEST_IMPORT,
+    `${INGEST_IMPORT}import { recordReplaced } from "../fork/plan/adapters/replaced.ts";\n`,
+  ),
+  anchored(
+    "plan-replaces",
+    INGEST,
+    INGEST_PLAN,
+    INGEST_PLAN.replace(
+      "return [\n",
+      `return [
+                ...(yield* recordReplaced(projections.getThreadRecords, plan, (older) =>
+                  makeDomainEvent(input, {
+                    type: "plan.updated",
+                    threadId: older.threadId,
+                    payload: older,
+                    runId: older.runId,
+                    nodeId: older.nodeId,
+                    occurredAt,
+                  }),
+                )),
+`,
+    ),
   ),
 ];
 
@@ -77,6 +115,20 @@ const mac = [
     SEND,
     "          interactionMode: DEFAULT_INTERACTION_MODE,\n          dispatchMode: turnDispatchMode,",
     "          interactionMode: activeThread.interactionMode,\n          dispatchMode: turnDispatchMode,",
+  ),
+  // One message to several models at once: each of them plans.
+  anchored(
+    "plan-several-models-import",
+    SEVERAL,
+    'import { DEFAULT_INTERACTION_MODE } from "../../types";\n',
+    'import { draftMode } from "../../fork/compose";\n',
+  ),
+  anchored(
+    "plan-several-models",
+    SEVERAL,
+    "interactionMode: DEFAULT_INTERACTION_MODE,",
+    "interactionMode: draftMode(draftId),",
+    2,
   ),
   // A new thread that is opened beside a planning one builds.
   anchored(
@@ -110,7 +162,25 @@ const mac = [
     "plan-bar-import",
     COMPOSER,
     READ_ALOUD_IMPORT,
-    `${READ_ALOUD_IMPORT}import { ComposerTopExtras } from "../../fork/compose";\n`,
+    `${READ_ALOUD_IMPORT}import { ComposerTopExtras, useComposerHint } from "../../fork/compose";\n`,
+  ),
+  // Where the usual words would stand, and after a suggested prompt.
+  anchored(
+    "plan-hint",
+    COMPOSER,
+    "  // Offered only where the default placeholder would show",
+    `  const composerHint = useComposerHint({
+    threadRef: routeThreadRef,
+    draftId: routeKind === "draft" ? draftId : null,
+    selection: selectedModelSelection,
+  });
+  // Offered only where the default placeholder would show`,
+  ),
+  anchored(
+    "plan-hint-shown",
+    COMPOSER,
+    ": (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))",
+    ": (offeredPromptSuggestion ?? composerHint ?? m(DEFAULT_COMPOSER_PLACEHOLDER))",
   ),
   anchored(
     "plan-bar",
@@ -220,6 +290,20 @@ const phone = [
     `      runtimeMode: thread.runtimeMode,\n      ${PINNED}`,
     "      runtimeMode: thread.runtimeMode,\n",
   ),
+  // Plan stays on for an agent that cannot plan; the server says so, and nothing is built unasked.
+  anchored(
+    "plan-phone-never-dropped",
+    OUTBOX,
+    /interactionMode: resolveProviderInteractionMode\(\n\s*provider,\n\s*(message\.interactionMode \?\? thread\.interactionMode),\n\s*\),/,
+    "interactionMode: $1,",
+  ),
+  anchored(
+    "plan-phone-never-dropped-function",
+    OUTBOX,
+    /^\/\/ Providers without a Build\/Plan toggle[^\n]*\nfunction resolveProviderInteractionMode\([\s\S]*?^\}\n\n/m,
+    "",
+  ),
+  anchored("plan-phone-never-dropped-import", OUTBOX, "  DEFAULT_PROVIDER_INTERACTION_MODE,\n", ""),
   anchored("plan-phone-mode-import", PHONE_STATE, "  DEFAULT_PROVIDER_INTERACTION_MODE,\n", ""),
   anchored(
     "plan-phone-new-task",
@@ -231,7 +315,15 @@ const phone = [
     "plan-phone-import",
     PHONE_COMPOSER,
     PHONE_IMPORT,
-    `import { ComposerLeadingExtras, ComposerTopExtras } from "../../fork/compose";\n${PHONE_IMPORT}`,
+    `import { ComposerLeadingExtras, ComposerTopExtras, useComposerHint } from "../../fork/compose";\n${PHONE_IMPORT}`,
+  ),
+  anchored(
+    "plan-phone-hint",
+    PHONE_COMPOSER,
+    "  const editorPlaceholder = offeredPromptSuggestion ?? props.placeholder;\n",
+    `  const composerHint = useComposerHint(props.selectedThread, props.isDraft ? composerDraftKey : null);
+  const editorPlaceholder = offeredPromptSuggestion ?? composerHint ?? props.placeholder;
+`,
   ),
   anchored(
     "plan-phone-button",
@@ -254,4 +346,12 @@ const phone = [
   ),
 ];
 
-export const edits = [...settings, ...mac, ...macReading, ...macSidebar, ...phone, ...phoneReading];
+export const edits = [
+  ...settings,
+  ...server,
+  ...mac,
+  ...macReading,
+  ...macSidebar,
+  ...phone,
+  ...phoneReading,
+];

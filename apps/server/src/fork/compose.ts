@@ -1,6 +1,8 @@
 // Everything we add to the server. Take a line out and that feature is gone.
 import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as Auto from "./autopilot/adapters/autoRouting.ts";
 import * as Autopilot from "./autopilot/adapters/orchestrator.ts";
 import { makeSweep } from "./autopilot/sweep.ts";
 import * as Backup from "./backup/adapters/files.ts";
@@ -13,6 +15,7 @@ import { makeKeeper as makeDrives } from "./drive/keeper.ts";
 import * as Internet from "./internet/adapters/tailscale.ts";
 import * as guard from "./internet/guard.ts";
 import { makeKeeper } from "./internet/keeper.ts";
+import { launchesThatPlan, threadsThatPlan } from "./plan/adapters/canPlan.ts";
 import * as Priority from "./priority/adapters/mac.ts";
 import { makeCards } from "./push/cards.ts";
 import * as Push from "./push/adapters/server.ts";
@@ -48,11 +51,11 @@ export const copyBeforeUpgrade = Backup.makePort.pipe(Effect.flatMap(backup.copy
 
 /** "Claude Auto" among the accounts a phone or the Mac offers, and a real one in its place. */
 export { withAuto } from "./autopilot/adapters/autoEntry.ts";
-export {
-  importsWithAuto,
-  launchesWithAuto,
-  threadsWithAuto,
-} from "./autopilot/adapters/autoRouting.ts";
+export { importsWithAuto } from "./autopilot/adapters/autoRouting.ts";
+
+/** Thread commands with "Auto" for an account, and with Plan kept by agents that cannot plan. */
+export const threadsWithAuto = flow(threadsThatPlan, Auto.threadsWithAuto);
+export const launchesWithAuto = flow(launchesThatPlan, Auto.launchesWithAuto);
 
 /** Sees every request before upstream's routes do. */
 export const layerGuard = layerDoor(guard);

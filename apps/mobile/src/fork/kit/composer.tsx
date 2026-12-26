@@ -7,7 +7,7 @@ type Icon = ComponentProps<typeof SymbolView>["name"];
 
 export const PLAN_ICON: Icon = { ios: "checklist", android: "visibility" };
 
-/** A round switch in the message box, filled while it is on. */
+/** A round switch in the message box, tinted while it is on. */
 export function RoundSwitch(props: {
   readonly icon: Icon;
   readonly label: string;
@@ -29,12 +29,12 @@ export function RoundSwitch(props: {
       className={`size-[44px] shrink-0 items-center justify-center active:opacity-70 ${props.isDim ? "opacity-45" : ""}`}
     >
       <View
-        className={`size-[32px] items-center justify-center rounded-full ${on ? "bg-prominent-action" : ""}`}
+        className={`size-[32px] items-center justify-center rounded-full ${on ? "bg-sky-500/20" : ""}`}
       >
         <SymbolView
           name={props.icon}
           size={props.isLarge ? 21 : 17}
-          tintColorClassName={on ? "accent-prominent-action-foreground" : "accent-icon"}
+          tintColorClassName={on ? "accent-sky-600" : "accent-icon"}
           type="monochrome"
         />
       </View>

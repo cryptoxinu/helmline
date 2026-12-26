@@ -9,10 +9,11 @@ import { Sheet } from "../kit/Sheet";
 /** Part of a plan now. The plan stays open for the rest. */
 export function BuildSteps(props: {
   readonly steps: ReadonlyArray<Step>;
+  readonly disabled: boolean;
   readonly onClose: () => void;
   readonly onBuild: (steps: ReadonlyArray<Step>) => void;
 }) {
-  const { steps, onClose, onBuild } = props;
+  const { steps, disabled, onClose, onBuild } = props;
   const [picked, setPicked] = useState<ReadonlySet<Step>>(new Set());
   const pick = (step: Step, isPicked: boolean) => {
     const next = new Set(picked);
@@ -28,14 +29,14 @@ export function BuildSteps(props: {
         <Button
           fullWidth
           tone="contrast"
-          disabled={picked.size === 0}
+          disabled={disabled || picked.size === 0}
           label={picked.size === 1 ? "Build 1 step" : `Build ${picked.size} steps`}
           onPress={() => onBuild(steps.filter((step) => picked.has(step)))}
         />
       }
     >
       <Text className="px-1 pb-3 text-sm text-foreground-muted">
-        The plan stays open. Turn Plan on again to build the rest.
+        The plan stays open for the rest.
       </Text>
       <Card>
         {steps.map((step) => (

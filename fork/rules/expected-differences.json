@@ -111,6 +111,48 @@
       "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
       "test": "AnalyticsService waits for the desktop shell and honors an opt-out it brings (cached undefined)",
       "why": "usage data is never sent, whatever a setting says"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/cloud/relayTracing.test.ts",
+      "test": "reports the server's relay tracing policy to clients",
+      "why": "usage data is off here; upstream has it on from the start"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/serverSettings.test.ts",
+      "test": "server settings reads telemetry as off from a settings file that exists but cannot be read",
+      "why": "usage data is off here; upstream has it on from the start"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/desktop/src/ipc/methods/window.test.ts",
+      "test": "installRelayTelemetryEnabled reads the desktop host opt-out before returning the renderer policy",
+      "why": "usage data is off here; upstream has it on from the start"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/desktop/src/ipc/methods/window.test.ts",
+      "test": "installRelayTelemetryEnabled turns relay tracing off when the managed policy turns telemetry off",
+      "why": "usage data is off here; upstream has it on from the start"
+    },
+    {
+      "kind": "failed",
+      "file": "packages/shared/src/otelEnvironment.test.ts",
+      "test": "isRelayTracingEnabled turns off for DO_NOT_TRACK, even when Helmline telemetry is on",
+      "why": "usage data is off here; upstream has it on from the start"
+    },
+    {
+      "kind": "failed",
+      "file": "packages/shared/src/otelEnvironment.test.ts",
+      "test": "isRelayTracingEnabled defaults on and respects the T3CODE SDK override of the standard kill switch",
+      "why": "usage data is off here; upstream has it on from the start"
+    },
+    {
+      "kind": "failed",
+      "file": "packages/shared/src/otelEnvironment.test.ts",
+      "test": "resolveTelemetryStatus uses the saved choice, with Minimal as the default",
+      "why": "usage data is off here; upstream has it on from the start"
     }
   ]
 }

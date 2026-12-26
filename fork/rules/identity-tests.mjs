@@ -78,4 +78,32 @@ export const edits = (n) => [
     `$1 npx ${n.cli} browser setup`,
     2,
   ),
+  anchored(
+    "test-branch-name",
+    "apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
+    /"t3(?=\/expired-sessions)/g,
+    `"${n.cli}`,
+    2,
+  ),
+  anchored(
+    "test-install-binary",
+    "scripts/install.test.ts",
+    `"install.sh" ? "t3" :`,
+    `"install.sh" ? "${n.cli}" :`,
+  ),
+  // Both are about a folder with a space in it, which our name has not.
+  ...["DesktopLinuxUrlHandler", "DesktopPreReadyPlatform"].map((name) =>
+    anchored(
+      `test-spaced-folder-${name}`,
+      `apps/desktop/src/app/${name}.test.ts`,
+      "/opt/T3 Code (Beta)/",
+      `/opt/${n.name} Beta/`,
+    ),
+  ),
+  anchored(
+    "test-longest-words",
+    "apps/server/src/speech/customWords.test.ts",
+    `correct(["T3", "T3 Code"], "t 3 codex")).toBe("T3 codex")`,
+    `correct(["R2", "R2 Code"], "r 2 codex")).toBe("R2 codex")`,
+  ),
 ];

@@ -1,0 +1,12 @@
+<!-- The Helmline mark, full bleed, so it renders as large as other apps' status bar icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <group android:translateX="-2.5" android:translateY="-6">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M15.53 44A7 7 0 0 1 29.53 44V86.96A7 7 0 0 1 15.53 86.96ZM95.92 44A7 7 0 0 1 109.92 44V86.96A7 7 0 0 1 95.92 86.96ZM22.53 68C52.77 68 72.68 50 102.92 50V63C72.68 63 52.77 81 22.53 81Z" />
+    </group>
+</vector>

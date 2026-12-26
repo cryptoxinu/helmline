@@ -325,3 +325,13 @@ test("scratch files are gone after a failure half way", async (t) => {
     else process.env.TMPDIR = previous;
   }
 });
+
+test("the formatter's settings are upstream's", () => {
+  const code = fs.readFileSync(
+    path.resolve(import.meta.dirname, "../../../vite.config.ts"),
+    "utf8",
+  );
+  const block = code.match(/^ {2}fmt: \{\n[^]*?^ {2}\},\n/m)[0].replace(/^\s*\/\/.*$/gm, "");
+  const plain = (text) => text.replace(/["\s]/g, "").replace(/,(?=[\]}]|$)/g, "");
+  assert.equal(plain(block), `fmt:${plain(JSON.stringify(fixture.formatter.config))}`);
+});

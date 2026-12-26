@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 import { formatRecord } from "../tests/commands.mjs";
@@ -93,4 +94,14 @@ test("a record that was read back is written as it was", () => {
     },
   });
   assert.equal(formatRecord(JSON.parse(written)), written);
+});
+
+test("upstream's records are written as the format check wants them", () => {
+  const folder = path.resolve(import.meta.dirname, "../../reports");
+  const records = fs.readdirSync(folder).filter((name) => name.startsWith("baseline-"));
+  assert.ok(records.length > 0);
+  for (const name of records) {
+    const text = fs.readFileSync(path.join(folder, name), "utf8");
+    assert.equal(formatRecord(JSON.parse(text)), text, name);
+  }
 });

@@ -12,16 +12,26 @@ const REPORTS = "fork/reports";
 
 const total = (files, count) => Object.values(files).reduce((sum, file) => sum + count(file), 0);
 
-/** One line per test file, so that a later change shows as one line. What is zero is left out. */
+const WIDTH = 100;
+
+/** One test file, on one line when it fits, as the formatter that checks this repository writes it. */
+function formatFile(file, { ran, skipped = 0, failed = [] }) {
+  const name = JSON.stringify(file);
+  const parts = [`"ran": ${ran}`];
+  if (skipped > 0) parts.push(`"skipped": ${skipped}`);
+  const names = failed.map((test) => JSON.stringify(test));
+  const flat = `"failed": [${names.join(", ")}]`;
+  const line = `    ${name}: { ${[...parts, ...(names.length > 0 ? [flat] : [])].join(", ")} }`;
+  // The comma behind it counts too.
+  if (line.length < WIDTH) return line;
+  const list = `"failed": [\n        ${names.join(",\n        ")}\n      ]`;
+  if (names.length > 0) parts.push(flat.length + 6 <= WIDTH ? flat : list);
+  return `    ${name}: {\n      ${parts.join(",\n      ")}\n    }`;
+}
+
+/** One line for most test files, so that a later change shows as one line. What is zero is left out. */
 export function formatRecord({ commit, platform, files }) {
-  const lines = Object.entries(files).map(([file, { ran, skipped = 0, failed = [] }]) => {
-    const value = {
-      ran,
-      ...(skipped > 0 && { skipped }),
-      ...(failed.length > 0 && { failed }),
-    };
-    return `    ${JSON.stringify(file)}: ${JSON.stringify(value)}`;
-  });
+  const lines = Object.entries(files).map(([file, result]) => formatFile(file, result));
   return `{\n  "commit": ${JSON.stringify(commit)},\n  "platform": ${JSON.stringify(platform)},\n  "files": {\n${lines.join(",\n")}\n  }\n}\n`;
 }
 

@@ -28,15 +28,16 @@ Apple gets a thread's name only when the agent or you gave it. Until then the ap
 
 Helmline is made from T3 Code, which does more. The rules that change it are in `fork/rules/`; an update from upstream stops when one of them no longer fits.
 
-| In upstream                                          | Here                                                                               | Rule                                                                      |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Product usage data is sent, on by default            | Off, no address, no key, and without a key nothing is sent whatever a setting says | `telemetry-off`, `telemetry-key`, `telemetry-host`, `telemetry-needs-key` |
-| Phone crash reports and connection traces            | No address                                                                         | `phone-traces`                                                            |
-| Phone code updates over the air                      | Off, no address                                                                    | `phone-updates-off`, `phone-updates-url`                                  |
-| A hosted relay and sign-in                           | No relay address and no sign-in key, so those screens stay hidden                  | `env-relay`, `env-sign-in-key`, `nitro-sign-in-key`                       |
-| The model list is fetched from upstream's repository | It is fetched from this project's                                                  | `model-list-ours`                                                         |
-| Google is asked for the icon of every linked site    | The site itself is asked                                                           | `link-icon`                                                               |
-| New versions are looked up on npm                    | Not looked up; nobody of ours publishes there                                      | `no-npm-lookup`, `no-npm-advice`                                          |
-| Install, download and legal links lead to upstream   | They lead to this project                                                          | `links.mjs`                                                               |
+| In upstream                                                                       | Here                                                                            | Rule                                                      |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Product usage data is sent, on by default                                         | Off, no address, and without an address nothing is sent whatever a setting says | `telemetry-off`, `telemetry-host`, `telemetry-needs-host` |
+| Phone crash reports and connection traces                                         | No address                                                                      | `phone-traces`                                            |
+| Phone code updates over the air                                                   | Off, no address                                                                 | `phone-updates-off`, `phone-updates-url`                  |
+| A hosted relay and sign-in                                                        | No relay address and no sign-in key, so those screens stay hidden               | `env-relay`, `env-sign-in-key`, `nitro-sign-in-key`       |
+| The model list is fetched from upstream's repository                              | It is fetched from this project's                                               | `model-list-ours`                                         |
+| Google is asked for the icon of every linked site                                 | The site itself is asked                                                        | `link-icon`                                               |
+| The phone asks Apple's store for a newer version every hour, and you for a rating | Neither; the app is in no store                                                 | `no-store-lookup`, `no-rating`                            |
+| New versions are looked up on npm                                                 | Not looked up; nobody of ours publishes there                                   | `no-npm-lookup`, `no-npm-advice`                          |
+| Install, download and legal links lead to upstream                                | They lead to this project                                                       | `links.mjs`                                               |
 
 If you set `HELMLINE_OTLP_*` or the standard `OTEL_*` variables, the app sends its own traces to the address you gave. That is for people who debug it.

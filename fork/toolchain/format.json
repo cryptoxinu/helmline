@@ -21,10 +21,6 @@
     "toml"
   ],
   "config": {
-    "sortPackageJson": {},
-    "overrides": [
-      { "files": [".devcontainer/devcontainer.json"], "options": { "trailingComma": "none" } }
-    ],
     "ignorePatterns": [
       ".repos/**",
       "infra/task-cache/vendor/**",
@@ -48,6 +44,14 @@
       "apps/mobile-nitro/Modules/T3Highlights/lexer/Vendor/**",
       "apps/mobile-nitro/Modules/T3Highlights/lexer/generated/**",
       "*.icon/**"
+    ],
+    "sortPackageJson": {},
+    "overrides": [
+      { "files": [".devcontainer/devcontainer.json"], "options": { "trailingComma": "none" } },
+      {
+        "files": ["apps/*/src/i18n/translations/*.json"],
+        "options": { "printWidth": 320, "objectWrap": "collapse" }
+      }
     ]
   }
 }

@@ -7563,7 +7563,10 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           }
           planState.latest = plan;
           plans.set(update.nativePlanId, planState);
-          const completed = plan.status === "completed" || plan.status === "superseded";
+          const completed =
+            plan.status === "completed" ||
+            plan.status === "superseded" ||
+            plan.kind === "proposed_plan";
           const nodeKind = plan.kind === "todo_list" ? "todo_list" : "plan";
           yield* emitProviderEvent({
             type: "node.updated",
@@ -7600,7 +7603,12 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
               nativeItemRef,
               parentItemId: null,
               ordinal: origin.ordinal,
-              status: completed ? "completed" : "running",
+              status:
+                plan.kind === "proposed_plan" && plan.status === "superseded"
+                  ? "cancelled"
+                  : completed
+                    ? "completed"
+                    : "running",
               title: null,
               startedAt: planState.startedAt,
               completedAt: completed ? now : null,

@@ -44,7 +44,8 @@ import { makeProviderFailureTurnItem } from "@t3tools/provider-core/server/failu
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import { stripUnservedToolOutputImageBytes } from "./toolOutputImageBytes.ts";
 import { boundFileChangeForStorage } from "./WireProjection.ts";
-import { recordReplaced, stillBuilt } from "../fork/plan/adapters/replaced.ts";
+import { recordPart } from "../fork/plan/adapters/builtParts.ts";
+import { keepBuilt, type ProposedPlan, recordWritten } from "../fork/plan/adapters/replaced.ts";
 
 export class ProviderEventNormalizeError extends Schema.TaggedError<ProviderEventNormalizeError>()(
   "ProviderEventNormalizeError",
@@ -606,6 +607,15 @@ export const layer: Layer.Layer<
       return events;
     });
 
+    const planEvent = (input: ProviderEventIngestInput) => (plan: ProposedPlan) =>
+      makeDomainEvent(input, {
+        type: "plan.updated",
+        threadId: plan.threadId,
+        payload: plan,
+        runId: plan.runId,
+        nodeId: plan.nodeId,
+      });
+
     const normalize: (
       input: ProviderEventIngestInput,
       compareAtCommit?: boolean,
@@ -755,17 +765,10 @@ export const layer: Layer.Layer<
               ];
             case "turn_item.updated":
               return [
-                ...(yield* recordReplaced(
+                ...(yield* recordWritten(
                   projections.getThreadRecords,
                   input.event.turnItem,
-                  (older) =>
-                    makeDomainEvent(input, {
-                      type: "plan.updated",
-                      threadId: older.threadId,
-                      payload: older,
-                      runId: older.runId,
-                      nodeId: older.nodeId,
-                    }),
+                  planEvent(input),
                 )),
                 yield* makeDomainEvent(input, {
                   type: "turn-item.updated",
@@ -803,7 +806,7 @@ export const layer: Layer.Layer<
                       ),
                       ...(input.runId === undefined ? {} : { reportedByRunId: input.runId }),
                     }
-                  : yield* stillBuilt(projections.getPlan, plan);
+                  : yield* keepBuilt(projections.getPlan, plan);
               return [
                 yield* makeDomainEvent(input, {
                   type: "plan.updated",
@@ -862,6 +865,11 @@ export const layer: Layer.Layer<
                   input.event.retainedRuntimeRequestIds,
                 )),
                 ...(yield* endRootProviderTurn(input, input.event)),
+                ...(yield* recordPart(
+                  projections,
+                  { threadId: input.threadId, runId: input.runId, status: input.event.status },
+                  planEvent(input),
+                )),
               ];
               if (input.event.status !== "failed") {
                 return ended;

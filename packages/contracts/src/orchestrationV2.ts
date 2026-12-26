@@ -1794,6 +1794,10 @@ export const OrchestrationV2PlanArtifact = Schema.Union([
     ...OrchestrationV2PlanArtifactBaseFields,
     kind: Schema.Literal("proposed_plan"),
     markdown: Schema.String,
+    /** Helmline: the steps that were built on their own, and by which turn. */
+    builtParts: Schema.optional(
+      Schema.Array(Schema.Struct({ runId: RunId, steps: Schema.Array(Schema.String) })),
+    ),
   }),
   Schema.Struct({
     ...OrchestrationV2PlanArtifactBaseFields,

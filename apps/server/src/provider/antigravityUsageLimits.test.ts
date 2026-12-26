@@ -47,6 +47,13 @@ const USAGE_OUTPUT = {
               remaining_fraction: 1,
               reset_time: "1970-01-01T00:00:00Z",
             },
+            {
+              id: "3p-weekly",
+              name: "Weekly Limit Remaining",
+              window: "weekly",
+              disabled: true,
+              remaining_fraction: 0.93,
+            },
           ],
         },
       ],

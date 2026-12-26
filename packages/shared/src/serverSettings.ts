@@ -620,6 +620,8 @@ export function applyServerSettingsPatch(
     ...(patch.providerInstances !== undefined
       ? { providerInstances: patch.providerInstances }
       : {}),
+    ...(patch.planPlanner === undefined ? {} : { planPlanner: patch.planPlanner }),
+    ...(patch.planBuilder === undefined ? {} : { planBuilder: patch.planBuilder }),
     // A set layout replaces the old one whole, so `{}` restores the stock layout.
     ...(patch.defaultSidebarRowLayout !== undefined
       ? { defaultSidebarRowLayout: patch.defaultSidebarRowLayout }

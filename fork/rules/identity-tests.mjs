@@ -7,7 +7,7 @@ const halves = (word) => `${word.slice(0, word.length / 2)} ${word.slice(word.le
 
 const FILESYSTEM = "packages/client-runtime/src/state/filesystem.test.ts";
 
-export const edits = (n) => [
+const spellings = (n) => [
   // The folder name leaves less room for the rest of a socket's path.
   anchored(
     "test-socket-length",
@@ -78,12 +78,16 @@ export const edits = (n) => [
     `$1 npx ${n.cli} browser setup`,
     2,
   ),
+];
+
+/** Texts that upstream's tests got with v0.1.18. */
+const newer = (n) => [
   anchored(
     "test-branch-name",
     "apps/server/src/orchestration-v2/ThreadLaunchService.test.ts",
-    /"t3(?=\/expired-sessions)/g,
+    /"t3(?=\/(?:expired-sessions|session-length))/g,
     `"${n.cli}`,
-    2,
+    3,
   ),
   anchored(
     "test-install-binary",
@@ -107,3 +111,5 @@ export const edits = (n) => [
     `correct(["R2", "R2 Code"], "r 2 codex")).toBe("R2 codex")`,
   ),
 ];
+
+export const edits = (n) => [...spellings(n), ...newer(n)];

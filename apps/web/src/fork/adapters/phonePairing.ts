@@ -1,6 +1,13 @@
 // Makes the code that pairs a phone with this Mac, and hears when a phone has used it.
-import { isTailscaleHttpsEndpoint, resolveDirectPairingUrl } from "@t3tools/client-runtime/environment-access";
-import { AuthAccessReadScope, AuthAccessWriteScope, AuthStandardClientScopes } from "@t3tools/contracts/auth";
+import {
+  isTailscaleHttpsEndpoint,
+  resolveDirectPairingUrl,
+} from "@t3tools/client-runtime/environment-access";
+import {
+  AuthAccessReadScope,
+  AuthAccessWriteScope,
+  AuthStandardClientScopes,
+} from "@t3tools/contracts/auth";
 import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
 import { buildPairingAppLink } from "@t3tools/shared/remote";
 import * as DateTime from "effect/DateTime";

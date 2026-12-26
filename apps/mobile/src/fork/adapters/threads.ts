@@ -4,7 +4,7 @@ import { agentStates, time, type Thread } from "@t3tools/fork-core/adapters/thre
 import { askInWords, type AgentState, type Ask } from "@t3tools/fork-core/threads";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import type { ComponentProps } from "react";
 
 import { useThreadListNow } from "../../features/threads/use-thread-list-now";

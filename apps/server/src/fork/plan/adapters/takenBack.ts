@@ -1,7 +1,10 @@
 // A thread that is taken back to an earlier turn. Upstream drops the plans of the turns that go; here the plans that
 // stay become what they were: the one before is the plan again, and what was built and taken back is not built.
 import type { RunId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2Run, OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import type {
+  OrchestrationV2Run,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import type { Plan, ProposedPlan } from "./replaced.ts";
 
 export interface Thread {

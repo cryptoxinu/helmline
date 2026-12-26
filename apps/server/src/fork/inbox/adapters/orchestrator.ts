@@ -1,7 +1,11 @@
 // The inbox on upstream's thread store, queue and scheduler.
 import { CommandId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { OrchestrationV2ConversationMessage, OrchestrationV2DomainEvent, OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import type {
+  OrchestrationV2ConversationMessage,
+  OrchestrationV2DomainEvent,
+  OrchestrationV2Run,
+} from "@t3tools/contracts/orchestrationV2";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

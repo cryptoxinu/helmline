@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 import type { Answer } from "./contract.ts";
 import { makeKeeper } from "./keeper.ts";
 import { DriveError } from "./port.ts";

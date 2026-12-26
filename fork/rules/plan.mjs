@@ -321,6 +321,58 @@ const phone = [
   ),
 ];
 
+// Building in a new thread makes the thread first, so that the turn can say which plan it builds. Upstream makes one
+// only with a first message, which cannot say it, and took this command out of its apps; the server still knows it.
+const COMMANDS = "packages/client-runtime/src/operations/commands.ts";
+const THREAD_COMMANDS = "packages/client-runtime/src/state/threadCommands.ts";
+const newThread = [
+  anchored(
+    "plan-new-thread",
+    COMMANDS,
+    'export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(function* (\n',
+    `export interface CreateThreadInput extends CommandMetadata {
+  readonly threadId: ThreadId;
+  readonly projectId: ProjectId;
+  readonly title: string;
+  readonly modelSelection: ModelSelection;
+  readonly runtimeMode: RuntimeMode;
+  readonly interactionMode: ProviderInteractionMode;
+  readonly branch: string | null;
+  readonly worktreePath: string | null;
+}
+
+export const createThread = Effect.fn("EnvironmentCommands.createThread")(function* ({
+  creationSource = "web",
+  createdAt: _createdAt,
+  ...input
+}: CreateThreadInput) {
+  const commandId = yield* allocateCommandId(input);
+  return yield* dispatch({
+    ...input,
+    type: "thread.create",
+    commandId,
+    createdBy: "user",
+    creationSource,
+  });
+});
+
+export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(function* (
+`,
+  ),
+  anchored(
+    "plan-new-thread-import",
+    THREAD_COMMANDS,
+    "  closeGuestShare,\n",
+    "  closeGuestShare,\n  createThread,\n",
+  ),
+  anchored(
+    "plan-new-thread-command",
+    THREAD_COMMANDS,
+    '    delete: threadCommand("delete", deleteThread),\n',
+    '    create: threadCommand("create", createThread),\n    delete: threadCommand("delete", deleteThread),\n',
+  ),
+];
+
 export const edits = [
   ...settings,
   ...serverEdits,
@@ -329,4 +381,5 @@ export const edits = [
   ...macSidebar,
   ...phone,
   ...phoneReading,
+  ...newThread,
 ];

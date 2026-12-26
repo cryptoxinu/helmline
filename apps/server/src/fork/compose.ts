@@ -1,6 +1,6 @@
 // Everything we add to the server. Take a line out and that feature is gone.
 import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
+import * as Function from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Auto from "./autopilot/adapters/autoRouting.ts";
 import * as Autopilot from "./autopilot/adapters/orchestrator.ts";
@@ -51,8 +51,8 @@ export { withAuto } from "./autopilot/adapters/autoEntry.ts";
 export { importsWithAuto } from "./autopilot/adapters/autoRouting.ts";
 
 /** Thread commands with "Auto" for an account, and with Plan kept by agents that cannot plan. */
-export const threadsWithAuto = flow(threadsThatPlan, Auto.threadsWithAuto);
-export const launchesWithAuto = flow(launchesThatPlan, Auto.launchesWithAuto);
+export const threadsWithAuto = Function.flow(threadsThatPlan, Auto.threadsWithAuto);
+export const launchesWithAuto = Function.flow(launchesThatPlan, Auto.launchesWithAuto);
 
 /** Sees every request before upstream's routes do. */
 export const layerGuard = layerDoor(guard);

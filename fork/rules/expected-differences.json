@@ -63,6 +63,54 @@
       "file": "apps/web/src/components/ChatMarkdown.browser.test.tsx",
       "test": "ChatMarkdown favicon privacy suppresses private link images while preserving public links across updates",
       "why": "loads the icon of example.com from the internet: Google, whom upstream asks, always has one, and the site itself, whom we ask, has none, so it fails when the answer is quick; packages/shared tests which addresses are private"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
+      "test": "AnalyticsService Minimal keeps only the listed fields and sends them in batches of one tier",
+      "why": "usage data is never sent, whatever a setting says"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
+      "test": "AnalyticsService another device's choice only lowers, and loses to a newer choice saved here",
+      "why": "usage data is never sent, whatever a setting says"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
+      "test": "AnalyticsService retries a failed batch, and drops one the endpoint rejects",
+      "why": "usage data is never sent, whatever a setting says"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
+      "test": "AnalyticsService sends feedback alone, without the install id or host context",
+      "why": "usage data is never sent, whatever a setting says"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
+      "test": "AnalyticsService turning telemetry on again observes connected clients afresh",
+      "why": "usage data is never sent, whatever a setting says"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
+      "test": "AnalyticsService waits for the desktop shell and honors an opt-out it brings (cached false)",
+      "why": "usage data is never sent, whatever a setting says"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
+      "test": "AnalyticsService waits for the desktop shell and honors an opt-out it brings (cached true)",
+      "why": "usage data is never sent, whatever a setting says"
+    },
+    {
+      "kind": "failed",
+      "file": "apps/server/src/telemetry/AnalyticsService.test.ts",
+      "test": "AnalyticsService waits for the desktop shell and honors an opt-out it brings (cached undefined)",
+      "why": "usage data is never sent, whatever a setting says"
     }
   ]
 }

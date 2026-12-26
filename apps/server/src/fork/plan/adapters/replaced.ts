@@ -1,7 +1,11 @@
 // A finished plan takes the place of the ones before it. Upstream leaves that to each agent, and only some do it, so
 // older plans stayed open and were offered for building.
 import type { PlanId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2AppThread, OrchestrationV2PlanArtifact, OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import type {
+  OrchestrationV2AppThread,
+  OrchestrationV2PlanArtifact,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 
 export type Plan = OrchestrationV2PlanArtifact;

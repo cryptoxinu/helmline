@@ -2,7 +2,7 @@ import { type Card, type CardPhase, makeCard } from "@t3tools/fork-core/card";
 import { assert, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 import { makeCards } from "./cards.ts";
 import type { Phone } from "./contract.ts";
 import { PushError } from "./port.ts";

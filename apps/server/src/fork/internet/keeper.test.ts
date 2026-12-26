@@ -2,7 +2,7 @@ import type { InternetAccess } from "@t3tools/fork-core/internet";
 import { assert, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 import { makeKeeper } from "./keeper.ts";
 import { type Door, InternetError } from "./port.ts";
 

@@ -3,7 +3,7 @@
 import { cardThread, makeCard, type Card, type CardThread } from "@t3tools/fork-core/card";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import type { LiveActivity } from "expo-widgets";
 import { useEffect } from "react";
 

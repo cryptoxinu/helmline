@@ -143,6 +143,12 @@ const store = () => [
     "",
   ),
   anchored(
+    "no-store-lookup-lint",
+    "packages/client-runtime/src/appStore.ts",
+    "effecttsgo/global-date, effecttsgo/global-fetch, effecttsgo/global-timers",
+    "effecttsgo/global-date, effecttsgo/global-timers",
+  ),
+  anchored(
     "no-rating",
     "apps/mobile/src/features/app-store/reviewPrompt.ts",
     "    if (await StoreReview.isAvailableAsync()) await StoreReview.requestReview();\n",
@@ -156,6 +162,12 @@ const store = () => [
   ),
   anchored("no-rating-row", ABOUT, /^ {6}<SettingsRow\n {8}icon="star"\n[^]*?^ {6}\/>\n/m, ""),
   anchored("no-rating-row-import", ABOUT, /^import \{ storeReviewUrl \} from [^\n]*\n/m, ""),
+  anchored(
+    "no-rating-row-opener",
+    ABOUT,
+    'import { tryOpenExternalUrl } from "../../lib/openExternalUrl";\n',
+    "",
+  ),
   anchored(
     "no-rating-row-platform",
     ABOUT,

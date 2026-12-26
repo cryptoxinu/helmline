@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 import type { Kind, Moment, Note, Phone, ThreadMoment } from "./contract.ts";
 import { PushError } from "./port.ts";
 import { makeWatch } from "./watch.ts";

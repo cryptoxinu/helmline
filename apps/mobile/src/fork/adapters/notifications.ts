@@ -2,7 +2,8 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { phoneChange, type PhoneEntry, type Phones } from "@t3tools/fork-core/phones";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { AsyncResult, type Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { useEffect } from "react";

@@ -1,13 +1,9 @@
 // Upstream's provider list as the accounts that autopilot chooses from.
-import {
-  isProviderAvailable,
-  type ModelSelection,
-  PROVIDER_DISPLAY_NAMES,
-  type ProjectId,
-  resolveProjectProviderInstanceEnabled,
-  type ServerProvider,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
+import { resolveProjectProviderInstanceEnabled, type ServerSettings } from "@t3tools/contracts/settings";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { MOVES_BETWEEN_ACCOUNTS } from "../capabilities/vendors.ts";
 import type { Account } from "../contract.ts";

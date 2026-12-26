@@ -1,11 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import {
-  NodeId,
-  type OrchestrationV2PlanArtifact,
-  PlanId,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+import { NodeId, PlanId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2PlanArtifact } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import { keepBuilt, type ProposedPlan, whenWritten } from "./replaced.ts";
 

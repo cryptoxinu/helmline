@@ -286,5 +286,7 @@ export const scope = {
     "apps/*/deps/**",
     "**/LICENSE*",
     "**/NOTICE*",
+    // One program in one line, written again from our own pages by `./fk regen --derived`.
+    "apps/mobile/src/features/wrapped/wrappedWebBundle.generated.json",
   ],
 };

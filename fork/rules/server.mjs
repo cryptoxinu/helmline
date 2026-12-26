@@ -7,6 +7,13 @@ const STEER_TEST = "apps/server/src/orchestration-v2/ProjectionControlReads.test
 const REPLAYS = "apps/server/testkit/ProviderReplayFixtures.ts";
 const STEERED = "apps/server/testkit/fixtures/message_steering";
 const START = "apps/desktop/src/backend/DesktopBackendConfiguration";
+const LAUNCH = "apps/server/src/serverStartup.ts";
+const LAUNCH_IMPORT = 'import * as ServerConfig from "./config.ts";\n';
+const LOCK =
+  "    const ownership = yield* ServerOwnership.acquireServerOwnership(config.serverRuntimeStatePath);\n";
+const CODEX = "apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts";
+const CODEX_IMPORT = 'import { ServerConfig } from "../../config.ts";\n';
+const STORE = "apps/server/src/orchestration-v2/ProjectionStore.ts";
 const after = (id, line, more) => anchored(id, SERVER, line, `${line}${more}`);
 
 export const edits = [
@@ -22,10 +29,42 @@ export const edits = [
     "  Layer.provide(ForkServer.layerGuard.pipe(Layer.provide(layerServerSettings))),\n",
   ),
   // After the lock on this home, before anything opens the database; see `fork/backup`.
-  after(
-    "backup-before-upgrade",
-    "    const ownership = yield* ServerOwnership.acquireServerOwnership(config.serverRuntimeStatePath);\n",
-    "    yield* ForkServer.copyBeforeUpgrade;\n",
+  anchored(
+    "backup-before-upgrade-import",
+    LAUNCH,
+    LAUNCH_IMPORT,
+    `${LAUNCH_IMPORT}import { copyBeforeUpgrade } from "./fork/composeStart.ts";\n`,
+  ),
+  anchored("backup-before-upgrade", LAUNCH, LOCK, `${LOCK}    yield* copyBeforeUpgrade;\n`),
+  // An alert waits for a thread's new name instead of saying the old one; see `fork/push`.
+  anchored(
+    "alert-names-type",
+    STORE,
+    '    | "runningSubagentCount"\n  >;\n\ntype ShellThreadRow',
+    '    | "runningSubagentCount"\n    | "titleRegeneration"\n  >;\n\ntype ShellThreadRow',
+  ),
+  anchored(
+    "alert-names",
+    STORE,
+    "              title: state.thread.title,\n              lineage: state.thread.lineage,\n",
+    `              title: state.thread.title,
+              titleRegeneration: state.thread.titleRegeneration ?? null,
+              lineage: state.thread.lineage,
+`,
+  ),
+  // Codex starts a tool's server at its first use only when nothing in its settings belongs to one thread. Upstream
+  // sees to that for the browsers; see `fork/tools` for Apple's tools, which are as heavy.
+  anchored(
+    "codex-tools-on-demand-import",
+    CODEX,
+    CODEX_IMPORT,
+    `${CODEX_IMPORT}import { startsOnDemand } from "../../fork/tools/contract.ts";\n`,
+  ),
+  anchored(
+    "codex-tools-on-demand",
+    CODEX,
+    "=>\n  Array.isArray(server.args) &&\n  BROWSER_MCP_START.test(",
+    "=>\n  startsOnDemand(server) ||\n  Array.isArray(server.args) &&\n  BROWSER_MCP_START.test(",
   ),
   // A message that reaches an agent in its work adds to the task; see `fork/inbox`.
   anchored(
@@ -104,8 +143,8 @@ export const edits = [
   anchored(
     "replay-steer-adds-pi-import",
     `${STEERED}/pi_output.ts`,
-    'import type { ProviderReplayTranscript } from "@t3tools/contracts";\n',
-    'import type { ProviderReplayTranscript } from "@t3tools/contracts";\nimport { steerText } from "@t3tools/fork-core/steer";\n',
+    'import type { ProviderReplayTranscript } from "@t3tools/contracts/orchestrationV2";\n',
+    'import type { ProviderReplayTranscript } from "@t3tools/contracts/orchestrationV2";\nimport { steerText } from "@t3tools/fork-core/steer";\n',
   ),
   anchored(
     "replay-steer-adds-pi",

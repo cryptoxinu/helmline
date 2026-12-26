@@ -1,10 +1,8 @@
 import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
-import {
-  type ModelSelection,
-  ProviderInstanceId,
-  type ServerConfig,
-  ThreadId,
-} from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import { expect, it } from "vite-plus/test";
 
 import { currentPlan, planBar } from "../plan.ts";

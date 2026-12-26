@@ -1,6 +1,6 @@
 // The switch on each Mac that lets this phone in from the internet, in that Mac's own settings.
 import { useAtomValue } from "@effect/atom-react";
-import { AuthAccessWriteScope } from "@t3tools/contracts";
+import { AuthAccessWriteScope } from "@t3tools/contracts/auth";
 import { type InternetAccess, isTailscaleAddress } from "@t3tools/fork-core/internet";
 import { useNowMinuteMs } from "../../lib/clock";
 import { connectedEnvironmentIdsAtom, environmentIdentitiesAtom } from "../../state/presentation";

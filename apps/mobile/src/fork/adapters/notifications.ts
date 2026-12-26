@@ -1,7 +1,7 @@
 // iOS's say on notifications, and this phone's entry in the settings of every connected Mac.
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { phoneChange, type PhoneEntry, type Phones } from "@t3tools/fork-core/phones";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { AsyncResult, type Atom } from "effect/reactivity";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";

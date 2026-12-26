@@ -12,7 +12,7 @@ const critical = (id, file, before, after, sites = 1) => ({
 /** For keys: the pattern says what is removed, so that upstream's value is not repeated here. */
 const pattern = (id, file, find, to) => ({ kind: "anchored", id, file, find, to, sites: 1 });
 
-const analytics = (n) => {
+const analytics = () => {
   const file = "apps/server/src/telemetry/AnalyticsService.ts";
   return [
     {
@@ -33,14 +33,11 @@ const analytics = (n) => {
         ),
       ],
     },
-    // The switch above was the only user of this import.
-    pattern("telemetry-import", file, "import { isCiEnvironment, ", "import { "),
-    pattern("telemetry-key", file, /Config\.withDefault\("phc_\w+"\)/, `Config.withDefault("")`),
     critical(
       "telemetry-host",
       file,
       `Config.withDefault("https://ingest.t3.codes")`,
-      `Config.withDefault("https://ingest.${n.domain}")`,
+      `Config.withDefault("")`,
     ),
   ];
 };

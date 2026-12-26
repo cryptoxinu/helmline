@@ -1,5 +1,5 @@
 // Build and "Send changes" on the phone, on upstream's commands.
-import { MessageId, ThreadId } from "@t3tools/contracts";
+import { MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   builderOf,
   type ModelBuilder,

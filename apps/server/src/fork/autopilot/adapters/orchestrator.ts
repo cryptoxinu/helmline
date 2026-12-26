@@ -1,5 +1,6 @@
 // Autopilot on upstream's orchestrator, provider list, settings and scheduler.
-import { CommandId, MessageId, type ModelSelection, RunId, ThreadId } from "@t3tools/contracts";
+import { CommandId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

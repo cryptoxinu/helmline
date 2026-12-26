@@ -1,13 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import {
-  CommandId,
-  MessageId,
-  PlanId,
-  ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ThreadId,
-} from "@t3tools/contracts";
+import { CommandId, MessageId, PlanId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { steerText } from "@t3tools/fork-core/steer";
 import type { ProviderAdapter } from "@t3tools/provider-core/server/ProviderAdapter";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";

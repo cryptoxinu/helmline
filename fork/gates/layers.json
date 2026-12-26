@@ -22,6 +22,7 @@
       "paths": [
         "packages/fork-server/src/compose.ts",
         "apps/server/src/fork/compose.ts",
+        "apps/server/src/fork/composeStart.ts",
         "apps/web/src/fork/compose.tsx",
         "apps/mobile/src/fork/compose.tsx",
         "apps/web/src/routes/**"

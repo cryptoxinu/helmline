@@ -1,6 +1,6 @@
 // Which steps of a plan were built on their own. It is kept with the plan, because a thread that is opened again loads
 // only its last turns, and the apps would take a half-built plan for a new one.
-import type { ThreadId, RunId } from "@t3tools/contracts";
+import type { ThreadId, RunId } from "@t3tools/contracts/baseSchemas";
 import { readOrder, resumed } from "@t3tools/fork-core/planBuild";
 import * as Effect from "effect/Effect";
 import type { ProjectionStoreV2 } from "../../../orchestration-v2/ProjectionStore.ts";

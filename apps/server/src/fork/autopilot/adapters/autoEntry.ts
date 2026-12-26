@@ -1,12 +1,9 @@
 // "Claude Auto": one more account in the list that phones and the Mac see. Only they see it. The
 // server puts a real account in its place before anything else looks; see `autoRouting.ts`.
-import {
-  ANY_ACCOUNT,
-  PROVIDER_DISPLAY_NAMES,
-  type ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import { type ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { ANY_ACCOUNT } from "@t3tools/contracts/settings";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";

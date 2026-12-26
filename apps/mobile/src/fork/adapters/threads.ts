@@ -3,7 +3,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { agentStates, time, type Thread } from "@t3tools/fork-core/adapters/threads";
 import { askInWords, type AgentState, type Ask } from "@t3tools/fork-core/threads";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Atom } from "effect/reactivity";
 import type { ComponentProps } from "react";
 

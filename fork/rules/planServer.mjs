@@ -17,7 +17,7 @@ const PLAN_FIELD = `    kind: Schema.Literal("proposed_plan"),
 const ROLLBACK = "apps/server/src/orchestration-v2/CheckpointRollbackService.ts";
 const ROLLBACK_IMPORT = 'import { ProjectionStoreV2 } from "./ProjectionStore.ts";\n';
 const ROLLBACK_RUNS =
-  "          for (const run of runsToRollback) {\n            const rootNode =\n";
+  "          const rootNodesById = new Map(freshContext.rootNodes.map((node) => [node.id, node]));\n";
 
 // Agents that speak ACP send a plan whole each time and never say that it is done; one they take back is no plan.
 const ACP = "packages/provider-acp/src/server/adapter.ts";
@@ -110,7 +110,7 @@ ${INGEST_NORMALIZE}`,
             ["plans", "runs", "turnItems"],
             { turnItemTypes: ["proposed_plan"] },
           );
-          const going = runsToRollback.map(({ id }) => id);
+          const going = freshContext.runsToRollback.map(({ id }) => id);
           for (const plan of whenTakenBack(planned, going)) {
             events.push(
               yield* makeEvent({

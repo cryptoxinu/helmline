@@ -9,13 +9,11 @@ const SETTINGS = "packages/contracts/src/settings.ts";
 const ENABLED = "export const resolveProjectProviderInstanceEnabled = (";
 
 const HANDOFF = "packages/client-runtime/src/handoff.ts";
-const HANDOFF_IMPORT = `} from "@t3tools/contracts";
-import {
-  DEFAULT_VARIANT_CHOICE_ID,`;
+const HANDOFF_IMPORT =
+  'import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";\n';
 
 const LIMITS = "packages/shared/src/usageLimits.ts";
-const LIMITS_IMPORT =
-  "import {\n  type EnvironmentId,\n  type ModelSelection,\n  type ServerSettings,\n";
+const LIMITS_IMPORT = "import {\n  type ServerSettings,\n  resolveProjectProviderInstanceEnabled,\n";
 
 const SOCKET_IMPORT = 'import { requestUrl } from "./requestUrl.ts";\n';
 const CATALOG_IMPORT = 'import { compareSemverVersions } from "@t3tools/shared/semver";\n';
@@ -25,18 +23,19 @@ const CLAUDE_TEST = "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.tes
 const CLAUDE_TEST_IMPORT = 'import * as Queue from "effect/Queue";\n';
 
 export const edits = [
-  // A project can take another GitHub login while its agents work. Upstream refuses every message to a Claude thread
-  // with commands in the background until they end; here the thread goes on, and its next process has the new login.
+  // A project can take another GitHub login while its agents work. Upstream lets a renewed login pass, but refuses every
+  // message to a Claude thread with commands in the background when the login is another one; here that thread goes on
+  // too, and its next process has the new login.
   anchored(
     "login-keeps-background-work",
     CLAUDE,
-    "            ...mcpOverrides,\n            environmentKey,\n          });",
+    "            ...mcpOverrides,\n            environmentKey: ProviderAdapter.runtimePolicyEnvironmentAccountKey(\n              turnInput.runtimePolicy,\n            ),\n          });",
     "            ...mcpOverrides,\n          });",
   ),
   anchored(
     "login-keeps-background-work-comment",
     CLAUDE,
-    "// A changed folder list alone must not end",
+    "// A changed folder list or a renewed token alone must not end",
     "// A changed folder list or login alone must not end",
   ),
   anchored(
@@ -113,7 +112,7 @@ ${ENABLED}`,
     "auto-is-no-move-import",
     HANDOFF,
     HANDOFF_IMPORT,
-    HANDOFF_IMPORT.replace("\n", '\nimport { ANY_ACCOUNT } from "@t3tools/contracts";\n'),
+    `${HANDOFF_IMPORT}import { ANY_ACCOUNT } from "@t3tools/contracts/settings";\n`,
   ),
   anchored(
     "auto-is-no-move",

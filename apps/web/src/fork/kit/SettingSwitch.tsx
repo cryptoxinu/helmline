@@ -1,4 +1,4 @@
-import type { ServerSettings } from "@t3tools/contracts";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import { ScopedSwitch } from "../../components/settings/ScopedSwitch";
 import { SettingsRow } from "../../components/settings/settingsLayout";
 import {

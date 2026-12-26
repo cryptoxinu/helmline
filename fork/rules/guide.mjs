@@ -63,7 +63,7 @@ export const literals = (n) => {
     { id: "guide-to-start", files: GUIDE, find: linkTo(["README"]), to: "](../README.md)", min: 0 },
     {
       id: "accounts-page",
-      files: ["apps/web/src/components/settings/MultipleAccountsNote.tsx"],
+      files: ["packages/client-runtime/src/newProvider.ts"],
       find: gone("faq\\.md#[\\w-]+"),
       to: `${page}#several-accounts`,
       min: 1,

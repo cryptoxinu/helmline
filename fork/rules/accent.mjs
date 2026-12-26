@@ -3,7 +3,7 @@
 import { anchored } from "./identity-edits.mjs";
 
 const PALETTES = "packages/shared/src/themePalettes.ts";
-const PAGES = "apps/desktop/src/window/DesktopFrontendPages.ts";
+const PAGES = "apps/desktop/src/window/frontend.css";
 const CSS = "apps/web/src/index.css";
 
 const INK = "#18181b";
@@ -81,8 +81,8 @@ export const edits = [
   anchored(
     "accent-pages-text",
     PAGES,
-    ".primary { background: var(--accent); color: white;",
-    ".primary { background: var(--accent); color: light-dark(white, #18181b);",
+    ".primary {\n  background: var(--accent);\n  color: white;",
+    ".primary {\n  background: var(--accent);\n  color: light-dark(white, #18181b);",
   ),
 ];
 

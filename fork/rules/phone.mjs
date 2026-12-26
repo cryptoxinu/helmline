@@ -6,12 +6,22 @@ const TAB_BAR = "apps/mobile/modules/t3-native-controls/ios/T3SidebarTabBarView.
 
 // The bar is drawn by iOS and holds its own names and pictures. Ours says what each tab is.
 const tabBar = [
-  anchored("tab-home", TAB_BAR, `"threads": "Chats"`, `"threads": "Home"`),
-  anchored("tab-accounts", TAB_BAR, `"usage": "Usage"`, `"usage": "Accounts"`),
   anchored("tab-home-icon", TAB_BAR, `"threads": "text.bubble"`, `"threads": "house"`),
   anchored("tab-home-chosen", TAB_BAR, `"text.bubble.fill"`, `"house.fill"`),
   anchored("tab-accounts-icon", TAB_BAR, `"chart.bar.xaxis"`, `"gauge.medium"`),
-  anchored("tab-titles", TAB_BAR, "UITabBarItem(title: nil,", "UITabBarItem(title: label,"),
+  anchored(
+    "tab-titles",
+    TAB_BAR,
+    "    didSet { itemsByTab.forEach { tab, item in item.accessibilityLabel = tabLabels[tab] } }\n",
+    `    didSet {
+      let ours = ["threads": "Home", "usage": "Accounts"]
+      itemsByTab.forEach { tab, item in
+        item.title = ours[tab] ?? tabLabels[tab]
+        item.accessibilityLabel = item.title
+      }
+    }
+`,
+  ),
 ];
 
 // The card that asks before an agent acts. What it wants to run matters most on it, and upstream
@@ -104,8 +114,27 @@ const macSettings = anchored(
 
 const SETTINGS = "apps/mobile/src/features/settings/SettingsRouteScreen.tsx";
 
+// The widget plugin would say `development` before the notification plugin has its turn.
+const alerts = anchored(
+  "alerts-of-a-release",
+  CONFIG,
+  '    entitlements: {\n      "keychain-access-groups"',
+  `    entitlements: {
+      "aps-environment": APP_VARIANT === "development" ? "development" : "production",
+      "keychain-access-groups"`,
+);
+
+const home = anchored(
+  "home-is-ours",
+  "apps/mobile/src/features/home/HomeRouteScreen.tsx",
+  'import { HomeScreen } from "./HomeScreen";\n',
+  'import { HomeScreen } from "../../fork/compose";\n',
+);
+
 export const edits = (n) => [
   macSettings,
+  alerts,
+  home,
   // Three buttons beside a thread's name leave room for one word of it.
   anchored(
     "thread-terminal-in-menu",
@@ -128,9 +157,9 @@ export const edits = (n) => [
   anchored(
     "settings-notifications",
     SETTINGS,
-    "connections={[environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length)]}",
-    `connections={[
-        environmentsRow(gt\`Environments\`, Object.keys(savedConnectionsById).length),
+    `        accessRow(gt\`Sharing & access\`, Object.keys(savedConnectionsById).length),
+      ]}`,
+    `        accessRow(gt\`Sharing & access\`, Object.keys(savedConnectionsById).length),
         {
           id: "SettingsNotifications",
           icon: "bell.badge",

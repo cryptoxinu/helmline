@@ -1,6 +1,6 @@
 // What a thread is called outside this Mac. Until its agent names it, and also when that failed, a
 // thread is called after the person's message, and messages stay here.
-import type { ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import * as Effect from "effect/Effect";

@@ -1,5 +1,6 @@
 // The switch that opens this Mac to the internet, in the settings of the Mac it is about.
-import type { EnvironmentId, ServerSettings } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import type { InternetAccess } from "@t3tools/fork-core/internet";
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
 

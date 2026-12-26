@@ -1,5 +1,6 @@
-import type { ModelSelection } from "@t3tools/contracts";
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { NO_WORK, type PlanFacts, planVersions } from "@t3tools/fork-core/plan";
 import { buildWith, NO_EXTRAS } from "@t3tools/fork-core/planBuild";
 import type { ComponentProps } from "react";

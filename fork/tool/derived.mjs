@@ -1,5 +1,5 @@
 // The files that a machine writes from the rest of the tree: the lockfile, the web app's route
-// tree and the phone's colours. The translation catalogs belong to the base, where the transform keeps them in step.
+// tree, the phone's colours and its look back at the year. The translation catalogs belong to the base, where the transform keeps them in step.
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
@@ -63,6 +63,8 @@ export async function regenerate(root, identity) {
   await writeRouteTree(root);
   if ((await pnpm(root, identity, ["--dir", PHONE, "run", "generate"])) !== 0)
     throw new Error("the phone's colours could not be written");
+  if ((await pnpm(root, identity, ["exec", "node", "scripts/generate-mobile-wrapped.ts"])) !== 0)
+    throw new Error("the phone's look back at the year could not be written");
   const after = packagesOf(fs.readFileSync(lockfile, "utf8"));
   const changed = execFileSync("git", ["-C", root, "diff", "--name-only"], { encoding: "utf8" });
   return {

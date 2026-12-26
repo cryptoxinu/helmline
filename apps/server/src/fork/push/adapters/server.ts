@@ -1,5 +1,6 @@
 // Telling phones, on upstream's thread store, settings and scheduler.
-import { type EnvironmentId, type OrchestrationV2DomainEvent } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
 import { type Card, type CardPhase, type CardThread, makeCard } from "@t3tools/fork-core/card";
 import {
   projectThreadAwarenessV2,

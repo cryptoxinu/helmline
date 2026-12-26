@@ -1,7 +1,7 @@
 // The home screen widget, and one card on the Lock Screen for every Mac with work under way. The
 // phone fills the widget while the app is open. It only starts a card; its Mac keeps it current.
 import { cardThread, makeCard, type Card, type CardThread } from "@t3tools/fork-core/card";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import type { LiveActivity } from "expo-widgets";

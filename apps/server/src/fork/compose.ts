@@ -46,9 +46,6 @@ export const layerWorkers = Layer.mergeAll(
   Backup.layer(backup.makeDaily),
 );
 
-/** The way back: a copy of the database as the last build left it. */
-export const copyBeforeUpgrade = Backup.makePort.pipe(Effect.flatMap(backup.copyBeforeUpgrade));
-
 /** "Claude Auto" among the accounts a phone or the Mac offers, and a real one in its place. */
 export { withAuto } from "./autopilot/adapters/autoEntry.ts";
 export { importsWithAuto } from "./autopilot/adapters/autoRouting.ts";

@@ -1,17 +1,9 @@
 // Makes the code that pairs a phone with this Mac, and hears when a phone has used it.
-import {
-  type AdvertisedEndpoint,
-  AuthAccessReadScope,
-  AuthAccessWriteScope,
-  AuthStandardClientScopes,
-} from "@t3tools/contracts";
+import { isTailscaleHttpsEndpoint, resolveDirectPairingUrl } from "@t3tools/client-runtime/environment-access";
+import { AuthAccessReadScope, AuthAccessWriteScope, AuthStandardClientScopes } from "@t3tools/contracts/auth";
+import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
 import { buildPairingAppLink } from "@t3tools/shared/remote";
 import * as DateTime from "effect/DateTime";
-import {
-  isQrShareableEndpoint,
-  isTailscaleHttpsEndpoint,
-} from "../../components/settings/ConnectionsSettings.logic";
-import { resolveDesktopPairingUrl } from "../../components/settings/pairingUrls";
 import { useNowAfter } from "../../hooks/useDeadline";
 import { authEnvironment } from "../../state/auth";
 import { desktopNetworkAccessStateAtom } from "../../state/desktopNetworkAccess";
@@ -67,7 +59,8 @@ export function usePhonePairing(): PhonePairing | null {
   if (!isMac) return null;
 
   const ways = (network.data?.advertisedEndpoints ?? []).filter(
-    (endpoint) => endpoint.status === "available" && isQrShareableEndpoint(endpoint),
+    // A phone that opened a loopback address would reach itself.
+    (endpoint) => endpoint.status === "available" && endpoint.reachability !== "loopback",
   );
   const way = RANKS.flatMap((isIt) => ways.find(isIt) ?? [])[0];
   const { clientSessions: sessions = [], pairingLinks = [] } =
@@ -95,7 +88,7 @@ export function usePhonePairing(): PhonePairing | null {
       const { id, credential, expiresAt } = made.value;
       return {
         id,
-        link: buildPairingAppLink(resolveDesktopPairingUrl(way.httpBaseUrl, credential)),
+        link: buildPairingAppLink(resolveDirectPairingUrl(way.httpBaseUrl, credential)),
         endsAt: DateTime.toEpochMillis(expiresAt),
       };
     },

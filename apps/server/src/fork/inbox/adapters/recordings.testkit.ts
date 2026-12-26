@@ -1,5 +1,5 @@
 // Upstream's recordings of agents hold what was sent before the note stood above it.
-import type { ProviderReplayTranscript } from "@t3tools/contracts";
+import type { ProviderReplayTranscript } from "@t3tools/contracts/orchestrationV2";
 import { steerText } from "@t3tools/fork-core/steer";
 
 /** @returns the recording with the note above every message that is exactly `steer` */

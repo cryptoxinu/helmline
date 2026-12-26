@@ -302,14 +302,15 @@ const phone = [
   anchored(
     "plan-phone-button",
     PHONE_COMPOSER,
-    "                onPickFiles={props.onPickDraftFiles}\n              />\n",
-    `                onPickFiles={props.onPickDraftFiles}
+    "                  : {})}\n              />\n              {addingSecret ? (\n",
+    `                  : {})}
               />
               <ComposerLeadingExtras
                 thread={props.selectedThread}
                 draftKey={props.isDraft ? composerDraftKey : null}
                 isLarge={usesLargeControls}
               />
+              {addingSecret ? (
 `,
   ),
   anchored(

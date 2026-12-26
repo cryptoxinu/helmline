@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { NodeId, type OrchestrationV2TurnItem, PlanId, RunId, ThreadId } from "@t3tools/contracts";
+import { NodeId, PlanId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import type { ProposedPlan } from "./replaced.ts";
 import { type Thread, whenTakenBack } from "./takenBack.ts";
 

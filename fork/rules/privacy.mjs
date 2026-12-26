@@ -14,23 +14,31 @@ const critical = (id, file, before, after, sites = 1) => ({
 const usageData = () => {
   const welcome = "apps/web/src/components/onboarding/WelcomePage.tsx";
   return [
-    // Without a key of our own there is nobody to send to, whatever a variable or setting says.
+    // Without an address of our own there is nobody to send to, whatever a variable or setting says.
     critical(
-      "telemetry-needs-key",
+      "telemetry-needs-host",
       "apps/server/src/telemetry/AnalyticsService.ts",
-      "const enabledAtStartup = Option.getOrElse(telemetryConfig.enabled, () => enabledByDefault);",
-      `const enabledAtStartup =
-    telemetryConfig.ingestKey !== "" &&
-    Option.getOrElse(telemetryConfig.enabled, () => enabledByDefault);`,
+      "  const resolveStatus = (configuredTier: TelemetryTier | undefined): ServerTelemetryStatus => {\n",
+      `  const resolveStatus = (configuredTier: TelemetryTier | undefined): ServerTelemetryStatus => {
+    if (telemetryConfig.ingestHost === "") {
+      return { effectiveTier: "off", configuredTier: "off", lockedBy: "environment" };
+    }
+`,
     ),
     anchored("welcome-notice", welcome, /^ *<TelemetryNotice [^\n]*\n/m, ""),
     anchored("welcome-notice-code", welcome, /^function TelemetryNotice\([^]*?^\}\n\n/m, ""),
     anchored(
       "welcome-notice-imports",
       welcome,
-      /^(?:import \{ PRIVACY_POLICY_URL \} from [^\n]*| {2}managedTelemetryOffMessage,)\n/gm,
+      /^import \{ (?:PRIVACY_POLICY_URL|useTelemetryLockedOffMessage) \} from [^\n]*\n/gm,
       "",
       2,
+    ),
+    anchored(
+      "welcome-notice-policy",
+      welcome,
+      "import { managedTelemetryOffMessage, useManagedPolicy }",
+      "import { useManagedPolicy }",
     ),
     anchored(
       "settings-notice",
@@ -79,7 +87,7 @@ const icons = () => [
   critical(
     "link-icon",
     "packages/shared/src/favicon.ts",
-    "return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(url.hostname)}&sz=${size}`;",
+    "return `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&nfrp=2&url=${encodeURIComponent(`http://${url.hostname}`)}&size=${size}`;",
     `return new URL("/favicon.ico", url.origin).href;`,
   ),
   anchored(
@@ -91,7 +99,7 @@ const icons = () => [
   anchored(
     "link-icon-test",
     FAVICON_TEST,
-    `"https://www.google.com/s2/favicons?domain=github.com&sz=64"`,
+    `"https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&nfrp=2&url=http%3A%2F%2Fgithub.com&size=64"`,
     `"https://github.com:8443/favicon.ico"`,
   ),
   anchored(
@@ -103,9 +111,57 @@ const icons = () => [
   anchored(
     "link-icon-page-test",
     "apps/web/src/components/ChatMarkdown.browser.test.tsx",
-    `"https://www.google.com/s2/favicons?domain=example.com&sz=32"`,
+    `"https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&nfrp=2&url=http%3A%2F%2Fexample.com&size=32"`,
     `"https://example.com/favicon.ico"`,
   ),
 ];
 
-export const edits = (n) => [...usageData(), ...packages(n), ...icons()];
+const ABOUT = "apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx";
+
+/** The app is in no store: nobody is asked for a newer one every hour, and nobody for a rating. */
+const store = () => [
+  critical(
+    "no-store-lookup",
+    "packages/client-runtime/src/appStore.ts",
+    `  const response = await fetch(
+    \`https://itunes.apple.com/lookup?bundleId=\${encodeURIComponent(device.bundleId)}&hour=\${Math.floor(now / HOUR_MS)}\`,
+  );
+  if (!response.ok) throw new Error(\`App Store lookup failed with \${response.status}.\`);
+  return appStoreUpdate(await response.json(), { ...device, now });`,
+    `  return Promise.resolve(appStoreUpdate({ results: [] }, { ...device, now }));`,
+  ),
+  anchored(
+    "no-store-lookup-sync",
+    "packages/client-runtime/src/appStore.ts",
+    "export async function fetchAppStoreUpdate(device: {",
+    "export function fetchAppStoreUpdate(device: {",
+  ),
+  anchored(
+    "no-store-lookup-comment",
+    "packages/client-runtime/src/appStore.ts",
+    "  // Apple caches each lookup URL for a day, so the hour is part of it.\n",
+    "",
+  ),
+  anchored(
+    "no-rating",
+    "apps/mobile/src/features/app-store/reviewPrompt.ts",
+    "    if (await StoreReview.isAvailableAsync()) await StoreReview.requestReview();\n",
+    "",
+  ),
+  anchored(
+    "no-rating-import",
+    "apps/mobile/src/features/app-store/reviewPrompt.ts",
+    'import * as StoreReview from "expo-store-review";\n',
+    "",
+  ),
+  anchored("no-rating-row", ABOUT, /^ {6}<SettingsRow\n {8}icon="star"\n[^]*?^ {6}\/>\n/m, ""),
+  anchored("no-rating-row-import", ABOUT, /^import \{ storeReviewUrl \} from [^\n]*\n/m, ""),
+  anchored(
+    "no-rating-row-platform",
+    ABOUT,
+    "import { openStorePage, storePlatform, storeUpdateAtom }",
+    "import { openStorePage, storeUpdateAtom }",
+  ),
+];
+
+export const edits = (n) => [...usageData(), ...packages(n), ...icons(), ...store()];

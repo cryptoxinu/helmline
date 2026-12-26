@@ -4,3 +4,4 @@ apps/web/src/routeTree.gen.ts
 apps/mobile/generated-uniwind-themes.css
 apps/mobile/generated-uniwind-default-theme-variables.json
 apps/mobile/clerk-theme.json
+apps/mobile/src/features/wrapped/wrappedWebBundle.generated.json

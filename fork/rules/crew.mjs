@@ -26,7 +26,7 @@ export const edits = [
   anchored(
     "wait-without-sleep",
     "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
-    "Do not mark work you leave running, or PRs.\n`",
-    "Do not mark work you leave running, or PRs. A background command wakes you the moment it ends, so never sleep to look at its output again. For anything else you wait on, such as a file or a port, run a loop with a time limit that ends when it is there, as a background command, and wait for that the same way.\n`",
+    "If only the user can end it (sign-in), add \\`needsUserAction: true\\`.\n`",
+    "If only the user can end it (sign-in), add \\`needsUserAction: true\\`. A background command wakes you the moment it ends, so never sleep to look at its output again. For anything else you wait on, such as a file or a port, run a loop with a time limit that ends when it is there, as a background command, and wait for that the same way.\n`",
   ),
 ];

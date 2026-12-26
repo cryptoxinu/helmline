@@ -1,6 +1,7 @@
 // Plan means that nothing changes yet. An agent without a planning mode would take the message and begin, so a
 // person's message to it is refused while Plan is on.
-import type { ModelSelection, ProjectId } from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";

@@ -1,5 +1,6 @@
 // Puts a real account where a phone or the Mac chose "Auto", before upstream sees the command.
-import type { ModelSelection, ProjectId } from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

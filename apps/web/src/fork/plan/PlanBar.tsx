@@ -1,5 +1,5 @@
 // The bar on top of the message box: a plan is ready, with Build in reach, or is being built.
-import { type Bar, planBar, type PlanVersion } from "@t3tools/fork-core/plan";
+import { type Bar, planBar, type PlanVersion, progressWords } from "@t3tools/fork-core/plan";
 import {
   buildLabel,
   type BuildExtras,
@@ -89,8 +89,7 @@ export function BuildingBar(props: {
   readonly onRead: (() => void) | null;
 }) {
   const { number, progress } = props.bar;
-  const counted = progress === null ? "" : `${progress.done} of ${progress.total} steps done`;
-  const detail = progress?.step ? `${counted} · ${progress.step}` : counted;
+  const detail = progressWords(progress) ?? "";
   return (
     <ComposerBanner.Attachment>
       <BarRow title="Building the plan" version={versionWords(number)} detail={detail}>

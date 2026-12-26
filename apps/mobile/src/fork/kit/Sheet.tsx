@@ -23,13 +23,14 @@ export function Sheet(props: {
         style={{ flex: 1 }}
         onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
       >
-        <KeyboardAvoidingView
-          behavior="padding"
-          // The keyboard is measured on the screen, and this page begins below its top.
-          keyboardVerticalOffset={height === null ? 0 : screen - height}
-          style={{ flex: 1 }}
-        >
-          <View className="flex-1 bg-screen">
+        {/* The colour is outermost, because it shows in the corners around the keyboard. */}
+        <View className="flex-1 bg-screen">
+          <KeyboardAvoidingView
+            behavior="padding"
+            // The keyboard is measured on the screen, and this page begins below its top.
+            keyboardVerticalOffset={height === null ? 0 : screen - height}
+            style={{ flex: 1 }}
+          >
             <SheetHeader presentation="inline" title={title} onClose={onClose} />
             {top}
             <ScrollView
@@ -44,8 +45,8 @@ export function Sheet(props: {
                 <View className="px-5 pt-3 pb-2">{bottom}</View>
               </SafeAreaView>
             )}
-          </View>
-        </KeyboardAvoidingView>
+          </KeyboardAvoidingView>
+        </View>
       </SafeAreaProvider>
     </Modal>
   );

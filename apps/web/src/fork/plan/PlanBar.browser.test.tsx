@@ -207,7 +207,7 @@ it("counts the steps while it is built", async () => {
   const progress = { done: 3, total: 7, step: "Switch reads" };
   const bar = { kind: "building", number: 2, progress } as const;
   await using _screen = await render(<BuildingBar bar={bar} onRead={() => {}} />);
-  await expect.element(page.getByText("3 of 7 steps done · Switch reads")).toBeVisible();
+  await expect.element(page.getByText("3 of 7 steps done · Now: Switch reads")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Open" })).toBeVisible();
 });
 

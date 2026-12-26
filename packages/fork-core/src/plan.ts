@@ -188,10 +188,21 @@ export function planBar(facts: PlanFacts): Bar | null {
   return isOn && !facts.canPlan ? { kind: "cannotPlan" } : null;
 }
 
+/** How far a building is, and what is done now. */
+export function progressWords(progress: Building["progress"]): string | null {
+  if (progress === null) return null;
+  const counted = `${progress.done} of ${progress.total} steps done`;
+  return progress.step === null ? counted : `${counted} · Now: ${progress.step}`;
+}
+
+const HINTS = {
+  wide: ["Say what to change in the plan", "Describe what you want, and get a plan first"],
+  narrow: ["Ask for changes", "What to plan?"],
+} as const;
+
 /** What the empty message box asks for, or null for the usual words. */
-export function planHint(facts: PlanFacts): string | null {
+export function planHint(facts: PlanFacts, room: keyof typeof HINTS): string | null {
   if (facts.mode !== "plan" || facts.working || !facts.canPlan) return null;
-  return planBar(facts)?.kind === "ready"
-    ? "Say what to change in the plan"
-    : "Describe what you want, and get a plan first";
+  const [change, first] = HINTS[room];
+  return planBar(facts)?.kind === "ready" ? change : first;
 }

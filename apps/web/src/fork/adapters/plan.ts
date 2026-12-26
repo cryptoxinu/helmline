@@ -76,7 +76,7 @@ export function usePlanFacts({ threadRef, draftId, selection }: PlanTarget): Pla
 
 /** The words of the empty message box while Plan is on. */
 export const useComposerHint = (target: PlanTarget): string | null =>
-  planHint(usePlanFacts(target));
+  planHint(usePlanFacts(target), "wide");
 
 /** The mode of a thread that has not been sent yet. */
 export const draftMode = (draftId: DraftId | null): Mode =>

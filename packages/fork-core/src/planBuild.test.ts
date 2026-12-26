@@ -9,6 +9,7 @@ import {
   partOf,
   readOrder,
   restOf,
+  stepsLabel,
   usualBuilder,
 } from "./planBuild.ts";
 
@@ -143,4 +144,8 @@ it("knows a plan from one that goes on after the same words", () => {
   const { text } = buildOrder(longer, { knowsTheTalk: false, note: "", part: null });
   expect(readOrder(text)?.isFor(version(), longer)).toBe(false);
   expect(readOrder(text)?.isFor(longer, longer)).toBe(true);
+});
+
+it("asks for a step before it offers to build some", () => {
+  expect([0, 1, 2].map(stepsLabel)).toEqual(["Choose a step", "Build 1 step", "Build 2 steps"]);
 });

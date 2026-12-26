@@ -1,5 +1,11 @@
 // "Plan ready" on top of the message box: Build is under the thumb however long the plan is.
-import { type Bar, planBar, type PlanFacts, type PlanVersion } from "@t3tools/fork-core/plan";
+import {
+  type Bar,
+  planBar,
+  type PlanFacts,
+  type PlanVersion,
+  progressWords,
+} from "@t3tools/fork-core/plan";
 import {
   type BuildExtras,
   buildLabel,
@@ -130,12 +136,13 @@ function BuildingBar(props: {
 }) {
   const { number, progress } = props.bar;
   const title = number !== null && number > 1 ? `Building version ${number}` : "Building the plan";
-  const counted =
-    progress === null ? "At work" : `${progress.done} of ${progress.total} steps done`;
-  const detail = progress?.step ? `${counted}. ${progress.step}` : counted;
   return (
     <ComposerCard icon={PLAN_ICON}>
-      <BarWords title={title} detail={detail} onPress={props.onRead} />
+      <BarWords
+        title={title}
+        detail={progressWords(progress) ?? "At work"}
+        onPress={props.onRead}
+      />
     </ComposerCard>
   );
 }

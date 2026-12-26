@@ -1,3 +1,4 @@
+import { stepsLabel } from "@t3tools/fork-core/planBuild";
 import type { Step } from "@t3tools/fork-core/planSteps";
 import { useState } from "react";
 
@@ -30,7 +31,7 @@ export function BuildSteps(props: {
           fullWidth
           tone="contrast"
           disabled={disabled || picked.size === 0}
-          label={picked.size === 1 ? "Build 1 step" : `Build ${picked.size} steps`}
+          label={stepsLabel(picked.size)}
           onPress={() => onBuild(steps.filter((step) => picked.has(step)))}
         />
       }

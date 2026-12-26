@@ -8,6 +8,7 @@ import {
   type PlanFacts,
   planHint,
   planVersions,
+  progressWords,
   type PlanWork,
   versionState,
 } from "./plan.ts";
@@ -140,11 +141,13 @@ it("warns when Plan is on for an agent that would build at once", () => {
 });
 
 it("says in the empty message box what comes next", () => {
-  expect(planHint(facts({ versions: [] }))).toBe("Describe what you want, and get a plan first");
-  expect(planHint(facts())).toBe("Say what to change in the plan");
-  expect(planHint(facts({ mode: "default" }))).toBeNull();
-  expect(planHint(facts({ working: true }))).toBeNull();
-  expect(planHint(facts({ canPlan: false }))).toBeNull();
+  expect(planHint(facts({ versions: [] }), "wide")).toBe(
+    "Describe what you want, and get a plan first",
+  );
+  expect(planHint(facts(), "wide")).toBe("Say what to change in the plan");
+  expect(planHint(facts({ mode: "default" }), "wide")).toBeNull();
+  expect(planHint(facts({ working: true }), "wide")).toBeNull();
+  expect(planHint(facts({ canPlan: false }), "wide")).toBeNull();
 });
 
 it("says which version a plan in the conversation is, and what became of it", () => {
@@ -164,4 +167,13 @@ it("says which version a plan in the conversation is, and what became of it", ()
   expect(alone({})?.state).toBe("Ready");
   expect(alone({ isBuilt: true })?.state).toBe("Built");
   expect(alone({ built: ["1", "2"] })?.state).toBe("2 of 3 steps built");
+});
+
+it("says what is done now, and keeps it short on a phone", () => {
+  expect(progressWords({ done: 1, total: 3, step: "Send them later" })).toBe(
+    "1 of 3 steps done · Now: Send them later",
+  );
+  expect(progressWords({ done: 3, total: 3, step: null })).toBe("3 of 3 steps done");
+  expect(planHint(facts(), "narrow")).toBe("Ask for changes");
+  expect(planHint(facts({ versions: [] }), "narrow")).toBe("What to plan?");
 });

@@ -145,6 +145,10 @@ export const usualBuilder = <B extends Builder>(remembered: B | null, planner: B
   // The planner itself, with the effort it planned with.
   remembered?.ready !== true || remembered.key === planner.key ? planner : remembered;
 
+/** What the button below the choice of steps says. */
+export const stepsLabel = (count: number): string =>
+  count === 0 ? "Choose a step" : count === 1 ? "Build 1 step" : `Build ${count} steps`;
+
 /** What the button says; it is the whole decision. */
 export function buildLabel(choice: BuildWith<Builder>, part: Part | null): string {
   const what = part?.isLast === true ? "Build the rest" : "Build";

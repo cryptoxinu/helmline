@@ -73,7 +73,7 @@ export function usePlanFacts(thread: Thread, draftKey: string | null): PlanFacts
 
 /** The words of the empty message box while Plan is on. */
 export const useComposerHint = (thread: Thread, draftKey: string | null): string | null =>
-  planHint(usePlanFacts(thread, draftKey));
+  planHint(usePlanFacts(thread, draftKey), "narrow");
 
 export interface PlanPlace {
   readonly environmentId: EnvironmentId;

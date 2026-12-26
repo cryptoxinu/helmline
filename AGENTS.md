@@ -31,7 +31,7 @@ node --test 'fork/tool/test/*.test.mjs'
 Here, run only what covers your change. The whole suites, the type check and the builds belong on GitHub, where they are free and take no computer of ours:
 
 ```sh
-git push origin <branch>
+git push origin "refs/tags/base/$(sed -n 's/^digest: \(.\{16\}\).*/\1/p' fork/UPSTREAM)" <branch>   # Check fails without the tag
 gh workflow run Check --ref <branch>         # every suite, on six machines, about ten minutes
 gh workflow run "Mac app" --ref <branch>     # unsigned
 gh workflow run "iPhone app" --ref <branch>

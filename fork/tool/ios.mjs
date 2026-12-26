@@ -73,7 +73,9 @@ export async function ios({ repo, port, cli, out, isSimulator = false, isDemo = 
     return built;
   }
   const where = ["-sdk", "iphonesimulator", "-destination", "generic/platform=iOS Simulator"];
-  const built = await xcode(...where, ...FOR_SIMULATOR, "build");
+  // The simulator runs this computer's own programs; a second kind takes as long again.
+  const archs = `ARCHS=${process.arch === "arm64" ? "arm64" : "x86_64"}`;
+  const built = await xcode(...where, ...FOR_SIMULATOR, archs, "build");
   if (built !== 0) return built;
   const name = `${scheme}.app`;
   fs.rmSync(path.join(out, name), { recursive: true, force: true });

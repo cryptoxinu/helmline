@@ -28,9 +28,15 @@ jobs:
       - run: ./fk mac --out release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mac-arm64
           # The zip is what `signedCopy` in `fork/tool/mac-sign.mjs` signs on the person's own Mac.
-          path: |
-            release/*.dmg
-            release/*.zip
+          name: mac-arm64
+          path: release/*.zip
+          compression-level: 0
+          retention-days: 14
+      # On its own, so that nobody waits for a second copy of the app.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-arm64-dmg
+          path: release/*.dmg
+          compression-level: 0
           retention-days: 14

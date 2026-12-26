@@ -104,13 +104,13 @@ test("the identifiers of a missing app and its parts are each registered once", 
   assert.deepEqual(seen, ["GET apps", "GET bundleIds"]);
 });
 
-test("the archive is the newest one of main, whatever else was built since", () => {
-  const made = (id, day, branch = "main", expired = false) => ({
+test("the archive is the newest one of a commit on main, whatever else was built since", () => {
+  const made = (id, day, expired = false, from = 1) => ({
     expired,
     created_at: `2026-01-${day}T00:00:00Z`,
-    workflow_run: { id, head_branch: branch, head_sha: `sha${id}` },
+    workflow_run: { id, head_sha: `sha${id}`, repository_id: 1, head_repository_id: from },
   });
-  const all = [made(1, "01"), made(2, "02"), made(3, "03", "other"), made(4, "04", "main", true)];
+  const all = [made(1, "01"), made(2, "02"), made(3, "03", false, 2), made(4, "04", true)];
   const isOurs = (sha) => sha !== "sha5";
   assert.deepEqual(newestRun([...all, made(5, "05")], isOurs), { id: 2, headSha: "sha2" });
   assert.throws(() => newestRun([made(5, "05")], isOurs), /no iPhone archive/);

@@ -23,29 +23,32 @@ const REHEARSAL = { team: "REHEARSAL0", build: 1 };
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
 
 /**
- * @param isOurs whether this checkout has the commit: nothing else gets signed in your name
- * @returns the build that made the newest archive of `main` that GitHub still has
+ * @param isOurs whether the commit is on the published `main`: nothing else gets signed in your name
+ * @returns the build that made the newest such archive that GitHub still has, on whichever branch it began
  */
 export function newestRun(artifacts, isOurs) {
   const [newest] = artifacts
-    .filter(({ expired, workflow_run: run }) => !expired && run?.head_branch === "main")
+    .filter(({ expired }) => !expired)
+    // Not what a pull request from somebody's copy of the repository built.
+    .filter(({ workflow_run: run }) => run && run.head_repository_id === run.repository_id)
     .filter(({ workflow_run: run }) => isOurs(run.head_sha))
     .sort((left, right) => right.created_at.localeCompare(left.created_at));
   if (!newest)
     throw new Error(
-      "GitHub has no iPhone archive of a commit in this checkout; pull, or start the iPhone app build on main",
+      "GitHub has no iPhone archive of a commit on main; fetch, or start the iPhone app build on main",
     );
   return { id: newest.workflow_run.id, headSha: newest.workflow_run.head_sha };
 }
 
-const isInCheckout = (sha) =>
-  spawnSync("git", ["merge-base", "--is-ancestor", sha, "HEAD"], { cwd: import.meta.dirname })
-    .status === 0;
+const isOnMain = (sha) =>
+  spawnSync("git", ["merge-base", "--is-ancestor", sha, "origin/main"], {
+    cwd: import.meta.dirname,
+  }).status === 0;
 
 /** The archive that GitHub made from exactly one commit of `main`. */
 function download(repo, folder) {
   const list = gh("api", `repos/${repo}/actions/artifacts?name=${ARTIFACT}&per_page=100`);
-  const run = newestRun(JSON.parse(list).artifacts, isInCheckout);
+  const run = newestRun(JSON.parse(list).artifacts, isOnMain);
   gh("run", "download", String(run.id), "-R", repo, "-n", ARTIFACT, "-D", folder);
   execFileSync("ditto", ["-xk", path.join(folder, "archive.zip"), folder]);
   console.log(`archive: GitHub's build of ${run.headSha.slice(0, 10)}`);

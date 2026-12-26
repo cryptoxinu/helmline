@@ -47,7 +47,7 @@ Below, `<id>` is your `bundleId`.
 ./fk testflight --key ~/path/AuthKey_XXXXXXXXXX.p8 --issuer <issuer id> --team <team id>
 ```
 
-It takes the newest archive that your fork built on GitHub from a commit of `main` that you have here, gives it your team and the next build number, checks it, has Xcode sign and send it, and waits until TestFlight has it. That is often a quarter of an hour, most of it Apple's. A build works for 90 days.
+It takes the newest archive that your fork built on GitHub from a commit that is on `main`, also when the build began on a branch, gives it your team and the next build number, checks it, has Xcode sign and send it, and waits until TestFlight has it. That is often a quarter of an hour, most of it Apple's. A build works for 90 days.
 
 `./fk testflight --rehearse` does all of it that needs no key and sends nothing. To build on your Mac instead of GitHub, you need Xcode 27 and CocoaPods: `./fk install`, then `./fk ios --out <folder>`, and add `--archive <folder>/Helmline.xcarchive` to the command.
 

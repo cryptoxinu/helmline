@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test Helmline Mobile"
+  short_description: "Test iOS and Android in Helmline's Device panel"
+  default_prompt: "Use $test-t3-mobile to verify the affected native mobile flow through Helmline's Device panel and AgentDevice."

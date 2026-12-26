@@ -1,6 +1,7 @@
 import { expect, it } from "vite-plus/test";
 import {
   currentPlan,
+  keepsPlanning,
   NO_WORK,
   type Plan,
   planBar,
@@ -176,4 +177,18 @@ it("says what is done now, and keeps it short on a phone", () => {
   expect(progressWords({ done: 3, total: 3, step: null })).toBe("3 of 3 steps done");
   expect(planHint(facts(), "narrow")).toBe("Ask for changes");
   expect(planHint(facts({ versions: [] }), "narrow")).toBe("What to plan?");
+});
+
+it("invites no reply while a reply would build", () => {
+  const stopped = { work: work({ inParts: true, stopped: true }) };
+  expect(planBar(facts({ ...stopped, mode: "default" }))).toMatchObject({
+    parts: null,
+    canReply: false,
+  });
+  expect(planBar(facts(stopped))).toMatchObject({ parts: null, canReply: true });
+});
+
+it("keeps Plan on for a message that was written with it, and never turns it off", () => {
+  expect(keepsPlanning("plan")).toEqual({ interactionMode: "plan" });
+  expect(keepsPlanning("default")).toEqual({});
 });

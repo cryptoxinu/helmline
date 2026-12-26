@@ -5,6 +5,7 @@ import {
   type PlanFacts,
   type PlanVersion,
   progressWords,
+  readyWords,
 } from "@t3tools/fork-core/plan";
 import {
   type BuildExtras,
@@ -42,12 +43,10 @@ type OnBuild = (choice: Choice, extras?: Partial<BuildExtras>) => void;
 const waitingWords = (count: number) =>
   count === 1 ? "Your waiting message goes first" : `Your ${count} waiting messages go first`;
 
-function readyWords(bar: OpenBar): string {
+function detailOf(bar: OpenBar): string {
   if (bar.kind === "waiting") return waitingWords(bar.count);
   const version = bar.plan.number > 1 ? `Version ${bar.plan.number}. ` : "";
-  return bar.parts === null
-    ? `${version}Reply to change it`
-    : `${version}${bar.parts.done.length} of ${bar.parts.total} steps built`;
+  return `${version}${readyWords(bar)}`;
 }
 
 function BuildButton(props: {
@@ -169,7 +168,8 @@ function PlanBarView(props: {
   const [note, setNote] = useState("");
   const rest = restOf(bar.kind === "ready" ? bar.parts : null);
   const left = rest ?? { steps: planSteps(bar.plan.markdown), done: [], isLast: true };
-  const isDim = building || !mayAct;
+  // Also for a list that was open when a message began to wait.
+  const isDim = building || !mayAct || bar.kind === "waiting";
   const build = async (choice: Choice, extras: Partial<BuildExtras> = {}) => {
     setBuilding(true);
     const isBuilding = await onBuild(bar.plan, choice, { ...NO_EXTRAS, part: rest, ...extras });
@@ -179,7 +179,7 @@ function PlanBarView(props: {
   };
   return (
     <ComposerCard icon={PLAN_ICON}>
-      <BarWords title="Plan ready" detail={readyWords(bar)} onPress={onRead} />
+      <BarWords title="Plan ready" detail={detailOf(bar)} onPress={onRead} />
       {bar.kind === "waiting" ? null : (
         <BuildButton
           builders={builders}

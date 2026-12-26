@@ -104,7 +104,8 @@ it("puts the mode back as it was when the building does not start", async () => 
   expect(result).toBeNull();
   expect(sent.at(-1)).toEqual(["setMode", "plan"]);
   const off = await build(PLANNER, { refuse: "start", before: { mode: "default" } });
-  expect(off.names).toEqual(["start"]);
+  // Never back to building: Plan may have been turned on somewhere else.
+  expect(off.names).toEqual(["setMode", "start"]);
 });
 
 it("does not start while Plan is still on", async () => {
@@ -121,6 +122,15 @@ it("saves the access that was picked for the next turn first", async () => {
   expect((await build(PLANNER, { before, refuse: "setAccess" })).names).toEqual(["setAccess"]);
   const elsewhere = await build(OTHER, { before, newThread: true });
   expect(elsewhere.sent[0]).toMatchObject(["create", { runtimeMode: "approval-required" }]);
+});
+
+it("puts the access back as it was when nothing starts", async () => {
+  const before = { access: "approval-required", pickedAccess: "full-access" } as const;
+  for (const refuse of ["start", "setMode"] as const) {
+    const { sent, result } = await build(PLANNER, { before, refuse });
+    expect(result).toBeNull();
+    expect(sent.at(-1)).toEqual(["setAccess", "approval-required"]);
+  }
 });
 
 it("builds in a new thread that carries the plan and its name", async () => {
@@ -160,5 +170,12 @@ it("asks the planner for changes, with Plan on", async () => {
     ["setMode", "plan"],
     ["start", { text: "Keep the door", interactionMode: "plan", modelSelection: { model: "big" } }],
   ]);
-  expect((await change("plan", "start")).isSent).toBe(false);
+  // The mode it saw last may be old, so it is always said.
+  expect((await change("plan")).sent).toMatchObject([
+    ["setMode", "plan"],
+    ["start", {}],
+  ]);
+  const refused = await change("default", "start");
+  expect(refused.isSent).toBe(false);
+  expect(refused.sent.map(([name]) => name)).toEqual(["setMode", "start"]);
 });

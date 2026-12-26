@@ -15,6 +15,7 @@ import {
   builderOf,
   planFactsOf,
   plannerIn,
+  planPlaceOf,
   remembersPlan,
   versionsIn,
 } from "./plan.ts";
@@ -274,4 +275,13 @@ it("takes the model that wrote the plan for the planner", () => {
   expect(plannerIn(thread())).toBe(PLANNER);
   // The same model on another account: the thread has moved there since.
   expect(plannerIn(thread({ runs: run(pick("home", "maker-big-5")) }))).toBe(PLANNER);
+});
+
+it("lets a plan be built only in the thread that wrote it", () => {
+  const row = (visibility: string, type = "proposed_plan") =>
+    ({ visibility, item: { type, threadId: HERE, planId: "a" } }) as never;
+  expect(planPlaceOf(row("local"))).toEqual({ threadId: HERE, planId: "a" });
+  expect(planPlaceOf(row("inherited"))).toBeNull();
+  expect(planPlaceOf(row("local", "reasoning"))).toBeNull();
+  expect(planPlaceOf(undefined)).toBeNull();
 });

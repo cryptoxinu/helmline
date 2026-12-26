@@ -41,7 +41,7 @@ const versions = planVersions(
   })),
   ["a", "b"],
 );
-const ready = { kind: "ready", plan: versions[1]!, parts: null } as const;
+const ready = { kind: "ready", plan: versions[1]!, parts: null, canReply: true } as const;
 
 type OnBuild = ComponentProps<typeof PlanBarView>["onBuild"];
 const taken: OnBuild = async () => true;
@@ -93,6 +93,39 @@ it("builds only the steps you choose", async () => {
   await userEvent.click(page.getByRole("button", { name: "Choose who builds and where" }));
   await userEvent.click(page.getByRole("menuitem", { name: "Choose steps…" }));
   await userEvent.click(page.getByRole("checkbox", { name: "2. Do b" }));
+  await userEvent.click(page.getByRole("button", { name: "Build 1 step" }));
+  expect(onBuild).toHaveBeenLastCalledWith(expect.anything(), {
+    ...NO_EXTRAS,
+    part: { steps: [{ id: "2", title: "Do b" }], done: [], isLast: false },
+  });
+});
+
+it("keeps the chosen step when the plan is read again", async () => {
+  const onBuild = vi.fn(taken);
+  const notNow = { ...ready, canReply: false };
+  const framed = (bar: ComponentProps<typeof PlanBarView>["bar"]) => (
+    <div style={{ paddingTop: 320 }}>
+      <PlanBarView
+        bar={bar}
+        builders={buildersWith(planner)}
+        mayAct
+        onRead={() => {}}
+        onBuild={onBuild}
+      />
+    </div>
+  );
+  await using screen = await render(framed(ready));
+  await expect.element(page.getByText("Reply to change it")).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Choose who builds and where" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Choose steps…" }));
+  await userEvent.click(page.getByRole("checkbox", { name: "2. Do b" }));
+  await screen.rerender(framed(notNow));
+  await expect.element(page.getByText("Reply to change it")).not.toBeInTheDocument();
+  const start = page.getByRole("button", { name: "Build 1 step" });
+  await screen.rerender(framed({ kind: "waiting", plan: versions[1]!, count: 1 }));
+  await expect.element(start).toBeDisabled();
+  await screen.rerender(framed(notNow));
+  await expect.element(page.getByRole("checkbox", { name: "2. Do b" })).toBeChecked();
   await userEvent.click(page.getByRole("button", { name: "Build 1 step" }));
   expect(onBuild).toHaveBeenLastCalledWith(expect.anything(), {
     ...NO_EXTRAS,

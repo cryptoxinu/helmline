@@ -23,6 +23,10 @@ export const NO_EXTRAS: BuildExtras = { note: "", part: null };
 export const restOf = (parts: Parts | null): Part | null =>
   parts === null ? null : { steps: parts.rest, done: parts.done, isLast: true };
 
+/** The steps with these ids, as the plan has them now. */
+export const chosenSteps = (steps: ReadonlyArray<Step>, ids: ReadonlySet<string>) =>
+  steps.filter(({ id }) => ids.has(id));
+
 /** Some of the steps that are still to build. */
 export const partOf = (picked: ReadonlyArray<Step>, left: Part): Part => ({
   steps: picked,

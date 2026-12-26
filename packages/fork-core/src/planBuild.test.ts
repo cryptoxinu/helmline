@@ -5,6 +5,7 @@ import {
   buildLabel,
   buildOrder,
   buildWith,
+  chosenSteps,
   type Part,
   partOf,
   readOrder,
@@ -148,4 +149,10 @@ it("knows a plan from one that goes on after the same words", () => {
 
 it("asks for a step before it offers to build some", () => {
   expect([0, 1, 2].map(stepsLabel)).toEqual(["Choose a step", "Build 1 step", "Build 2 steps"]);
+});
+
+it("finds the chosen steps in a plan that was read again", () => {
+  const again = STEPS.map((step) => ({ ...step }));
+  expect(chosenSteps(again, new Set(["2"]))).toEqual([STEPS[1]]);
+  expect(stepsLabel(chosenSteps(again, new Set(["9"])).length)).toBe("Choose a step");
 });

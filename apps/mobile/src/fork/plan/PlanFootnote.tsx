@@ -1,4 +1,5 @@
 // Below a plan in the conversation: which version it is, what became of it, and the way into it.
+import { planPlaceOf, type PlanRow } from "@t3tools/fork-core/adapters/plan";
 import { versionState } from "@t3tools/fork-core/plan";
 import { useState } from "react";
 import { View } from "react-native";
@@ -27,7 +28,7 @@ function BuildingReader(props: Reading & { readonly thread: Thread; readonly may
   );
 }
 
-export function PlanFootnote({ planId, ...place }: PlanPlace & { readonly planId: string }) {
+function Footnote({ planId, ...place }: PlanPlace & { readonly planId: string }) {
   const { versions, work, thread, mayBuild } = usePlansOf(place);
   const [reading, setReading] = useState<"text" | "changes" | null>(null);
   const said = versionState(versions, planId, work);
@@ -62,4 +63,13 @@ export function PlanFootnote({ planId, ...place }: PlanPlace & { readonly planId
       )}
     </View>
   );
+}
+
+/** Nothing in a copy of a thread: Build would work in the thread that it was copied from. */
+export function PlanFootnote(props: {
+  readonly environmentId: PlanPlace["environmentId"];
+  readonly row: PlanRow;
+}) {
+  const place = planPlaceOf(props.row);
+  return place === null ? null : <Footnote environmentId={props.environmentId} {...place} />;
 }

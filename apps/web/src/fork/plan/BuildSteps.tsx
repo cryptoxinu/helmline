@@ -1,4 +1,4 @@
-import { stepsLabel } from "@t3tools/fork-core/planBuild";
+import { chosenSteps, stepsLabel } from "@t3tools/fork-core/planBuild";
 import type { Step } from "@t3tools/fork-core/planSteps";
 import { useState } from "react";
 
@@ -21,12 +21,14 @@ export function BuildSteps(props: {
   readonly onBuild: (steps: ReadonlyArray<Step>) => void;
 }) {
   const { steps, disabled, onClose, onBuild } = props;
-  const [picked, setPicked] = useState<ReadonlySet<Step>>(new Set());
-  const pick = (step: Step, isPicked: boolean) => {
-    const next = new Set(picked);
-    if (isPicked) next.add(step);
-    else next.delete(step);
-    setPicked(next);
+  // By their ids: the plan is read again while this is open.
+  const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
+  const picked = chosenSteps(steps, ids);
+  const pick = ({ id }: Step, isPicked: boolean) => {
+    const next = new Set(ids);
+    if (isPicked) next.add(id);
+    else next.delete(id);
+    setIds(next);
   };
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -39,7 +41,7 @@ export function BuildSteps(props: {
           {steps.map((step) => (
             <CheckRow
               key={step.id}
-              checked={picked.has(step)}
+              checked={ids.has(step.id)}
               onChange={(isPicked) => pick(step, isPicked)}
             >
               {step.id}. {step.title}
@@ -52,10 +54,10 @@ export function BuildSteps(props: {
           </Button>
           <Button
             type="button"
-            disabled={disabled || picked.size === 0}
-            onClick={() => onBuild(steps.filter((step) => picked.has(step)))}
+            disabled={disabled || picked.length === 0}
+            onClick={() => onBuild(picked)}
           >
-            {stepsLabel(picked.size)}
+            {stepsLabel(picked.length)}
           </Button>
         </DialogFooter>
       </DialogPopup>

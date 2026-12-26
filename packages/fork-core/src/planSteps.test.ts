@@ -29,6 +29,17 @@ describe("the steps of a plan", () => {
     ]);
   });
 
+  it("are the outer parts when parts hold parts", () => {
+    const nested = "## Phase 1\n### Step 1: a\n### Step 2: b\n## Phase 2\n### Step 1: c";
+    expect(ids(nested)).toEqual(["1", "2"]);
+    expect(ids("# Plan\n## Phase 1: only\n### Step 1: a\n### Step 2: b")).toEqual(["1", "2"]);
+  });
+
+  it("each have a number of their own", () => {
+    expect(ids("### Step 1.1: a\n### Step 1.2: b\n### Step 2.1: c")).toEqual(["1.1", "1.2", "2.1"]);
+    expect(ids("## Step 1: a\n## Step 1: b")).toEqual([]);
+  });
+
   it("are none when there is nothing to choose", () => {
     expect(ids("1. Only this")).toEqual([]);
     expect(ids("Just change the colour.")).toEqual([]);

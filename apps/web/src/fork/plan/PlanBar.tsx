@@ -1,5 +1,11 @@
 // The bar on top of the message box: a plan is ready, with Build in reach, or is being built.
-import { type Bar, planBar, type PlanVersion, progressWords } from "@t3tools/fork-core/plan";
+import {
+  type Bar,
+  planBar,
+  type PlanVersion,
+  progressWords,
+  readyWords,
+} from "@t3tools/fork-core/plan";
 import {
   buildLabel,
   type BuildExtras,
@@ -38,12 +44,8 @@ const waitingWords = (count: number) =>
 const versionWords = (number: number | null) =>
   number !== null && number > 1 ? `Version ${number}` : null;
 
-function readyWords(bar: OpenBar): string {
-  if (bar.kind === "waiting") return waitingWords(bar.count);
-  return bar.parts === null
-    ? "Reply to change it"
-    : `${bar.parts.done.length} of ${bar.parts.total} steps built`;
-}
+const detailOf = (bar: OpenBar) =>
+  bar.kind === "waiting" ? waitingWords(bar.count) : readyWords(bar);
 
 function BarRow(props: {
   readonly title: string;
@@ -123,7 +125,8 @@ export function PlanBarView(props: {
   const [asking, setAsking] = useState<"note" | "steps" | null>(null);
   const rest = restOf(bar.kind === "ready" ? bar.parts : null);
   const label = buildLabel(builders.usual, rest);
-  const isDisabled = building || !mayAct;
+  // Also for a dialog that was open when a message began to wait.
+  const isDisabled = building || !mayAct || bar.kind === "waiting";
   const left = rest ?? { steps: planSteps(bar.plan.markdown), done: [], isLast: true };
   const build = async (choice: Choice, extras: Partial<BuildExtras> = {}) => {
     setBuilding(true);
@@ -134,7 +137,7 @@ export function PlanBarView(props: {
   };
   return (
     <ComposerBanner.Attachment>
-      <BarRow title="Plan ready" version={versionWords(bar.plan.number)} detail={readyWords(bar)}>
+      <BarRow title="Plan ready" version={versionWords(bar.plan.number)} detail={detailOf(bar)}>
         {bar.kind === "waiting" ? undefined : (
           <>
             <OpenButton onClick={onRead} />

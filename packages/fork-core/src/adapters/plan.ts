@@ -2,7 +2,12 @@
 import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import { threadSupportsProviderHandoff } from "@t3tools/client-runtime/state/thread-workflows";
-import { type ModelSelection, type ServerConfig, type ServerProvider } from "@t3tools/contracts";
+import type {
+  ModelSelection,
+  OrchestrationV2ProjectedTurnItem,
+  ServerConfig,
+  ServerProvider,
+} from "@t3tools/contracts";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 
 import { modelName } from "../models.ts";
@@ -29,6 +34,15 @@ export const isAtWork = ({ runs }: ThreadStructure): boolean =>
 
 const providerOf = (config: ServerConfig | null | undefined, id: ModelSelection["instanceId"]) =>
   config?.providers.find(({ instanceId }) => instanceId === id);
+
+/** A plan as it stands in the conversation. */
+export type PlanRow = OrchestrationV2ProjectedTurnItem | undefined;
+
+/** The thread and the plan of a card; null in a copy of that thread, where it is there to read. */
+export const planPlaceOf = (row: PlanRow) =>
+  row?.visibility === "local" && row.item.type === "proposed_plan"
+    ? { threadId: row.item.threadId, planId: row.item.planId }
+    : null;
 
 export function versionsIn(thread: ThreadStructure): ReadonlyArray<PlanVersion> {
   const items = thread.turnItems.filter((item) => item.type === "proposed_plan");

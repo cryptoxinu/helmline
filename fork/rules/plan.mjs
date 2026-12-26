@@ -16,6 +16,8 @@ const CONTROLS_IMPORT = 'import { ComposerControl } from "./ComposerControl";\n'
 const READ_ALOUD_IMPORT = 'import { ReadAloudBar } from "./ReadAloudBar";\n';
 
 const PHONE_STATE = "apps/mobile/src/state/use-thread-composer-state.ts";
+const PHONE_STATE_IMPORT =
+  'import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";\n';
 const PHONE_TASK = "apps/mobile/src/features/threads/new-task-flow-provider.tsx";
 const PHONE_COMPOSER = "apps/mobile/src/features/threads/ThreadComposer.tsx";
 const PHONE_IMPORT = 'import { ComposerAttachmentButton } from "./ComposerAttachmentButton";\n';
@@ -216,8 +218,7 @@ const phoneReading = [
     `      <>
 $&        <PlanCardExtras
           environmentId={props.environmentId}
-          threadId={plan.threadId}
-          planId={plan.planId}
+          row={props.activities[0]?.projectedItem}
         />
       </>
 `,
@@ -243,18 +244,25 @@ const phone = [
     "  // Plan mode is not offered to users; every send runs in build mode.\n  const interactionMode = selectedThread ? DEFAULT_PROVIDER_INTERACTION_MODE : null;",
     "  const interactionMode = selectedThread?.interactionMode ?? null;",
   ),
-  // A message without a mode takes the mode its thread has when it is delivered.
+  // A message without a mode takes the mode its thread has when it is delivered; one that was written with Plan on
+  // says so, since Plan may be off by then.
   anchored(
     "plan-phone-send",
     PHONE_STATE,
     `      runtimeMode: draft.runtimeMode ?? thread.runtimeMode,\n      ${PINNED}`,
-    "      runtimeMode: draft.runtimeMode ?? thread.runtimeMode,\n",
+    "      runtimeMode: draft.runtimeMode ?? thread.runtimeMode,\n      ...keepsPlanning(thread.interactionMode),\n",
   ),
   anchored(
     "plan-phone-command",
     PHONE_STATE,
     `      runtimeMode: thread.runtimeMode,\n      ${PINNED}`,
-    "      runtimeMode: thread.runtimeMode,\n",
+    "      runtimeMode: thread.runtimeMode,\n      ...keepsPlanning(thread.interactionMode),\n",
+  ),
+  anchored(
+    "plan-phone-keeps-import",
+    PHONE_STATE,
+    PHONE_STATE_IMPORT,
+    `import { keepsPlanning } from "@t3tools/fork-core/plan";\n${PHONE_STATE_IMPORT}`,
   ),
   // Plan stays on for an agent that cannot plan; the server says so, and nothing is built unasked.
   anchored(

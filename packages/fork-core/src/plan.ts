@@ -4,6 +4,10 @@ import { planSteps, type Step } from "./planSteps.ts";
 
 export type Mode = "plan" | "default";
 
+/** For a message: Plan stays on for it however late it arrives, and no message turns Plan off. */
+export const keepsPlanning = (mode: Mode): { readonly interactionMode?: "plan" } =>
+  mode === "plan" ? { interactionMode: "plan" } : {};
+
 export interface Plan {
   readonly id: string;
   readonly markdown: string;
@@ -170,7 +174,13 @@ export function versionState(
 
 export type Bar =
   | ({ readonly kind: "building" } & Building)
-  | { readonly kind: "ready"; readonly plan: PlanVersion; readonly parts: Parts | null }
+  | {
+      readonly kind: "ready";
+      readonly plan: PlanVersion;
+      readonly parts: Parts | null;
+      /** An answer changes the plan; with Plan off it would build. */
+      readonly canReply: boolean;
+    }
   | { readonly kind: "waiting"; readonly plan: PlanVersion; readonly count: number }
   /** Plan is on for an agent that would build at once. */
   | { readonly kind: "cannotPlan" };
@@ -184,8 +194,14 @@ export function planBar(facts: PlanFacts): Bar | null {
   if (plan !== null && isOpen(plan, work) && (isOn || work.inParts))
     return waiting > 0
       ? { kind: "waiting", plan, count: waiting }
-      : { kind: "ready", plan, parts: partsOf(plan, work.built) };
+      : { kind: "ready", plan, parts: partsOf(plan, work.built), canReply: isOn };
   return isOn && !facts.canPlan ? { kind: "cannotPlan" } : null;
+}
+
+/** What the bar of a ready plan says about it. */
+export function readyWords({ parts, canReply }: Extract<Bar, { kind: "ready" }>): string {
+  if (parts !== null) return `${parts.done.length} of ${parts.total} steps built`;
+  return canReply ? "Reply to change it" : "Building stopped";
 }
 
 /** How far a building is, and what is done now. */

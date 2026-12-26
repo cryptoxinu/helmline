@@ -50,7 +50,10 @@ async function alone<A>(threadId: ThreadId, start: () => Promise<A | null>): Pro
   }
 }
 
-/** A turn takes the mode and the access it finds, so they go first; the mode comes back when it does not start. */
+/**
+ * A turn takes the mode and the access it finds, so they go first, and come back when it does not start.
+ * The mode is always said: it may have changed on another device. It only ever comes back to Plan.
+ */
 async function startIn(
   before: Before,
   mode: Mode,
@@ -58,11 +61,12 @@ async function startIn(
   start: () => Promise<boolean>,
 ): Promise<boolean> {
   const { access, pickedAccess } = before;
-  if (access !== pickedAccess && !(await commands.setAccess(pickedAccess))) return false;
-  if (before.mode === mode) return start();
-  if (!(await commands.setMode(mode))) return false;
-  if (await start()) return true;
-  await commands.setMode(before.mode);
+  const isOtherAccess = access !== pickedAccess;
+  if (isOtherAccess && !(await commands.setAccess(pickedAccess))) return false;
+  const isSet = await commands.setMode(mode);
+  if (isSet && (await start())) return true;
+  if (isSet && before.mode === "plan" && mode !== "plan") await commands.setMode("plan");
+  if (isOtherAccess) await commands.setAccess(access);
   return false;
 }
 

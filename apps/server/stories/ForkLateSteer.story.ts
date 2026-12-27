@@ -53,4 +53,31 @@ describe("Spec: a Steer from the phone", () => {
       Story.turnStarts(t, /use the other compiler/),
     );
   });
+
+  it.effect("is queued, not refused, when a Stop landed just before it", () => {
+    const t = Thread.ref("steer-after-stop");
+    return story(
+      Story.runningTurn(t, "fix the build"),
+      Story.when(Thread.stop(t)),
+      Story.call(Provider.interruptTurn, { threadId: t }),
+      Story.when(steerFirstRun(t, "use the other compiler")),
+      Story.runs(t, ["running", "queued"]),
+      Story.succeed(Provider.interruptTurn),
+      Story.emit(Provider.turnInterrupted(t)),
+      Story.turnStarts(t, /use the other compiler/),
+      Story.runs(t, ["interrupted", "running"]),
+    );
+  });
+
+  it.effect("starts a turn when the Stop is already done", () => {
+    const t = Thread.ref("steer-after-stopped");
+    return story(
+      Story.runningTurn(t, "fix the build"),
+      Story.when(Thread.stop(t)),
+      Story.turnInterrupts(t),
+      Story.when(steerFirstRun(t, "use the other compiler")),
+      Story.turnStarts(t, /use the other compiler/),
+      Story.runs(t, ["interrupted", "running"]),
+    );
+  });
 });

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index ac523d514c9d82d1b3ad8747edc7e80b19d974f7..e5f711354a17704acb5218dcd5e0a7fb4d63674c 100644
+index ac523d514c9d82d1b3ad8747edc7e80b19d974f7..a38b433f6c4d191a7f8e400c0f729e8073c18eef 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
 @@ -298,6 +298,7 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
@@ -42,7 +42,15 @@ index ac523d514c9d82d1b3ad8747edc7e80b19d974f7..e5f711354a17704acb5218dcd5e0a7fb
      }
      if (command.usageLimitContinuationOfRunId !== undefined) {
        const run = usageLimitBlockedRun(projection.runs, projection.turnItems, null);
-@@ -9491,8 +9508,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -9339,6 +9356,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     let runWithoutStop: RunId | undefined;
+     if (
+       (command.deliveryIntent === "auto" ||
++        command.explicitQueue === true ||
+         (command.deliveryIntent === "steer" &&
+           command.dispatchMode.type !== "steer_active" &&
+           sentByUserFromClient)) &&
+@@ -9491,8 +9509,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          (command.creationSource !== "server" && command.creationSource !== "provider") ||
          (dispatchMode.type !== "queue_after_active" &&
            !(
@@ -53,7 +61,7 @@ index ac523d514c9d82d1b3ad8747edc7e80b19d974f7..e5f711354a17704acb5218dcd5e0a7fb
            )))
      ) {
        return yield* new OrchestratorDispatchError({
-@@ -9659,11 +9676,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -9659,11 +9677,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      const notification =
        command.manualContinuationOfRunId === undefined
          ? command.notification

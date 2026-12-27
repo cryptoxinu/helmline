@@ -89,6 +89,25 @@ const steer = [
   ),
 ];
 
+// The button says Steer while a turn starts, and upstream made it Queue without a word.
+const steerAtStart = anchored(
+  "steer-while-starting",
+  "apps/mobile/src/state/use-thread-composer-state.ts",
+  `    const followUpDispatchMode = setupRunning
+      ? "queue"
+      : followUpAction === "auto"
+        ? null
+        : followUpAction;
+`,
+  `    const followUpDispatchMode =
+      setupRunning && followUpAction !== "steer"
+        ? "queue"
+        : followUpAction === "auto"
+          ? null
+          : followUpAction;
+`,
+);
+
 const PAIRING = "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx";
 const pairing = [
   // `helmline pair` prints an app link that upstream's phone app only knows from its own scanner.
@@ -197,6 +216,7 @@ export const edits = (n) => [
   ...tabBar,
   ...approvalCard,
   ...steer,
+  steerAtStart,
   ...pairing,
   // The team that signs is given at build time and never stored here.
   anchored(

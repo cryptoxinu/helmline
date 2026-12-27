@@ -20,6 +20,8 @@ export const edits = [
   on("threadDetailsUsageEnabled"),
   // Steps that run one after another across agents, with a person's approval in between.
   on("workflowsEnabled"),
+  // A thread that stopped at a limit goes on when it refills.
+  on("autoResumeLimitedThreads"),
   // A tour of a pull request, written only when someone asks for it.
   on("reviewGuidesEnabled"),
   // This test saves the value that is not the default, and then the one that is.

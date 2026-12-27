@@ -296,6 +296,7 @@ import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
+import * as AutopilotMove from "../fork/autopilot/adapters/move.ts";
 
 const isMessageQuestionAnswer = Schema.is(
   Schema.Union([TrimmedNonEmptyString, Schema.NonEmptyArray(TrimmedNonEmptyString)]),
@@ -8892,12 +8893,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         projection.runtimeRequests.some((request) => request.status === "pending") ||
         // Autopilot, which brings its own notification, never overrides what a person just did.
         (command.notification !== undefined &&
-          (projection.thread.settledOverride === "settled" ||
-            projection.thread.providerInstanceId !== source.providerInstanceId ||
-            DateTime.isGreaterThan(
-              projection.thread.snoozedUntil ?? source.requestedAt,
-              yield* DateTime.now,
-            ) ||
+          (AutopilotMove.wasSetAside(projection.thread, source, yield* DateTime.now) ||
             (yield* stopReachedRun(command, command.threadId, source.id))))
       ) {
         return yield* new OrchestratorDispatchError({
@@ -8905,6 +8901,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           commandType: command.type,
           cause: "This thread can no longer be resumed from that run.",
         });
+      }
+      if (destination.instanceId !== source.providerInstanceId) {
+        for (const run of AutopilotMove.queueAfterMove(projection.runs, source, destination)) {
+          const { threadId, id: runId, providerInstanceId } = run;
+          const occurredAt = yield* DateTime.now;
+          yield* emit(
+            events,
+            command,
+          )({ type: "run.updated", threadId, runId, providerInstanceId, occurredAt, payload: run });
+        }
+        projection = yield* getProjectionWithPendingEvents(command.threadId, events);
       }
     }
     if (command.usageLimitContinuationOfRunId !== undefined) {

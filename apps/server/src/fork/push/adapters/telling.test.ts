@@ -8,6 +8,8 @@ import {
 } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as EffectOutbox from "../../../orchestration-v2/EffectOutbox.ts";
 import * as Push from "./telling.ts";
 
 const NOW = DateTime.makeUnsafe("2026-01-01T12:00:00.000Z");
@@ -151,3 +153,30 @@ it("work that goes on does not change the card", () => {
     Push.toCardThreads([thread({ updatedAt })], EnvironmentId.make("mac"), NOW);
   assert.deepStrictEqual(at(NOW), at(later));
 });
+
+it.effect.each([
+  ["a failure with a try to come", Effect.succeed(true), []],
+  ["the last failure", Effect.succeed(false), ["failed"]],
+  [
+    "a failure whose tries cannot be read",
+    Effect.fail(new EffectOutbox.EffectOutboxError({ operation: "test", cause: "locked" })),
+    ["failed"],
+  ],
+] as const)("%s", ([, isRetried, kinds]) =>
+  Effect.gen(function* () {
+    const withoutRetried = yield* Push.makeWithoutRetried;
+    const moments = Push.toMoments([thread({ status: "failed" })], NOW);
+    const told = yield* withoutRetried(moments);
+    assert.deepStrictEqual(
+      told.map(({ kind }) => kind),
+      [...kinds],
+    );
+    // What a person has to answer is told either way.
+    const asks = Push.toMoments([thread({ pendingRuntimeRequest: request("command") })], NOW);
+    assert.lengthOf(yield* withoutRetried(asks), 1);
+  }).pipe(
+    Effect.provideService(EffectOutbox.EffectOutboxV2, {
+      hasPendingRestartContinuation: () => isRetried,
+    } as unknown as EffectOutbox.EffectOutboxV2["Service"]),
+  ),
+);

@@ -1,5 +1,5 @@
 // What upstream's threads have to say to a person who is away: once as messages, once as a card.
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { CardPhase, CardThread } from "@t3tools/fork-core/card";
 import {
   type AgentAwarenessPhase,
@@ -7,8 +7,10 @@ import {
   subagentUserWait,
 } from "@t3tools/shared/agentAwareness";
 import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as EffectOutbox from "../../../orchestration-v2/EffectOutbox.ts";
 import type { AgentAwarenessThread } from "../../../orchestration-v2/ProjectionStore.ts";
-import type { Kind, ThreadMoment } from "../contract.ts";
+import type { Kind, Moment, ThreadMoment } from "../contract.ts";
 
 /** A thread as the store tells it, and whether its last turn left a plan for the person. */
 export type Telling = AgentAwarenessThread & { readonly hasPlanReady: boolean };
@@ -173,3 +175,21 @@ export function toCardThreads(
     );
   });
 }
+
+/** Leaves out the failures of turns that go on by themselves; the last one, with no try left, is told. */
+export const makeWithoutRetried = Effect.map(
+  EffectOutbox.EffectOutboxV2,
+  (outbox) => (moments: ReadonlyArray<Moment>) =>
+    Effect.filter(moments, (moment) =>
+      moment.kind === "failed"
+        ? outbox.hasPendingRestartContinuation(ThreadId.make(moment.threadId)).pipe(
+            Effect.map((isRetried) => !isRetried),
+            // A message too many is better than a failure that nobody hears of.
+            Effect.orElseSucceed(() => true),
+          )
+        : Effect.succeed(true),
+    ),
+);
+
+/** Where upstream keeps those next tries. */
+export const layerRetries = EffectOutbox.layer;

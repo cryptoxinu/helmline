@@ -302,3 +302,73 @@ index 1a55cb1fd4ebcb2cf06058ea89aa859d3e3ff78d..a2eae60855afd0294b403ab38e9cfaf0
    it.effect(
      "[PR #15323] holds a restart-cancelled child for its continuation's result before waking the parent",
      () => {
+diff --git a/packages/provider-pi/src/server/adapter.test.ts b/packages/provider-pi/src/server/adapter.test.ts
+index 2a3d350a2b85d463b515dc1c1080ed4049edbf51..17e8997a6cb958263db2a20ff6e7d7e17e7dbf7a 100644
+--- a/packages/provider-pi/src/server/adapter.test.ts
++++ b/packages/provider-pi/src/server/adapter.test.ts
+@@ -3849,11 +3849,19 @@ describe("PiAdapter", () => {
+       fake.setCompacting(true);
+       yield* fake.emit(pi.compactStart());
+       yield* awaitItem(harness, "compaction");
+-      yield* turn.steer("Steer during compaction");
++      const messageId = yield* turn.steer("Steer during compaction");
++      assert.deepInclude(yield* harness.awaitEventOf("steer.updated"), {
++        messageId,
++        status: "pending",
++      });
+       fake.setCompacting(false);
+       const compactionEnded = fake.allRequests().length;
+       yield* fake.emit(pi.compactEnd());
+       assert.equal((yield* fake.takeRequest("prompt"))["message"], "Steer during compaction");
++      assert.deepInclude(
++        yield* harness.awaitEventOf("steer.updated", (event) => event.status !== "pending"),
++        { messageId, status: "completed" },
++      );
+ 
+       fake.queueState(IDLE_STATE_PATCH);
+       yield* fake.emitAll(pi.agentStart, pi.settled());
+diff --git a/packages/provider-pi/src/server/adapter.ts b/packages/provider-pi/src/server/adapter.ts
+index cfbb391f9c97c39a6453a5a4fd9410f3952a88f2..3951c516b7e0c7e63c9f04a2b10eccfd05061a00 100644
+--- a/packages/provider-pi/src/server/adapter.ts
++++ b/packages/provider-pi/src/server/adapter.ts
+@@ -2994,6 +2994,8 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
+               responseTurn !== null
+             ) {
+               heldPrompts.splice(rejectedHeldCount++, 0, pendingPrompt);
++              if (pendingPrompt.steer !== undefined)
++                yield* emitSteerStatus(responseTurn, pendingPrompt.steer.messageId, "pending");
+               return;
+             }
+             const disposition = recordString(event["data"], "disposition");
+@@ -3018,13 +3020,14 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
+                 (pending) => pending.providerTurnId === responseTurn.providerTurn.id,
+               );
+             if (event["success"] === true) {
+-              if (
+-                pendingPrompt?.steer !== undefined &&
+-                responseTurn !== null &&
+-                disposition === "queued"
+-              ) {
+-                responseTurn.unreadSteers.push(pendingPrompt.steer.messageId);
+-                yield* emitSteerStatus(responseTurn, pendingPrompt.steer.messageId, "pending");
++              if (pendingPrompt?.steer !== undefined && responseTurn !== null) {
++                const queued = disposition === "queued";
++                if (queued) responseTurn.unreadSteers.push(pendingPrompt.steer.messageId);
++                yield* emitSteerStatus(
++                  responseTurn,
++                  pendingPrompt.steer.messageId,
++                  queued ? "pending" : "completed",
++                );
+               }
+               // Consumed input may emit no agent_settled; probe idle behind preceding native events.
+               if (
+@@ -4562,6 +4565,9 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
+                     kind: "steer",
+                   });
+                 } else if (payload !== null) {
++                  // Only this process holds the prompt until the compaction ends.
++                  if (nativeCompacting)
++                    yield* emitSteerStatus(turn, steerInput.message.messageId, "pending");
+                   yield* sendPrompt({
+                     providerTurnId: turn.providerTurn.id,
+                     kind: "steer",

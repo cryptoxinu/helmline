@@ -1,7 +1,16 @@
 diff --git a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
-index bb9cddc3df5cdc281c9db682148e62cef71e9fd0..3acb403e6128d050f2bb6252bc76a0d42621f341 100644
+index bb9cddc3df5cdc281c9db682148e62cef71e9fd0..fa50fcc47c92a20c3d8071e4d5510decb22b2dc5 100644
 --- a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
 +++ b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
+@@ -258,7 +258,7 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
+   return undefined;
+ });
+ 
+-const CUT_TURN_SETTLED = "cut-turn-settled";
++const CUT_TURN_SETTLED = "cut-turn-settled" as const;
+ const RETRY_ADMISSION = "retry-admission";
+ 
+ /**
 @@ -3888,20 +3888,16 @@ export const layer: Layer.Layer<
                  : undefined;
              const cwd = thread.worktreePath ?? project?.workspaceRoot;
@@ -80,3 +89,74 @@ index 987f7ee5d11c1ae649773052e2d30a429753f75c..4b10d3b98c6c9199417e2af0513ceaaf
 +    },
 +  );
  });
+diff --git a/apps/server/testkit/story/Calls.ts b/apps/server/testkit/story/Calls.ts
+index f8626f0e4c3e4430d1648518beb8283f264b5ddd..7da3bfc89391bc6af7f06466f7e18d5203ee617b 100644
+--- a/apps/server/testkit/story/Calls.ts
++++ b/apps/server/testkit/story/Calls.ts
+@@ -62,6 +62,7 @@ export const make = (quiescence: QuiescenceTracker) => {
+     openSession: [],
+     ensureThread: [],
+     resumeThread: [],
++    nativeTurnKept: [],
+     resumeTurn: [],
+     startTurn: [],
+     compactThread: [],
+diff --git a/apps/server/testkit/story/ProviderOps.ts b/apps/server/testkit/story/ProviderOps.ts
+index 5b83793c14437de6c2018cca24c26879aa93e998..7967ac3f6e0fac52f4ae2216be0441417d69b3da 100644
+--- a/apps/server/testkit/story/ProviderOps.ts
++++ b/apps/server/testkit/story/ProviderOps.ts
+@@ -30,6 +30,11 @@ interface OpenSessionCallView extends CallViewBase {
+ 
+ interface EnsureThreadCallView extends CallViewBase {}
+ 
++interface NativeTurnKeptCallView extends CallViewBase {
++  readonly providerThreadId: ProviderThreadId;
++  readonly nativeTurnId: string;
++}
++
+ interface ResumeThreadCallView extends CallViewBase {
+   readonly providerThreadId: ProviderThreadId;
+   readonly nativeThreadId: string | undefined;
+@@ -121,6 +126,7 @@ export interface ProviderOpSpec {
+   readonly openSession: { readonly view: OpenSessionCallView; readonly reply: never };
+   readonly ensureThread: { readonly view: EnsureThreadCallView; readonly reply: never };
+   readonly resumeThread: { readonly view: ResumeThreadCallView; readonly reply: never };
++  readonly nativeTurnKept: { readonly view: NativeTurnKeptCallView; readonly reply: boolean };
+   readonly resumeTurn: { readonly view: ResumeTurnCallView; readonly reply: never };
+   readonly startTurn: { readonly view: StartTurnCallView; readonly reply: never };
+   readonly compactThread: { readonly view: CompactThreadCallView; readonly reply: never };
+@@ -183,6 +189,7 @@ export const makeProviderOps = (instanceId?: ProviderInstanceId): ProviderOps =>
+     openSession: op("openSession"),
+     ensureThread: op("ensureThread"),
+     resumeThread: op("resumeThread"),
++    nativeTurnKept: op("nativeTurnKept"),
+     resumeTurn: op("resumeTurn"),
+     startTurn: op("startTurn"),
+     compactThread: op("compactThread"),
+diff --git a/apps/server/testkit/story/StubAdapter.ts b/apps/server/testkit/story/StubAdapter.ts
+index 789bd365e4b942f7cec07c082151df2c5d2a5c36..d985cf5fb8ce3a1e6afe16275c3a4f0afc54217e 100644
+--- a/apps/server/testkit/story/StubAdapter.ts
++++ b/apps/server/testkit/story/StubAdapter.ts
+@@ -35,6 +35,7 @@ export interface StoryProviderConfig {
+   readonly scriptOpenSession?: boolean;
+   readonly scriptEnsureThread?: boolean;
+   readonly scriptResumeThread?: boolean;
++  readonly scriptNativeTurnKept?: boolean;
+   readonly supportsResumeTurn?: boolean;
+   readonly reportsSteerAcceptance?: boolean;
+   readonly prefersMessageReferences?: boolean;
+@@ -228,6 +229,14 @@ export const make = (input: {
+           }
+           return providerThread;
+         }),
++        ...(input.config.scriptNativeTurnKept
++          ? {
++              nativeTurnKept: ({ providerThread, nativeTurnId }) =>
++                calls
++                  .suspend("nativeTurnKept", { ...threadOf(providerThread), nativeTurnId })
++                  .pipe(Effect.map((kept) => kept ?? true)),
++            }
++          : {}),
+         ...(input.config.supportsResumeTurn
+           ? {
+               resumeTurn: Effect.fn("Story.StubAdapter.resumeTurn")(function* (

@@ -117,3 +117,41 @@ index a2eae60855afd0294b403ab38e9cfaf0392177e9..2625f3d324f804e2f52bb1b04460b9d9
    it.effect(
      "treats repeated acknowledge and dispose with distinct command IDs as idempotent no-ops and never revives disposed",
      () => {
+diff --git a/apps/server/testkit/story/Runner.ts b/apps/server/testkit/story/Runner.ts
+index fddfc59243293d72bdd17ecb7921cc2cc1f59dfb..f853ca75bd800e757e2079cf794c42acbd42dce8 100644
+--- a/apps/server/testkit/story/Runner.ts
++++ b/apps/server/testkit/story/Runner.ts
+@@ -55,6 +55,8 @@ export interface StoryOptions extends Pick<
+   readonly name?: string;
+   readonly defaultModel?: ModelSelection;
+   readonly settings?: { readonly backgroundCompactionEnabled?: boolean };
++  /** Effect types the story makes fail on purpose; any other failed effect fails the story. */
++  readonly expectedFailedEffects?: ReadonlyArray<string>;
+ }
+ 
+ export interface StoryRunner<Key extends string> {
+@@ -76,6 +78,7 @@ const run = Effect.fn("Story.run")(function* (
+   {
+     name,
+     defaultModel,
++    expectedFailedEffects = [],
+     providers,
+     settings,
+     ...harnessOptions
+@@ -485,7 +488,7 @@ const run = Effect.fn("Story.run")(function* (
+     if (pending.length > 0) {
+       problems.push(`unanswered provider calls: ${pending.map(Calls.describeCall).join(", ")}`);
+     }
+-    const failed = yield* sql<{
++    const failedEffects = yield* sql<{
+       readonly effect_type: string;
+       readonly status: string;
+       readonly attempt_count: number;
+@@ -496,6 +499,7 @@ const run = Effect.fn("Story.run")(function* (
+       WHERE status = 'failed'
+          OR (status != 'cancelled' AND attempt_count > 0 AND last_error IS NOT NULL)
+     `.pipe(Effect.orDie);
++    const failed = failedEffects.filter((row) => !expectedFailedEffects.includes(row.effect_type));
+     if (failed.length > 0) {
+       problems.push(
+         `failed outbox effects: ${failed

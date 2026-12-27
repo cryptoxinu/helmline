@@ -199,12 +199,20 @@ export const edits = [
     'assert.deepEqual(first.args.slice(0, 3), [\n          "--require",',
     'assert.deepEqual(first.args.slice(0, 4), [\n          "--use-system-ca",\n          "--require",',
   ),
-  // Keep a deliberate Queue separate from an automatic send waiting for a busy provider.
+  // Keep a deliberate Queue separate from an automatic send waiting for a busy provider. A Steer for
+  // one run is as deliberate: too late for it, it must not be steered into the next.
   anchored(
     "inbox-queue-intent",
     "packages/client-runtime/src/operations/commands.ts",
-    '      ...(requestedMode !== "queue" ? { deliveryIntent: requestedMode } : {}),',
-    '      ...(requestedMode === "queue"\n        ? { explicitQueue: true as const }\n        : { deliveryIntent: requestedMode }),',
+    /  const dispatchMode =\n( +requestedMode === "queue"\n[\s\S]*?) +\.\.\.\(requestedMode !== "queue" \? \{ deliveryIntent: requestedMode \} : \{\}\),\n/,
+    `  const targetRunId = requestedMode === "steer" ? input.steerRunId : undefined;
+  const dispatchMode =
+    targetRunId !== undefined
+      ? ({ type: "steer_active", targetRunId } as const)
+      : $1      ...(requestedMode === "queue" || targetRunId !== undefined
+        ? { explicitQueue: true as const }
+        : { deliveryIntent: requestedMode }),
+`,
   ),
   anchored(
     "test-inbox-queue-intent",

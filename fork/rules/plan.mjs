@@ -171,15 +171,22 @@ const phone = [
   anchored(
     "plan-phone-send",
     PHONE_STATE,
-    `thread.runtimeMode,\n      ${PINNED}`,
-    "thread.runtimeMode,\n      ...keepsPlanning(thread.interactionMode),\n",
-    2,
+    `      runtimeMode: draft.runtimeMode ?? thread.runtimeMode,\n      ${PINNED}`,
+    "      runtimeMode: draft.runtimeMode ?? thread.runtimeMode,\n      ...keepsPlanning(thread.interactionMode),\n      ...steerTarget(followUpDispatchMode, activeRunId),\n",
+  ),
+  anchored(
+    "plan-phone-command",
+    PHONE_STATE,
+    `      runtimeMode: thread.runtimeMode,\n      ${PINNED}`,
+    "      runtimeMode: thread.runtimeMode,\n      ...keepsPlanning(thread.interactionMode),\n",
   ),
   anchored(
     "plan-phone-keeps-import",
     PHONE_STATE,
     PHONE_STATE_IMPORT,
-    `import { keepsPlanning } from "@t3tools/fork-core/plan";\n${PHONE_STATE_IMPORT}`,
+    `import { keepsPlanning } from "@t3tools/fork-core/plan";
+import { followUpMode, steerTarget, turnUnderWay } from "../fork/adapters/followUp";
+${PHONE_STATE_IMPORT}`,
   ),
   // Plan stays on for an agent that cannot plan; the server says so, and nothing is built unasked.
   anchored(
@@ -198,7 +205,7 @@ const phone = [
     "plan-phone-import",
     PHONE_COMPOSER,
     PHONE_IMPORT,
-    `import { ComposerLeadingExtras, ComposerTopExtras } from "../../fork/compose";\n${PHONE_IMPORT}`,
+    `import { ComposerLeadingExtras, ComposerTopExtras, steerInWords } from "../../fork/compose";\n${PHONE_IMPORT}`,
   ),
   anchored(
     "plan-phone-button",

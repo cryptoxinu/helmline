@@ -67,28 +67,25 @@ const steer = anchored(
   "steer-hint",
   "apps/mobile/src/features/threads/ThreadComposer.tsx",
   "subtitle: m(FOLLOW_UP_ACTION_SUBTITLE[action]),",
-  'subtitle: action === "steer" ? "Joins the work under way" : m(FOLLOW_UP_ACTION_SUBTITLE[action]),',
+  "subtitle: steerInWords(m(FOLLOW_UP_ACTION_SUBTITLE[action])),",
 );
 
-// The button says Steer while a turn starts, and upstream made it Queue without a word.
-const steerAtStart = anchored(
-  "steer-while-starting",
+// What is sent is what the button says. Upstream sends Steer as Queue while a turn starts, and Queue
+// as a plain send while a turn takes no Steer.
+const sendsWhatItSays = anchored(
+  "phone-sends-what-it-says",
   "apps/mobile/src/state/use-thread-composer-state.ts",
-  `    const followUpDispatchMode = setupRunning
-      ? "queue"
-      : followUpAction === "auto"
-        ? null
-        : followUpAction;
-`,
-  `    const followUpDispatchMode =
-      setupRunning && followUpAction !== "steer"
-        ? "queue"
-        : followUpAction === "auto"
-          ? null
-          : followUpAction;
+  /running: activeThreadBusy && canSteerActiveTurn,\n([\s\S]*?)const followUpDispatchMode = setupRunning\s*\?[^;]*;\n/,
+  `...turnUnderWay({
+        isBusy: activeThreadBusy,
+        canSteer: canSteerActiveTurn,
+        isRedirect: beforeDispatch !== undefined,
+      }),
+$1const followUpDispatchMode = followUpMode(followUpAction, setupRunning);
 `,
 );
 
+const OUTBOX = "apps/mobile/src/state/thread-outbox-model.ts";
 const PAIRING = "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx";
 const pairing = [
   // `helmline pair` prints an app link that upstream's phone app only knows from its own scanner.
@@ -197,7 +194,29 @@ export const edits = (n) => [
   ...tabBar,
   ...approvalCard,
   steer,
-  steerAtStart,
+  sendsWhatItSays,
+  // A Steer that waits on the phone keeps the turn it was written for.
+  anchored(
+    "steer-target-stored",
+    OUTBOX,
+    /( +)(dispatchMode: Schema\.optional\(.*\),\n)/,
+    "$1$2$1steerRunId: Schema.optional(Schema.String),\n",
+  ),
+  anchored(
+    "steer-target-kept",
+    OUTBOX,
+    "  readonly dispatchMode?: ComposerDispatchMode;\n",
+    "  readonly dispatchMode?: ComposerDispatchMode;\n  readonly steerRunId?: string;\n",
+  ),
+  anchored(
+    "steer-target-sent",
+    "packages/client-runtime/src/operations/commands.ts",
+    '  readonly dispatchMode?: "auto" | "queue" | "steer" | "restart" | "start";\n',
+    `  readonly dispatchMode?: "auto" | "queue" | "steer" | "restart" | "start";
+  /** The run a steer is for. Once that is over, the message waits for a run of its own. */
+  readonly steerRunId?: RunId;
+`,
+  ),
   ...pairing,
   // The team that signs is given at build time and never stored here.
   anchored(

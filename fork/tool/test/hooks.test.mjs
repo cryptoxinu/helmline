@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { editsByFile } from "../../rules/index.mjs";
 import { namesFrom } from "../../rules/names.mjs";
-import { checkHooks, countHooks } from "../gate/hooks.mjs";
+import { checkHooks, countHooks, strictest } from "../gate/hooks.mjs";
 import { withFork } from "../git/base.mjs";
 import { loadRules } from "../transform/index.mjs";
 import { FORK } from "./fixture.mjs";
@@ -73,4 +73,21 @@ test("every edit that the tool applies is counted", async () => {
     counts.reduce((sum, count) => sum + count.edits, 0),
     edits.length,
   );
+});
+
+test("a commit can lower the ceiling it is held against, never raise it or leave it", () => {
+  const own = { maxEdits: 5, maxFiles: 3, kinds: { names: ["identity"] } };
+  const raised = {
+    maxEdits: 9,
+    maxFiles: 2,
+    kinds: { names: ["identity", "stops"], extra: ["plan"] },
+  };
+  assert.deepEqual(strictest(raised, own), {
+    maxEdits: 5,
+    maxFiles: 2,
+    kinds: { names: ["identity"], extra: [] },
+  });
+  const rules = { identity: [{ file: "a" }], stops: [{ file: "b" }], plan: [{ file: "c" }] };
+  const { hits } = checkHooks(rules, strictest(raised, { ...own, maxEdits: 1 }));
+  assert.match(hits[0].text, /have 2 edits, 1 at most/);
 });

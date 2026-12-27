@@ -4,7 +4,8 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { formatRecord } from "../tests/commands.mjs";
 import { compare, mergeRecords } from "../tests/compare.mjs";
-import { readReport, withHiddenError } from "../tests/run.mjs";
+import { describeEnd } from "../tests/ending.mjs";
+import { readReport } from "../tests/run.mjs";
 import { commandOf, SUITES } from "../tests/suites.mjs";
 
 const ran = (count, ...failed) => ({ ran: count, failed });
@@ -42,14 +43,39 @@ test("an expected difference for a folder covers everything below it", () => {
   assert.deepEqual(unused, []);
 });
 
-test("an error outside every test fails the suite; one that a failed test explains adds nothing", () => {
+test("only a run whose failed tests explain its exit has ended as it should", () => {
   const fine = { "a.test.ts": ran(3) };
-  const found = compare(fine, withHiddenError("web-unit", 1, fine), []).unexplained;
-  const test = "ended with 1 although no test failed";
-  assert.deepEqual(found, [{ kind: "failed", file: "(suite web-unit)", test }]);
   const failing = { "a.test.ts": ran(3), "b.test.ts": ran(2, "one") };
-  assert.equal(withHiddenError("web-unit", 1, failing), failing);
-  assert.equal(withHiddenError("web-unit", 0, fine), fine);
+  const log = (reason, ...errors) => `noise\n@run-end ${JSON.stringify({ reason, errors })}\n`;
+  assert.equal(describeEnd(0, fine, log("passed")), undefined);
+  assert.equal(describeEnd(1, failing, log("failed")), undefined);
+  assert.match(describeEnd(1, fine, log("failed")), /with 1 although no test failed/);
+  assert.match(describeEnd(1, failing, log("failed", "boom")), /outside every test: boom/);
+  assert.match(describeEnd(139, failing, log("failed")), /with 139/);
+  assert.match(describeEnd(1, failing, log("interrupted")), /interrupted/);
+  assert.match(describeEnd(1, failing, "killed\n"), /before its tests were done/);
+});
+
+test("a run that ended badly is never compared, whatever upstream's did", () => {
+  const files = { "a.test.ts": ran(3, "one") };
+  const record = { commit: "a", platform: "linux", suites: ["root"], files };
+  const ended = { root: "ended with 139" };
+  assert.throws(() => mergeRecords([{ ...record, ended }], ["root"]), /root ended with 139/);
+  assert.ok(mergeRecords([{ ...record, ended: {} }], ["root"]));
+  assert.match(formatRecord({ ...record, ended }), /"ended": \{"root":"ended with 139"\}/);
+});
+
+test("the test runner loads our reporter, which tells of an error outside every test", async (t) => {
+  const reporter = commandOf(SUITES.at(-1), { vp: "vp", output: "o.json" })
+    .find((arg) => arg.endsWith("ending.mjs"))
+    .replace("--reporter=", "");
+  assert.ok(path.isAbsolute(reporter));
+  const said = [];
+  t.mock.method(console, "log", (line) => said.push(line));
+  const { default: Reporter } = await import(reporter);
+  new Reporter().onTestRunEnd([], [{ message: "leaked\nmore" }], "failed");
+  const ended = describeEnd(1, { "a.test.ts": ran(2, "fails") }, said.join("\n"));
+  assert.equal(ended, "had an error outside every test: leaked");
 });
 
 test("a report is read per file, and a file that cannot load counts as a failure", () => {

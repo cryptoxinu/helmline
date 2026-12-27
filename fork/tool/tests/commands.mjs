@@ -31,10 +31,11 @@ function formatFile(file, { ran, skipped = 0, failed = [] }) {
 }
 
 /** One line for most test files, so that a later change shows as one line. What is zero is left out. */
-export function formatRecord({ commit, platform, suites, files }) {
+export function formatRecord({ commit, platform, suites, ended = {}, files }) {
   const lines = Object.entries(files).map(([file, result]) => formatFile(file, result));
   const ran = suites ? `  "suites": ${JSON.stringify(suites)},\n` : "";
-  return `{\n  "commit": ${JSON.stringify(commit)},\n  "platform": ${JSON.stringify(platform)},\n${ran}  "files": {\n${lines.join(",\n")}\n  }\n}\n`;
+  const bad = Object.keys(ended).length > 0 ? `  "ended": ${JSON.stringify(ended)},\n` : "";
+  return `{\n  "commit": ${JSON.stringify(commit)},\n  "platform": ${JSON.stringify(platform)},\n${ran}${bad}  "files": {\n${lines.join(",\n")}\n  }\n}\n`;
 }
 
 export const testsHelp =
@@ -51,20 +52,27 @@ export async function tests(argv, { repo, identity }) {
   });
   const root = fs.realpathSync(values.root);
   const { defaultPort: port, cli } = identity;
-  const files = await runTests({ root, port, cli, only: values.suite, say: console.log });
+  const { files, ended } = await runTests({
+    root,
+    port,
+    cli,
+    only: values.suite,
+    say: console.log,
+  });
   const commit = execFileSync("git", ["-C", root, "rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim();
   const { platform } = process;
   const suites = values.suite ?? SUITES.map(({ name }) => name);
-  const record = { commit, platform, suites, files };
+  const record = { commit, platform, suites, ended, files };
   if (values.record) fs.writeFileSync(values.record, formatRecord(record));
   const failed = total(files, (file) => file.failed.length);
   for (const [file, { failed: names }] of Object.entries(files)) {
     for (const name of names) console.log(`FAIL ${file}  ${name}`);
   }
+  for (const parts of Object.entries(ended)) console.log(`FAIL ${parts.join(" ")}`);
   console.log(`tests: ${total(files, (file) => file.ran)} ran, ${failed} failed`);
-  return failed === 0 ? 0 : 1;
+  return failed === 0 && Object.keys(ended).length === 0 ? 0 : 1;
 }
 
 /** Upstream's record for one system; some of its tests only fail, or only run, on one of them. */

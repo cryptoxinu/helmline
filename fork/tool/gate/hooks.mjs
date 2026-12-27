@@ -24,6 +24,22 @@ export function countHooks(editsByFile, kinds) {
   }));
 }
 
+/**
+ * What a commit's rules are held against: its own budget, but no more than `own`, the budget of the folder
+ * that judges it. A commit can lower the ceiling, not raise it or move a feature out from under it.
+ */
+export function strictest(judged, own) {
+  const kinds = Object.entries(judged.kinds).map(([kind, rules]) => [
+    kind,
+    rules.filter((name) => own.kinds[kind]?.includes(name)),
+  ]);
+  return {
+    kinds: Object.fromEntries(kinds),
+    maxEdits: Math.min(judged.maxEdits, own.maxEdits),
+    maxFiles: Math.min(judged.maxFiles, own.maxFiles),
+  };
+}
+
 const total = (counts) => ({
   edits: counts.reduce((sum, { edits }) => sum + edits, 0),
   files: new Set(counts.flatMap(({ files }) => [...files])).size,

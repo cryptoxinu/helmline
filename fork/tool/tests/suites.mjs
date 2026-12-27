@@ -1,4 +1,7 @@
 // The test suites of a tree, each started the way upstream's CI starts it.
+import * as path from "node:path";
+
+const END_REPORTER = path.join(import.meta.dirname, "ending.mjs");
 const FROM_ROOT = ["test", "run"];
 const SERVER_SHARDS = 8;
 
@@ -28,6 +31,7 @@ export const commandOf = (suite, { vp, output, files = [] }) => [
   ...FROM_ROOT,
   ...suite.args.filter((_, i) => files.length === 0 || !isShard(suite.args, i)),
   "--reporter=json",
+  `--reporter=${END_REPORTER}`,
   `--outputFile=${output}`,
   ...files,
 ];

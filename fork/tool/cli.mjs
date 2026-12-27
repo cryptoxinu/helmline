@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { install, regenerate } from "./derived.mjs";
 import { egress } from "./egress/index.mjs";
-import { checkHooks } from "./gate/hooks.mjs";
+import { checkHooks, strictest } from "./gate/hooks.mjs";
 import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
 import { withFork } from "./git/base.mjs";
@@ -50,7 +50,7 @@ function parse(args, names, flags = []) {
 const readFork = (file) => JSON.parse(fs.readFileSync(path.join(FORK, file), "utf8"));
 const readIdentity = () => readFork("identity.json");
 
-/** @param tree the commit or tree that is judged, by its own rules and its own ceiling */
+/** @param tree the commit or tree that is judged, by its own rules and at most the ceiling of this folder */
 const hooks = (tree) =>
   withFork(git, tree, async (forkDir) => {
     const load = (file) => import(pathToFileURL(path.join(forkDir, file)).href);
@@ -58,7 +58,8 @@ const hooks = (tree) =>
     const { editsByFile } = await load("rules/index.mjs");
     const { namesFrom } = await load("rules/names.mjs");
     const names = namesFrom(read("identity.json"));
-    return checkHooks(editsByFile(names), read("gates/budget.json").hooks);
+    const budget = strictest(read("gates/budget.json").hooks, readFork("gates/budget.json").hooks);
+    return checkHooks(editsByFile(names), budget);
   });
 
 const gateHits = (files) => gate(files, { forkDir: FORK, linter: loadLinter(FORK) });

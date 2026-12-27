@@ -47,7 +47,7 @@ for (const kept of ["fork-baseline.yml", "fork-check.yml"]) {
 }
 
 /** Runs the step that publishes a candidate, with a `git` and a `gh` that only write down what they are told. */
-function publish(t, { isBuilt, pullRequest = "", isRecorded = false }) {
+function publish(t, { isBuilt, pullRequest = "", isRecorded = false, checks = 0 }) {
   const { text } = workflows.find(({ name }) => name === "fork-sync.yml");
   const [, step] = /Push it, open[^]*?run: \|\n((?: {10}.*\n)+)/.exec(text);
   const folder = scratch(t);
@@ -61,7 +61,10 @@ function publish(t, { isBuilt, pullRequest = "", isRecorded = false }) {
       },
     );
   fake("git", `[ "$1" != cat-file ] || exit ${isRecorded ? 0 : 1}`);
-  fake("gh", `[ "$1 $2" != "pr list" ] || echo "${pullRequest}"`);
+  fake(
+    "gh",
+    `[ "$1 $2" != "pr list" ] || echo "${pullRequest}"\n[ "$1 $2" != "run list" ] || echo ${checks}`,
+  );
   if (isBuilt) fs.writeFileSync(path.join(folder, "sync.log"), "built\n");
   const env = { PATH: `${folder}:/usr/bin:/bin`, RUNNER_TEMP: folder, TAG: "v1.2.3" };
   const { status, stderr } = spawnSync("bash", ["-e", "-c", step], { env, encoding: "utf8" });
@@ -76,7 +79,10 @@ test("a new candidate is pushed, proposed and recorded; the next run adds only w
   assert.deepEqual(publish(t, { isBuilt: true }), all);
   assert.deepEqual(publish(t, { isBuilt: false }), all.slice(1));
   assert.deepEqual(publish(t, { pullRequest: "OPEN" }), [...LOOK, "gh workflow run"]);
-  assert.deepEqual(publish(t, { pullRequest: "OPEN", isRecorded: true }), LOOK);
+  const recorded = [...LOOK, "git rev-parse origin/candidate/v1.2.3", "gh run list"];
+  const kept = { pullRequest: "OPEN", isRecorded: true };
+  assert.deepEqual(publish(t, { ...kept, checks: 1 }), recorded);
+  assert.deepEqual(publish(t, { ...kept, checks: 0 }), [...recorded, "gh workflow run"]);
   assert.deepEqual(publish(t, { pullRequest: "CLOSED" }), ["gh pr list"]);
 });
 

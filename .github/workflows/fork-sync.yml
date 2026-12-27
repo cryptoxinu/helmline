@@ -79,8 +79,13 @@ jobs:
             OPEN) ;;
             *) gh pr create --head "candidate/$TAG" --base main --title "Upstream $TAG" --body-file "$log" ;;
           esac
-          git cat-file -e "origin/candidate/$TAG:fork/reports/baseline-$TAG.linux.json" 2>/dev/null ||
-            gh workflow run fork-baseline.yml --ref "candidate/$TAG"
+          if ! git cat-file -e "origin/candidate/$TAG:fork/reports/baseline-$TAG.linux.json" 2>/dev/null; then
+            gh workflow run fork-baseline.yml --ref "candidate/$TAG"; exit 0
+          fi
+          # The record starts the checks itself, unless that one step failed.
+          head=$(git rev-parse "origin/candidate/$TAG")
+          checks=$(gh run list --workflow fork-check.yml --commit "$head" --json databaseId --jq length)
+          [ "$checks" != 0 ] || gh workflow run fork-check.yml --ref "candidate/$TAG"
       - name: Say which rules need repair
         if: failure() && steps.sync.outcome == 'failure'
         env:

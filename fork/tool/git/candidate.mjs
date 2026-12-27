@@ -206,12 +206,9 @@ export async function fit(git, { upstream, commit }) {
     try {
       refreshEdits(git, { source, sourceTree, oldPin, newBase, classify });
     } catch (error) {
-      stops.push(
-        ...error.message
-          .split("\n")
-          .slice(1)
-          .map((line) => line.trim()),
-      );
+      // A list has a heading; an error of one line is all there is.
+      const [first, ...list] = error.message.split("\n").map((line) => line.trim());
+      stops.push(...(list.length > 0 ? list : [first]));
     }
     const arrived = [...arrivedIn(upstream, commit, takenIn(source))];
     return { stops, arrived };

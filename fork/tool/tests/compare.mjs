@@ -38,6 +38,9 @@ export function compare(baseline, ours, expected) {
 /** Joins the records of one run that was split over several machines, which must cover all `suites`. */
 export function mergeRecords(records, suites) {
   const [{ commit, platform }] = records;
+  // Not a difference to explain: such a run says nothing about the tests it did not get to.
+  const ended = records.flatMap((record) => Object.entries(record.ended ?? {}));
+  if (ended.length > 0) throw new Error(ended.map((parts) => parts.join(" ")).join("\n"));
   const files = {};
   for (const record of records) {
     if (record.commit !== commit || record.platform !== platform)

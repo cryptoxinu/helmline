@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { runIsolated } from "../run.mjs";
+import { describeEnd } from "./ending.mjs";
 import { commandOf, SUITES } from "./suites.mjs";
 
 const AT_ONCE = 8;
@@ -24,18 +25,7 @@ export function readReport(text, root) {
   return files;
 }
 
-/**
- * A suite's files, with an entry for the suite itself when it ended with an error that no test shows. An
- * error outside every test, such as a promise nobody waited for, is in the exit code alone.
- */
-export function withHiddenError(name, code, files) {
-  if (code === 0 || Object.values(files).some(({ failed }) => failed.length > 0)) return files;
-  const failed = [`ended with ${code} although no test failed`];
-  return { ...files, [suiteEntry(name)]: { ran: 0, skipped: 0, failed } };
-}
-
-const suiteEntry = (name) => `(suite ${name})`;
-
+/** @returns `{ files, ended }`, where `ended` says what went wrong besides failed tests */
 async function runSuite(suite, { root, port, cli, scratch, id = suite.name, files, say }) {
   const output = path.join(scratch, `${id}.json`);
   const log = path.join(scratch, `${id}.log`);
@@ -47,15 +37,13 @@ async function runSuite(suite, { root, port, cli, scratch, id = suite.name, file
     cli,
     log,
   });
-  if (!fs.existsSync(output)) {
-    const end = fs.readFileSync(log, "utf8").slice(-2000);
-    throw new Error(`${suite.name} did not finish:\n${end}`);
-  }
-  const read = readReport(fs.readFileSync(output, "utf8"), root);
-  const result = withHiddenError(suite.name, code, read);
-  if (result !== read)
-    say(`${id} ended with ${code}:\n${fs.readFileSync(log, "utf8").slice(-2000)}`);
-  return result;
+  const text = fs.readFileSync(log, "utf8");
+  if (!fs.existsSync(output))
+    throw new Error(`${suite.name} did not finish:\n${text.slice(-2000)}`);
+  const result = readReport(fs.readFileSync(output, "utf8"), root);
+  const ended = describeEnd(code, result, text);
+  if (ended) say(`${id} ${ended}:\n${text.slice(-2000)}`);
+  return { files: result, ended };
 }
 
 /** Runs `job` over the items, a few at a time. */
@@ -70,41 +58,43 @@ async function pool(items, job) {
 /**
  * A test that fails while everything else is running may only have been starved, so files with a
  * failure run once more on a quiet machine. The second answer counts.
+ * @returns `{ files, ended }`, where `ended` has the suites that ended badly twice, and how
  */
 export async function runTests({ root, port, cli, only, say = () => {} }) {
   const scratch = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "fork-tests-"));
   const options = { root, port, cli, scratch, say };
   const files = {};
+  const ended = {};
   const again = new Map();
   try {
     const suites = SUITES.filter((suite) => !only || only.includes(suite.name));
     await pool(suites, async (suite) => {
       const started = performance.now();
       const result = await runSuite(suite, options);
-      Object.assign(files, result);
-      const failed = Object.keys(result).filter((file) => result[file].failed.length > 0);
-      if (failed.length > 0) again.set(suite, failed);
+      Object.assign(files, result.files);
+      const failed = Object.keys(result.files).filter((file) => files[file].failed.length > 0);
+      if (failed.length > 0 || result.ended) again.set(suite, { failed, whole: result.ended });
       const seconds = Math.round((performance.now() - started) / 1000);
       say(
-        `${suite.name}: ${Object.keys(result).length} files, ${failed.length} failed, ${seconds} s`,
+        `${suite.name}: ${Object.keys(result.files).length} files, ${failed.length} failed, ${seconds} s`,
       );
     });
-    for (const [suite, failed] of again) {
-      // Nothing says which file an error outside the tests came from, so the whole suite runs again.
-      const whole = failed.includes(suiteEntry(suite.name));
+    // Nothing says which file an error outside the tests came from, so then the whole suite runs again.
+    for (const [suite, { failed, whole }] of again) {
       const relative = whole ? [] : failed.map((file) => path.relative(suite.cwd, file));
-      delete files[suiteEntry(suite.name)];
       const second = await runSuite(suite, {
         ...options,
         id: `${suite.name}-again`,
         files: relative,
       });
-      Object.assign(files, second);
+      Object.assign(files, second.files);
+      if (second.ended) ended[suite.name] = second.ended;
       const still = failed.filter((file) => files[file]?.failed.length > 0);
       say(`${suite.name} again: ${still.length} of ${failed.length} files still fail`);
     }
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
-  return Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const sorted = Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1));
+  return { files: Object.fromEntries(sorted), ended };
 }

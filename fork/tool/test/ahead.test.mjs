@@ -110,3 +110,11 @@ test("a fix taken early is in the base until a release holds it, and then steps 
   const taken = takenIn(fork.git.entries(fork.git.snapshot({ staged: false })));
   assert.throws(() => take(upstream.git, { hash, taken }), /already taken/);
 });
+
+test("an error of one line is a misfit too, not silence", async (t) => {
+  const { fork, upstream, first } = await accepted(t);
+  fork.run("update-ref", `refs/tags/base/${first.pin.digest.slice(0, 16)}`, "refs/heads/main");
+  const commit = upstream.git.commitOf("HEAD");
+  const { stops } = await candidate.fit(fork.git, { upstream: upstream.git, commit });
+  assert.match(stops.join("\n"), /is not the commit in fork\/UPSTREAM/);
+});

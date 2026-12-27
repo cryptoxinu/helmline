@@ -3636,8 +3636,6 @@
   "c65de112b48a66ed": "Kopplungslink hinzufügen",
   "bc8ab792af1d656f": "Auf deinem Computer ausführen:",
   "0ba14e4e920cfa00": "Oder lade die Desktop-App herunter",
-  "0e79b7a6508a6286": "Dann",
-  "0744f98244c34668": ["Überspringe die Installation, wenn du ", { "t": "code", "i": 1, "c": "helmline" }, " bereits hast. Wenn", " ", { "t": "code", "i": 2, "c": "helmline" }, " nach der Installation nicht gefunden wird, füge den Ordner, den das Installationsprogramm nennt, zu deinem PATH hinzu."],
   "ba27e7c4e7a7e907": "Tastenkürzel-Datei kann nicht geöffnet werden",
   "36c667ef3056f8c7": "Unbekannter Fehler beim Öffnen der Datei.",
   "72a2da9567734e5e": [{ "i": 1, "v": "v" }, " öffnen"],

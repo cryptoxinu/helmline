@@ -3215,8 +3215,6 @@
   "c65de112b48a66ed": "Lägg till parkopplingslänk",
   "bc8ab792af1d656f": "Kör på din dator:",
   "0ba14e4e920cfa00": "Eller ladda ned skrivbordsappen",
-  "0e79b7a6508a6286": "Sedan",
-  "0744f98244c34668": ["Hoppa över installationen om du redan har ", { "t": "code", "i": 1, "c": "helmline" }, ". Om", " ", { "t": "code", "i": 2, "c": "helmline" }, " inte hittas efter installationen, lägg till mappen som installationsprogrammet anger i din PATH."],
   "ba27e7c4e7a7e907": "Det gick inte att öppna filen med kortkommandon",
   "36c667ef3056f8c7": "Okänt fel när filen öppnades.",
   "72a2da9567734e5e": ["Öppna ", { "i": 1, "v": "v" }],

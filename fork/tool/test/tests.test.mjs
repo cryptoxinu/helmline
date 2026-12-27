@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { formatRecord } from "../tests/commands.mjs";
 import { compare, mergeRecords } from "../tests/compare.mjs";
-import { readReport } from "../tests/run.mjs";
+import { hiddenError, readReport } from "../tests/run.mjs";
 import { commandOf, SUITES } from "../tests/suites.mjs";
 
 const ran = (count, ...failed) => ({ ran: count, failed });
@@ -40,6 +40,12 @@ test("an expected difference for a folder covers everything below it", () => {
   const { unexplained, unused } = compare(baseline, {}, [folder]);
   assert.deepEqual(unexplained, [{ kind: "missing", file: "infrared.test.ts", count: 1 }]);
   assert.deepEqual(unused, []);
+});
+
+test("an error outside every test is named; one that a failed test explains is not", () => {
+  assert.equal(hiddenError(1, { "a.test.ts": ran(3) }), "ended with 1 although no test failed");
+  assert.equal(hiddenError(1, { "a.test.ts": ran(3), "b.test.ts": ran(2, "one") }), undefined);
+  assert.equal(hiddenError(0, { "a.test.ts": ran(3) }), undefined);
 });
 
 test("a report is read per file, and a file that cannot load counts as a failure", () => {

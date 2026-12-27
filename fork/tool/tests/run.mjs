@@ -24,12 +24,21 @@ export function readReport(text, root) {
   return files;
 }
 
-async function runSuite(suite, { root, port, cli, scratch, files }) {
+/**
+ * Why a suite that ended with an error still looks fine, or undefined. An error outside every test, such as a
+ * promise nobody waited for, is in the exit code alone.
+ */
+export const hiddenError = (code, files) =>
+  code !== 0 && Object.values(files).every(({ failed }) => failed.length === 0)
+    ? `ended with ${code} although no test failed`
+    : undefined;
+
+async function runSuite(suite, { root, port, cli, scratch, files, say }) {
   const id = files ? `${suite.name}-again` : suite.name;
   const output = path.join(scratch, `${id}.json`);
   const log = path.join(scratch, `${id}.log`);
   const vp = path.join(root, "node_modules/vite-plus/bin/vp");
-  await runIsolated({
+  const code = await runIsolated({
     argv: commandOf(suite, { vp, output, files }),
     cwd: path.join(root, suite.cwd),
     port,
@@ -40,7 +49,10 @@ async function runSuite(suite, { root, port, cli, scratch, files }) {
     const end = fs.readFileSync(log, "utf8").slice(-2000);
     throw new Error(`${suite.name} did not finish:\n${end}`);
   }
-  return readReport(fs.readFileSync(output, "utf8"), root);
+  const result = readReport(fs.readFileSync(output, "utf8"), root);
+  const hidden = hiddenError(code, result);
+  if (hidden) say(`note: ${id} ${hidden}:\n${fs.readFileSync(log, "utf8").slice(-2000)}`);
+  return result;
 }
 
 /** Runs `job` over the items, a few at a time. */
@@ -58,7 +70,7 @@ async function pool(items, job) {
  */
 export async function runTests({ root, port, cli, only, say = () => {} }) {
   const scratch = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "fork-tests-"));
-  const options = { root, port, cli, scratch };
+  const options = { root, port, cli, scratch, say };
   const files = {};
   const again = new Map();
   try {

@@ -28,6 +28,8 @@ const driver = ProviderDriverKind.make("claudeAgent");
 const modelSelection = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "one" };
 const OUT_OF_DATE =
   "This plan is out of date: it was built already, or a newer one took its place.";
+const MAY_CHANGE =
+  "This plan may still change: a message to its thread is at work or waits. Build when it is done.";
 const markdown = "# Door\n\n1. Frame\n2. Door\n";
 
 type Started = McpToolkitSupport.ScriptedStartedTurn;
@@ -59,7 +61,7 @@ const say = Effect.fnUntraced(function* (
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   yield* orchestrator.dispatch({
     type: "message.dispatch",
-    commandId: CommandId.make(`say ${count} ${planId}`),
+    commandId: CommandId.make(`say ${count} ${planId} ${text}`),
     threadId: THREAD,
     messageId: MessageId.make(`message:${count}`),
     text,
@@ -156,51 +158,55 @@ const settings = Effect.map(
   ({ thread }) => `${thread.interactionMode} ${thread.runtimeMode}`,
 );
 
+/** A thread that plans, with an agent that answers by hand. */
+const makeApp = Effect.fnUntraced(function* (supportsRuntimeModeSwitchInSession: boolean) {
+  const cwd = yield* checkpointWorkspace("whole-plan");
+  const turns: Array<Started> = [];
+  const { sessions } = ClaudeProviderCapabilities;
+  const layer = McpToolkitSupport.makeMcpTestBaseLayer({
+    prefix: "whole-plan-",
+    name: "whole-plan",
+    adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([
+      McpToolkitSupport.makeScriptedProviderAdapter({
+        ...modelSelection,
+        driver,
+        cwd,
+        capabilities: {
+          ...ClaudeProviderCapabilities,
+          sessions: { ...sessions, supportsRuntimeModeSwitchInSession },
+        },
+        turns,
+      }),
+    ]),
+    settings: { providerInstances: { [modelSelection.instanceId]: { driver, enabled: true } } },
+  });
+  const begin = Orchestrator.OrchestratorV2.use((orchestrator) =>
+    orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create"),
+      threadId: THREAD,
+      projectId: ProjectId.make("project:whole-plan"),
+      title: "Thread",
+      modelSelection,
+      runtimeMode: "approval-required",
+      interactionMode: "plan",
+      branch: null,
+      worktreePath: cwd,
+      createdBy: "user",
+      creationSource: "web",
+    }),
+  );
+  return { turns, layer, begin };
+});
+
 // Some agents take a new access level only with a new session.
 it.effect.each([true, false])(
   "builds the newest plan with everything or nothing (%s)",
   (canSwitch) =>
     Effect.gen(function* () {
-      const cwd = yield* checkpointWorkspace("whole-plan");
-      const turns: Array<Started> = [];
-      const layer = McpToolkitSupport.makeMcpTestBaseLayer({
-        prefix: "whole-plan-",
-        name: "whole-plan",
-        adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([
-          McpToolkitSupport.makeScriptedProviderAdapter({
-            ...modelSelection,
-            driver,
-            cwd,
-            capabilities: {
-              ...ClaudeProviderCapabilities,
-              sessions: {
-                ...ClaudeProviderCapabilities.sessions,
-                supportsRuntimeModeSwitchInSession: canSwitch,
-              },
-            },
-            turns,
-          }),
-        ]),
-        settings: {
-          providerInstances: { [modelSelection.instanceId]: { driver, enabled: true } },
-        },
-      });
+      const { turns, layer, begin } = yield* makeApp(canSwitch);
       yield* Effect.gen(function* () {
-        const orchestrator = yield* Orchestrator.OrchestratorV2;
-        yield* orchestrator.dispatch({
-          type: "thread.create",
-          commandId: CommandId.make("create"),
-          threadId: THREAD,
-          projectId: ProjectId.make("project:whole-plan"),
-          title: "Thread",
-          modelSelection,
-          runtimeMode: "approval-required",
-          interactionMode: "plan",
-          branch: null,
-          worktreePath: cwd,
-          createdBy: "user",
-          creationSource: "web",
-        });
+        yield* begin;
         for (const [name, end] of [
           ["a", "completed"],
           ["b", "completed"],
@@ -226,4 +232,59 @@ it.effect.each([true, false])(
         assert.equal(userFacingDispatchErrorMessage(again), OUT_OF_DATE);
       }).pipe(Effect.provide(layer));
     }),
+);
+
+it.effect("does not build a plan while a message that may change it is at work or waits", () =>
+  Effect.gen(function* () {
+    const { turns, layer, begin } = yield* makeApp(true);
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      yield* begin;
+      const planning = yield* say(turns, "Plan a");
+      yield* writePlan(planning, "a", "completed");
+      yield* endTurn(planning, "completed");
+      const revising = yield* say(turns, "Make it wider");
+      // The phone still shows the plan from before the change.
+      const refuse = Effect.fnUntraced(function* (tap: string) {
+        const refused = yield* Effect.flip(say(turns, tap, "a"));
+        assert.equal(userFacingDispatchErrorMessage(refused), MAY_CHANGE);
+        assert.deepEqual(yield* plans, ["a active"]);
+        assert.equal(yield* settings, "plan approval-required");
+      });
+      yield* refuse("while it is at work");
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("wait"),
+        threadId: THREAD,
+        messageId: MessageId.make("message:wait"),
+        text: "And higher",
+        attachments: [],
+        dispatchMode: { type: "queue_after_active" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* orchestrator.dispatch({
+        type: "run.interrupt",
+        commandId: CommandId.make("stop"),
+        threadId: THREAD,
+        runId: revising.turn.runId,
+        holdQueue: true,
+      });
+      yield* endTurn(revising, "interrupted");
+      const { runs } = yield* read;
+      assert.deepEqual(
+        runs.map(({ status }) => status),
+        ["completed", "interrupted", "queued"],
+      );
+      yield* refuse("while one waits");
+      yield* orchestrator.dispatch({
+        type: "queued-run.cancel",
+        commandId: CommandId.make("cancel"),
+        threadId: THREAD,
+        runId: runs[2]!.id,
+      });
+      const building = yield* say(turns, buildOrder(markdown, ""), "a");
+      assert.equal(building.turn.runtimePolicy.interactionMode, "default");
+    }).pipe(Effect.provide(layer));
+  }),
 );

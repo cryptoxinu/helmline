@@ -3,7 +3,8 @@ import { anchored } from "./identity-edits.mjs";
 
 export const serverEdits = [
   // Only Claude puts its older plans away. Left open, one of them would wait for the person once Plan is on again.
-  // So a build closes them, and only the newest can be built: a phone may still show the one before.
+  // So a build closes them, and only the newest can be built: a phone may still show the one before, or one that is
+  // being changed.
   anchored(
     "plan-build-closes-older",
     "apps/server/src/orchestration-v2/Orchestrator.ts",
@@ -30,6 +31,14 @@ export const serverEdits = [
                   .toSorted((a, b) => (written.get(b.id) ?? -1) - (written.get(a.id) ?? -1));
               }),
             );
+    if (sourcePlanProjection?.runs.some((run) => isActiveRun(run) || run.status === "queued")) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause:
+          "This plan may still change: a message to its thread is at work or waits. Build when it is done.",
+      });
+    }
     if (sourcePlan !== null && openPlans[0]?.id !== sourcePlan.id) {
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,

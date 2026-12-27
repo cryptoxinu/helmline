@@ -79,6 +79,12 @@ describe("the bucket of a thread", () => {
 });
 
 describe("the words of a row", () => {
+  it("names the day of a thread put off for a week, and no day when there is none", () => {
+    const detail = (snoozedUntil: number) => homeRow(facts({ snoozedUntil }), NOW).detail;
+    expect(detail(NOW + 7 * 24 * 60 * MINUTE)).toMatch(/30/);
+    expect(detail(Number.POSITIVE_INFINITY)).toBe("Put off");
+  });
+
   it("has a button only where the person is needed", () => {
     expect(homeRow(facts({ ask: "question" }), NOW).action).toBe("Answer");
     expect(homeRow(facts({ status: "working" }), NOW).action).toBeNull();

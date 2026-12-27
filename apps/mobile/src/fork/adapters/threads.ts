@@ -25,11 +25,11 @@ export function useAgentStates(thread: Thread): ReadonlyArray<AgentState> {
       threadId: thread.id,
     }),
   );
-  return agentStates(
-    children,
-    time(thread.latestRun?.requestedAt),
-    thread.runningSubagentCount ?? 0,
-  );
+  return agentStates(children, {
+    startedAt: time(thread.latestRun?.requestedAt),
+    running: thread.runningSubagentCount ?? 0,
+    asks: thread.pendingSubagentRequest === "user_input",
+  });
 }
 
 const NOTHING_ASKED = Atom.make(null);
@@ -71,6 +71,7 @@ export type RowTargets = Pick<
   | "onRenameThread"
   | "onDeleteThread"
   | "onSnoozeThread"
+  | "onUnsnoozeThread"
 >;
 
 const NO_TIMES: ReadonlyArray<SnoozePreset> = [];

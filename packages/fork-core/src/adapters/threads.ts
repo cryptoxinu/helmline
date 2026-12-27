@@ -6,6 +6,7 @@ import {
   resolveThreadRequest,
 } from "@t3tools/client-runtime/state/thread-status";
 import { isSubagentShellActive } from "@t3tools/client-runtime/state/thread-subagents";
+import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/contracts/settings";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import * as DateTime from "effect/DateTime";
 
@@ -37,6 +38,10 @@ export const time = (value: string | null | undefined): number | null => {
   return Number.isNaN(at) ? null : at;
 };
 
+/** "Indefinitely" is a date in the year 9999 to upstream, and no time at all to a person. */
+const wakesAt = (until: string | null) =>
+  until === INDEFINITE_SNOOZE_UNTIL ? Number.POSITIVE_INFINITY : time(until);
+
 /** A built plan stays open on the server, so only a thread that still plans has one for the person. */
 export const hasPlanReady = (
   thread: Pick<Thread, "interactionMode" | "hasActionableProposedPlan">,
@@ -63,7 +68,7 @@ export function factsOf(thread: Thread, project: string | null, now: string): Th
     ask: askOf(thread),
     status: LISTED_AS[resolveThreadListRowStatus(thread)],
     settled: thread.settledOverride === "settled",
-    snoozedUntil: effectiveSnoozed(thread, { now }) ? time(thread.snoozedUntil) : null,
+    snoozedUntil: effectiveSnoozed(thread, { now }) ? wakesAt(thread.snoozedUntil) : null,
     unseen: hasUnseenCompletion(thread),
     error: thread.runtime?.lastError ?? null,
     refillsAt: time(thread.runtime?.usageLimitResetAt),
@@ -79,8 +84,17 @@ export function factsOf(thread: Thread, project: string | null, now: string): Th
   };
 }
 
-function agentState(child: ChildShell): AgentState {
-  if (child.pendingRuntimeRequest !== null) return "needsYou";
+/**
+ * An agent answers the questions of its own subagents, so those are the person's only once the
+ * thread itself says so.
+ */
+function asksPerson({ pendingRuntimeRequest: request }: ChildShell, threadAsks: boolean): boolean {
+  if (request === null || request.kind === "auth_refresh") return false;
+  return request.kind !== "user_input" || request.userOnly === true || threadAsks;
+}
+
+function agentState(child: ChildShell, threadAsks: boolean): AgentState {
+  if (asksPerson(child, threadAsks)) return "needsYou";
   if (isSubagentShellActive(child)) return "working";
   return child.status === "failed" ? "failed" : "done";
 }
@@ -90,19 +104,24 @@ const ORDER: ReadonlyArray<AgentState> = ["needsYou", "failed", "working", "done
 /** The subagents of the turn the thread is on: those at work, and those started since it began. */
 export function agentStates(
   children: ReadonlyArray<ChildShell>,
-  turnStartedAt: number | null,
-  running: number,
+  turn: {
+    readonly startedAt: number | null;
+    /** Subagents at work, as the thread counts them. */
+    readonly running: number;
+    /** The thread passes a question of a subagent on to the person. */
+    readonly asks: boolean;
+  },
 ): ReadonlyArray<AgentState> {
-  const states = children
-    .filter((child) => {
-      if (child.archivedAt !== null || child.deletedAt !== null) return false;
-      if (child.pendingRuntimeRequest !== null || isSubagentShellActive(child)) return true;
-      const asked = child.latestRunRequestedAt ?? child.createdAt;
-      return turnStartedAt !== null && DateTime.toEpochMillis(asked) >= turnStartedAt;
-    })
-    .map(agentState);
-  const known = states.filter((state) => state === "working").length;
+  const current = children.filter((child) => {
+    if (child.archivedAt !== null || child.deletedAt !== null) return false;
+    if (child.pendingRuntimeRequest !== null || isSubagentShellActive(child)) return true;
+    const asked = child.latestRunRequestedAt ?? child.createdAt;
+    return turn.startedAt !== null && DateTime.toEpochMillis(asked) >= turn.startedAt;
+  });
+  const states = current.map((child) => agentState(child, turn.asks));
+  // One that asks is still at work, and the thread counts it as well.
+  const known = current.filter(isSubagentShellActive).length;
   // Some agents start helpers that have no thread of their own; the thread only counts them.
-  for (let missing = running - known; missing > 0; missing -= 1) states.push("working");
+  for (let missing = turn.running - known; missing > 0; missing -= 1) states.push("working");
   return states.sort((left, right) => ORDER.indexOf(left) - ORDER.indexOf(right));
 }

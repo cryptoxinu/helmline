@@ -16,7 +16,7 @@ export interface ThreadFacts {
   readonly ask: Ask | null;
   readonly status: "working" | "waiting" | "offline" | "limited" | "failed" | "idle";
   readonly settled: boolean;
-  /** Put off until then, if it still is. */
+  /** Put off until then, if it still is; infinity is until somebody takes it back. */
   readonly snoozedUntil: number | null;
   /** Finished or failed since the person last opened it. */
   readonly unseen: boolean;
@@ -40,6 +40,8 @@ export interface HomeRow {
   /** What the button says, on rows that wait for the person. */
   readonly action: string | null;
   readonly time: string;
+  /** The person put it off, and may take it back. */
+  readonly isPutOff: boolean;
   /** Its Mac is connected, so what its subagents do is current. */
   readonly reachable: boolean;
 }
@@ -84,8 +86,17 @@ export function shortAge(from: number | null, now: number): string {
 const inWords = (at: number, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(undefined, options).format(at);
 
-/** "2:00 PM" today, "Fri 2:00 PM" on another day. */
+/** "2:00 PM" today, "Fri 2:00 PM" within the week, "Fri, Jan 2, 2:00 PM" after that. */
 export function clockTime(at: number, now: number): string {
+  // Nearly a week away, the day of the week alone could also mean today.
+  if (at - now >= 6 * DAY)
+    return inWords(at, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
   const time = inWords(at, { hour: "numeric", minute: "2-digit" });
   const isToday = inWords(at, { dateStyle: "short" }) === inWords(now, { dateStyle: "short" });
   return isToday ? time : `${inWords(at, { weekday: "short" })} ${time}`;
@@ -104,6 +115,7 @@ export function firstLine(text: string | null): string | null {
 }
 
 function waitingFor(facts: ThreadFacts, now: number): string {
+  if (facts.snoozedUntil === Number.POSITIVE_INFINITY) return "Put off";
   if (facts.snoozedUntil !== null) return `Later, ${clockTime(facts.snoozedUntil, now)}`;
   if (facts.status === "offline") return "Your Mac is not connected";
   if (facts.status !== "limited") return "Waiting for another thread";
@@ -143,6 +155,7 @@ export function homeRow(facts: ThreadFacts, now: number): HomeRow {
     ask: ask === null ? null : facts.ask,
     action: ask?.[1] ?? null,
     time: shortAge(bucket === "working" ? facts.startedAt : lastMoved(facts), now),
+    isPutOff: facts.snoozedUntil !== null,
     reachable: facts.status !== "offline",
   };
 }

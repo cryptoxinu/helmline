@@ -52,24 +52,12 @@ const TROUBLE: Readonly<Record<Exclude<DoorState, "closed" | "open">, string>> =
 const STILL_OPEN =
   "Off, but Tailscale has not confirmed it. Your Mac answers nobody from the internet and keeps trying.";
 
-/** Nearly a week away, the day of the week alone could also mean today. */
-function untilWhen(until: number, now: number): string {
-  if (until - now < 6 * 24 * HOUR) return clockTime(until, now);
-  return new Intl.DateTimeFormat(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(until);
-}
-
 /** What the switch says below its name. */
 export function doorInWords(access: InternetAccess, now: number): string {
   const { until, state } = access;
   if (until === null || until <= now)
     return state === "failed" ? STILL_OPEN : "Off. Needs the Tailscale app.";
-  if (state === "open") return `On until ${untilWhen(until, now)}`;
+  if (state === "open") return `On until ${clockTime(until, now)}`;
   return state === "closed" ? "Opening…" : TROUBLE[state];
 }
 

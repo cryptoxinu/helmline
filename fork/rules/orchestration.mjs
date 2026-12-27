@@ -4,7 +4,7 @@ const root = "apps/server/src/";
 const tools = root + "mcp/toolkits/orchestrator/";
 const start = root + "orchestration-v2/ProviderTurnStartService.ts";
 const adapter = "../../../fork/orchestration/adapters/tool.ts";
-const context = "          const context = [delivery.context, sideChatContext, turnContext]";
+const context = "      const turnContext = [";
 export const edits = [
   anchored(
     "plan-roundtrip",
@@ -49,17 +49,34 @@ import { planHandler } from "${adapter}";`,
     start,
     'import * as ServerConfig from "../config.ts";',
     `import * as ServerConfig from "../config.ts";
-import { brief as orchestrationBrief } from "../fork/orchestration/brief.ts";`,
+import { coordination } from "../fork/orchestration/adapters/resume.ts";`,
+  ),
+  anchored(
+    "plan-launch-identity",
+    root + "mcp/OrchestratorMcpService.ts",
+    "      stablePart(input.scope.requestNamespace),\n      stablePart(input.operation),",
+    `      stablePart(input.operation === "delegate-task" && input.scope.thread && input.requestKey.startsWith("coord:")
+        ? "coord:" + input.scope.thread.threadId : input.scope.requestNamespace),
+      stablePart(input.operation),`,
+  ),
+  anchored(
+    "plan-state",
+    start,
+    "    const launches = yield* DelegateLaunches.DelegateLaunches;",
+    `    const { stateDir: planRoot } = yield* ServerConfig.ServerConfig;
+    const launches = yield* DelegateLaunches.DelegateLaunches;`,
   ),
   anchored(
     "plan-start",
     start,
     context,
-    `          const coordination = providerMessage.createdBy === "user" &&
-            providerMessage.scheduledTaskId === undefined && !providerMessage.notification &&
-            !projection.thread.lineage.parentThreadId && !projection.thread.delegatedFrom &&
-            projection.thread.interactionMode !== "plan" && !compact && !slashCommand && !goalCommand &&
-            run.outputSchema === undefined ? orchestrationBrief(providerMessage.text) : "";
-          const context = [delivery.context, sideChatContext, turnContext, coordination]`,
+    `      const turnContext = [
+        providerMessage.createdBy === "user" && providerMessage.scheduledTaskId === undefined &&
+        !providerMessage.notification && !projection.thread.lineage.parentThreadId &&
+        !projection.thread.delegatedFrom && projection.thread.interactionMode !== "plan" &&
+        !slashCommand && !goalCommand && !compactionMessageIds().has(run.userMessageId) &&
+        run.outputSchema === undefined
+          ? coordination(planRoot, projection.thread.id, providerMessage.text, manualResume || resumeSource !== undefined)
+          : "",`,
   ),
 ];

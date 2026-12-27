@@ -1,9 +1,9 @@
 import { planSteps } from "../planSteps.ts";
-const solo =
-  /\b(?:solo|build directly|(?:no|without|avoid|don't use|do not use) (?:any )?(?:sub-?agents?|agents?|delegation|orchestration))\b/i;
+export const solo =
+  /\b(?:solo|build directly|(?:no|without|avoid|never|do not|don['’]t|not) (?:(?:any|use|using|launch|launching|spawn|spawning) )*(?:sub-?agents?|agents?|delegat(?:e|ion|ing)|orchestrat(?:e|ion|ing)))\b/i;
 const team = /\b(?:orchestrate|parallel agents?|sub-?agents?|use a crew|independent audits?)\b/i;
 export function autoRequest(text: string): boolean {
-  const request = text.trim().split("\n", 1)[0] ?? "";
+  const request = text.trim().replace(/\s+/g, " ");
   if (
     solo.test(text) ||
     request.includes("?") ||

@@ -81,7 +81,9 @@ export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
     ...(note === "" ? [] : [`${NOTE}\n${note}`]),
     ...((choice.orchestrate ?? autoPlan(plan.markdown, note, part?.steps.length ?? null))
       ? [ORDER]
-      : []),
+      : choice.orchestrate === false
+        ? ["Build directly. Do not delegate or launch subagents."]
+        : []),
     TASK_LIST,
   ];
   const isWhole = part === null || part.isLast;

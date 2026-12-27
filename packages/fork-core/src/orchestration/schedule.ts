@@ -30,6 +30,7 @@ export interface ScheduleInput {
   /** Additional workers this machine can take now. */
   readonly availableSlots?: number;
   readonly maxRetries?: number;
+  readonly otherWorkers?: readonly Task[];
 }
 
 export type BlockReason =
@@ -59,7 +60,7 @@ function duplicates(tasks: readonly Task[]) {
 }
 
 // Include the trailing slash so app/ owns app/ui/ but not app2/. Unknown scopes claim everything.
-function scopes(task: Task) {
+export function scopes(task: Task) {
   return (task.paths ?? [""]).map((path) => {
     const parts = path.normalize().toLowerCase().replaceAll("\\", "/").split("/");
     if (!parts[0] || parts.includes("..") || /[*?[\]{}]/.test(path)) return "";
@@ -117,7 +118,10 @@ export function schedule(input: ScheduleInput): Schedule {
   const { tasks } = input;
   const repeated = duplicates(tasks);
   const verified = checkedTasks(tasks, repeated);
-  const running = tasks.filter((task) => task.status === "running");
+  const running = [
+    ...tasks.filter((task) => task.status === "running"),
+    ...(input.otherWorkers ?? []),
+  ];
   const claimed = running.flatMap(scopes);
   const limit = Math.min(
     count(input.concurrency) - running.length,

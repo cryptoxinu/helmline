@@ -158,3 +158,13 @@ it("finds the chosen steps in a plan that was read again", () => {
   expect(chosenSteps(again, new Set(["2"]))).toEqual([STEPS[1]]);
   expect(stepsLabel(chosenSteps(again, new Set(["9"])).length)).toBe("Choose a step");
 });
+it("carries an explicit direct build through a fresh context", () => {
+  const { text } = buildOrder(version(), {
+    knowsTheTalk: false,
+    part: null,
+    note: "",
+    orchestrate: false,
+  });
+  expect(text).toContain("Do not delegate");
+  expect(readOrder(text)?.orchestrated).toBe(false);
+});

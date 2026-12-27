@@ -34,7 +34,7 @@ export function selectionOn(
   return model ? { instanceId, model: model.slug } : null;
 }
 
-function windowsFor(provider: ServerProvider, model: string): Account["windows"] {
+export function windowsFor(provider: ServerProvider, model: string): Account["windows"] {
   const limits = provider.usageLimits;
   if (!limits) return [];
   // Upstream knows which limits stop a model, so it is asked about each as if that one were used up.

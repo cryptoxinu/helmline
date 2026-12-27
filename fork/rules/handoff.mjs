@@ -4,14 +4,15 @@ const server = "apps/server/src/orchestration-v2/";
 const budget = "packages/provider-core/src/server/handoffBudget.ts";
 
 export const edits = [
-  // What a handoff says first: packages/provider-core/src/server/handoffOrder.ts. Upstream's own picks
+  // What a handoff says first: packages/provider-core/src/fork/handoff. Upstream's own picks
   // stay below and find nothing left to add.
   anchored(
     "handoff-order-import",
     budget,
     'import * as Config from "effect/Config";',
     `import * as Config from "effect/Config";
-import { changedFiles, childSummary, handoffOrder, isLiveDelegate } from "./handoffOrder.ts";`,
+import { changedFiles, childSummary, handoffOrder, isLiveDelegate } from "../fork/handoff/adapters/order.ts";
+export { shortChild } from "../fork/handoff/adapters/order.ts";`,
   ),
   anchored(
     "handoff-order",
@@ -83,5 +84,18 @@ import { changedFiles, childSummary, handoffOrder, isLiveDelegate } from "./hand
     server + "ProjectionStore.ts",
     '  "file_change",\n] satisfies ReadonlyArray<(typeof HANDOFF_HISTORY_ITEM_TYPES)[number]>);',
     '  "file_change",\n  "subagent",\n] satisfies ReadonlyArray<(typeof HANDOFF_HISTORY_ITEM_TYPES)[number]>);',
+  ),
+  // Upstream blanks both texts, because it never handed subagents over.
+  anchored(
+    "handoff-child-text",
+    server + "ProjectionStore.ts",
+    'return { ...task, prompt: "", result: null };',
+    "return { ...task, ...shortChild(item) };",
+  ),
+  anchored(
+    "handoff-child-text-import",
+    server + "ProjectionStore.ts",
+    'import { HANDOFF_COMMAND_OUTPUT_CHARS } from "@t3tools/provider-core/server/handoffBudget";',
+    `import { HANDOFF_COMMAND_OUTPUT_CHARS, shortChild } from "@t3tools/provider-core/server/handoffBudget";`,
   ),
 ];

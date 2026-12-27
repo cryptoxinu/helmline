@@ -75,21 +75,33 @@ const CHILD_CHARS = 1_000;
 export const isLiveDelegate = (child: { readonly origin: string; readonly status: string }) =>
   child.origin === "app_owned" && ["pending", "running", "waiting"].includes(child.status);
 
-/** A subagent's task and how it ended: both ends of its report, where findings and verdicts are. */
-export function childSummary(child: {
-  readonly title: string | null;
+interface Child {
   readonly prompt: string;
-  readonly childThreadId: string | null;
   readonly result: string | null;
-}): string {
-  const task = child.title?.trim() || child.prompt.slice(0, 200).toWellFormed();
+}
+const CUT = "\n[middle left out]\n";
+// A copy, because a slice keeps the whole text in memory.
+const copied = (text: string) => Buffer.from(text.toWellFormed()).toString();
+
+/** The start of a subagent's task and both ends of its report, where findings and verdicts are. */
+export function shortChild({ prompt, result }: Child): Child {
+  const isLong = result !== null && result.length > 2 * CHILD_CHARS + CUT.length;
+  return {
+    prompt: copied(prompt.slice(0, 200)),
+    result: isLong
+      ? copied(`${result.slice(0, CHILD_CHARS)}${CUT}${result.slice(-CHILD_CHARS)}`)
+      : result,
+  };
+}
+
+/** A subagent's task and how it ended. */
+export function childSummary(
+  child: Child & { readonly title: string | null; readonly childThreadId: string | null },
+): string {
+  const { prompt, result } = shortChild(child);
   const thread = child.childThreadId === null ? "" : ` (thread ${child.childThreadId})`;
-  const result = child.result?.trim() ?? "";
-  const report =
-    result.length <= 2 * CHILD_CHARS
-      ? result
-      : `${result.slice(0, CHILD_CHARS).toWellFormed()}\n[middle left out]\n${result.slice(-CHILD_CHARS).toWellFormed()}`;
-  return `Subagent: ${task}${thread}\n${report === "" ? "No result yet." : `Result: ${report}`}`;
+  const report = result?.trim() ? `Result: ${result.trim()}` : "No result yet.";
+  return `Subagent: ${child.title?.trim() || prompt}${thread}\n${report}`;
 }
 
 const FILES_CHARS = 1_000;

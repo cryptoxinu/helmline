@@ -1,0 +1,21 @@
+# What a handoff says first
+
+A thread that goes on with another model hands over at most 64 KB, less when the target session is nearly full.
+Upstream fills that newest first, so a long thread arrives as a run of short progress updates. Here the order is:
+
+1. the newest request, the newest reply, the answer before it and the first request;
+2. subagents that did not finish;
+3. a person's requests, then the answer that ended each run and the plans, then finished subagents' reports, newest first;
+4. updates since the last request, and the newest command and file change;
+5. what is left of 3, then other updates, then notices and tool names, and command output last.
+
+The groups in 2 to 4 each have a share of the budget, so one long group cannot push out the next. The changed files
+are named in one line, labels that repeat are left out, and the room this saves is filled as well.
+
+- **Port:** `handoffOrder`, `childSummary` and `changedFiles`; plain values in and out.
+- **Hooks:** `fork/rules/handoff.mjs`. Upstream still does the budget, the delivery and the retries.
+- **Not here:** open steps and delegated tasks at work, which `apps/server/src/fork/openWork` adds.
+- **How it fails:** a message is carried whole or not at all, so rules inside many very long requests are still lost.
+  The omitted items stay readable with `t3_thread_read`.
+
+`adapters/order.test.ts` counts which planted facts reach the next model, beside what upstream carried.

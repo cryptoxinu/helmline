@@ -6,9 +6,9 @@ import {
   limitCommandOutput,
   renderHistory,
   selectHistory,
-} from "./handoffBudget.ts";
-import { changedFiles, childSummary, handoffOrder } from "./handoffOrder.ts";
-import { longThread, type Shape } from "./handoffOrder.testFixtures.ts";
+} from "../../../server/handoffBudget.ts";
+import { changedFiles, childSummary, handoffOrder } from "./order.ts";
+import { longThread, type Shape } from "../fixtures/longThread.ts";
 
 const FULL = 64_000;
 const NEARLY_FULL_SESSION = 24_000;

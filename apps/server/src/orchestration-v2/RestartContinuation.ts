@@ -2,6 +2,7 @@ import { runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { CommandId, MessageId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
+  isDelegatedAppThread,
   isOrchestrationV2WorkActive,
   type OrchestrationV2Run,
 } from "@t3tools/contracts/orchestrationV2";
@@ -284,6 +285,14 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
       projection.providerTurns,
       projection.attempts,
     );
+    // Recovery has committed its queue holds before this effect runs. A settled
+    // delegate's lost-work notice can wait for the next message. Keep parent cleanup.
+    if (
+      note.settled &&
+      isDelegatedAppThread(projection.thread) &&
+      projection.runs.some((run) => run.status === "queued" && run.queueHeld === true)
+    )
+      return yield* skip("held-delegate-queue");
     const noteText =
       note.work.length === 0
         ? undefined

@@ -310,6 +310,12 @@ describe("orchestrator MCP toolkit", () => {
             );
 
         const delegationStartSequence = yield* orchestrator.getThreadEventSequence(parentThreadId);
+        const refused = yield* invoke(
+          "orchestration_plan",
+          {},
+          { ...invocation, capabilities: new Set() },
+        );
+        expect(refused.isError).toBe(true);
         const saved = yield* invoke("orchestration_plan", {
           revision: 0,
           plan: { goal: "Ship", decisions: "", next: "Test", paused: true, tasks: [] },
@@ -319,6 +325,11 @@ describe("orchestrator MCP toolkit", () => {
         expect(restored.structuredContent).toMatchObject({
           result: expect.stringContaining('"goal":"Ship"'),
         });
+        const invalid = yield* invoke("delegate_task", {
+          task: delegatedPrompt,
+          clientRequestId: "coord:missing",
+        });
+        expect(invalid.isError).toBe(true);
         const delegatedCall = yield* invoke("delegate_task", {
           task: delegatedPrompt,
           target: {

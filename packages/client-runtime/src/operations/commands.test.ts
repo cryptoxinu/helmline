@@ -343,6 +343,7 @@ describe("V2 environment commands", () => {
           type: "message.dispatch",
           titleSeed: mode,
           dispatchMode: { type: expectedType },
+          ...(mode === "queue" ? { explicitQueue: true } : {}),
           ...(mode === "queue" || mode === "start" ? {} : { deliveryIntent: mode }),
         });
       }

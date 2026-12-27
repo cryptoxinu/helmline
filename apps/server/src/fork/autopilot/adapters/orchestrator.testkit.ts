@@ -249,6 +249,26 @@ export const finish = Effect.fnUntraced(function* (started: McpToolkitSupport.Sc
   yield* waitFor(threadId, ({ runs }) => runs.some(({ status }) => status === "completed"));
 });
 
+/** The provider says that it stopped the turn, as it was told to. */
+export const answerStop = Effect.fnUntraced(function* (
+  started: McpToolkitSupport.ScriptedStartedTurn,
+) {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  const [providerTurn] = (yield* orchestrator.getThreadProjection(started.turn.threadId))
+    .providerTurns;
+  assert.isDefined(providerTurn);
+  yield* Queue.offer(started.events, {
+    type: "turn.terminal",
+    driver: DRIVER,
+    providerThreadId: providerTurn.providerThreadId,
+    providerTurnId: providerTurn.id,
+    runOrdinal: started.turn.runOrdinal,
+    status: "interrupted",
+    failure: null,
+    threadDisposition: "reusable",
+  });
+});
+
 export const drain = EffectWorker.OrchestrationEffectWorkerV2.use((worker) => worker.drain());
 
 export const accountsUsed = Effect.fnUntraced(function* (threadId: ThreadId) {

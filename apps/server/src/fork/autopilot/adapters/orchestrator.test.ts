@@ -19,6 +19,7 @@ import {
   isRunning,
   hitLimit,
   finish,
+  answerStop,
   drain,
   accountsUsed,
 } from "./orchestrator.testkit.ts";
@@ -119,7 +120,7 @@ it.effect.each([
           commandId: CommandId.make("archive"),
           threadId: THREAD,
         })
-        .pipe(Effect.asVoid, Effect.orDie);
+        .pipe(Effect.andThen(answerStop(turns[0]!)), Effect.orDie);
       if (row.parent === "is archived") yield* archive;
       if (row.parent === "is archived once an account is chosen") accounts.afterRead = archive;
       yield* work.get("autopilot")!;

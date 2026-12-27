@@ -89,12 +89,6 @@ const newer = (n) => [
     `"${n.cli}`,
     3,
   ),
-  anchored(
-    "test-install-binary",
-    "scripts/install.test.ts",
-    `"install.sh" ? "t3" :`,
-    `"install.sh" ? "${n.cli}" :`,
-  ),
   // Both are about a folder with a space in it, which our name has not.
   ...["DesktopLinuxUrlHandler", "DesktopPreReadyPlatform"].map((name) =>
     anchored(

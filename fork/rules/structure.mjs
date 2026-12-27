@@ -31,6 +31,11 @@ export const prune = [
   "scripts/notify-discord-release.test.ts",
   "scripts/release-smoke.ts",
   "scripts/sync-reference-repos.ts",
+  "scripts/install.ps1",
+  "scripts/install.sh",
+  "scripts/install.test.ts",
+  // Only the steps for that installer.
+  "apps/web/src/components/InstallT3Commands.tsx",
   "scripts/npm-launcher/",
   "scripts/build-npm-launcher.ts",
   "scripts/build-npm-launcher.test.ts",

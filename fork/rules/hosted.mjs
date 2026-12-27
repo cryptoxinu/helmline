@@ -1,5 +1,5 @@
-// What only upstream's website or team could answer: links through its hosted app, and feedback. We
-// have neither, so these ways in go, or lead to a page of ours.
+// What only upstream's website or team could answer: links through its hosted app, feedback, and an
+// installer. We have none of them, so these ways in go, or lead to a page of ours.
 import { anchored } from "./identity-edits.mjs";
 
 const PAIRING = "packages/client-runtime/src/environmentAccess";
@@ -63,6 +63,105 @@ import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";\n`,
   ),
 ];
 
+const THREAD_LINKS = "packages/shared/src/threadLinks";
+const PASTE = "apps/mobile/modules/t3-composer-editor";
+
+/** A copied thread led to the hosted app. The apps open their own links; the old ones are still read. */
+const threadLinks = (n) => {
+  const ours = `${n.cli}://threads/`;
+  const pastedOnPhone = (id, file) =>
+    anchored(
+      id,
+      `${PASTE}/${file}`,
+      /(?=text\.contains\("https:\/\/app\.[\w.]+\/threads\/"\))/,
+      `text.contains("${ours}") || `,
+    );
+  return [
+    anchored(
+      "thread-link-prefix",
+      `${THREAD_LINKS}.ts`,
+      "const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;\n",
+      `const APP_PREFIX = "${ours}";
+const HOSTED_PREFIXES = [APP_PREFIX, \`\${DEFAULT_HOSTED_APP_URL}/threads/\`];
+const hostedPrefixOf = (href: string) => HOSTED_PREFIXES.find((prefix) => href.startsWith(prefix));\n`,
+    ),
+    anchored(
+      "thread-link-pattern",
+      `${THREAD_LINKS}.ts`,
+      /`\$\{HOSTED_PREFIX(\.replace\([^\n]*?"\\\\\$&"\))\}/,
+      '`(?:${HOSTED_PREFIXES.map((prefix) => prefix$1).join("|")})',
+    ),
+    anchored(
+      "thread-link-copied",
+      `${THREAD_LINKS}.ts`,
+      "  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;\n  return new URL(path, origin).toString();",
+      `  const path = \`\${hostedSegment(ref.environmentId)}/\${hostedSegment(ref.threadId)}\`;
+  if (origin${NOBODY}) return APP_PREFIX + path;
+  return new URL(\`/threads/\${path}\`, origin).toString();`,
+    ),
+    anchored(
+      "thread-link-read",
+      `${THREAD_LINKS}.ts`,
+      `  if (href.startsWith(HOSTED_PREFIX)) {
+    return parseHostedThreadLinkPath(href.slice(HOSTED_PREFIX.length));`,
+      `  const hostedPrefix = hostedPrefixOf(href);
+  if (hostedPrefix !== undefined) {
+    return parseHostedThreadLinkPath(href.slice(hostedPrefix.length));`,
+    ),
+    anchored(
+      "thread-link-found",
+      `${THREAD_LINKS}.ts`,
+      "  return markdown.includes(`${THREAD_LINK_PROTOCOL}://v`) || markdown.includes(HOSTED_PREFIX);",
+      `  return [\`\${THREAD_LINK_PROTOCOL}://v\`, ...HOSTED_PREFIXES].some((prefix) =>
+    markdown.includes(prefix),
+  );`,
+    ),
+    anchored(
+      "thread-link-in-text",
+      `${THREAD_LINKS}.ts`,
+      "if (decoded.startsWith(HOSTED_PREFIX)) return decoded;",
+      "if (hostedPrefixOf(decoded) !== undefined) return decoded;",
+    ),
+    anchored(
+      "thread-link-shown",
+      "packages/shared/src/markdownHast.ts",
+      "      THREAD_LINK_PROTOCOL,\n      // Scheme only",
+      `      THREAD_LINK_PROTOCOL,\n      "${n.cli}",\n      // Scheme only`,
+    ),
+    pastedOnPhone("thread-link-pasted-ios", "ios/T3ComposerEditorModule.swift"),
+    pastedOnPhone(
+      "thread-link-pasted-android",
+      "android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt",
+    ),
+    // Another program's agent gets the address it called, whose web page shows the thread.
+    anchored(
+      "thread-link-outside",
+      "apps/server/src/auth/McpOAuth.ts",
+      "      connectAllowed ? hostedAppUrl : requestUrls(request).issuer;",
+      `      connectAllowed && !hostedAppUrl${NOBODY} ? hostedAppUrl : requestUrls(request).issuer;`,
+    ),
+    ...[
+      [
+        `${THREAD_LINKS}.test.ts`,
+        /"https:\/\/app\.[\w.]+\/threads\/(?=env%2E1\/|local\/task%253A1")/,
+        2,
+      ],
+      [
+        "packages/client-runtime/src/threadReference.test.ts",
+        /"https:\/\/app\.[\w.]+\/threads\//,
+        1,
+      ],
+      [
+        "apps/web/src/hooks/useCopyToClipboard.test.ts",
+        /(?<=value: )"https:\/\/app\.[\w.]+\/threads\//,
+        4,
+      ],
+    ].map(([file, find, sites]) =>
+      anchored(`test-thread-link ${file}`, file, find, `"${ours}`, sites),
+    ),
+  ];
+};
+
 /** Reports go out with the usage data, which is never sent: no tool for agents, no setting for it. */
 const feedback = [
   anchored(
@@ -93,6 +192,89 @@ const feedback = [
   ),
 ];
 
+const PREFLIGHT = "apps/server/src/cloud/servicePreflight";
+
+/** We publish no installer and no package. The Mac app is built, and sets up the command itself. */
+const installers = (n) => {
+  const guide = `https://github.com/${n.repo}/blob/main/docs/fork/RUNNING.md`;
+  return [
+    anchored(
+      "install-steps",
+      "apps/web/src/components/HostedEmptyState.tsx",
+      `<InstallT3Commands command={command} className="mt-2" />`,
+      `<div className="mt-2">
+        <CommandBlock command={command} />
+      </div>`,
+    ),
+    anchored(
+      "install-steps-import",
+      "apps/web/src/components/HostedEmptyState.tsx",
+      `import { InstallT3Commands } from "./InstallT3Commands";\n`,
+      `import { CommandBlock } from "./CommandBlock";\n`,
+    ),
+    // A server that cannot update itself, and that no command of ours could.
+    anchored(
+      "update-in-the-app",
+      "apps/web/src/components/ServerUpdateAction.tsx",
+      `  if (selfUpdate === "desktop-managed" && !desktopAppUpdate) {`,
+      `  if (
+    (selfUpdate === "desktop-managed" && !desktopAppUpdate) ||
+    (selfUpdate === null && manualServerUpdateCommand(targetVersion, installation) === null)
+  ) {`,
+    ),
+    anchored(
+      "install-itself",
+      "apps/server/src/cli/install.ts",
+      /^ {4}const script = windows\n[^]*?;\n(?= {4}return yield\* new CliInstallError)/m,
+      "",
+    ),
+    anchored(
+      "install-itself-advice",
+      "apps/server/src/cli/install.ts",
+      /`Only the standalone t3 can install itself\.[^\n]*`/,
+      `"This ${n.cli} cannot install itself. Set the command up in the desktop app: Settings, About."`,
+    ),
+    anchored(
+      "uninstall-advice",
+      "apps/server/src/cli/uninstall.ts",
+      /"  This t3 runs from a Node script, [^\n]*"/,
+      `"  This ${n.cli} belongs to the desktop app or to a checkout. Remove the command in the app (Settings, About), or delete the checkout."`,
+    ),
+    anchored(
+      "service-advice",
+      `${PREFLIGHT}.ts`,
+      /`On the server machine, install this exact CLI: [^]*?whichever CLI runs it\."/,
+      `\`Update ${n.name} on the server machine: ${guide}\`,
+        \`Check that \\\`${n.cli} --version\\\` prints \${version} and that \\\`which -a ${n.cli}\\\` lists no older ${n.cli} first, then run \\\`${n.cli} service install\\\`.\``,
+    ),
+    anchored(
+      "test-service-advice",
+      `${PREFLIGHT}.test.ts`,
+      /^ {2}expect\(reason\)\.toContain\("curl [^]*?t3 service install"\);\n/m,
+      `  expect(reason).toContain("${guide}");
+  expect(reason).toContain("\`${n.cli} service install\`");\n`,
+    ),
+    anchored(
+      "ssh-advice",
+      "packages/ssh/src/tunnel.ts",
+      /(?<=Could not download t3 %s from %s\. )If this host[^\n]*?mirror\)\.(\\\\n' "\$T3_ARCHIVE_VERSION" "\$T3_RELEASE_BASE_URL_SHOWN") "\$T3_ARCHIVE_VERSION" "\$T3_ARCHIVE_VERSION"/,
+      `Open the ${n.name} app of this version on that computer once: it sets up the ${n.cli} command. ${guide}$1`,
+    ),
+    anchored(
+      "guide-command",
+      "docs/user/cli.md",
+      /^See \[Install[^\n]*$/m,
+      "The Mac app sets the command up. See [Running Helmline](../fork/RUNNING.md).",
+    ),
+    anchored(
+      "reinstall-after-failure",
+      "apps/desktop/src/app/DesktopStartupRecovery.ts",
+      /(?<=const RELEASES_URL = )"[^"]*"/,
+      `"${guide}#build-the-mac-app"`,
+    ),
+  ];
+};
+
 const pages = (n) => {
   const page = `https://github.com/${n.repo}`;
   return [
@@ -116,4 +298,11 @@ export const LEGAL_URL = TERMS_OF_SERVICE_URL;
   ];
 };
 
-export const edits = (n) => [...pairing, ...promptLinks, ...feedback, ...pages(n)];
+export const edits = (n) => [
+  ...pairing,
+  ...promptLinks,
+  ...threadLinks(n),
+  ...feedback,
+  ...installers(n),
+  ...pages(n),
+];

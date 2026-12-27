@@ -4,19 +4,12 @@ const site = (path) => new RegExp(`https://t3\\.codes/${path}`, "g");
 
 export const links = (n) => {
   const page = `https://github.com/${n.repo}`;
-  const raw = `https://raw.githubusercontent.com/${n.repo}/main`;
   return [
-    {
-      id: "link-install",
-      find: site("(install\\.(?:sh|ps1))"),
-      to: `${raw}/scripts/$1`,
-      min: 14,
-    },
     {
       id: "link-download",
       find: site("download(?:\\?channel=nightly)?"),
-      to: `${page}/releases`,
-      min: 5,
+      to: `${page}/blob/main/docs/fork/RUNNING.md#build-the-mac-app`,
+      min: 4,
     },
     { id: "link-phone", find: site("mobile"), to: page, min: 1 },
     {

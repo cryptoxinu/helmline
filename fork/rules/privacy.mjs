@@ -70,7 +70,13 @@ export const layer = Layer.succeed(NpmRelease, NpmRelease.of({ get: Effect.fn("N
     "no-npm-advice",
     "apps/web/src/versionSkew.ts",
     /^ {2}const runner =\n[^]*?^ {2}return `\$\{runner\} t3@\$\{targetVersion\}`;\n/m,
-    `  return \`curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=\${targetVersion} sh\`;\n`,
+    "  return null;\n",
+  ),
+  anchored(
+    "no-npm-advice-type",
+    "apps/web/src/versionSkew.ts",
+    /(?<=installation\?: ServerInstallation,\n\): )string(?= \{)/,
+    "string | null",
   ),
   anchored(
     "no-npm-advice-global",

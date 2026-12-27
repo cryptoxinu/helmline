@@ -39,6 +39,20 @@ test("a link to a page of ours leads to one that exists", () => {
   assert.deepEqual(dead, []);
 });
 
+test("nobody is sent to an installer or a package that we do not publish", () => {
+  const offers = String.raw`scripts/install\.(sh|ps1)|npm (i|install|uninstall) -g helmline|helmline/releases"`;
+  const where = ["apps", "packages", "scripts", "docs/user", ":!*.test.*", ":!apps/desktop"];
+  // `git grep` ends with 1 when it finds nothing.
+  assert.throws(
+    () =>
+      execFileSync("git", ["grep", "-InE", offers, "--", ...where], {
+        cwd: REPO,
+        encoding: "utf8",
+      }),
+    (error) => error.status === 1,
+  );
+});
+
 test("what a person opens or gets written into a project does not lead to a domain nobody has", () => {
   for (const file of [
     "apps/mobile/src/features/settings/lib/legal-document-url.ts",

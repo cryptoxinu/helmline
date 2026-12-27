@@ -155,15 +155,14 @@ const command = (n) => [
     to: `/${n.cli}`,
     min: 100,
   },
-  // The installer prints the name between two colour codes, or after a line break.
+  // The command prints its name before a colour code.
   {
     id: "cli-printed",
-    files: ["scripts/install.*", "apps/server/src/cliVersion.ts"],
-    find: /(?<=%s|\\n|\[1m)t3(?=%s| up%s| install:|\\x1b)/g,
+    files: ["apps/server/src/cliVersion.ts"],
+    find: /(?<=\[1m)t3(?=\\x1b)/g,
     to: n.cli,
-    min: 6,
+    min: 1,
   },
-  { id: "installer-agent", find: /"t3-install"/g, to: `"${n.cli}-install"`, min: 2 },
   { id: "tailscale-service", find: /\bsvc:t3\b/g, to: `svc:${n.cli}`, min: 4 },
   {
     id: "cli-lookup",
@@ -193,8 +192,6 @@ const SHOWN = [
   "apps/server/src/serviceLauncher.ts",
   "packages/client-runtime/src/threadRowPreviewThreads.ts",
   "packages/ssh/src/tunnel.ts",
-  "scripts/install.ps1",
-  "scripts/install.sh",
   "docs/user/*.md",
 ];
 

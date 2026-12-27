@@ -91,6 +91,34 @@ it.effect("a message sent meanwhile starts at once and takes the place of the tr
   );
 });
 
+it.effect("a turn whose thread is stopped while it waits does not come back", () => {
+  const thread = Thread.ref("ended");
+  return story("ended")(
+    Story.runningTurn(thread, "refactor the parser"),
+    Story.emit(
+      Provider.turnFailed(thread, {
+        message: "Claude sent nothing for 10 minutes.",
+        code: "claude_request_unanswered",
+        class: "transport_error",
+      }),
+    ),
+    Story.when(Thread.stop(thread)),
+    Story.advance("2 hours"),
+    Story.projection(thread, ({ runs }) => assert.lengthOf(runs, 1)),
+  );
+});
+
+it.effect("a turn that a person stopped does not come back", () => {
+  const thread = Thread.ref("stopped");
+  return story("stopped")(
+    Story.runningTurn(thread, "refactor the parser"),
+    Story.when(Thread.stop(thread)),
+    Story.turnInterrupts(thread),
+    Story.advance("2 hours"),
+    Story.runs(thread, ["interrupted"]),
+  );
+});
+
 it.effect("a Claude that never came up gets the message with the next try", () => {
   const thread = Thread.ref("boot");
   const neverCameUp = {

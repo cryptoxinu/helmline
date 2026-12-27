@@ -6,6 +6,7 @@ describe("isLostConnection", () => {
     ["provider_error", "api_error", "API Error: Unable to connect to API (ConnectionRefused)"],
     ["provider_error", "api_error", "Claude Code: API Error: Connection error."],
     ["transport_error", "unknown", "Claude API connection error."],
+    ["transport_error", "claude_request_unanswered", "Claude sent nothing for 10 minutes."],
     ["transport_error", "responseStreamDisconnected", "stream disconnected before completion"],
     ["transport_error", "NETWORK_ERROR", "There was a network issue connecting to Antigravity."],
     ["unknown", null, `${CLAUDE_NEVER_CAME_UP}. Retry the turn.`],

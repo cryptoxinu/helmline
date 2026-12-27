@@ -5,6 +5,8 @@ import * as Layer from "effect/Layer";
 import * as Auto from "./autopilot/adapters/autoRouting.ts";
 import * as Autopilot from "./autopilot/adapters/orchestrator.ts";
 import { makeSweep } from "./autopilot/sweep.ts";
+import * as Connection from "./connection/adapters/network.ts";
+import { makeWatch as makeConnection } from "./connection/watch.ts";
 import * as Backup from "./backup/adapters/files.ts";
 import * as backup from "./backup/keeper.ts";
 import * as Inbox from "./inbox/adapters/orchestrator.ts";
@@ -48,8 +50,8 @@ export const layerWorkers = Layer.mergeAll(
   Backup.layer(backup.makeDaily),
 );
 
-/** Ends turns that never start. Apart from the others: it needs upstream's start service. */
-export const layerStarts = Starts.layer(makeStarts);
+/** Ends turns that never start. Apart from the others, as it needs upstream's start service. */
+export const layerStarts = Layer.merge(Starts.layer(makeStarts), Connection.layer(makeConnection));
 
 /** "Claude Auto" among the accounts a phone or the Mac offers, and a real one in its place. */
 export { withAuto } from "./autopilot/adapters/autoEntry.ts";

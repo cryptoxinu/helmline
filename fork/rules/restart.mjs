@@ -29,8 +29,8 @@ import { acquireInTime } from "../fork/starts/adapters/admission.ts";\n`,
   anchored(
     "start-watch",
     runtime,
-    "  UsageLimitRecoveryWorker.layer.pipe(\n",
+    "  EffectOutbox.layerPruneWorker.pipe(",
     `  ForkServer.layerStarts.pipe(Layer.provide(Layer.merge(layerCore, EffectOutbox.layer))),
-  UsageLimitRecoveryWorker.layer.pipe(\n`,
+  EffectOutbox.layerPruneWorker.pipe(`,
   ),
 ];

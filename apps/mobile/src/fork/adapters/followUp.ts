@@ -44,10 +44,10 @@ export const steerTarget = (
 export function modeFor(
   message: Pick<QueuedThreadMessage, "dispatchMode" | "steerRunId">,
   activeRunId: string | null,
-) {
+): { readonly dispatchMode: ComposerDispatchMode | "start"; readonly steerRunId?: RunId } {
   const { dispatchMode = "start", steerRunId } = message;
   if (dispatchMode !== "steer" || steerRunId === undefined) return { dispatchMode };
   return steerRunId === activeRunId
     ? { dispatchMode, steerRunId: RunId.make(steerRunId) }
-    : { dispatchMode: "queue" as const };
+    : { dispatchMode: "queue" };
 }

@@ -3,16 +3,16 @@ import { NodeId, PlanId } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
 
-describe("Spec: what a handoff carries", () => {
-  const codexModel = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" };
-  const claudeModel = { instanceId: ProviderInstanceId.make("claude"), model: "claude-sonnet-4-6" };
-  const story = Story.make({
-    name: "fork-handoff",
-    defaultModel: codexModel,
-    providers: { codex: { driver: "codex" }, claude: { driver: "claudeAgent" } },
-  });
-  const { codex, claude } = story.providers;
+const codexModel = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" };
+const claudeModel = { instanceId: ProviderInstanceId.make("claude"), model: "claude-sonnet-4-6" };
+const story = Story.make({
+  name: "fork-handoff",
+  defaultModel: codexModel,
+  providers: { codex: { driver: "codex" }, claude: { driver: "claudeAgent" } },
+});
+const { codex, claude } = story.providers;
 
+describe("Spec: what a handoff carries", () => {
   it.effect("names stopped children, reports and files once, and not again on the way back", () => {
     const t = Thread.ref("handoff-children");
     const child = (id: string, status: "interrupted" | "completed", result: string | null) =>
@@ -64,7 +64,9 @@ describe("Spec: what a handoff carries", () => {
       Story.emit(Provider.turnCompleted(t)),
     );
   });
+});
 
+describe("Spec: how much a handoff carries", () => {
   it.effect("stays within the room of a nearly full session, with the open work counted in", () => {
     const t = Thread.ref("handoff-nearly-full");
     return story(

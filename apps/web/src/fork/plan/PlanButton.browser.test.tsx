@@ -40,3 +40,13 @@ it("shows Plan as on, and holds still while a turn runs", async () => {
   await userEvent.click(page.getByRole("button", { name: "Plan", pressed: true }), { force: true });
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it("keeps only its icon in a narrow message box, and its name for a screen reader", async () => {
+  await using _screen = await showSwitch({}, vi.fn());
+  const button = page.getByRole("button", { name: "Plan" });
+  const form = document.querySelector("form")!;
+  form.style.width = "400px";
+  await expect.poll(() => button.element().textContent).toBe("");
+  form.style.width = "800px";
+  await expect.poll(() => button.element().textContent).toBe("Plan");
+});

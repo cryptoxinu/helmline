@@ -1,7 +1,7 @@
 // Plan first: the agent reads, asks and proposes, and changes nothing until you tap Build.
 import { planButton, type PlanFacts } from "@t3tools/fork-core/plan";
 import { ListChecksIcon } from "lucide-react";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
   type ModelSelection,
@@ -43,6 +43,23 @@ function useShiftTab(toggle: () => void) {
   return button;
 }
 
+/** Below this width of the message box the word goes, so that the model's name keeps its place. */
+const NARROW = 520;
+
+/** Goes by the whole message box: its width does not depend on ours, so the word cannot flicker. */
+function useIsNarrow(button: RefObject<HTMLButtonElement | null>): boolean {
+  const [isNarrow, setNarrow] = useState(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The width of upstream's DOM around the button.
+  useEffect(() => {
+    const form = button.current?.closest("form");
+    if (!form) return;
+    const observer = new ResizeObserver(() => setNarrow(form.clientWidth < NARROW));
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, [button]);
+  return isNarrow;
+}
+
 export function PlanSwitch(props: {
   readonly facts: PlanFacts;
   readonly size: ComposerControlSize;
@@ -54,11 +71,13 @@ export function PlanSwitch(props: {
     if (enabled) onChange(!on);
   };
   const button = useShiftTab(toggle);
+  const isNarrow = useIsNarrow(button);
   return (
     <Hint text={hint(facts)} side="top">
       <ComposerControl
         ref={button}
         size={size}
+        aria-label="Plan"
         aria-pressed={on}
         aria-disabled={!enabled}
         onClick={toggle}
@@ -67,7 +86,7 @@ export function PlanSwitch(props: {
         className={`aria-pressed:bg-info/12 aria-pressed:text-info-foreground aria-pressed:hover:bg-info/20 aria-pressed:hover:text-info-foreground [&[aria-pressed=true]_svg]:text-info-foreground ${enabled ? "" : "cursor-default opacity-64"}`}
       >
         <ComposerControlIcon icon={ListChecksIcon} size={size} />
-        Plan
+        {isNarrow ? null : "Plan"}
       </ComposerControl>
     </Hint>
   );

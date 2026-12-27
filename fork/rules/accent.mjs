@@ -11,16 +11,43 @@ const PAPER = "#f5f5f5";
 const WEB_INK = "oklch(0.21 0.006 285.885)";
 const WEB_PAPER = "oklch(0.97 0 0)";
 
-const WEB_FILES = [
-  CSS,
-  PAGES,
-  "apps/web/src/browser/annotationTheme.ts",
-  "apps/desktop/src/preview/Manager.ts",
-  "apps/desktop/src/preview/Annotation.css",
-  "apps/desktop/src/preview/AnnotationStyles.generated.ts",
+const WEB_FILES = [CSS, PAGES];
+
+const PEN = "apps/web/src/components/chat/ImageAnnotationOverlay.tsx";
+const PICKER = "apps/web/src/browser/annotationTheme.ts";
+const MARK = "--info-foreground";
+
+/**
+ * Marks on somebody else's picture or page. Ink vanishes on a dark one and paper on a white one,
+ * so these keep a blue. The words of a link do too: without it they look like any other word.
+ */
+const marks = [
+  anchored("mark-pen", PEN, `PRIMARY_COLOR = "var(--primary)"`, `PRIMARY_COLOR = "var(${MARK})"`),
+  anchored("mark-pen-drawn", PEN, `getPropertyValue("--primary")`, `getPropertyValue("${MARK}")`),
+  anchored("mark-picker", PICKER, `styles, "--primary",`, `styles, "${MARK}",`),
+  anchored("mark-picker-ring", PICKER, `styles, "--ring",`, `styles, "${MARK}",`),
+  anchored(
+    "mark-word-selection",
+    "apps/web/src/components/files/office/WordDocument.tsx",
+    "selection:bg-primary/30",
+    "selection:bg-info/30",
+  ),
+  anchored(
+    "link-created-thread",
+    "apps/web/src/components/chat/TimelineWorkEntryRow.tsx",
+    "text-sm text-primary hover:underline",
+    "text-sm text-info-foreground hover:underline",
+  ),
+  anchored(
+    "link-check",
+    "apps/web/src/components/pullRequest/PullRequestChecksPopover.tsx",
+    `className="text-primary hover:underline"`,
+    `className="text-info-foreground hover:underline"`,
+  ),
 ];
 
 export const edits = [
+  ...marks,
   anchored(
     "accent-dark-text",
     PALETTES,
@@ -106,7 +133,7 @@ export const literals = [
     files: WEB_FILES,
     find: /oklch\(0\.488 0\.217 264\)/g,
     to: WEB_INK,
-    min: 8,
+    min: 2,
   },
   {
     id: "accent-web-dark",

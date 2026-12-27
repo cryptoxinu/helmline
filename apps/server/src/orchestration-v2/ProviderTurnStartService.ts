@@ -261,7 +261,7 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
   return undefined;
 });
 
-const CUT_TURN_SETTLED = "cut-turn-settled";
+const CUT_TURN_SETTLED = "cut-turn-settled" as const;
 const RETRY_ADMISSION = "retry-admission";
 
 /**

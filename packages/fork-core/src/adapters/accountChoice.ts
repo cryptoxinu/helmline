@@ -46,7 +46,8 @@ export function toAccounts(input: {
       ready:
         canRun(provider) && resolveProjectProviderInstanceEnabled(settings, projectId, instanceId),
       // Another model would be a surprise that no message explains.
-      takesFromSameVendor: MOVES_BETWEEN_ACCOUNTS.has(driver) && offers(provider, thread.model),
+      takesFromSameVendor: offers(provider, thread.model),
+      movesByItself: MOVES_BETWEEN_ACCOUNTS.has(driver),
       windows: windowsFor(provider, selection.model),
     };
   });

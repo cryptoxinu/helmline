@@ -34,14 +34,23 @@ export function makeSweep(port: AutopilotPort) {
     (arrivals.get(account) ?? []).filter((at) => at > since);
 
   const move = Effect.fnUntraced(function* (thread: StoppedThread, now: number) {
-    const accounts = (yield* port.accountsFor(thread)).map((account) =>
+    const accounts = yield* port.accountsFor(thread);
+    const held = accounts.map((account) =>
       withHolds(account, arrivedSince(account.id, now - HOLD_MS).length),
     );
     const preferences = yield* port.preferences;
     const current = thread.accountId;
-    const next = chooseAccount({ current, accounts, preferences, emptied, now });
+    const next = chooseAccount({ current, accounts: held, emptied, now });
     const from = accounts.find((account) => account.id === current);
     if (next === null || from === undefined) return;
+    if (next.vendor === from.vendor) {
+      if (!preferences.sameVendor || !from.movesByItself) return;
+    } else {
+      if (!preferences.otherVendors) return;
+      // An own account whose room is only set aside for arrivals still comes first.
+      const own = chooseAccount({ current, accounts, emptied, now });
+      if (own?.vendor === from.vendor) return;
+    }
     if (arrivedSince(next.id, now - ARRIVALS_MS).length >= MOST_ARRIVALS) return;
     yield* port.carryOn(thread, next, from);
     arrivals.set(next.id, [...arrivedSince(next.id, now - HOLD_MS), now]);

@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import { canRun } from "@t3tools/fork-core/adapters/modelAvailability";
-import { MOVES_BETWEEN_ACCOUNTS } from "@t3tools/fork-core/adapters/vendors";
+import { HAS_AUTO } from "@t3tools/fork-core/adapters/vendors";
 
 type Registry = ProviderRegistry.ProviderRegistry["Service"];
 
@@ -16,7 +16,7 @@ const autoId = (vendor: string) => ProviderInstanceId.make(`${vendor}${ANY_ACCOU
 
 /** The vendor whose accounts `id` stands for, or null when it is an account of its own. */
 export const vendorOfAuto = (id: string): string | null =>
-  [...MOVES_BETWEEN_ACCOUNTS].find((vendor) => autoId(vendor) === id) ?? null;
+  [...HAS_AUTO].find((vendor) => autoId(vendor) === id) ?? null;
 
 const isUsable = ({ enabled, installed, status }: ServerProvider) =>
   enabled && installed && status === "ready";
@@ -102,7 +102,7 @@ const accountsOf = (providers: ReadonlyArray<ServerProvider>, vendor: string) =>
 export function withAutoEntries(
   providers: ReadonlyArray<ServerProvider>,
 ): ReadonlyArray<ServerProvider> {
-  return [...MOVES_BETWEEN_ACCOUNTS].reduce((list, vendor) => {
+  return [...HAS_AUTO].reduce((list, vendor) => {
     const accounts = accountsOf(list, vendor);
     const [first] = accounts;
     const isTaken = list.some(({ instanceId }) => instanceId === autoId(vendor));

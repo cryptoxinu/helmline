@@ -23,6 +23,7 @@ const account = (id: string, changes: Partial<Account> = {}): Account => ({
   model: "model-a",
   ready: true,
   takesFromSameVendor: true,
+  movesByItself: true,
   windows: [session(10, 3), weekly(10, 72)],
   ...changes,
 });
@@ -35,7 +36,6 @@ const choose = (
   chooseAccount({
     current: "empty",
     accounts: [empty, ...accounts],
-    preferences: { sameVendor: true, otherVendors: true },
     emptied: new Map(),
     now: NOW,
     ...changes,
@@ -64,7 +64,7 @@ describe("chooseAccount", () => {
     ["empty in one limit only", { windows: [session(0, 1), weekly(100, 10)] }],
     ["signed out", { ready: false }],
     ["paid per use, so without limits", { windows: [] }],
-    ["of a vendor that does not share", { takesFromSameVendor: false }],
+    ["without the model", { takesFromSameVendor: false }],
   ] as const)("waits rather than take an account that is %s", (_, changes) => {
     assert.isNull(choose([account("candidate", changes)]));
   });
@@ -80,16 +80,6 @@ describe("chooseAccount", () => {
     const emptied = new Map([[emptiedKey("stale", "model-a"), inHours(1)]]);
     assert.isNull(choose([stale], { emptied }));
     assert.equal(choose([stale], { emptied, now: inHours(2) }), "stale");
-  });
-
-  it("follows each switch", () => {
-    const same = account("same");
-    const other = account("other", { vendor: "beta" });
-    const with_ = (sameVendor: boolean, otherVendors: boolean) =>
-      choose([same, other], { preferences: { sameVendor, otherVendors } });
-    assert.equal(with_(false, true), "other");
-    assert.equal(with_(true, false), "same");
-    assert.isNull(with_(false, false));
   });
 });
 

@@ -4,6 +4,7 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import { ANY_ACCOUNT, DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { offers, toAccounts } from "./accountChoice.ts";
+import { ACCOUNT_SWITCH_DETAIL } from "./vendors.ts";
 
 const provider = (driver: string, windows: Record<string, number>): ServerProvider => ({
   instanceId: ProviderInstanceId.make(driver),
@@ -84,4 +85,8 @@ it("does not take the saved fallback for proof that an account offers the model"
   assert.isFalse(saved!.takesFromSameVendor);
   assert.isTrue(offers(candidate, "claude-one"));
   assert.isFalse(offers(candidate, "claude-unknown"));
+});
+
+it("says which companies' accounts take over by themselves", () => {
+  assert.include(ACCOUNT_SWITCH_DETAIL, "When a Claude or Codex account runs out");
 });

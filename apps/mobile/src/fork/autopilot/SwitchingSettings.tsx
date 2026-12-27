@@ -1,3 +1,4 @@
+import { ACCOUNT_SWITCH_DETAIL } from "@t3tools/fork-core/adapters/vendors";
 import { COMPANY_SWITCH } from "@t3tools/fork-core/limits";
 
 import { type SwitchKey, useSwitching } from "../adapters/switching";
@@ -9,7 +10,7 @@ const SWITCHES = [
     key: "switchAccountsAtLimit",
     icon: "arrow.left.arrow.right",
     label: "Use another account",
-    subtitle: "Threads go on with your other account of the same provider.",
+    subtitle: ACCOUNT_SWITCH_DETAIL,
   },
   {
     key: "switchProvidersAtLimit",

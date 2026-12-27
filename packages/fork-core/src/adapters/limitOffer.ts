@@ -1,4 +1,4 @@
-// What a thread says when its account is at the limit and it does not move by itself, and where it could go on.
+// What a thread says while its account is at the limit, and where it could go on.
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
@@ -27,7 +27,7 @@ const isStopped = (thread: EnvironmentThreadShell, now: number): boolean =>
   thread.source.pendingRuntimeRequest === null &&
   (time(thread.runtime.usageLimitResetAt) ?? Number.POSITIVE_INFINITY) > now;
 
-/** Null while the thread runs, or moves by itself within the next minute. */
+/** Null as soon as the thread runs again. Whether the server is about to move it, only the server knows. */
 export function limitOffer(input: {
   readonly thread: EnvironmentThreadShell | null;
   readonly config: ServerConfig | null | undefined;
@@ -46,17 +46,7 @@ export function limitOffer(input: {
   const current = accounts.find(({ id }) => id === modelSelection.instanceId);
   const own = providers.find(({ instanceId }) => instanceId === current?.id);
   if (current === undefined || own === undefined) return null;
-  const choose = (sameVendor: boolean, otherVendors: boolean) =>
-    chooseAccount({
-      current: current.id,
-      accounts,
-      preferences: { sameVendor, otherVendors },
-      emptied: new Map(),
-      now,
-    });
-  // The same choice as the server's: then the thread goes on by itself.
-  if (choose(settings.switchAccountsAtLimit, settings.switchProvidersAtLimit)) return null;
-  const next = choose(true, true);
+  const next = chooseAccount({ current: current.id, accounts, emptied: new Map(), now });
   const others = accounts.filter(
     ({ id, vendor, ready, windows }) =>
       id !== current.id && vendor === current.vendor && ready && windows.length > 0,

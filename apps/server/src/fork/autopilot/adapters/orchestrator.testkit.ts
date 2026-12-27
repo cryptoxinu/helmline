@@ -9,6 +9,7 @@ import {
 } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -17,6 +18,7 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/ClaudeAdapter.ts";
+import { CodexProviderCapabilities } from "../../../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import * as EffectWorker from "../../../orchestration-v2/EffectWorker.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
@@ -29,8 +31,9 @@ export const DRIVER = ProviderDriverKind.make("claudeAgent");
 export const MODEL = "claude-test";
 export const FIRST = ProviderInstanceId.make("claudeAgent");
 export const SECOND = ProviderInstanceId.make("claude-second");
-/** The only account of another company. */
+/** The accounts of another company. */
 export const OTHER = ProviderInstanceId.make("codex");
+export const OTHER_SECOND = ProviderInstanceId.make("codex-second");
 export const OTHER_DRIVER = ProviderDriverKind.make("codex");
 export const THREAD = ThreadId.make("thread:autopilot");
 
@@ -57,6 +60,28 @@ export const provider = (
   },
 });
 
+const scriptedAccount = (
+  account: Pick<
+    Parameters<typeof McpToolkitSupport.makeScriptedProviderAdapter>[0],
+    "instanceId" | "driver" | "cwd" | "turns"
+  >,
+) => {
+  const capabilities =
+    account.driver === DRIVER ? ClaudeProviderCapabilities : CodexProviderCapabilities;
+  const adapter = McpToolkitSupport.makeScriptedProviderAdapter({
+    ...account,
+    model: MODEL,
+    capabilities,
+  });
+  // As Claude's and Codex's own adapters do it.
+  const openSession: typeof adapter.openSession = (input) =>
+    Effect.map(adapter.openSession(input), (session) => ({
+      ...session,
+      resumeTurn: (turn) => session.startTurn(ProviderAdapter.resumeTurnInput(turn)),
+    }));
+  return { ...adapter, openSession };
+};
+
 /** The real orchestrator with two scripted accounts, and our work run by hand. */
 export const makeApp = Effect.fnUntraced(function* <A, E, R>(
   /** Our work, from the composition that the app runs. */
@@ -66,6 +91,8 @@ export const makeApp = Effect.fnUntraced(function* <A, E, R>(
   companies: { readonly switchProvidersAtLimit?: boolean } = {},
   /** What autopilot still believes, when the person changed it a moment ago. */
   believed: { switchAccountsAtLimit?: boolean; switchProvidersAtLimit?: boolean } = {},
+  /** Accounts with the same key keep their conversations in one folder. */
+  continuationKeys: Readonly<Record<string, string>> = {},
 ) {
   const cwd = yield* checkpointWorkspace("autopilot");
   const turns: Array<McpToolkitSupport.ScriptedStartedTurn> = [];
@@ -81,14 +108,7 @@ export const makeApp = Effect.fnUntraced(function* <A, E, R>(
     return Effect.as(afterRead, list);
   });
   const adapterFor = (instanceId: ProviderInstanceId, driver = DRIVER) =>
-    McpToolkitSupport.makeScriptedProviderAdapter({
-      instanceId,
-      driver,
-      model: MODEL,
-      cwd,
-      capabilities: ClaudeProviderCapabilities,
-      turns,
-    });
+    scriptedAccount({ instanceId, driver, cwd, turns });
   const layerRegistry = Layer.effect(
     ProviderRegistry.ProviderRegistry,
     Effect.map(ProviderRegistry.ProviderRegistry, (base) =>
@@ -114,6 +134,7 @@ export const makeApp = Effect.fnUntraced(function* <A, E, R>(
       [FIRST]: { driver: DRIVER, enabled: true },
       [SECOND]: { driver: DRIVER, enabled: true },
       [OTHER]: { driver: OTHER_DRIVER, enabled: true },
+      [OTHER_SECOND]: { driver: OTHER_DRIVER, enabled: true },
     },
   };
   const layerBelieved = ServerSettings.layerTest({ ...settings, ...believed });
@@ -123,11 +144,15 @@ export const makeApp = Effect.fnUntraced(function* <A, E, R>(
       McpToolkitSupport.makeMcpTestBaseLayer({
         prefix: "autopilot-",
         name: "autopilot",
-        adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([
-          adapterFor(FIRST),
-          adapterFor(SECOND),
-          adapterFor(OTHER, OTHER_DRIVER),
-        ]),
+        adapterRegistry: ProviderAdapterRegistry.layerFromAdapters(
+          [
+            adapterFor(FIRST),
+            adapterFor(SECOND),
+            adapterFor(OTHER, OTHER_DRIVER),
+            adapterFor(OTHER_SECOND, OTHER_DRIVER),
+          ],
+          { continuationKeys },
+        ),
         settings,
       }),
     ),
@@ -138,6 +163,7 @@ export const makeApp = Effect.fnUntraced(function* <A, E, R>(
 export const startThread = Effect.fnUntraced(function* (
   cwd: string,
   interactionMode: "default" | "plan" = "default",
+  instanceId = FIRST,
 ) {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   yield* orchestrator.dispatch({
@@ -146,7 +172,7 @@ export const startThread = Effect.fnUntraced(function* (
     threadId: THREAD,
     projectId: ProjectId.make("project:autopilot"),
     title: "Thread",
-    modelSelection: { instanceId: FIRST, model: MODEL },
+    modelSelection: { instanceId, model: MODEL },
     runtimeMode: "full-access",
     interactionMode,
     branch: null,
@@ -192,7 +218,8 @@ export const isRunning = ({ providerTurns }: Projection) =>
 export const hitLimit = Effect.fnUntraced(function* (
   started: McpToolkitSupport.ScriptedStartedTurn,
 ) {
-  const { threadId } = started.turn;
+  const { threadId, providerThread } = started.turn;
+  const { driver } = providerThread;
   yield* waitFor(threadId, isRunning);
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const [providerTurn] = (yield* orchestrator.getThreadProjection(threadId)).providerTurns;
@@ -200,12 +227,12 @@ export const hitLimit = Effect.fnUntraced(function* (
   const now = yield* DateTime.now;
   yield* Queue.offer(started.events, {
     type: "provider_turn.updated",
-    driver: DRIVER,
+    driver,
     providerTurn: { ...providerTurn, status: "failed", completedAt: now },
   });
   yield* Queue.offer(started.events, {
     type: "turn.terminal",
-    driver: DRIVER,
+    driver,
     providerThreadId: providerTurn.providerThreadId,
     providerTurnId: providerTurn.id,
     runOrdinal: started.turn.runOrdinal,

@@ -18,13 +18,10 @@ export interface Account {
   readonly ready: boolean;
   /** Whether a thread may arrive from another account of the same vendor. */
   readonly takesFromSameVendor: boolean;
+  /** Whether a thread may go to another account of the same vendor without a person asking. */
+  readonly movesByItself: boolean;
   /** Empty when the account does not report limits, such as one that is paid per use. */
   readonly windows: ReadonlyArray<LimitWindow>;
-}
-
-export interface Preferences {
-  readonly sameVendor: boolean;
-  readonly otherVendors: boolean;
 }
 
 /** An account this close to empty would only stop the thread again. */
@@ -138,20 +135,16 @@ export function standIn(input: {
 export function chooseAccount(input: {
   readonly current: string;
   readonly accounts: ReadonlyArray<Account>;
-  readonly preferences: Preferences;
   readonly emptied: Emptied;
   readonly now: number;
 }): Account | null {
-  const { accounts, preferences, emptied, now } = input;
+  const { accounts, emptied, now } = input;
   const current = accounts.find((account) => account.id === input.current);
   if (!current) return null;
   const isSame = (account: Account) => account.vendor === current.vendor;
-  const allowed = (account: Account) =>
-    isSame(account)
-      ? preferences.sameVendor && account.takesFromSameVendor
-      : preferences.otherVendors;
   const [best] = accounts
-    .filter((account) => account.id !== current.id && account.ready && allowed(account))
+    .filter((account) => account.id !== current.id && account.ready)
+    .filter((account) => !isSame(account) || account.takesFromSameVendor)
     .filter((account) => account.windows.length > 0)
     .filter((account) => hasRoom(asEmptied(account, emptied, now), now))
     .sort((a, b) => Number(isSame(b)) - Number(isSame(a)) || useFirst(now)(a, b));

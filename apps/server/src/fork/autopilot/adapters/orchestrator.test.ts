@@ -10,6 +10,7 @@ import {
   SECOND,
   OTHER,
   OTHER_DRIVER,
+  OTHER_SECOND,
   THREAD,
   provider,
   makeApp,
@@ -314,6 +315,44 @@ it.effect("a person moves a thread by hand although nothing may move by itself",
       });
       yield* drain;
       assert.deepEqual(yield* accountsUsed(THREAD), [FIRST, OTHER]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect.each([
+  { folder: "of its own", keys: {}, isHandedOver: true },
+  {
+    folder: "that both share",
+    keys: { [OTHER]: "codex:home", [OTHER_SECOND]: "codex:home" },
+    isHandedOver: false,
+  },
+])("a Codex thread goes on with a second account and a folder $folder, before Claude", (row) =>
+  Effect.gen(function* () {
+    const { cwd, turns, work, accounts, layer } = yield* makeApp(
+      layerWorkers,
+      true,
+      { switchProvidersAtLimit: true },
+      {},
+      row.keys,
+    );
+    accounts.list = [
+      provider(FIRST, "Claude"),
+      { ...provider(OTHER, "Work"), driver: OTHER_DRIVER },
+      { ...provider(OTHER_SECOND, "Home"), driver: OTHER_DRIVER },
+    ];
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd, "default", OTHER);
+      yield* drain;
+      yield* hitLimit(turns[0]!);
+      yield* drain;
+      yield* work.get("autopilot")!;
+      yield* drain;
+      assert.deepEqual(yield* accountsUsed(THREAD), [OTHER, OTHER_SECOND]);
+      const { message, modelSelection, resume } = turns[1]!.turn;
+      assert.deepEqual(modelSelection, { instanceId: OTHER_SECOND, model: MODEL });
+      // Its own folder has no conversation yet, so it gets what was said; a shared one is resumed.
+      assert.equal(message.text.includes("Fix the build"), row.isHandedOver);
+      assert.equal(resume === true, !row.isHandedOver);
     }).pipe(Effect.provide(layer));
   }),
 );

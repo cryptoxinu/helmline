@@ -14,6 +14,7 @@ const account = (id: string): Account => ({
   model: "model-a",
   ready: true,
   takesFromSameVendor: true,
+  movesByItself: true,
   // Every reading still says 10%, also for the account that just stopped a thread.
   windows: [{ usedPercent: 10, resetsAt: 5 * HOUR, minutes: 300 }],
 });
@@ -37,13 +38,14 @@ const makeApp = (options: {
   refuses?: string;
   isOff?: boolean;
   accounts?: ReadonlyArray<Account>;
+  preferences?: { sameVendor: boolean; otherVendors: boolean };
 }) => {
   const moves: string[] = [];
   let threads = options.threads;
   const isOn = !options.isOff;
   const port: AutopilotPort = {
     emptied: new Map(),
-    preferences: Effect.succeed({ sameVendor: isOn, otherVendors: isOn }),
+    preferences: Effect.succeed(options.preferences ?? { sameVendor: isOn, otherVendors: isOn }),
     stoppedThreads: Effect.sync(() => threads),
     accountsFor: () => Effect.succeed(options.accounts ?? [account("one"), account("two")]),
     carryOn: (thread, to) =>
@@ -145,5 +147,46 @@ it.effect("a limit without a refill time counts for an hour, not as long as the 
     yield* TestClock.adjust("2 hours");
     yield* look();
     assert.deepEqual([...emptied.values()], [HOUR]);
+  }),
+);
+
+const other = { ...account("other"), vendor: "beta" };
+const threadsOf = (count: number) => ({ threads: many(count) });
+
+it.effect.each([
+  { sameVendor: true, otherVendors: false, to: ["two"] },
+  { sameVendor: false, otherVendors: false, to: [] },
+  { sameVendor: false, otherVendors: true, to: [] },
+])("with $sameVendor and $otherVendors, a thread goes to $to", ({ to, ...preferences }) =>
+  Effect.gen(function* () {
+    const accounts = [account("one"), account("two"), other];
+    const { moves, look } = makeApp({ ...threadsOf(1), accounts, preferences });
+    yield* look();
+    assert.deepEqual(
+      moves,
+      to.map((id) => `t0: one -> ${id}`),
+    );
+  }),
+);
+
+it.effect("another company never goes before an own account that cannot go by itself", () =>
+  Effect.gen(function* () {
+    const own = ["one", "two"].map((id) => ({ ...account(id), movesByItself: false }));
+    const waits = makeApp({ ...threadsOf(1), accounts: [...own, other] });
+    yield* waits.look();
+    assert.deepEqual(waits.moves, []);
+    const alone = makeApp({ ...threadsOf(1), accounts: [own[0]!, other] });
+    yield* alone.look();
+    assert.deepEqual(alone.moves, ["t0: one -> other"]);
+  }),
+);
+
+it.effect("another company never goes before an own account whose room is only set aside", () =>
+  Effect.gen(function* () {
+    const windows = [{ usedPercent: 86, resetsAt: 5 * HOUR, minutes: 300 }];
+    const accounts = [account("one"), { ...account("two"), windows }, other];
+    const { moves, look } = makeApp({ ...threadsOf(3), accounts });
+    yield* look();
+    assert.deepEqual(moves, ["t0: one -> two", "t1: one -> two"]);
   }),
 );

@@ -1,7 +1,13 @@
 // What autopilot needs from the app, in our words. `adapters/` answers with upstream's services.
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import type { Account, Preferences } from "@t3tools/fork-core/accountChoice";
+import type { Account } from "@t3tools/fork-core/accountChoice";
+
+/** What the person lets happen without being asked. */
+export interface Preferences {
+  readonly sameVendor: boolean;
+  readonly otherVendors: boolean;
+}
 
 /** The app refused or could not answer; the next look tries again. */
 export class AutopilotError extends Schema.TaggedError<AutopilotError>()("AutopilotError", {

@@ -64,8 +64,8 @@ What is left on each account is at the bottom of the sidebar and under Usage, Li
 
 When an account runs out in the middle of a thread, two switches say what happens. On the Mac they are in Settings, Threads, Usage limits, on the phone on the Accounts tab.
 
-- **Switch to another account at a limit** (on the phone "Use another account") is **on**. The thread goes on by itself with another account of the same company and the same model, if one has room.
-- **Go on with another company's model** is **off**, because the other company then gets the conversation so far. While it is off, the thread waits for the refill, and a bar above the message box offers the other model: nothing goes there until you press the button. Switched on, this too happens by itself, once no account of the same company can take over. Leave it off for work that only one company may see.
+- **Switch to another account at a limit** (on the phone "Use another account") is **on**. A Claude or Codex thread goes on by itself with another account of the same company and the same model, if one has room. With two accounts of any other company the thread waits, and the bar above the message box offers the second one.
+- **Go on with another company's model** is **off**, because the other company then gets the conversation so far. While it is off, the thread waits for the refill, and a bar above the message box offers the other model: nothing goes there until you press the button. Switched on, this too happens by itself, once no account of the same company has room. Leave it off for work that only one company may see.
 
 **Claude Auto.** Each account has its own place in the model list, under the name you gave it. With two or more Claude accounts there is one more, "Claude Auto". A new thread goes to the account whose limit refills soonest as long as something is left on it, then to the next. A thread stays on its account until that one is used up, because moving means reading the whole conversation again. How it chooses: [Autopilot](../../apps/server/src/fork/autopilot/README.md).
 

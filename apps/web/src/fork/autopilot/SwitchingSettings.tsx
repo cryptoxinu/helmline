@@ -1,3 +1,4 @@
+import { ACCOUNT_SWITCH_DETAIL } from "@t3tools/fork-core/adapters/vendors";
 import { COMPANY_SWITCH } from "@t3tools/fork-core/limits";
 
 import { SettingSwitch } from "../kit/SettingSwitch";
@@ -8,7 +9,7 @@ export function SwitchingSettings() {
       <SettingSwitch
         settingKey="switchAccountsAtLimit"
         title="Switch to another account at a limit"
-        description="When an account runs out, its threads continue on your other account of the same provider."
+        description={ACCOUNT_SWITCH_DETAIL}
       />
       <SettingSwitch
         settingKey="switchProvidersAtLimit"

@@ -51,12 +51,10 @@ const offer = (
   providers: ReadonlyArray<ServerProvider>,
   switchProvidersAtLimit = DEFAULT_SERVER_SETTINGS.switchProvidersAtLimit,
   thread = stopped,
-  switchAccountsAtLimit = DEFAULT_SERVER_SETTINGS.switchAccountsAtLimit,
 ) => {
   const settings = {
     ...DEFAULT_SERVER_SETTINGS,
     switchProvidersAtLimit,
-    switchAccountsAtLimit,
     providerInstances: { home: { driver: "claudeAgent", enabled: true } },
   };
   const config = { providers, settings } as unknown as ServerConfig;
@@ -73,9 +71,20 @@ it("waits by default, says so with the first reset, and offers another company's
   });
 });
 
-it("says nothing when the thread goes on by itself", () => {
-  expect(offer([work, home, codex], true)).toBeNull();
-  expect(offer([work, { ...home, usageLimits: codex.usageLimits! }, codex])).toBeNull();
+it("stays until the thread really goes on, whatever the switches and the readings say", () => {
+  const spare = { ...home, usageLimits: codex.usageLimits! };
+  const running = { ...stopped, runtime: { ...stopped.runtime!, status: "running" as const } };
+  for (const isOn of [true, false]) {
+    // The server may know that the spare is used up, or that others are on their way to it.
+    expect(offer([work, spare, codex], isOn)).toMatchObject({
+      company: "claudeAgent",
+      accounts: 1,
+      next: "home",
+      move: { selection: { instanceId: "home", model: "claudeAgent-big-5" } },
+    });
+    expect(offer([work, home, codex], isOn)?.next).toBe("Codex Big 5");
+    expect(offer([work, spare, codex], isOn, running)).toBeNull();
+  }
 });
 
 it("tells it also when nothing else has room, whatever the switch says", () => {
@@ -115,16 +124,5 @@ it("offers another company while a spare account cannot take the thread", () => 
     accounts: 1,
     firstBackAt: NOW + 40 * HOUR,
     move: { selection: { instanceId: "codex" } },
-  });
-  expect(offer([work, spare, codex], true)).toBeNull();
-});
-
-it("offers the spare account when threads do not switch to it by themselves", () => {
-  const spare = { ...home, usageLimits: codex.usageLimits! };
-  expect(offer([work, spare, codex], false, stopped, false)).toMatchObject({
-    company: "claudeAgent",
-    accounts: 1,
-    next: "home",
-    move: { selection: { instanceId: "home", model: "claudeAgent-big-5" } },
   });
 });

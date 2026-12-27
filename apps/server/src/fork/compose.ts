@@ -23,6 +23,8 @@ import type { Notice } from "./push/contract.ts";
 import { withNotices } from "./push/notices.ts";
 import type { PushPort } from "./push/port.ts";
 import { makeWatch } from "./push/watch.ts";
+import * as Starts from "./starts/adapters/runs.ts";
+import { makeSweep as makeStarts } from "./starts/sweep.ts";
 
 /** One look: first what buzzes, then what the Lock Screen shows. */
 const tellPhones = (notices: () => ReadonlyArray<Notice>) => (port: PushPort) => {
@@ -45,6 +47,9 @@ export const layerWorkers = Layer.mergeAll(
   Internet.layer(makeKeeper),
   Backup.layer(backup.makeDaily),
 );
+
+/** Ends turns that never start. Apart from the others: it needs upstream's start service. */
+export const layerStarts = Starts.layer(makeStarts);
 
 /** "Claude Auto" among the accounts a phone or the Mac offers, and a real one in its place. */
 export { withAuto } from "./autopilot/adapters/autoEntry.ts";

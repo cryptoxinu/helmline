@@ -16,6 +16,7 @@ import {
 export { effortWords } from "@t3tools/fork-core/adapters/builders";
 import { planFactsOf } from "@t3tools/fork-core/adapters/plan";
 import type { Mode, PlanFacts } from "@t3tools/fork-core/plan";
+import { useState } from "react";
 
 import { stackedThreadToast, toastManager } from "../../components/ui/toast";
 import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
@@ -110,12 +111,15 @@ export function useBuilders(threadRef: ScopedThreadRef): Builders | null {
   const config = useServerConfig(threadRef);
   const thread = useQuietThreadProjection(threadRef)?.projection ?? null;
   const now = useMinute();
+  const [picked, setPicked] = useState<ModelSelection | null>(null);
   const save = useAtomCommand(serverEnvironment.updateSettings, "builder of plans");
   if (thread === null || config === null) return null;
   const { environmentId } = threadRef;
-  const builders = buildersIn({ config, thread, now });
-  const remember = (planBuilder: ModelSelection) =>
+  const builders = buildersIn({ config, thread, picked, now });
+  const remember = (planBuilder: ModelSelection) => {
+    setPicked(planBuilder);
     void save({ environmentId, input: { patch: { planBuilder } } });
+  };
   return {
     ...builders,
     choose: (builder) => remember(pickedModel(builders, builder)),

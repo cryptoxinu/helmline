@@ -30,7 +30,7 @@ export function BuildNote(props: {
           <Textarea
             autoFocus
             aria-label="Note for the builder"
-            placeholder="Anything to keep in mind, such as “only the first phase” or “use a crew”"
+            placeholder="Anything to keep in mind, such as “use a crew”"
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />

@@ -78,8 +78,12 @@ const thread = (modelSelection: ModelSelection) =>
   }) as unknown as ThreadStructure;
 const PLANNER = pick("work", "maker-big-5", "low");
 const known = { config: configWith(null), thread: thread(PLANNER), projectId: HERE, now: 0 };
-const remembering = (planBuilder: ModelSelection | null, planner = PLANNER): Builders =>
-  buildersIn({ config: configWith(planBuilder), thread: thread(planner), now: 0 });
+const remembering = (
+  planBuilder: ModelSelection | null,
+  planner = PLANNER,
+  picked: ModelSelection | null = null,
+): Builders =>
+  buildersIn({ config: configWith(planBuilder), thread: thread(planner), picked, now: 0 });
 const words = ({ usual, planner }: Builders) => buildLabel(usual, planner);
 
 it("offers the models that can build now, by account", () => {
@@ -138,10 +142,17 @@ it("replaces what was remembered whole, so an effort goes when its choice does",
   expect(applyServerSettingsPatch(before, {})).toMatchObject({ planBuilder: high });
 });
 
+it("builds with what was just picked, before the server has saved it", () => {
+  const picked = pick("work", "maker-quick-5-6");
+  const before = pick("home", "maker-quick-5-6");
+  expect(remembering(before, PLANNER, picked).usual.selection).toEqual(picked);
+});
+
 it("does not build with an account that is off in this project", () => {
   const saved = pick("home", "maker-quick-5-6");
   const off = { [HERE]: { providerInstances: { home: { enabled: false } } } };
   const builders = buildersIn({
+    picked: null,
     config: configWith(saved, off),
     thread: thread(PLANNER),
     now: 0,

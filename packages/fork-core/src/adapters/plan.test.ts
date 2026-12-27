@@ -101,6 +101,27 @@ it("tells a working thread and a person's waiting message from an agent's report
   });
 });
 
+it("does not search a conversation that is not planning", () => {
+  const long = thread();
+  const searched = (): never => {
+    throw new Error("searched");
+  };
+  const untouched = {
+    ...long,
+    get turnItems() {
+      return searched();
+    },
+    get plans() {
+      return searched();
+    },
+    get messages() {
+      return searched();
+    },
+  };
+  const known = { selection: PLANNER, config: null, mayAct: true, connected: true };
+  expect(planFactsOf({ ...known, mode: "default", thread: untouched }).plan).toBeNull();
+});
+
 it("knows which agent cannot plan", () => {
   expect(facts({}, false).canPlan).toBe(false);
   expect(facts().canPlan).toBe(true);

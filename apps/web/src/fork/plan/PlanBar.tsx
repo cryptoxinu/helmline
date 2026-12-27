@@ -1,5 +1,5 @@
 // The bar on top of the message box while Plan is on: a plan is ready, with Build in reach.
-import { type Bar, planBar, type Plan, readyWords } from "@t3tools/fork-core/plan";
+import { type Bar, planBar, readyWords } from "@t3tools/fork-core/plan";
 import { buildLabel } from "@t3tools/fork-core/planBuild";
 import { ListChecksIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -56,7 +56,9 @@ export function PlanBarView(props: {
   const [open, setOpen] = useState<"plan" | "note" | null>(null);
   const label = buildLabel(builders.usual, builders.planner);
   // Also for a dialog that was open when a message began to wait.
-  const isDisabled = isBuilding || !mayAct || bar.waiting > 0;
+  const isBlocked = isBuilding || !mayAct || bar.waiting > 0;
+  // Another model can still be chosen.
+  const isDisabled = isBlocked || !builders.usual.ready;
   const build = async (note = "") => {
     setBuilding(true);
     const isStarted = await onBuild(note);
@@ -67,7 +69,7 @@ export function PlanBarView(props: {
   const close = () => setOpen(null);
   return (
     <ComposerBanner.Attachment>
-      <BarRow title="Plan ready" detail={readyWords(bar.waiting)}>
+      <BarRow title="Plan ready" detail={readyWords(bar.waiting, builders.usual.ready)}>
         <Button type="button" size="xs" variant="ghost" onClick={() => setOpen("plan")}>
           Open
         </Button>
@@ -75,7 +77,7 @@ export function PlanBarView(props: {
           <Button type="button" size="xs" disabled={isDisabled} onClick={() => void build()}>
             {label}
           </Button>
-          <BuildMenu builders={builders} disabled={isDisabled} onNote={() => setOpen("note")} />
+          <BuildMenu builders={builders} disabled={isBlocked} onNote={() => setOpen("note")} />
         </Group>
       </BarRow>
       {open === "note" ? (
@@ -95,15 +97,24 @@ export function PlanBarView(props: {
   );
 }
 
+/** Only a plan that is ready looks through the models. */
+function ReadyPlan(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly bar: ReadyBar;
+  readonly mayAct: boolean;
+}) {
+  const builders = useBuilders(props.threadRef);
+  const build = useBuild(props.threadRef);
+  if (builders === null) return null;
+  const onBuild = (note: string) => build(props.bar.plan, builders, note);
+  return <PlanBarView {...props} builders={builders} onBuild={onBuild} />;
+}
+
 function ThreadBar(props: Omit<PlanTarget, "draftId">) {
   const { threadRef } = props;
   const facts = usePlanFacts({ ...props, draftId: null });
-  const builders = useBuilders(threadRef);
-  const build = useBuild(threadRef);
   const setPlan = useSetPlan(threadRef, null);
-  // Plan goes off before the turn starts. The bar waits for the turn, and is still there without one.
-  const [held, setHeld] = useState<ReadyBar | null>(null);
-  const bar = held ?? planBar(facts);
+  const bar = planBar(facts);
   if (bar === null) return null;
   if (bar.kind === "cannotPlan")
     return (
@@ -115,22 +126,13 @@ function ThreadBar(props: Omit<PlanTarget, "draftId">) {
         </BarRow>
       </ComposerBanner.Attachment>
     );
-  if (builders === null) return null;
-  const buildHere = async (plan: Plan, note: string) => {
-    setHeld(bar);
-    const isStarted = await build(plan, builders, note);
-    setHeld(null);
-    return isStarted;
-  };
   return (
-    <PlanBarView
+    <ReadyPlan
       // Another plan starts with an empty note.
       key={bar.plan.id}
       threadRef={threadRef}
       bar={bar}
-      builders={builders}
       mayAct={facts.mayAct && facts.connected}
-      onBuild={(note) => buildHere(bar.plan, note)}
     />
   );
 }

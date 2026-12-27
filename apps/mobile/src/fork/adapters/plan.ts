@@ -13,7 +13,7 @@ import {
 } from "@t3tools/fork-core/adapters/builders";
 import { buildProgress, planFactsOf } from "@t3tools/fork-core/adapters/plan";
 import type { Mode, PlanFacts } from "@t3tools/fork-core/plan";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { useNowMinuteMs } from "../../lib/clock";
@@ -105,10 +105,13 @@ export function useBuilders(thread: Thread): Builders | null {
   const structure = useQuietThreadStructure(useThreadRef(thread))?.projection ?? null;
   const save = useToldCommand(serverEnvironment.updateSettings, "builder of plans");
   const now = useNowMinuteMs();
+  const [picked, setPicked] = useState<ModelSelection | null>(null);
   if (structure === null || config === null) return null;
-  const builders = buildersIn({ config, thread: structure, now });
-  const remember = (planBuilder: ModelSelection) =>
+  const builders = buildersIn({ config, thread: structure, picked, now });
+  const remember = (planBuilder: ModelSelection) => {
+    setPicked(planBuilder);
     void save({ environmentId, input: { patch: { planBuilder } } });
+  };
   return {
     ...builders,
     choose: (builder) => remember(pickedModel(builders, builder)),

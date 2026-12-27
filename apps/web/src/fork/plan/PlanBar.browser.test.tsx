@@ -105,11 +105,11 @@ it("sends your note along, and keeps it when the building does not start", async
   await using _screen = await render(view({ onBuild }));
   await openMenu();
   await userEvent.click(page.getByRole("menuitem", { name: /Add a note/ }));
-  await userEvent.fill(page.getByRole("textbox"), "only the first phase");
+  await userEvent.fill(page.getByRole("textbox"), "use a crew");
   const start = page.getByRole("dialog").getByRole("button", { name: "Build" });
   await userEvent.click(start);
-  expect(onBuild).toHaveBeenCalledExactlyOnceWith("only the first phase");
-  await expect.element(page.getByRole("textbox")).toHaveValue("only the first phase");
+  expect(onBuild).toHaveBeenCalledExactlyOnceWith("use a crew");
+  await expect.element(page.getByRole("textbox")).toHaveValue("use a crew");
   onBuild.mockResolvedValue(true);
   await userEvent.click(start);
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
@@ -134,6 +134,15 @@ it("has nothing to compare for a first plan", async () => {
   await userEvent.click(page.getByRole("button", { name: "Open" }));
   await expect.element(page.getByText("Do b")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "What changed" })).not.toBeInTheDocument();
+});
+
+it("does not build with a model that cannot, and lets you choose another", async () => {
+  const builders = buildersWith({ ...planner, ready: false });
+  await using _screen = await render(view({ builders }));
+  await expect.element(page.getByRole("button", { name: "Build", exact: true })).toBeDisabled();
+  await expect.element(page.getByText("Its model cannot build now")).toBeVisible();
+  await openMenu();
+  await expect.element(page.getByRole("menuitem", { name: "Home" })).toBeVisible();
 });
 
 it("lets your waiting message go first, also while the plan is open", async () => {

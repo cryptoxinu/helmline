@@ -51,11 +51,12 @@ it("offers a finished plan once nothing runs, and until it is built", () => {
 });
 
 it("lets waiting messages go first", () => {
-  expect([0, 1, 2].map(readyWords)).toEqual([
+  expect([0, 1, 2].map((waiting) => readyWords(waiting, true))).toEqual([
     "Reply to change it",
     "Your waiting message goes first",
     "Your 2 waiting messages go first",
   ]);
+  expect(readyWords(0, false)).toBe("Its model cannot build now");
 });
 
 it("sends Plan along with a message, and never turns it off with one", () => {

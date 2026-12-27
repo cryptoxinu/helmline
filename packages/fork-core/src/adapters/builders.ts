@@ -148,12 +148,14 @@ export interface Builders {
 export function buildersIn(input: {
   readonly config: ServerConfig;
   readonly thread: ThreadStructure;
+  /** The choice made on this device, which holds before the server has it. */
+  readonly picked: ModelSelection | null;
   readonly now: number;
 }): Builders {
   const known: Known = { ...input, projectId: input.thread.thread.projectId };
   const selection = plannerIn(input.thread);
   const planner = builderOf({ ...known, selection, usual: selection });
-  const saved = input.config.settings.planBuilder;
+  const saved = input.picked ?? input.config.settings.planBuilder;
   const usual = usualBuilder(saved && rememberedIn(known, saved, planner), planner);
   return { planner, usual, groups: builderGroups(known) };
 }

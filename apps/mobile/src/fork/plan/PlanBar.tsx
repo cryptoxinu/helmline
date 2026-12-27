@@ -1,7 +1,7 @@
 // "Plan ready" on top of the message box: Build is under the thumb however long the plan is.
 import { type Bar, planBar, readyWords } from "@t3tools/fork-core/plan";
 import { buildLabel } from "@t3tools/fork-core/planBuild";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import {
@@ -18,20 +18,28 @@ import { Button } from "../kit/Button";
 import { Text } from "../kit/Card";
 import { ComposerCard, PLAN_ICON } from "../kit/composer";
 import { MenuIcon } from "../kit/MenuIcon";
-import { buildMenu, pickedBuilder, pickedEffort } from "./buildMenu";
+import { say } from "../kit/say";
+import { buildMenu, type Offer, pickedBuilder, pickedEffort, stillOffered } from "./buildMenu";
 import { PlanReader } from "./PlanReader";
 
 type ReadyBar = Extract<Bar, { kind: "ready" }>;
 
-function BuildButton(props: {
+interface BuildButtonProps extends Offer {
   readonly builders: Builders;
-  readonly label: string;
+  /** Nobody can build now, whoever is chosen. */
   readonly isDim: boolean;
   readonly onBuild: (note?: string) => void;
-}) {
-  const { builders, label, isDim, onBuild } = props;
+}
+
+function BuildButton(props: BuildButtonProps) {
+  const { builders, label, canBuild, isDim, onBuild } = props;
   // What was written for a building that did not start.
   const [note, setNote] = useState("");
+  const latest = useRef<BuildButtonProps>(props);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the phone's own prompt stays open across renders and answers later.
+  useEffect(() => {
+    latest.current = props;
+  });
   const onMenu = (id: string) => {
     const picked = pickedBuilder(id, builders);
     const effort = pickedEffort(id);
@@ -40,12 +48,17 @@ function BuildButton(props: {
     else if (id === "note")
       void askForNote({
         title: "Note for the builder",
-        message: "Anything to keep in mind, such as “only the first phase” or “use a crew”.",
+        message: "Anything to keep in mind, such as “use a crew”.",
         initialValue: note,
         confirmText: label,
         onConfirm: (written) => {
           setNote(written);
-          onBuild(written);
+          if (stillOffered(label, latest.current)) latest.current.onBuild(written);
+          else
+            say(
+              "The plan is not being built",
+              "Something changed while you wrote. Your note is kept.",
+            );
         },
       });
   };
@@ -56,9 +69,10 @@ function BuildButton(props: {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: isDim }}
+        accessibilityState={{ disabled: !canBuild }}
+        disabled={!canBuild}
         onPress={() => onBuild()}
-        className="min-h-11 shrink justify-center py-2 pr-1 pl-4 active:opacity-70"
+        className={`min-h-11 shrink justify-center py-2 pr-1 pl-4 active:opacity-70 ${canBuild || isDim ? "" : "opacity-45"}`}
       >
         <Text
           className="text-sm font-t3-semibold text-prominent-action-foreground"
@@ -93,21 +107,25 @@ function BarWords(props: {
   );
 }
 
+/** Only a plan that is ready looks through the models. */
 function ReadyPlan(props: {
+  readonly thread: Thread;
   readonly bar: ReadyBar;
-  readonly builders: Builders;
   readonly mayAct: boolean;
-  readonly onBuild: (note: string) => Promise<boolean>;
 }) {
-  const { bar, builders, mayAct, onBuild } = props;
+  const { thread, bar, mayAct } = props;
+  const builders = useBuilders(thread);
+  const startBuild = useBuild(thread);
   const [isBuilding, setBuilding] = useState(false);
   const [isReading, setReading] = useState(false);
+  if (builders === null) return null;
   const label = buildLabel(builders.usual, builders.planner);
   // Also for a page that was open when a message began to wait.
   const isDim = isBuilding || !mayAct || bar.waiting > 0;
+  const canBuild = !isDim && builders.usual.ready;
   const build = async (note = "") => {
     setBuilding(true);
-    const isStarted = await onBuild(note);
+    const isStarted = await startBuild(bar.plan, builders, note);
     setBuilding(false);
     if (isStarted) setReading(false);
   };
@@ -115,12 +133,13 @@ function ReadyPlan(props: {
     <ComposerCard icon={PLAN_ICON}>
       <BarWords
         title="Plan ready"
-        detail={readyWords(bar.waiting)}
+        detail={readyWords(bar.waiting, builders.usual.ready)}
         onPress={() => setReading(true)}
       />
       <BuildButton
         builders={builders}
         label={label}
+        canBuild={canBuild}
         isDim={isDim}
         onBuild={(note) => void build(note)}
       />
@@ -128,7 +147,7 @@ function ReadyPlan(props: {
         <PlanReader
           plan={bar.plan}
           buildLabel={label}
-          disabled={isDim}
+          disabled={!canBuild}
           onClose={() => setReading(false)}
           onBuild={() => void build()}
         />
@@ -139,13 +158,9 @@ function ReadyPlan(props: {
 
 function ThreadBar({ thread }: { readonly thread: Thread }) {
   const facts = usePlanFacts(thread, null);
-  const builders = useBuilders(thread);
   const progress = useBuildProgress(thread);
-  const build = useBuild(thread);
   const setPlan = useSetPlan(thread, null);
-  // Plan goes off before the turn starts. The bar waits for the turn, and is still there without one.
-  const [held, setHeld] = useState<ReadyBar | null>(null);
-  const bar = held ?? planBar(facts);
+  const bar = planBar(facts);
   if (bar === null)
     return progress === null ? null : (
       <ComposerCard icon={PLAN_ICON}>
@@ -159,21 +174,13 @@ function ThreadBar({ thread }: { readonly thread: Thread }) {
         <Button size="compact" label="Turn Plan off" onPress={() => void setPlan("default")} />
       </ComposerCard>
     );
-  if (builders === null) return null;
-  const buildHere = async (note: string) => {
-    setHeld(bar);
-    const isStarted = await build(bar.plan, builders, note);
-    setHeld(null);
-    return isStarted;
-  };
   return (
     <ReadyPlan
       // Another plan starts with an empty note.
       key={bar.plan.id}
+      thread={thread}
       bar={bar}
-      builders={builders}
       mayAct={facts.mayAct && facts.connected}
-      onBuild={buildHere}
     />
   );
 }

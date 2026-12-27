@@ -98,12 +98,14 @@ export function planFactsOf(input: {
 }): PlanFacts {
   const { mode, selection, config, thread, mayAct, connected } = input;
   const provider = selection === null ? undefined : providerOf(config, selection.instanceId);
+  // Only a planning thread is searched for its plan: a long conversation asks this at every change.
+  const planning = mode === "plan" ? thread : null;
   return {
     mode,
     canPlan: provider?.showInteractionModeToggle !== false,
     working: thread !== null && thread.runs.some(isAtWork),
-    waiting: thread === null ? 0 : waitingIn(thread),
-    plan: thread === null ? null : planIn(thread),
+    waiting: planning === null ? 0 : waitingIn(planning),
+    plan: planning === null ? null : planIn(planning),
     mayAct,
     connected,
   };

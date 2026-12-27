@@ -32,17 +32,12 @@ const marks = [
     "selection:bg-primary/30",
     "selection:bg-info/30",
   ),
+  // Upstream's two links that show their line only under the pointer.
   anchored(
-    "link-created-thread",
-    "apps/web/src/components/chat/TimelineWorkEntryRow.tsx",
-    "text-sm text-primary hover:underline",
-    "text-sm text-info-foreground hover:underline",
-  ),
-  anchored(
-    "link-check",
-    "apps/web/src/components/pullRequest/PullRequestChecksPopover.tsx",
-    `className="text-primary hover:underline"`,
-    `className="text-info-foreground hover:underline"`,
+    "link-words",
+    CSS,
+    "@utility container-unskipped {",
+    ".text-primary.hover\\:underline {\n  color: var(--info-foreground);\n}\n\n@utility container-unskipped {",
   ),
 ];
 

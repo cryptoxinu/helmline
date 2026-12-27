@@ -3,8 +3,8 @@
   "maxFiles": 20,
   "maxLines": 150,
   "hooks": {
-    "maxEdits": 178,
-    "maxFiles": 74,
+    "maxEdits": 177,
+    "maxFiles": 73,
     "kinds": {
       "names": ["identity-edits", "identity-tests"],
       "privacy": ["egress", "privacy"],

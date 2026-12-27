@@ -22,16 +22,12 @@ export const edits = [
   on("threadDetailsUsageEnabled"),
   // The list of the panel's parts has its own defaults, and "Restore defaults" goes by those.
   anchored(
-    "details-usage-shown",
+    "details-shown",
     DETAILS,
-    `label: msg("Usage limits"), defaultVisible: false`,
-    `label: msg("Usage limits"), defaultVisible: true`,
-  ),
-  anchored(
-    "details-context-shown",
-    DETAILS,
-    `label: msg("Context window"), defaultVisible: false`,
-    `label: msg("Context window"), defaultVisible: true`,
+    `label: msg("Usage limits"), defaultVisible: false },
+  { id: "context", label: msg("Context window"), defaultVisible: false }`,
+    `label: msg("Usage limits"), defaultVisible: true },
+  { id: "context", label: msg("Context window"), defaultVisible: true }`,
   ),
   anchored(
     "details-restore",

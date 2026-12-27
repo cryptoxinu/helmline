@@ -4,7 +4,8 @@ import {
   resolveThreadListRowStatus,
   resolveThreadRequest,
 } from "@t3tools/client-runtime/state/thread-status";
-import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/contracts/settings";
+import { INDEFINITE_SNOOZE_UNTIL, type ServerSettings } from "@t3tools/contracts/settings";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import * as DateTime from "effect/DateTime";
 
@@ -74,6 +75,18 @@ export function goesOnAt(thread: Thread, now: number): number | null {
     return null;
   const at = time(recovery.resetAt);
   return at !== null && at > now ? at : null;
+}
+
+/** The same for a client that knows the Mac's settings: once the person switched it off, nothing goes on. */
+export function mayGoOnAt(
+  thread: Thread,
+  settings: ServerSettings | undefined,
+  now: number,
+): number | null {
+  const isOff =
+    settings !== undefined &&
+    !resolveProjectSettings(settings, thread.projectId).settings.continueThreadsAfterServerUpdate;
+  return isOff ? null : goesOnAt(thread, now);
 }
 
 export function factsOf(thread: Thread, project: string | null, now: string): ThreadFacts {

@@ -172,4 +172,34 @@ export const edits = [
           );
           // A purge runs only after the thread's earlier jobs,`,
   ),
+  // The rows of every thread list: a turn that goes on by itself has not failed. The bar above the
+  // message box says when.
+  anchored(
+    "connection-row",
+    "packages/client-runtime/src/state/threadStatus.ts",
+    `export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadListStatus {
+  const request = resolveThreadRequest(thread);
+  if (request) return request;
+  const connectionStatus = resolveThreadConnectionStatus(thread);
+  if (connectionStatus !== null) return connectionStatus;
+`,
+    `export function resolveThreadListStatus(
+  thread: ThreadListStatusInput &
+    Partial<Pick<EnvironmentThreadShell, "limitRecovery" | "latestRun">>,
+): ThreadListStatus {
+  const request = resolveThreadRequest(thread);
+  if (request) return request;
+  const connectionStatus = resolveThreadConnectionStatus(thread);
+  if (connectionStatus !== null) return connectionStatus;
+  if (
+    thread.runtime?.status === "failed" &&
+    thread.runtime.lastErrorClass !== "usage_limit" &&
+    thread.limitRecovery?.autoResume === true &&
+    thread.limitRecovery.runId === thread.latestRun?.runId &&
+    Date.parse(thread.limitRecovery.resetAt ?? "") > Date.now()
+  ) {
+    return "waiting";
+  }
+`,
+  ),
 ];

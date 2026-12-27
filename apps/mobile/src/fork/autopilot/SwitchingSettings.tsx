@@ -1,8 +1,9 @@
 import { ACCOUNT_SWITCH_DETAIL } from "@t3tools/fork-core/adapters/vendors";
+import { lostConnectionNote } from "@t3tools/fork-core/connection";
 import { COMPANY_SWITCH } from "@t3tools/fork-core/limits";
 
 import { type SwitchKey, useSwitching } from "../adapters/switching";
-import { SettingSection } from "../kit/SettingsPage";
+import { FactRow, SettingSection } from "../kit/SettingsPage";
 import { SettingSwitch } from "../kit/SettingSwitch";
 
 const SWITCHES = [
@@ -20,6 +21,8 @@ const SWITCHES = [
   },
 ] as const satisfies ReadonlyArray<{ readonly key: SwitchKey; readonly [name: string]: string }>;
 
+const LOST_CONNECTION = lostConnectionNote("Continue after restart");
+
 export function SwitchingSettings() {
   const { isConnected, valueOf, change } = useSwitching();
   return (
@@ -33,6 +36,11 @@ export function SwitchingSettings() {
           onValueChange={(value) => change(key, value)}
         />
       ))}
+      <FactRow
+        icon="arrow.uturn.forward"
+        label={LOST_CONNECTION.title}
+        value={LOST_CONNECTION.detail}
+      />
     </SettingSection>
   );
 }

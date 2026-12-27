@@ -51,10 +51,12 @@ const offer = (
   providers: ReadonlyArray<ServerProvider>,
   switchProvidersAtLimit = DEFAULT_SERVER_SETTINGS.switchProvidersAtLimit,
   thread = stopped,
+  switchAccountsAtLimit = DEFAULT_SERVER_SETTINGS.switchAccountsAtLimit,
 ) => {
   const settings = {
     ...DEFAULT_SERVER_SETTINGS,
     switchProvidersAtLimit,
+    switchAccountsAtLimit,
     providerInstances: { home: { driver: "claudeAgent", enabled: true } },
   };
   const config = { providers, settings } as unknown as ServerConfig;
@@ -66,7 +68,7 @@ it("waits by default, says so with the first reset, and offers another company's
     company: "Claude",
     accounts: 2,
     firstBackAt: NOW + 20 * HOUR,
-    model: "Codex Big 5",
+    next: "Codex Big 5",
     move: { runId: "run", selection: { instanceId: "codex", model: "codex-big-5" } },
   });
 });
@@ -79,7 +81,7 @@ it("says nothing when the thread goes on by itself", () => {
 it("tells it also when nothing else has room, whatever the switch says", () => {
   const full = account("codex", "codex", 100, 5);
   for (const isOn of [true, false])
-    expect(offer([work, home, full], isOn)).toMatchObject({ accounts: 2, model: null, move: null });
+    expect(offer([work, home, full], isOn)).toMatchObject({ accounts: 2, next: null, move: null });
 });
 
 it("is gone once the thread runs, is settled or its limit has refilled", () => {
@@ -104,4 +106,25 @@ it("leaves other companies off until a person turns them on, and keeps what is s
   expect(read({ switchProvidersAtLimit: true })).toBe(true);
   expect(read({ switchProvidersAtLimit: false })).toBe(false);
   expect(DEFAULT_SERVER_SETTINGS.switchAccountsAtLimit).toBe(true);
+});
+
+it("offers another company while a spare account cannot take the thread", () => {
+  const spare = { ...home, usageLimits: codex.usageLimits!, models: codex.models };
+  expect(offer([work, spare, codex])).toMatchObject({
+    company: "claudeAgent",
+    accounts: 1,
+    firstBackAt: NOW + 40 * HOUR,
+    move: { selection: { instanceId: "codex" } },
+  });
+  expect(offer([work, spare, codex], true)).toBeNull();
+});
+
+it("offers the spare account when threads do not switch to it by themselves", () => {
+  const spare = { ...home, usageLimits: codex.usageLimits! };
+  expect(offer([work, spare, codex], false, stopped, false)).toMatchObject({
+    company: "claudeAgent",
+    accounts: 1,
+    next: "home",
+    move: { selection: { instanceId: "home", model: "claudeAgent-big-5" } },
+  });
 });

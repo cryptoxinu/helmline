@@ -1,4 +1,4 @@
-// What a thread says when every account of its company is at the limit, and where it could go on.
+// What a thread says when its account is at the limit and it does not move by itself, and where it could go on.
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
@@ -11,7 +11,7 @@ import { selectionOn, toAccounts } from "./accountChoice.ts";
 import { time } from "./threads.ts";
 
 export interface LimitOffer extends LimitNotice {
-  /** The run to continue, with the model that has room; null when no other company has any. */
+  /** The run to continue, and where; null when nothing has room. */
   readonly move: {
     readonly runId: NonNullable<EnvironmentThreadShell["latestRun"]>["runId"];
     readonly selection: ModelSelection;
@@ -46,31 +46,41 @@ export function limitOffer(input: {
   const current = accounts.find(({ id }) => id === modelSelection.instanceId);
   const own = providers.find(({ instanceId }) => instanceId === current?.id);
   if (current === undefined || own === undefined) return null;
+  const choose = (sameVendor: boolean, otherVendors: boolean) =>
+    chooseAccount({
+      current: current.id,
+      accounts,
+      preferences: { sameVendor, otherVendors },
+      emptied: new Map(),
+      now,
+    });
+  // The same choice as the server's: then the thread goes on by itself.
+  if (choose(settings.switchAccountsAtLimit, settings.switchProvidersAtLimit)) return null;
+  const next = choose(true, true);
   const others = accounts.filter(
     ({ id, vendor, ready, windows }) =>
       id !== current.id && vendor === current.vendor && ready && windows.length > 0,
   );
-  if (others.some((account) => hasRoom(account, now))) return null;
-  const next = chooseAccount({
-    current: current.id,
-    accounts,
-    preferences: { sameVendor: false, otherVendors: true },
-    emptied: new Map(),
-    now,
-  });
-  if (next !== null && settings.switchProvidersAtLimit) return null;
+  // One that has room but cannot take the thread by itself: then only this account ran out.
+  const isAlone = others.some((account) => hasRoom(account, now));
   const provider = providers.find(({ instanceId }) => instanceId === next?.id);
   const selection =
     provider && selectionOn(provider, modelSelection, settings.fallbackModelSelection);
   const model = provider?.models.find(({ slug }) => slug === selection?.model);
+  // Another account keeps the model, so its own name says what changes.
+  const nameOfNext =
+    next?.vendor === current.vendor
+      ? next.label
+      : modelName(model?.shortName ?? model?.name ?? selection?.model ?? "");
   // The reading of the account that stopped can be older than its stop, which names the time.
   const stoppedUntil = time(thread.runtime?.usageLimitResetAt) ?? Number.POSITIVE_INFINITY;
-  const first = Math.min(stoppedUntil, ...others.map((account) => backAt(account, now)));
+  const back = isAlone ? [] : others.map((account) => backAt(account, now));
+  const first = Math.min(stoppedUntil, ...back);
   return {
-    company: PROVIDER_DISPLAY_NAMES[own.driver] ?? current.label,
-    accounts: others.length + 1,
+    company: isAlone ? current.label : (PROVIDER_DISPLAY_NAMES[own.driver] ?? current.label),
+    accounts: isAlone ? 1 : others.length + 1,
     firstBackAt: Number.isFinite(first) ? first : null,
-    model: selection ? modelName(model?.shortName ?? model?.name ?? selection.model) : null,
+    next: selection ? nameOfNext : null,
     move: selection ? { runId, selection } : null,
   };
 }

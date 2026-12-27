@@ -81,12 +81,12 @@ describe("accountTable", () => {
 });
 
 it("says that every account is at its limit, when the first is back, and what goes on", () => {
-  const notice = { company: "Alpha", accounts: 3, firstBackAt: NOW + HOUR, model: "Beta 5" };
+  const notice = { company: "Alpha", accounts: 3, firstBackAt: NOW + HOUR, next: "Beta 5" };
   const all = noticeWords(notice, NOW);
   expect(all.title).toBe("All 3 Alpha accounts are at their limit");
   expect(all.detail).toMatch(/^The first one resets .*\d/);
   expect(all.action).toBe("Continue with Beta 5");
-  expect(noticeWords({ ...notice, accounts: 1, firstBackAt: null, model: null }, NOW)).toEqual({
+  expect(noticeWords({ ...notice, accounts: 1, firstBackAt: null, next: null }, NOW)).toEqual({
     title: "Alpha is at its limit",
     detail: "It did not say when it resets",
     action: null,

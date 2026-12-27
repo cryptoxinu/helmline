@@ -10,7 +10,7 @@ const notice = {
   company: "Claude",
   accounts: 3,
   firstBackAt: NOW + 3_600_000,
-  model: "Maker Big 5",
+  next: "Maker Big 5",
 };
 
 it("says that all accounts are at their limit and goes on elsewhere with one click", async () => {
@@ -24,7 +24,7 @@ it("says that all accounts are at their limit and goes on elsewhere with one cli
 
 it("offers nothing when no other model has room", async () => {
   const screen = await render(
-    <LimitBarView notice={{ ...notice, model: null }} now={NOW} onAccept={async () => {}} />,
+    <LimitBarView notice={{ ...notice, next: null }} now={NOW} onAccept={async () => {}} />,
   );
   await expect.element(screen.getByText(/are at their limit/)).toBeVisible();
   expect(screen.getByRole("button").elements()).toHaveLength(0);

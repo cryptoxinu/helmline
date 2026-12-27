@@ -128,19 +128,20 @@ export function until(time: number, now: number): string {
   return days === 1 ? "1 day" : `${days} days`;
 }
 
-/** Every account of a company is at its limit. */
+/** Every account that could take the thread is at its limit. */
 export interface LimitNotice {
+  /** The company, or the one account that ran out while others still have room. */
   readonly company: string;
   readonly accounts: number;
   /** When the first of them refills; null when none says. */
   readonly firstBackAt: number | null;
-  /** The model of another company that has room. */
-  readonly model: string | null;
+  /** What has room: a model of another company, or another account by its name. */
+  readonly next: string | null;
 }
 
 /** The same words on the Mac and the phone. */
 export function noticeWords(notice: LimitNotice, now: number) {
-  const { company, accounts, firstBackAt, model } = notice;
+  const { company, accounts, firstBackAt, next } = notice;
   const isOne = accounts === 1;
   const when = firstBackAt === null ? null : clockTime(firstBackAt, now);
   return {
@@ -153,7 +154,7 @@ export function noticeWords(notice: LimitNotice, now: number) {
         : isOne
           ? `Resets ${when}`
           : `The first one resets ${when}`,
-    action: model === null ? null : `Continue with ${model}`,
+    action: next === null ? null : `Continue with ${next}`,
   };
 }
 

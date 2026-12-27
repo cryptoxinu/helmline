@@ -145,9 +145,9 @@ export function useShowOutside(macs: ReadonlySet<EnvironmentId>): void {
   useEffect(() => {
     endUnwanted(macs);
     const onScreen = getAgentLiveActivities();
-    endStrays(onScreen);
     // Out of reach is not the same as at rest: what was last known stays until it greys out.
     if (connected.length === 0) return;
+    endStrays(onScreen);
     const rows = threads.flatMap((thread): ReadonlyArray<Row> => {
       const { environmentId } = thread;
       if (thread.archivedAt !== null || !connected.includes(environmentId)) return [];
@@ -157,7 +157,9 @@ export function useShowOutside(macs: ReadonlySet<EnvironmentId>): void {
       const facts = factsOf(thread, project?.title ?? null, now);
       const row = cardThread(facts, environmentId, thread.id);
       if (row === null) return [];
-      const isOver = row.phase === "completed" || row.phase === "failed";
+      // A plan may wait for days. It goes on a card that is there, and is no reason for one.
+      const isPlan = facts.ask === "plan" && row.phase !== "running";
+      const isOver = isPlan || row.phase === "completed" || row.phase === "failed";
       // Until a thread has its own name, it is called after the person's message.
       const title = thread.titleRegeneration == null ? row.title : "New thread";
       return [

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 24f1b889f253a163f85b9fcac563366a5d6cfb15..fff552eda4f9837c19109b20b1e8bb5b6303a3d5 100644
+index 24f1b889f253a163f85b9fcac563366a5d6cfb15..2d0c44e8bb7c5692f4ff05ed196933c943c968ee 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
 @@ -298,6 +298,7 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
@@ -10,7 +10,7 @@ index 24f1b889f253a163f85b9fcac563366a5d6cfb15..fff552eda4f9837c19109b20b1e8bb5b
  
  const isMessageQuestionAnswer = Schema.is(
    Schema.Union([TrimmedNonEmptyString, Schema.NonEmptyArray(TrimmedNonEmptyString)]),
-@@ -8965,7 +8966,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8965,7 +8966,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          latestExecutedRun(projection.runs)?.id !== source.id ||
          projection.thread.archivedAt !== null ||
          projection.thread.deletedAt !== null ||
@@ -19,11 +19,12 @@ index 24f1b889f253a163f85b9fcac563366a5d6cfb15..fff552eda4f9837c19109b20b1e8bb5b
 +        // Autopilot, which brings its own notification, never overrides what a person just did.
 +        (command.notification !== undefined &&
 +          (AutopilotMove.wasSetAside(projection.thread, source, yield* DateTime.now) ||
++            !(yield* AutopilotMove.mayGo(serverSettings, providerAdapters, source, destination)) ||
 +            (yield* stopReachedRun(command, command.threadId, source.id))))
        ) {
          return yield* new OrchestratorDispatchError({
            commandId: command.commandId,
-@@ -8973,6 +8978,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8973,6 +8979,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
            cause: "This thread can no longer be resumed from that run.",
          });
        }
@@ -41,7 +42,7 @@ index 24f1b889f253a163f85b9fcac563366a5d6cfb15..fff552eda4f9837c19109b20b1e8bb5b
      }
      if (command.usageLimitContinuationOfRunId !== undefined) {
        const run = usageLimitBlockedRun(projection.runs, projection.turnItems, null);
-@@ -9483,8 +9499,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -9483,8 +9500,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          (command.creationSource !== "server" && command.creationSource !== "provider") ||
          (dispatchMode.type !== "queue_after_active" &&
            !(
@@ -52,7 +53,7 @@ index 24f1b889f253a163f85b9fcac563366a5d6cfb15..fff552eda4f9837c19109b20b1e8bb5b
            )))
      ) {
        return yield* new OrchestratorDispatchError({
-@@ -9651,11 +9667,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -9651,11 +9668,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      const notification =
        command.manualContinuationOfRunId === undefined
          ? command.notification

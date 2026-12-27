@@ -23,6 +23,7 @@ import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as Scheduler from "../../../scheduling/Scheduler.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
 
 export const DRIVER = ProviderDriverKind.make("claudeAgent");
 export const MODEL = "claude-test";
@@ -63,6 +64,8 @@ export const makeApp = Effect.fnUntraced(function* <A, E, R>(
   switchAccountsAtLimit: boolean,
   /** What the person chose for other companies; nothing leaves the default. */
   companies: { readonly switchProvidersAtLimit?: boolean } = {},
+  /** What autopilot still believes, when the person changed it a moment ago. */
+  believed: { switchAccountsAtLimit?: boolean; switchProvidersAtLimit?: boolean } = {},
 ) {
   const cwd = yield* checkpointWorkspace("autopilot");
   const turns: Array<McpToolkitSupport.ScriptedStartedTurn> = [];
@@ -104,8 +107,18 @@ export const makeApp = Effect.fnUntraced(function* <A, E, R>(
   const layerThisMac = Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
     getEnvironmentId: Effect.succeed(EnvironmentId.make("mac")),
   });
+  const settings = {
+    switchAccountsAtLimit,
+    ...companies,
+    providerInstances: {
+      [FIRST]: { driver: DRIVER, enabled: true },
+      [SECOND]: { driver: DRIVER, enabled: true },
+      [OTHER]: { driver: OTHER_DRIVER, enabled: true },
+    },
+  };
+  const layerBelieved = ServerSettings.layerTest({ ...settings, ...believed });
   const layer = workers.pipe(
-    Layer.provide(Layer.mergeAll(layerScheduler, layerRegistry, layerThisMac)),
+    Layer.provide(Layer.mergeAll(layerScheduler, layerRegistry, layerThisMac, layerBelieved)),
     Layer.provideMerge(
       McpToolkitSupport.makeMcpTestBaseLayer({
         prefix: "autopilot-",
@@ -115,15 +128,7 @@ export const makeApp = Effect.fnUntraced(function* <A, E, R>(
           adapterFor(SECOND),
           adapterFor(OTHER, OTHER_DRIVER),
         ]),
-        settings: {
-          switchAccountsAtLimit,
-          ...companies,
-          providerInstances: {
-            [FIRST]: { driver: DRIVER, enabled: true },
-            [SECOND]: { driver: DRIVER, enabled: true },
-            [OTHER]: { driver: OTHER_DRIVER, enabled: true },
-          },
-        },
+        settings,
       }),
     ),
   );

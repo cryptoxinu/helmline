@@ -9,6 +9,7 @@ When an account reaches its limit in the middle of a thread, the thread carries 
 - **How.** The same command as changing the account by hand and pressing Resume. A message that never reached the model is sent again, messages that wait for the old account follow, and the thread shows one line that says what happened.
 - **No room.** Upstream resumes the thread when its own limit refills. Until then a bar above the message box says so, with the first reset, and offers another vendor's model with room (`limitOffer.ts` in fork-core, `LimitBar.tsx`).
 - **Settings.** `switchAccountsAtLimit`, on. `switchProvidersAtLimit`, off: a switch on the Mac's Usage page and in Settings, and in the phone's Accounts tab.
+- **Turned off just now.** Both are read again under the thread's lock, for the two accounts it is about. A move by hand does not ask them.
 - **Undo.** Choose the other account in the message box. A run is moved once at most.
 
 Port: `port.ts`, answered by `adapters/orchestrator.ts`. If a move is refused, the thread stays stopped and the log says why; it is tried again after five minutes.

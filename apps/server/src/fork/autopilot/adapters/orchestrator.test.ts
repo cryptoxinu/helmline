@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import { layerWorkers } from "../../compose.ts";
 import {
+  DRIVER,
   MODEL,
   FIRST,
   SECOND,
@@ -255,6 +256,59 @@ it.effect.each([
       yield* work.get("autopilot")!;
       yield* drain;
       assert.deepEqual(yield* accountsUsed(THREAD), [...row.accounts]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect.each([
+  { to: OTHER, driver: OTHER_DRIVER, accounts: true, companies: false },
+  { to: SECOND, driver: DRIVER, accounts: false, companies: true },
+])("a thread stays when moving to $to was turned off after it was chosen", (row) =>
+  Effect.gen(function* () {
+    const { cwd, turns, work, accounts, layer } = yield* makeApp(
+      layerWorkers,
+      row.accounts,
+      { switchProvidersAtLimit: row.companies },
+      { switchAccountsAtLimit: true, switchProvidersAtLimit: true },
+    );
+    accounts.list = [provider(FIRST, "Work"), { ...provider(row.to, "Next"), driver: row.driver }];
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd);
+      yield* drain;
+      yield* hitLimit(turns[0]!);
+      yield* drain;
+      yield* work.get("autopilot")!;
+      yield* drain;
+      assert.deepEqual(yield* accountsUsed(THREAD), [FIRST]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a person moves a thread by hand although nothing may move by itself", () =>
+  Effect.gen(function* () {
+    const { cwd, turns, layer } = yield* makeApp(layerWorkers, false);
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      yield* startThread(cwd);
+      yield* drain;
+      yield* hitLimit(turns[0]!);
+      yield* drain;
+      const { runs } = yield* orchestrator.getThreadProjection(THREAD);
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("by-hand"),
+        threadId: THREAD,
+        messageId: MessageId.make("message:by-hand"),
+        manualContinuationOfRunId: runs[0]!.id,
+        modelSelection: { instanceId: OTHER, model: MODEL },
+        text: "",
+        attachments: [],
+        dispatchMode: { type: "start_immediately" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* drain;
+      assert.deepEqual(yield* accountsUsed(THREAD), [FIRST, OTHER]);
     }).pipe(Effect.provide(layer));
   }),
 );

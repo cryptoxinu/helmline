@@ -8970,6 +8970,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         // Autopilot, which brings its own notification, never overrides what a person just did.
         (command.notification !== undefined &&
           (AutopilotMove.wasSetAside(projection.thread, source, yield* DateTime.now) ||
+            !(yield* AutopilotMove.mayGo(serverSettings, providerAdapters, source, destination)) ||
             (yield* stopReachedRun(command, command.threadId, source.id))))
       ) {
         return yield* new OrchestratorDispatchError({

@@ -126,7 +126,6 @@ export const makeCounter = Effect.fnUntraced(function* <E, R>(
   };
 });
 
-/** The server leaves a plan open that was built in part, so the thread must still be planning. */
 const makeWithPlan =
   (threads: Pick<ThreadManagement.ThreadManagementService["Service"], "getThreadRecords">) =>
   (thread: AgentAwarenessThread) =>

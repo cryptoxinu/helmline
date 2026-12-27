@@ -3,6 +3,7 @@ import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-gro
 import { useMemo } from "react";
 
 import { buildHomeProjectScopes, findHomeProjectScope } from "../../features/home/homeThreadList";
+import { isIn, refKey } from "./inScope";
 import type { HomeProps, Thread } from "./threads";
 
 interface Choice {
@@ -19,10 +20,9 @@ export interface HomeScope {
   /** What the button says: the choice, or that there is none. */
   readonly label: string;
   readonly threads: ReadonlyArray<Thread>;
+  readonly unsent: HomeProps["pendingTasks"];
   readonly projectTitle: (thread: Thread) => string | null;
 }
-
-const refKey = (environmentId: string, projectId: string) => `${environmentId}:${projectId}`;
 
 export function useHomeScope(home: HomeProps): HomeScope {
   const { projects, projectGroupingMode, selectedEnvironmentId, selectedProjectKey } = home;
@@ -38,9 +38,7 @@ export function useHomeScope(home: HomeProps): HomeScope {
   const pickable = pickableProjectGroups(scopes);
   const project = findHomeProjectScope(pickable, selectedProjectKey);
   const mac = home.environments.find((one) => one.environmentId === selectedEnvironmentId);
-  const inProject = new Set(
-    project?.projectRefs.map((ref) => refKey(ref.environmentId, ref.projectId)),
-  );
+  const isShown = isIn(mac?.environmentId ?? null, project?.projectRefs ?? null);
   const titles = new Map(
     scopes.flatMap((scope) =>
       scope.projectRefs.map(
@@ -65,12 +63,8 @@ export function useHomeScope(home: HomeProps): HomeScope {
             choose: () => home.onEnvironmentChange(one.environmentId),
           })),
     label: project?.title ?? mac?.label ?? "All projects",
-    threads: home.threads.filter(
-      (thread) =>
-        thread.archivedAt === null &&
-        (mac === undefined || thread.environmentId === mac.environmentId) &&
-        (project === null || inProject.has(refKey(thread.environmentId, thread.projectId))),
-    ),
+    threads: home.threads.filter((thread) => thread.archivedAt === null && isShown(thread)),
+    unsent: home.pendingTasks.filter(isShown),
     projectTitle: (thread) => titles.get(refKey(thread.environmentId, thread.projectId)) ?? null,
   };
 }

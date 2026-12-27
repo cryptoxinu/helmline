@@ -14,6 +14,7 @@ import { Card, CardLine, FoldTitle, Text } from "../kit/Card";
 import { ListScreen } from "../kit/ListScreen";
 import { useHasLargeText } from "../kit/largeText";
 import { BucketMark } from "../kit/Marks";
+import { RowActions } from "../kit/RowActions";
 import { ThreadList } from "../kit/ThreadList";
 import { groupThreads, headline, type Bucket, type HomeRow } from "@t3tools/fork-core/threads";
 import { Outside } from "./Outside";
@@ -55,36 +56,51 @@ export function HomeScreen(props: { readonly home: HomeProps; readonly notice: R
   );
 }
 
-function UnsentTasks(props: { readonly home: HomeProps }) {
-  const { pendingTasks, onSelectPendingTask } = props.home;
-  if (pendingTasks.length === 0) return null;
+function UnsentTasks(props: {
+  readonly home: HomeProps;
+  readonly tasks: HomeProps["pendingTasks"];
+}) {
+  const { home, tasks } = props;
+  if (tasks.length === 0) return null;
   return (
     <>
       <FoldTitle
         mark={<BucketMark bucket="waiting" />}
         title="Not sent yet"
-        count={pendingTasks.length}
+        count={tasks.length}
         open
         onPress={null}
       />
       <Card>
-        {pendingTasks.map((task, index) => (
-          <Fragment key={task.key}>
-            {index === 0 ? null : <CardLine />}
-            <Pressable
-              accessibilityRole="button"
-              className="px-4 py-3 active:bg-row-hover"
-              onPress={() => onSelectPendingTask(task)}
-            >
-              <Text className="text-base font-t3-semibold" numberOfLines={1}>
-                {task.title}
-              </Text>
-              <Text className="text-sm text-foreground-muted">
-                {task.kind === "draft" ? "Draft" : "Sends when your Mac is reachable"}
-              </Text>
-            </Pressable>
-          </Fragment>
-        ))}
+        {tasks.map((task, index) => {
+          const state = task.kind === "draft" ? "Draft" : "Sends when your Mac is reachable";
+          return (
+            <Fragment key={task.key}>
+              {index === 0 ? null : <CardLine />}
+              <RowActions
+                rowKey={task.key}
+                title={task.title}
+                label={`${task.title}, ${state}`}
+                menu={[
+                  {
+                    id: "delete",
+                    title: "Delete",
+                    image: "trash",
+                    attributes: { destructive: true },
+                  },
+                ]}
+                onMenu={() => home.onDeletePendingTask(task)}
+                onOpen={() => home.onSelectPendingTask(task)}
+                onDone={null}
+              >
+                <Text className="text-base font-t3-semibold" numberOfLines={1}>
+                  {task.title}
+                </Text>
+                <Text className="text-sm text-foreground-muted">{state}</Text>
+              </RowActions>
+            </Fragment>
+          );
+        })}
       </Card>
     </>
   );
@@ -167,6 +183,7 @@ function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }
     onRenameThread: home.onRenameThread,
     onDeleteThread: home.onDeleteThread,
     onSnoozeThread: home.onSnoozeThread,
+    onUnsnoozeThread: home.onUnsnoozeThread,
   };
   const toggle = (bucket: Bucket) => {
     const next = new Set(toggled);
@@ -199,7 +216,7 @@ function Buckets(props: { readonly home: HomeProps; readonly notice: ReactNode }
       </View>
       {notice}
       {groups.filter(({ bucket }) => bucket === "needsYou").map(section)}
-      <UnsentTasks home={home} />
+      <UnsentTasks home={home} tasks={scope.unsent} />
       {groups.filter(({ bucket }) => bucket !== "needsYou").map(section)}
     </ListScreen>
   );

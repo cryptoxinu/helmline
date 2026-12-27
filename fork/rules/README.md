@@ -30,6 +30,7 @@
 | `egress.mjs`                        | Every address, key and default that sent something to upstream                       |
 | `structure.mjs`                     | What is left out or moved, and the links into it                                     |
 | `guide.mjs`                         | Pages of upstream's guide that do not apply here                                     |
+| `hosted.mjs`                        | What only upstream's website or team could answer                                    |
 | `accent.mjs`                        | Ink and paper instead of upstream's blue                                             |
 | `defaults.mjs`                      | Upstream's switches that are on here                                                 |
 | `crew.mjs`                          | What agents are told beyond upstream's words: the crew, and to wait without sleeping |

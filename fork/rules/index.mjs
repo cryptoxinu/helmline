@@ -10,6 +10,7 @@ import { edits as crewEdits } from "./crew.mjs";
 import { edits as defaultEdits } from "./defaults.mjs";
 import * as egress from "./egress.mjs";
 import * as guide from "./guide.mjs";
+import { edits as hostedEdits } from "./hosted.mjs";
 import { edits as identityEdits } from "./identity-edits.mjs";
 import { edits as testEdits } from "./identity-tests.mjs";
 import * as identity from "./identity.mjs";
@@ -23,29 +24,33 @@ import * as structure from "./structure.mjs";
 
 const CATALOGS = ["web", "mobile", "desktop"].map((app) => `apps/${app}/src/i18n/translations`);
 
+/** The edits by rule file, in the order they run. `fork/gates/budget.json` says what each file is for. */
+export const editsByFile = (names) => ({
+  structure: structure.edits,
+  guide: guide.edits,
+  egress: egress.edits(names),
+  privacy: privacyEdits(names),
+  hosted: hostedEdits(names),
+  phone: phoneEdits(names),
+  server: serverEdits,
+  internet: internetEdits,
+  defaults: defaultEdits,
+  crew: crewEdits,
+  children: childrenEdits,
+  accounts: accountEdits,
+  handoff: handoffEdits,
+  openWork: openWorkEdits,
+  restart: restartEdits,
+  plan: planEdits,
+  accent: accent.edits,
+  "identity-edits": identityEdits(names),
+  "identity-tests": testEdits(names),
+});
+
 export default function rules(values) {
   const names = namesFrom(values);
   return {
-    edits: [
-      ...structure.edits,
-      ...guide.edits,
-      ...egress.edits(names),
-      ...privacyEdits(names),
-      ...phoneEdits(names),
-      ...serverEdits,
-      ...internetEdits,
-      ...defaultEdits,
-      ...crewEdits,
-      ...childrenEdits,
-      ...accountEdits,
-      ...handoffEdits,
-      ...openWorkEdits,
-      ...restartEdits,
-      ...planEdits,
-      ...accent.edits,
-      ...identityEdits(names),
-      ...testEdits(names),
-    ],
+    edits: Object.values(editsByFile(names)).flat(),
     jsonSet: structure.jsonSet(names),
     relocate: structure.relocate(names),
     prune: [...structure.prune, ...guide.prune],

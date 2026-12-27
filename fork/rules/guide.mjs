@@ -68,5 +68,12 @@ export const literals = (n) => {
       to: `${page}#several-accounts`,
       min: 1,
     },
+    {
+      id: "updating-page",
+      files: ["packages/contracts/src/server.ts", "packages/client-runtime/src/state/server.test.ts"],
+      find: /docs\/user\/updating\.md/g,
+      to: "docs/fork/RUNNING.md",
+      min: 3,
+    },
   ];
 };

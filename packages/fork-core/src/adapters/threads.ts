@@ -57,13 +57,35 @@ export function askOf(thread: Thread): Ask | null {
 
 export const threadKey = (thread: Thread): string => `${thread.environmentId}:${thread.id}`;
 
+/**
+ * When a turn that was cut off goes on by itself, or null when it does not. The Mac says so in the
+ * field that upstream has for a usage limit's reset, and a Stop takes it back there.
+ */
+export function goesOnAt(thread: Thread, now: number): number | null {
+  const { limitRecovery: recovery, runtime, latestRun } = thread;
+  if (
+    recovery?.autoResume !== true ||
+    recovery.runId !== latestRun?.runId ||
+    runtime?.status !== "failed" ||
+    runtime.lastErrorClass === "usage_limit" ||
+    thread.settledOverride === "settled" ||
+    thread.archivedAt !== null
+  )
+    return null;
+  const at = time(recovery.resetAt);
+  return at !== null && at > now ? at : null;
+}
+
 export function factsOf(thread: Thread, project: string | null, now: string): ThreadFacts {
   return {
     key: threadKey(thread),
     title: thread.title,
     project,
     ask: askOf(thread),
-    status: LISTED_AS[resolveThreadListRowStatus(thread)],
+    status:
+      goesOnAt(thread, Date.parse(now)) === null
+        ? LISTED_AS[resolveThreadListRowStatus(thread)]
+        : "waiting",
     settled: thread.settledOverride === "settled",
     snoozedUntil: effectiveSnoozed(thread, { now }) ? wakesAt(thread.snoozedUntil) : null,
     askedAt: thread.source.pendingRuntimeRequest

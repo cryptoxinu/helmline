@@ -6,6 +6,7 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 type Icon = ComponentProps<typeof SymbolView>["name"];
 
 export const PLAN_ICON: Icon = { ios: "checklist", android: "visibility" };
+export const WAIT_ICON: Icon = { ios: "clock", android: "error" };
 export const LIMIT_ICON: Icon = { ios: "exclamationmark.triangle", android: "error" };
 
 /** A round switch in the message box, tinted while it is on. */

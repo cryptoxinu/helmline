@@ -7,6 +7,7 @@ import type { ComponentProps } from "react";
 import { LimitBar } from "./autopilot/LimitBar";
 import { CompanySwitch } from "./autopilot/CompanySwitch";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
+import { WaitBar } from "./connection/WaitBar";
 import { InternetSwitch } from "./internet/InternetSwitch";
 import { LimitsStrip } from "./limits/LimitsStrip";
 import { ConnectPhone } from "./phone/ConnectPhone";
@@ -20,6 +21,7 @@ export { PlanButton as ComposerControlExtras };
 export const ComposerTopExtras = (props: ComponentProps<typeof PlanBar>) => (
   <>
     <LimitBar threadRef={props.threadRef} />
+    <WaitBar threadRef={props.threadRef} />
     <PlanBar {...props} />
   </>
 );

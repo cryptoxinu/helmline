@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { AccountsScreen as Accounts } from "./accounts/AccountsScreen";
 import { LimitBar } from "./autopilot/LimitBar";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
+import { WaitBar } from "./connection/WaitBar";
 import { Outside } from "./home/Outside";
 import { InternetSection } from "./internet/InternetSection";
 import { ThreadListFilters as Filters, ThreadUndoNotice as UndoNotice } from "./kit/ThreadList";
@@ -53,6 +54,7 @@ export { PlanButton as ComposerLeadingExtras } from "./plan/PlanButton";
 export const ComposerTopExtras = (props: ComponentProps<typeof PlanBar>) => (
   <>
     <LimitBar {...props} />
+    <WaitBar {...props} />
     <PlanBar {...props} />
   </>
 );

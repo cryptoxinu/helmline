@@ -36,6 +36,19 @@ const projection = {
 } as unknown as OrchestrationV2ThreadProjection;
 
 describe("pending context handoff", () => {
+  it("uses the running provider even when older history follows it", () => {
+    const active = {
+      ...projection.runs[0]!,
+      ...run("active", 2, to, "current"),
+      status: "running" as const,
+    };
+    const loaded = { ...projection, runs: [active, ...projection.runs] };
+    expect(resolvePendingHandoff(loaded, active.modelSelection, [])).toBeNull();
+    expect(resolvePendingHandoff(loaded, { instanceId: from, model: "next" }, [])?.from).toEqual([
+      active.modelSelection,
+    ]);
+  });
+
   it("appears on selection, updates the destination, and disappears on returning", () => {
     expect(resolvePendingHandoff(projection, { instanceId: to, model: "first" }, [])).toEqual({
       from: [{ instanceId: from, model: "source" }],

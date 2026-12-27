@@ -1,0 +1,131 @@
+diff --git a/apps/server/src/orchestration-v2/EffectOutbox.test.ts b/apps/server/src/orchestration-v2/EffectOutbox.test.ts
+index 58e21000b801db4207b40de0b045cc87a7c3c2d0..647c387a6d891bfdc8b8105e1a1d83f4ed76605b 100644
+--- a/apps/server/src/orchestration-v2/EffectOutbox.test.ts
++++ b/apps/server/src/orchestration-v2/EffectOutbox.test.ts
+@@ -528,6 +528,58 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
+     }).pipe(Effect.provide(Layer.fresh(layerEffectOutbox))),
+   );
+ 
++  const clockSetBackStart = (name: string) => ({
++    id: `effect:outbox-clock-set-back:${name}`,
++    commandId: CommandId.make(`command:outbox-clock-set-back:${name}`),
++    threadId: ThreadId.make(`thread:outbox-clock-set-back:${name}`),
++    request: {
++      type: "provider-turn.start" as const,
++      runId: RunId.make(`run:outbox-clock-set-back:${name}`),
++    },
++  });
++
++  it.effect("keeps only each effect's own delay when the clock is set back", () =>
++    Effect.gen(function* () {
++      const outbox = yield* EffectOutbox.EffectOutboxV2;
++      const workerId = "clock-set-back-worker";
++      const claimedId = outbox
++        .claimNext({ workerId })
++        .pipe(Effect.map((claimed) => Option.getOrUndefined(claimed)?.id));
++      const retried = [clockSetBackStart("retry-a"), clockSetBackStart("retry-b")];
++      const due = clockSetBackStart("due");
++
++      yield* TestClock.adjust("2 hours");
++      yield* outbox.enqueue(retried);
++      for (const { id } of retried) {
++        assert.equal(yield* claimedId, id);
++        yield* outbox.retry({ effectId: id, workerId, error: "failed once", delayMs: 10_250 });
++      }
++      yield* outbox.enqueue([due]);
++
++      yield* TestClock.setTime(0);
++      assert.equal(yield* claimedId, due.id);
++      yield* TestClock.adjust("10249 millis");
++      assert.isUndefined(yield* claimedId);
++      yield* TestClock.adjust("1 millis");
++      assert.deepEqual([yield* claimedId, yield* claimedId], [retried[0]?.id, retried[1]?.id]);
++    }).pipe(Effect.provide(Layer.fresh(layerEffectOutbox))),
++  );
++
++  it.effect("finds waiting effects when the clock was set back before the first claim", () =>
++    Effect.gen(function* () {
++      const outbox = yield* EffectOutbox.EffectOutboxV2;
++      const workerId = "clock-set-back-restart-worker";
++      const due = clockSetBackStart("restart");
++      yield* TestClock.adjust("2 hours");
++      yield* outbox.enqueue([due]);
++
++      yield* TestClock.setTime(0);
++      assert.isTrue(Option.isNone(yield* outbox.claimNext({ workerId })));
++      assert.equal(DateTime.toEpochMillis(Option.getOrThrow(yield* outbox.nextClaimableAt())), 0);
++      assert.equal(Option.getOrUndefined(yield* outbox.claimNext({ workerId }))?.id, due.id);
++    }).pipe(Effect.provide(Layer.fresh(layerEffectOutbox))),
++  );
++
+   it.effect("runs distinct threads concurrently while serializing effects within a thread", () =>
+     Effect.gen(function* () {
+       const outbox = yield* EffectOutbox.EffectOutboxV2;
+diff --git a/apps/server/src/orchestration-v2/EffectOutbox.ts b/apps/server/src/orchestration-v2/EffectOutbox.ts
+index 7d95eeaf90c56f8a0ea9add95f8f922c29cd751d..630a7e28b981db3e5b2ab012b84cd197aa7dbc65 100644
+--- a/apps/server/src/orchestration-v2/EffectOutbox.ts
++++ b/apps/server/src/orchestration-v2/EffectOutbox.ts
+@@ -559,6 +559,25 @@ export const layer: Layer.Layer<EffectOutboxV2, never, SqlClient.SqlClient> = La
+         Effect.mapError((cause) => new EffectOutboxError({ operation, cause })),
+       );
+ 
++    let lastClaimMs = 0;
++    // Rows written later than now predate a clock set back. Restart each row's own delay from this
++    // clock, or its thread waits until the old time comes around again.
++    const rescheduleAfterClockSetBack = (nowIso: string) =>
++      sql`
++        UPDATE orchestration_v2_effect_outbox
++        SET
++          available_at = strftime(
++            '%Y-%m-%dT%H:%M:%fZ',
++            ${nowIso},
++            printf(
++              '+%.3f seconds',
++              MAX(0, unixepoch(available_at, 'subsec') - unixepoch(updated_at, 'subsec'))
++            )
++          ),
++          updated_at = ${nowIso}
++        WHERE status = 'pending' AND updated_at > ${nowIso}
++      `;
++
+     const service: EffectOutboxV2Shape = {
+       enqueue: Effect.fn("EffectOutbox.enqueue")(
+         function* (effects) {
+@@ -847,6 +866,9 @@ export const layer: Layer.Layer<EffectOutboxV2, never, SqlClient.SqlClient> = La
+         function* ({ workerId, lane, excludeRestartContinuations = false, delegateFilter }) {
+           const now = yield* DateTime.now;
+           const nowIso = DateTime.formatIso(now);
++          const nowMs = DateTime.toEpochMillis(now);
++          if (nowMs < lastClaimMs) yield* rescheduleAfterClockSetBack(nowIso);
++          lastClaimMs = nowMs;
+           const eligible = sql`
+             FROM orchestration_v2_effect_outbox AS candidate
+             WHERE ${claimableCandidatePredicate(nowIso, excludeRestartContinuations, lane, delegateFilter)}
+@@ -899,14 +921,24 @@ export const layer: Layer.Layer<EffectOutboxV2, never, SqlClient.SqlClient> = La
+       ),
+       nextClaimableAt: Effect.fnUntraced(
+         function* ({ lane, delegateFilter }: ClaimOptions = {}) {
+-          const rows = yield* sql<{ readonly available_at: string | null }>`
+-            SELECT candidate.available_at AS available_at
++          const readNext = sql<{
++            readonly available_at: string | null;
++            readonly updated_at: string;
++          }>`
++            SELECT candidate.available_at, candidate.updated_at
+             FROM orchestration_v2_effect_outbox AS candidate
+             WHERE ${claimableCandidatePredicate(undefined, false, lane, delegateFilter)}
+             ORDER BY candidate.available_at, candidate.created_at, candidate.effect_id
+             LIMIT 1
+           `.pipe(NodeSqliteClient.readOnly, Effect.withTracerEnabled(false));
+-          const availableAt = rows[0]?.available_at;
++          let row = (yield* readNext)[0];
++          const nowIso = DateTime.formatIso(yield* DateTime.now);
++          // Claims cannot see a clock that was set back while the server was down.
++          if (row !== undefined && row.updated_at > nowIso) {
++            yield* rescheduleAfterClockSetBack(nowIso);
++            row = (yield* readNext)[0];
++          }
++          const availableAt = row?.available_at;
+           if (availableAt === undefined || availableAt === null) return Option.none();
+           const parsed = DateTime.make(availableAt);
+           if (Option.isNone(parsed)) {

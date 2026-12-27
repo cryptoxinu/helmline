@@ -37,3 +37,14 @@ it("recognizes explicit delegation in dictated requests and respects negative in
   expect(autoRequest("Fix the subagent icon")).toBe(false);
   expect(autoRequest("Build this and skip the independent audit")).toBe(false);
 });
+
+it("keeps small bounded delegation native while routing larger or coordinated requests", () => {
+  expect(autoRequest("Spawn 2 subagents, one to read a manifest and one to read the config")).toBe(
+    false,
+  );
+  expect(autoRequest("Please launch 1 agent to inspect the release notes")).toBe(false);
+  expect(autoRequest("Spawn two subagents to read the manifests")).toBe(false);
+  expect(autoRequest("Spawn 3 subagents for the migration")).toBe(true);
+  expect(autoRequest("Spawn 2 subagents and orchestrate their follow-up")).toBe(true);
+  expect(autoRequest("Spawn 2 subagents for independent audits")).toBe(true);
+});

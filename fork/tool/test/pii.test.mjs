@@ -107,3 +107,22 @@ test("the name a file had before a rename is still read", (t) => {
   const names = readOldNames(git, last, [file("same", "a.md")]).map(({ path }) => path);
   assert.deepEqual(names.sort(), ["b.md", "zo\u00eb.md"]);
 });
+
+test("GitHub can commit a pull request merge while both identities remain checked", () => {
+  const author = at("1+bot", "users.noreply.github.com");
+  const service = at("noreply", "github.com");
+  const merge = {
+    id: "7".repeat(40),
+    names: ["bot", "GitHub"],
+    emails: [author, service],
+    message: "Merge pull request",
+  };
+  const hits = (changes) =>
+    scanCommits([{ ...merge, ...changes }], { rules, words: [], authors }).map((h) => h.rule);
+  assert.deepEqual(hits({}), []);
+  assert.deepEqual(hits({ emails: [samples.email, service] }), ["author"]);
+  assert.deepEqual(hits({ emails: [author, at("other", "github.com")] }), ["author"]);
+  assert.deepEqual(hits({ names: ["bot", "other"] }), ["author"]);
+  assert.deepEqual(hits({ names: ["GitHub", "bot"], emails: [service, author] }), ["author"]);
+  assert.deepEqual(hits({ message: samples.email }), ["email"]);
+});

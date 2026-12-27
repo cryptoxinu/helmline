@@ -4,6 +4,9 @@ const solo =
 export const wantsSolo = (text: string) => solo.test(text.replace(/\s+/g, " "));
 const delegate =
   /\b(?:with|use|using|launch|spawn|spin up|assign|delegate to) (?:a bunch of |a team of |a few |some |multiple |several |\d+ )?(?:parallel |orchestration )?(?:sub-?agents?|agents?)\b/i;
+// A small, explicitly bounded fan-out needs no persistent coordinator by itself.
+const smallTeam =
+  /\b(?:spawn|use|launch|spin up|assign|delegate to|with) (?:[12]|one|two|an?) (?:sub-?agents?|agents?)\b/i;
 const skipReview =
   /\b(?:skip|without|no|avoid|do not|don['’]t) (?:the |an? )?(?:independent |deep )?(?:audits?|reviews?)\b/i;
 const team = /\b(?:orchestrate|parallel agents?|use a crew|independent audits?)\b/i;
@@ -21,7 +24,7 @@ export function autoRequest(text: string): boolean {
   )
     return false;
   return (
-    delegate.test(request) ||
+    (delegate.test(request) && !smallTeam.test(request)) ||
     (!skipReview.test(request) &&
       (team.test(request) ||
         /\b(?:build|implement|fix|refactor|migrate)\b.+\b(?:audit|audits|independent review)\b/i.test(

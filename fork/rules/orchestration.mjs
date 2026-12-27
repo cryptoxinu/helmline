@@ -6,8 +6,46 @@ const integration = root + "mcp/OrchestratorMcpToolkit.integration.test.ts";
 const service = root + "mcp/OrchestratorMcpService.ts";
 const start = root + "orchestration-v2/ProviderTurnStartService.ts";
 const adapter = "../../../fork/orchestration/adapters/tool.ts";
+const presentation = "packages/shared/src/t3McpToolPresentation.ts";
+const summary = "packages/client-runtime/src/t3ToolSummary.ts";
 const context = "      const turnContext = [";
 export const edits = [
+  anchored(
+    "plan-summary-action",
+    presentation,
+    '  | "delegate"',
+    '  | "orchestration-plan"\n  | "delegate"',
+  ),
+  anchored(
+    "plan-presentation",
+    presentation,
+    "  delegate_task: tool(",
+    `  orchestration_plan: tool(["Check", "Checking", "Checked", "the orchestration plan"], "orchestration-plan"),
+  delegate_task: tool(`,
+  ),
+  anchored(
+    "plan-outcome",
+    summary,
+    '  if (\n    action !== "create-pr" &&',
+    `  if (action === "orchestration-plan") return summarizeT3ToolCalls(action, [call], resolve).label;
+  if (
+    action !== "create-pr" &&`,
+  ),
+  anchored(
+    "plan-summary",
+    summary,
+    '    case "delegate": {',
+    `    case "orchestration-plan": {
+      const write = completed.findLast(({input}) => input?.patch !== undefined || input?.plan !== undefined);
+      const result = readResult(write?.output?.result).data;
+      if (!done) label = "Tried to check the orchestration plan";
+      else if (result?.conflict === true) label = "Plan update conflicted";
+      else if (typeof result?.revision === "number") label = "Updated the orchestration plan";
+      else label = "Checked the orchestration plan";
+      break;
+    }
+    case "delegate": {`,
+  ),
   anchored(
     "plan-launch-import",
     service,

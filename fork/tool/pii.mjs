@@ -60,8 +60,12 @@ export function scanCommits(commits, { rules, words, authors }) {
   const hits = [];
   for (const { id, names, emails, message } of commits) {
     const where = `commit ${id.slice(0, 10)}`;
-    if (emails.some((email) => !authors.some((end) => email.endsWith(end))))
-      hits.push({ rule: "author", where });
+    // GitHub signs the synthetic pull request merge as committer. Its service
+    // address is distinct from the no-reply addresses allowed for authors.
+    const allowed = (email, index) =>
+      authors.some((end) => email.endsWith(end)) ||
+      (index === 1 && names[index] === "GitHub" && email === ["noreply", "github.com"].join("@"));
+    if (!emails.every(allowed)) hits.push({ rule: "author", where });
     const find = (text) =>
       scanFiles([{ path: "", data: Buffer.from(text) }], { rules, words, isOurs: () => true })[0];
     const named = find(names.join("\n"));

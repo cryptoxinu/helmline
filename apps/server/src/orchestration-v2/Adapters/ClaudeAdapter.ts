@@ -2986,7 +2986,7 @@ const LISTED_BACKGROUND_TASK_IDS_MAX = 256;
 const CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS = `
 ### Waiting
 
-To wait for background work (not dev servers), call \`t3_background_wait\` before your turn ends. If only the user can end it (sign-in), add \`needsUserAction: true\`. A background command wakes you the moment it ends, so never sleep to look at its output again. For anything else you wait on, such as a file or a port, run a loop with a time limit that ends when it is there, as a background command, and wait for that the same way.
+To wait for background work (not dev servers), call \`t3_background_wait\` before your turn ends. If only the user can end it (sign-in), add \`needsUserAction: true\`. A background command wakes you when it ends: never sleep to look again. To wait for a file or a port, run a loop with a time limit as a background command.
 `;
 
 // Claude Code words every `Query.backgroundTasks` move as the user's, and only Helmline calls it.

@@ -125,8 +125,6 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import * as ServerConfig from "../config.ts";
-import { derive as planIds } from "@t3tools/provider-core/server/IdAllocator";
-import { checkLaunch } from "../fork/orchestration/adapters/launch.ts";
 import * as ContextHandoffService from "../orchestration-v2/ContextHandoffService.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import {
@@ -1010,13 +1008,7 @@ export function stableCommandId(input: {
     [
       "command",
       "mcp",
-      stablePart(
-        input.operation === "delegate-task" &&
-          input.scope.thread &&
-          input.requestKey.startsWith("coord:")
-          ? "coord:" + input.scope.thread.threadId
-          : input.scope.requestNamespace,
-      ),
+      stablePart(input.scope.requestNamespace),
       stablePart(input.operation),
       stablePart(input.requestKey),
       ...(input.index === undefined ? [] : [String(input.index)]),
@@ -1781,7 +1773,7 @@ function threadListRowsWithinBudget(
 }
 
 const make = Effect.gen(function* () {
-  const { attachmentsDir, stateDir: planRoot } = yield* ServerConfig.ServerConfig;
+  const { attachmentsDir } = yield* ServerConfig.ServerConfig;
   const observe = yield* HistoryReads.HistoryReads;
   const random = yield* SecureRandom.SecureRandom;
   const digest = yield* Digest.Digest;
@@ -3553,11 +3545,6 @@ const make = Effect.gen(function* () {
       if (input.target !== undefined && environmentId !== undefined) {
         yield* requireCapability(callerScope);
         const scope = yield* requireThreadScope(callerScope, "delegate_task");
-        if (input.clientRequestId?.startsWith("coord:"))
-          return yield* failure(
-            "invalid_request",
-            "Plan launch keys are local. Use ordinary delegation for a remote task.",
-          );
         // The task's child runs as an ordinary thread there; this thread keeps the task.
         const { taskId } = yield* remoteDelegation.delegate(scope, {
           ...input,
@@ -3598,13 +3585,6 @@ const make = Effect.gen(function* () {
         requestKey: key,
         operation: "delegate-task",
       });
-      const coordinated = key.startsWith("coord:");
-      if (coordinated && (yield* threadManagement.hasAcceptedReceipt(commandId))) {
-        const previous = planIds.delegatedTaskNode({ commandId });
-        return yield* input.mode === "wait"
-          ? awaitTask(scope, previous, key, input.timeoutMs)
-          : readTask(scope, previous, false, true);
-      }
       const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
       const target = yield* resolveTargetRechecking({
         parent,
@@ -3710,17 +3690,6 @@ const make = Effect.gen(function* () {
       // prepares, so a caller that goes away must not stop it in between.
       return yield* Effect.uninterruptibleMask((restore) =>
         Effect.gen(function* () {
-          if (coordinated)
-            yield* restore(
-              checkLaunch(
-                planRoot,
-                parent.thread.id,
-                parent.thread.projectId,
-                key,
-                target.modelSelection,
-                threadManagement,
-              ),
-            );
           // ThreadManagementService.dispatch is the chokepoint for this command
           // type's own enablement check, using the same command id and its
           // receipt-replay exemption, so no separate assert runs here.

@@ -30,6 +30,7 @@ const thread = (more: Partial<Push.Telling> = {}): Push.Telling => ({
   latestRunCompletedAt: null,
   archivedAt: null,
   updatedAt: NOW,
+  lastErrorClass: null,
   ...more,
 });
 const request = (kind: "command" | "user_input") => ({
@@ -55,6 +56,11 @@ it.each([
   ["a plan", [thread({ status: "completed", hasPlanReady: true })], ["plan"]],
   ["a new version at work", [thread({ hasPlanReady: true })], []],
   ["an error", [thread({ status: "failed" })], ["failed"]],
+  [
+    "an account that ran out",
+    [thread({ status: "failed", lastErrorClass: "usage_limit" })],
+    ["limited"],
+  ],
   ["stopped by a person", [thread({ status: "interrupted" })], []],
   ["put off", [thread({ status: "completed", snoozedUntil: later })], []],
   ["archived", [thread({ status: "failed", archivedAt: NOW })], []],
@@ -107,6 +113,8 @@ it("a thread that was put off comes back for what is new, as on Home", () => {
   assert.deepStrictEqual(kindsOf(putOff(before, failed)), [`${ID} failed`]);
   assert.deepStrictEqual(phasesOf(putOff(before, failed)), [`${ID} failed`]);
   assert.deepStrictEqual(kindsOf(putOff(before, { ...failed, status: "completed" })), []);
+  // The card would call it "Failed", which it is not.
+  assert.deepStrictEqual(phasesOf([thread({ ...failed, lastErrorClass: "usage_limit" })]), []);
 });
 
 it("a card with a question stays the same while subagents go on", () => {

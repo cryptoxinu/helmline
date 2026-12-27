@@ -63,6 +63,10 @@ function isQuiet(thread: AgentAwarenessThread, phase: AgentAwarenessPhase, now: 
   return since !== null && snoozedAt != null && since <= DateTime.toEpochMillis(snoozedAt);
 }
 
+/** Its account ran out: no error, and it goes on when that refills. */
+const isAtLimit = (thread: AgentAwarenessThread, phase: AgentAwarenessPhase) =>
+  phase === "failed" && thread.lastErrorClass === "usage_limit";
+
 interface ChildWait {
   readonly child: AgentAwarenessThread;
   readonly id: string;
@@ -105,7 +109,8 @@ function ownMoment(thread: Telling, isHeldUp: boolean, now: DateTime.Utc): Threa
   const run = thread.latestRunId ?? "";
   const about =
     thread.pendingRuntimeRequest?.id ?? (isResult ? run : `${run} ${askedAt(thread) ?? ""}`);
-  const kind = said === "finished" && thread.hasPlanReady ? "plan" : said;
+  const isPlan = said === "finished" && thread.hasPlanReady;
+  const kind = isAtLimit(thread, phase) ? "limited" : isPlan ? "plan" : said;
   // One name for both, so that a plan that is built or replaced later does not ring again as finished.
   return { id: `${threadId} ${said} ${about}`, kind, threadId, title };
 }
@@ -156,6 +161,8 @@ export function toCardThreads(
       );
     const phase = own === undefined ? undefined : PHASES[own];
     if (own === undefined || phase === undefined || isQuiet(thread, own, now)) return [];
+    // The card has no word for waiting, and "Failed" is not true.
+    if (isAtLimit(thread, own)) return [];
     // Its other times move with every step, and each new card is a message to the phone.
     if (phase === "running") return row(phase, 0);
     if (isAsking) return row(phase, askedAt(thread));

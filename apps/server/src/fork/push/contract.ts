@@ -16,7 +16,7 @@ export interface Phone {
   readonly card: string | null;
 }
 
-export type Kind = "permission" | "question" | "plan" | "failed" | "finished";
+export type Kind = "permission" | "question" | "plan" | "limited" | "failed" | "finished";
 
 /** Something in a thread that a person would want to know. */
 export interface ThreadMoment {
@@ -49,12 +49,14 @@ const WORDS: Readonly<Record<Kind, string>> = {
   permission: "Needs your permission",
   question: "Has a question for you",
   plan: "Has a plan ready",
+  limited: "Out of usage, waits for the refill",
   failed: "Stopped with an error",
   finished: "Finished",
 };
 
 /** Answers are wanted now; a result may still turn out to be a pause between two steps. */
-export const isResult = ({ kind }: Moment): boolean => kind === "failed" || kind === "finished";
+export const isResult = ({ kind }: Moment): boolean =>
+  kind === "limited" || kind === "failed" || kind === "finished";
 
 export const wants = (phone: Phone, moment: Moment): boolean =>
   phone.results || moment.kind !== "finished";

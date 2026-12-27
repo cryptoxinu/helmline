@@ -2,7 +2,7 @@
 
 When a thread needs you, fails or finishes, your Mac tells your phone through Apple's push service. No server of anyone else is involved.
 
-- **When.** A permission, a question, a finished plan, an error, or a result that is still there a few seconds later. The same question or result never buzzes twice. Archived threads stay quiet, and so does everything that was already there when the Mac started. A thread that was put off speaks up early only for what Home also shows then: a permission, a new question or a new error.
+- **When.** A permission, a question, a finished plan, an account that ran out, an error, or a result that is still there a few seconds later. The same question or result never buzzes twice. Archived threads stay quiet, and so does everything that was already there when the Mac started. A thread that was put off speaks up early only for what Home also shows then: a permission, a new question or a new error.
 - **Subagents.** One that needs you, at any depth, speaks through the thread you see (`adapters/telling.ts`), and that thread is not finished until it has its answer. Their own results never buzz.
 - **Offline.** A question goes out when the Mac is online again, as long as it still waits. A result older than ten minutes does not.
 - **What it says.** The thread's name and a few fixed words, never a command, code or a message. Apple sees this text while it delivers it.

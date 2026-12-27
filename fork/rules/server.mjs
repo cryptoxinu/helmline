@@ -19,6 +19,19 @@ const AGY_TEST = "apps/server/src/provider/antigravityUsageLimits.test.ts";
 const after = (id, line, more) => anchored(id, SERVER, line, `${line}${more}`);
 
 export const edits = [
+  // The phone tells an account that ran out from an error; see `fork/push`.
+  anchored(
+    "alert-knows-limit-type",
+    STORE,
+    '    | "titleRegeneration"\n  >;\n\ntype ShellThreadRow',
+    '    | "titleRegeneration"\n    | "lastErrorClass"\n  >;\n\ntype ShellThreadRow',
+  ),
+  anchored(
+    "alert-knows-limit",
+    STORE,
+    "              runningSubagentCount: state.runningSubagentCount,\n            })),",
+    "              runningSubagentCount: state.runningSubagentCount,\n              lastErrorClass: state.lastErrorClass,\n            })),",
+  ),
   after(
     "server-import",
     'import * as HostProcess from "@t3tools/shared/HostProcess";\n',

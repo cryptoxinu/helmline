@@ -1,5 +1,5 @@
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index ef5a100c92145676c41fdc574b7ea68d03780886..acee4696ad9ecc6714d4f851f72432001eb99f08 100644
+index c0cbd9fde1d205084add33dfc2325efee40833f2..b4a8bababffcfc80814648a03378f9e010eb5fee 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
 @@ -1540,6 +1540,33 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
@@ -36,7 +36,7 @@ index ef5a100c92145676c41fdc574b7ea68d03780886..acee4696ad9ecc6714d4f851f7243200
  export const ServerSettings = Schema.Struct({
    // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
    favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
-@@ -1660,6 +1687,14 @@ export const ServerSettings = Schema.Struct({
+@@ -1658,6 +1685,14 @@ export const ServerSettings = Schema.Struct({
    snoozePresets: SnoozePresetSettings.pipe(
      Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
    ),
@@ -51,7 +51,7 @@ index ef5a100c92145676c41fdc574b7ea68d03780886..acee4696ad9ecc6714d4f851f7243200
    /** Clients hide threads with these tags while `hideTaggedThreads` is on. Bad entries drop alone, so a hand edit cannot reset settings. */
    hiddenThreadTags: Schema.Array(Schema.Unknown).pipe(
      Schema.decodeTo(
-@@ -2459,6 +2494,12 @@ export const ServerSettingsPatch = Schema.Struct({
+@@ -2457,6 +2492,12 @@ export const ServerSettingsPatch = Schema.Struct({
    sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
    sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
    autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
@@ -64,7 +64,7 @@ index ef5a100c92145676c41fdc574b7ea68d03780886..acee4696ad9ecc6714d4f851f7243200
    snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
    snoozePresets: Schema.optionalKey(SnoozePresetSettings),
    hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
-@@ -2613,7 +2654,11 @@ export function requiredScopesForServerSettingsPatch(
+@@ -2611,7 +2652,11 @@ export function requiredScopesForServerSettingsPatch(
    let changesAccess = false;
    for (const [key, value] of Object.entries(patch)) {
      if (value === undefined) continue;

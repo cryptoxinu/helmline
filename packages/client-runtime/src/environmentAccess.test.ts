@@ -156,7 +156,7 @@ describe("connectedPairingEndpoints", () => {
         connectHttpBaseUrl: "https://host.t3.example/",
       }),
     ).toEqual([
-      "https://app.helmline.invalid/pair?host=https%3A%2F%2Fhost.t3.example%2F#token=CODE",
+      "https://host.t3.example/pair#token=CODE",
       "http://192.168.1.5:14773/pair#token=CODE",
       "http://100.80.1.2:14773/pair#token=CODE",
     ]);

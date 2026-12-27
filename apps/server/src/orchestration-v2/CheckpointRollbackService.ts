@@ -37,7 +37,6 @@ import {
 import { CheckpointRestoreError, CheckpointServiceV2 } from "./CheckpointService.ts";
 import { EventSinkV2 } from "./EventSink.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { whenTakenBack } from "../fork/plan/adapters/takenBack.ts";
 import { ProjectionStoreV2 } from "./ProjectionStore.ts";
 import { GIT_INDEX_LOCKED_DETAIL } from "../vcs/VcsProcess.ts";
 import * as ProjectStore from "./ProjectStore.ts";
@@ -631,25 +630,6 @@ export const layer: Layer.Layer<
                 providerInstanceId: providerThread.providerInstanceId,
                 occurredAt: now,
                 payload: { ...plan, status: "superseded" },
-              }),
-            );
-          }
-          const planned = yield* projections.getThreadRecords(
-            input.threadId,
-            ["plans", "runs", "turnItems"],
-            { turnItemTypes: ["proposed_plan"] },
-          );
-          const going = freshContext.runsToRollback.map(({ id }) => id);
-          for (const plan of whenTakenBack(planned, going)) {
-            events.push(
-              yield* makeEvent({
-                type: "plan.updated",
-                threadId: input.threadId,
-                ...(plan.runId === null ? {} : { runId: plan.runId }),
-                nodeId: plan.nodeId,
-                providerInstanceId: providerThread.providerInstanceId,
-                occurredAt: now,
-                payload: plan,
               }),
             );
           }

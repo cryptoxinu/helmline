@@ -356,8 +356,11 @@ describe("resolveSubagentStopTarget", () => {
     expect(resolveSubagentStopTarget({ ...native, runId: null })).toBeNull();
     expect(resolveSubagentStopTarget({ ...native, status: "completed" })).toBeNull();
     expect(
-      resolveSubagentStopTarget({ ...native, driver: ProviderDriverKind.make("codex") }),
+      resolveSubagentStopTarget({ ...native, driver: ProviderDriverKind.make("antigravity") }),
     ).toBeNull();
+    expect(
+      resolveSubagentStopTarget({ ...native, driver: ProviderDriverKind.make("codex") })?.kind,
+    ).toBe("subagent");
   });
 
   it("stops the whole workflow through its own command", () => {

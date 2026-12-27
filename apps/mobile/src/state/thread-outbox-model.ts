@@ -19,6 +19,7 @@ import {
 } from "@t3tools/contracts/modelSelection";
 import { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import {
+  DEFAULT_PROVIDER_INTERACTION_MODE,
   ProviderInteractionMode,
   RuntimeMode,
   type ProviderInteractionMode as ProviderInteractionModeType,
@@ -133,6 +134,16 @@ export interface ThreadSettingsSnapshot {
   readonly interactionMode: ProviderInteractionModeType;
 }
 
+// Providers without a Build/Plan toggle always run in build mode.
+function resolveProviderInteractionMode(
+  provider: Pick<ServerProvider, "showInteractionModeToggle"> | undefined,
+  interactionMode: ProviderInteractionModeType,
+): ProviderInteractionModeType {
+  return provider?.showInteractionModeToggle === false && interactionMode !== "plan"
+    ? DEFAULT_PROVIDER_INTERACTION_MODE
+    : interactionMode;
+}
+
 export function resolveQueuedThreadSettings(
   message: QueuedThreadMessage,
   thread: ThreadSettingsSnapshot,
@@ -154,7 +165,10 @@ export function resolveQueuedThreadSettings(
           )
         : withImplicitFastModeSelection(selection, providers),
     runtimeMode: message.runtimeMode ?? thread.runtimeMode,
-    interactionMode: message.interactionMode ?? thread.interactionMode,
+    interactionMode: resolveProviderInteractionMode(
+      provider,
+      message.interactionMode ?? thread.interactionMode,
+    ),
   };
 }
 

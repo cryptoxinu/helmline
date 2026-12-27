@@ -241,7 +241,7 @@ describe("server state projection", () => {
 
   it("splits a trailing Helmline docs More info link and rejects other or unsafe URLs", () => {
     const url =
-      "https://github.com/cryptoxinu/helmline/blob/main/docs/user/updating.md#update-refused-old-service-launcher";
+      "https://github.com/cryptoxinu/helmline/blob/main/docs/fork/RUNNING.md#update-refused-old-service-launcher";
     expect(splitMoreInfoLink(`Server update failed: Restart first. More info: ${url}`)).toEqual({
       text: "Server update failed: Restart first.",
       moreInfoUrl: url,

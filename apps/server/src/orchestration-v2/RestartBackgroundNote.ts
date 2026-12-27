@@ -17,6 +17,7 @@ import {
 } from "@t3tools/contracts/orchestrationV2";
 import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { subagentHoldsCompletion } from "@t3tools/provider-core/server/subagentProjection";
+import { lostConnection, waitToContinue } from "../fork/connection/adapters/runs.ts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as DateTime from "effect/DateTime";
 import { latestRootProviderFailure, runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
@@ -569,6 +570,12 @@ export function continuationStartRetryDelayMs(
     readonly turnItems: Parameters<typeof latestRootProviderFailure>[1];
   },
 ): number | undefined {
+  if (lostConnection(run, projection.turnItems)) {
+    const reachedAgent = projection.providerTurns.some(
+      (turn) => turn.runAttemptId === run.activeAttemptId && isDeliveredProviderTurn(turn),
+    );
+    return waitToContinue(run, { runs: projection.runs, reachedAgent });
+  }
   if (!continuationFailedBeforePrompt(run, projection.providerTurns)) return;
   // These fail the same way however often they start.
   const failureClass = latestRootProviderFailure(run, projection.turnItems)?.class;

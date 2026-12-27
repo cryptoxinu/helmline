@@ -515,7 +515,9 @@ export const layer: Layer.Layer<EffectOutboxV2, never, SqlClient.SqlClient> = La
                 AND ${
                   excludeRestartContinuations
                     ? sql`active.effect_type != 'provider-runtime.continue'`
-                    : sql`1 = 1`
+                    : availableBefore === undefined
+                      ? sql`active.effect_type != 'provider-runtime.continue'`
+                      : sql`NOT (active.effect_type = 'provider-runtime.continue' AND active.available_at > ${availableBefore})`
                 }
               )
             )

@@ -213,7 +213,7 @@ function namedProjectReadme(name: string): string {
     "",
     `# ${name}`,
     "",
-    "Created in [Helmline](https://helmline.invalid).",
+    "Created in [Helmline](https://github.com/cryptoxinu/helmline).",
     "",
   ].join("\n");
 }

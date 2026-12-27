@@ -90,7 +90,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
-import { ComposerLeadingExtras, ComposerTopExtras, useComposerHint } from "../../fork/compose";
+import { ComposerLeadingExtras, ComposerTopExtras } from "../../fork/compose";
 import { ComposerAttachmentButton } from "./ComposerAttachmentButton";
 import { ComposerAddSecretSheet } from "./ComposerAddSecretSheet";
 import { useSecurePastedKeys } from "./useSecurePastedKeys";
@@ -654,11 +654,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     queuedEditAttachments.some((attachment) => voiceMessageDuration(attachment) !== null);
   const offeredPromptSuggestion =
     draftMessage.length === 0 ? (props.promptSuggestion ?? null) : null;
-  const composerHint = useComposerHint(
-    props.selectedThread,
-    props.isDraft ? composerDraftKey : null,
-  );
-  const editorPlaceholder = offeredPromptSuggestion ?? composerHint ?? props.placeholder;
+  const editorPlaceholder = offeredPromptSuggestion ?? props.placeholder;
   const editorPlaceholderHint = offeredPromptSuggestion === null ? undefined : gt`Space to use`;
   const { usesLargeControls, paddingVertical: surfacePaddingVertical } = useComposerChrome();
   const showsCommandMenu =

@@ -468,7 +468,7 @@ export function resolveHostedPairingUrl(
   credential: string,
   hostedAppUrl: string,
 ): string | null {
-  if (new URL(endpointUrl).protocol !== "https:") {
+  if (new URL(endpointUrl).protocol !== "https:" || hostedAppUrl.endsWith(".invalid")) {
     return null;
   }
   const url = new URL("/pair", hostedAppUrl);

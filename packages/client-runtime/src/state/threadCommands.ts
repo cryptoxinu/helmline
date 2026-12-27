@@ -33,7 +33,6 @@ import {
   type UpdateThreadMetadataInput,
   archiveThread,
   closeGuestShare,
-  createThread,
   resolveGuestMessage,
   cancelQueuedRun,
   confirmSideChatTurn,
@@ -266,7 +265,6 @@ export function createThreadEnvironmentAtoms<R, E>(
   const sent = {
     armTitleRegeneration: threadCommand("regenerate-title", armTitleRegeneration),
 
-    create: threadCommand("create", createThread),
     delete: threadCommand("delete", deleteThread),
     closeGuestShare: threadCommand("close-guest-share", closeGuestShare),
     resolveGuestMessage: threadCommand("resolve-guest-message", resolveGuestMessage),

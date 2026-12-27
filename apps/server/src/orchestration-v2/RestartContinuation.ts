@@ -2,7 +2,6 @@ import { runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { CommandId, MessageId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  isDelegatedAppThread,
   isOrchestrationV2WorkActive,
   type OrchestrationV2Run,
 } from "@t3tools/contracts/orchestrationV2";
@@ -16,6 +15,7 @@ import type {
 } from "./ProjectionStore.ts";
 
 import * as ServerSettings from "../serverSettings.ts";
+import { lostConnection } from "../fork/connection/adapters/runs.ts";
 import { isNativeMaintenanceCommand } from "./CommandPolicy.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import {
@@ -214,7 +214,7 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
     const projection = yield* threads.getThreadRecords(
       input.threadId,
       ["messages", "runs", "providerTurns", "attempts", "runtimeRequests", "turnItems"],
-      { messageIds: [messageId], turnItemTypes: ["secret_request"] },
+      { messageIds: [messageId], turnItemTypes: ["secret_request", "error"] },
     );
     if (
       !resolveProjectSettings(enabled, projection.thread.projectId).settings
@@ -227,14 +227,16 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
     if (!source) return yield* skip("source-not-found");
     if (
       !isRestartContinuationSource(source, projection.providerTurns) &&
-      !continuationFailedBeforePrompt(source, projection.providerTurns)
+      !continuationFailedBeforePrompt(source, projection.providerTurns) &&
+      !lostConnection(source, projection.turnItems)
     )
       return yield* skip("source-ineligible");
     const reason = restartContinuationBlockReason(
       projection,
       source,
       yield* DateTime.now,
-      isRestartNoteSource(source, projection.providerTurns),
+      isRestartNoteSource(source, projection.providerTurns) ||
+        lostConnection(source, projection.turnItems),
     );
     if (reason) return yield* skip(reason);
     if (
@@ -285,14 +287,6 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
       projection.providerTurns,
       projection.attempts,
     );
-    // Recovery has committed its queue holds before this effect runs. A settled
-    // delegate's lost-work notice can wait for the next message. Keep parent cleanup.
-    if (
-      note.settled &&
-      isDelegatedAppThread(projection.thread) &&
-      projection.runs.some((run) => run.status === "queued" && run.queueHeld === true)
-    )
-      return yield* skip("held-delegate-queue");
     const noteText =
       note.work.length === 0
         ? undefined
@@ -316,9 +310,11 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
           summary:
             input.cause === "provider_exit"
               ? "The agent runtime exited and stopped background work"
-              : note.settled
-                ? "Helmline restarted and stopped background work"
-                : "Helmline restarted and resumed this turn",
+              : lostConnection(source, projection.turnItems)
+                ? "The connection was lost, so Helmline continued this turn"
+                : note.settled
+                  ? "Helmline restarted and stopped background work"
+                  : "Helmline restarted and resumed this turn",
           detail: text,
         },
         attachments: [],

@@ -1870,6 +1870,7 @@ export type AgentAwarenessThread = ProjectThreadAwarenessV2Input["thread"] &
     | "hasActionableProposedPlan"
     | "runningSubagentCount"
     | "titleRegeneration"
+    | "lastErrorClass"
   >;
 
 type ShellThreadRow = {
@@ -14621,6 +14622,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               hasActionableProposedPlan: state.hasActionableProposedPlan,
               title: state.thread.title,
               titleRegeneration: state.thread.titleRegeneration ?? null,
+              lastErrorClass: state.lastErrorClass,
               lineage: state.thread.lineage,
               ...(state.thread.delegatedFrom == null
                 ? {}

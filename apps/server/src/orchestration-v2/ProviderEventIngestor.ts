@@ -51,8 +51,6 @@ import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import { stripUnservedToolOutputImageBytes } from "./toolOutputImageBytes.ts";
 import { capToolItemForStorage } from "./toolItemStorage.ts";
 import { boundFileChangeForStorage } from "./WireProjection.ts";
-import { recordPart } from "../fork/plan/adapters/builtParts.ts";
-import { keepBuilt, type ProposedPlan, recordWritten } from "../fork/plan/adapters/replaced.ts";
 
 export class ProviderEventNormalizeError extends Schema.TaggedError<ProviderEventNormalizeError>()(
   "ProviderEventNormalizeError",
@@ -673,15 +671,6 @@ export const layer: Layer.Layer<
       return events;
     });
 
-    const planEvent = (input: ProviderEventIngestInput) => (plan: ProposedPlan) =>
-      makeDomainEvent(input, {
-        type: "plan.updated",
-        threadId: plan.threadId,
-        payload: plan,
-        runId: plan.runId,
-        nodeId: plan.nodeId,
-      });
-
     const normalize: (
       input: ProviderEventIngestInput,
       compareAtCommit?: boolean,
@@ -862,11 +851,6 @@ export const layer: Layer.Layer<
                 if (toolItems.size > 4096) toolItems.delete(toolItems.keys().next().value!);
               }
               return [
-                ...(yield* recordWritten(
-                  projections.getThreadRecords,
-                  input.event.turnItem,
-                  planEvent(input),
-                )),
                 yield* makeDomainEvent(input, {
                   type: "turn-item.updated",
                   threadId: input.event.turnItem.threadId,
@@ -906,7 +890,7 @@ export const layer: Layer.Layer<
                       ),
                       ...(input.runId === undefined ? {} : { reportedByRunId: input.runId }),
                     }
-                  : yield* keepBuilt(projections, plan);
+                  : plan;
               return [
                 yield* makeDomainEvent(input, {
                   type: "plan.updated",
@@ -967,11 +951,6 @@ export const layer: Layer.Layer<
                   input.event.retainedRuntimeRequestIds,
                 )),
                 ...(yield* endRootProviderTurn(input, input.event)),
-                ...(yield* recordPart(
-                  projections,
-                  { threadId: input.threadId, runId: input.runId, status: input.event.status },
-                  planEvent(input),
-                )),
               ];
               if (input.event.status !== "failed") {
                 return ended;

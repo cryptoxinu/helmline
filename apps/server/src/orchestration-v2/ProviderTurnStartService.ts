@@ -51,7 +51,9 @@ import * as Struct from "effect/Struct";
 import * as EffectAcpErrors from "effect-acp/errors";
 
 import * as ServerConfig from "../config.ts";
+import { acquireInTime } from "../fork/starts/adapters/admission.ts";
 import { openWork, turnsHandedOver } from "../fork/openWork/adapters/openWork.ts";
+import { STOPPED, stoppedChildrenNote } from "../fork/children/adapters/lost.ts";
 import {
   CLAUDE_PROVIDER,
   CLAUDE_QUERY_ENDED_BEFORE_TURN_DETAIL,
@@ -2130,6 +2132,15 @@ export const layer: Layer.Layer<
         stoppedPullRequestWatches.length === 0
           ? ""
           : stoppedPullRequestWatchesNote(stoppedPullRequestWatches),
+        handoffs.length === 0 || compactionMessageIds().has(run.userMessageId)
+          ? ""
+          : stoppedChildrenNote(
+              run,
+              (yield* fullTurnRecords).runs,
+              (yield* projectionStore.getThreadRecords(projection.thread.id, ["subagents"], {
+                subagentStatuses: STOPPED,
+              })).subagents,
+            ),
         scheduledContext,
       ]
         .filter((part) => part !== "")
@@ -3871,7 +3882,8 @@ export const layer: Layer.Layer<
                 (message) => message.id === run.userMessageId && message.createdBy === "agent",
               )
             ) {
-              admission = yield* launches.acquire(
+              admission = yield* acquireInTime(
+                launches,
                 run.providerInstanceId,
                 thread.delegatedFrom?.threadId ?? thread.lineage.parentThreadId ?? thread.id,
                 run.activeAttemptId,

@@ -295,6 +295,7 @@ import { canShareGroup, newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
+import { lostConnection } from "../fork/connection/adapters/runs.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 import * as AutopilotMove from "../fork/autopilot/adapters/move.ts";
 
@@ -8968,7 +8969,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         !source ||
         !(
           isRestartContinuationSource(source, projection.providerTurns) ||
-          continuationFailedBeforePrompt(source, projection.providerTurns)
+          continuationFailedBeforePrompt(source, projection.providerTurns) ||
+          lostConnection(source, projection.turnItems)
         ) ||
         projection.thread.providerInstanceId !== source.providerInstanceId ||
         projection.runs.some(
@@ -8991,7 +8993,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           },
           source,
           now,
-          isRestartNoteSource(source, projection.providerTurns),
+          isRestartNoteSource(source, projection.providerTurns) ||
+            lostConnection(source, projection.turnItems),
         ) !== undefined ||
         (yield* stopReachedRun(command, command.threadId, source.id)) ||
         (yield* stopReachedRun(
@@ -9624,17 +9627,32 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const completeSourcePlan = (occurredAt: DateTime.Utc) =>
       sourcePlan === null
         ? Effect.void
-        : emit(
-            events,
-            command,
-          )({
-            type: "plan.updated",
-            threadId: sourcePlan.threadId,
-            ...(sourcePlan.runId === null ? {} : { runId: sourcePlan.runId }),
-            nodeId: sourcePlan.nodeId,
-            occurredAt,
-            payload: { ...sourcePlan, status: "completed" },
-          });
+        : projectionStore.getThreadRecords(sourcePlan.threadId, ["plans"]).pipe(
+            mapDispatchError(command),
+            Effect.flatMap(({ plans }) =>
+              Effect.forEach(
+                plans,
+                (plan) =>
+                  plan.kind !== "proposed_plan" || plan.status !== "active"
+                    ? Effect.void
+                    : emit(
+                        events,
+                        command,
+                      )({
+                        type: "plan.updated",
+                        threadId: plan.threadId,
+                        ...(plan.runId === null ? {} : { runId: plan.runId }),
+                        nodeId: plan.nodeId,
+                        occurredAt,
+                        payload: {
+                          ...plan,
+                          status: plan.id === sourcePlan.id ? "completed" : "superseded",
+                        },
+                      }),
+                { discard: true },
+              ),
+            ),
+          );
 
     let steerWhenReadyRunId: RunId | undefined;
     if (dispatchMode.type === "steer_active") {
@@ -16286,8 +16304,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       // A resumed queue can have a lower ordinal than a pending continuation source.
       // Stop must reach those sources even when interrupting the resumed run succeeds.
       if (
-        ((run.status === "cancelled" ||
-          (run.status === "failed" && run.restartContinuationOfRunId !== undefined)) &&
+        ((run.status === "cancelled" || run.status === "failed") &&
           (yield* awaitsRestartContinuation(run).pipe(mapDispatchError(input.command)))) ||
         (yield* awaitsRecoveredQuestion(thread.id, run).pipe(mapDispatchError(input.command)))
       ) {
@@ -17881,7 +17898,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // the same grace as queued work, without keeping an abandoned failure open forever.
     return (
       run.status === "failed" &&
-      run.restartContinuationOfRunId !== undefined &&
       run.completedAt !== null &&
       Math.abs(
         DateTime.toEpochMillis(yield* DateTime.now) - DateTime.toEpochMillis(run.completedAt),
@@ -20543,7 +20559,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             const owesContinuation = Option.isSome(continuation)
               ? isPendingRestartContinuation(continuation.value)
               : run.status === "failed" &&
-                run.restartContinuationOfRunId !== undefined &&
                 (yield* readContinuationStartRetry(command.threadId, run.id).pipe(
                   mapDispatchError(command),
                 )) !== undefined;
@@ -20689,7 +20704,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         // Startup recovery ends by cancelling every unsettled provider start, so a queued run
         // promoted before that would never start.
         yield* activated;
-        if (run.restartContinuationOfRunId !== undefined) {
+        if (run.restartContinuationOfRunId !== undefined || run.status === "failed") {
           // Before the parent hears of the failure: a pending continuation keeps the task open.
           const retries =
             run.status === "failed" &&

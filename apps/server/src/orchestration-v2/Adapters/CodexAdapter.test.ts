@@ -1716,6 +1716,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       });
       assert.isNotNull(lastItem?.completedAt);
       assert.equal(lastNode?.status, "interrupted");
+      assert.equal(harness.eventsOf("plan.updated").at(-1)?.plan.status, "draft");
       assert.isNotNull(lastNode?.completedAt);
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
@@ -7080,6 +7081,72 @@ describe("CodexAdapter subagents, rollback, fork & unconfirmed Stop", () => {
         assert.deepEqual(requested("thread/backgroundTerminals/terminate", "processId"), ["4242"]);
         assert.isFalse(yield* hasPendingBackgroundWork);
         assert.isEmpty(continuationRequests);
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect(
+    "stops one child and what it started, and leaves the root and its sibling at work",
+    () =>
+      Effect.gen(function* () {
+        const { harness, thread, controller, continuationRequests } = yield* openCodexHarness({
+          scenario: "codex-stop-one-child",
+          client: {
+            onTurnStart: ({ threadId, turnId, controller }) =>
+              Effect.gen(function* () {
+                for (const name of ["one", "two"])
+                  yield* controller.emitSubagentStarted({
+                    parentThreadId: threadId,
+                    parentTurnId: turnId,
+                    childThreadId: `native-${name}`,
+                    childTurnId: `turn-${name}`,
+                    agentPath: `/root/${name}`,
+                  });
+                yield* controller.emitSubagentStarted({
+                  parentThreadId: "native-one",
+                  parentTurnId: "turn-one",
+                  childThreadId: "native-nested",
+                  childTurnId: "turn-nested",
+                  agentPath: "/root/one/nested",
+                });
+              }),
+            onTurnInterrupt: ({ threadId, turnId, controller }) =>
+              controller.completeTurn({ threadId, turnId, status: "interrupted" }),
+          },
+        });
+        const running = yield* thread.startTurn("Spawn two.");
+        yield* running.awaitStarted();
+        yield* harness.awaitEventOf(
+          "subagent.updated",
+          (event) => event.subagent.title === "/root/one/nested",
+        );
+        const latest = (title: string) =>
+          harness.subagents().findLast((subagent) => subagent.title === title);
+        const nativeTaskId = latest("/root/one")?.nativeTaskRef?.nativeId ?? "";
+        const stop = harness.session.stopSubagent!;
+        yield* stop({
+          providerThread: thread.currentProviderThread(),
+          nativeTaskId,
+          requestedAt: DateTime.makeUnsafe(-1),
+        });
+        const interrupted = () =>
+          controller
+            .requests()
+            .filter(({ method }) => method === "turn/interrupt")
+            .map(({ params }) => (params as { readonly turnId: string }).turnId);
+        assert.isEmpty(interrupted());
+
+        yield* stop({ providerThread: thread.currentProviderThread(), nativeTaskId });
+        assert.sameMembers(interrupted(), ["turn-one", "turn-nested"]);
+        assert.equal(latest("/root/one")?.status, "interrupted");
+        assert.equal(latest("/root/one/nested")?.status, "interrupted");
+        assert.equal(latest("/root/two")?.status, "running");
+        assert.isEmpty(harness.eventsOf("turn.terminal"));
+        assert.isEmpty(continuationRequests);
+
+        const unknown = yield* Effect.result(
+          stop({ providerThread: thread.currentProviderThread(), nativeTaskId: "nobody" }),
+        );
+        assert.equal(unknown._tag, "Failure");
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 

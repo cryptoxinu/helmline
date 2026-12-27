@@ -1249,7 +1249,11 @@ export function orchestrationV2SubagentDisplayStatus(
   return subagent.status === "idle" && subagent.parked === true ? "waiting" : subagent.status;
 }
 
-const NATIVE_SUBAGENT_STOP_DRIVERS: ReadonlySet<string> = new Set(["claudeAgent", "githubCopilot"]);
+const NATIVE_SUBAGENT_STOP_DRIVERS: ReadonlySet<string> = new Set([
+  "claudeAgent",
+  "codex",
+  "githubCopilot",
+]);
 
 /** Whether the agent that started this subagent can stop it alone, leaving its own turn running. */
 export const canStopNativeSubagent = (
@@ -1872,10 +1876,6 @@ export const OrchestrationV2PlanArtifact = Schema.Union([
     ...OrchestrationV2PlanArtifactBaseFields,
     kind: Schema.Literal("proposed_plan"),
     markdown: Schema.String,
-    /** Helmline: the steps that were built on their own, and by which turn. */
-    builtParts: Schema.optional(
-      Schema.Array(Schema.Struct({ runId: RunId, steps: Schema.Array(Schema.String) })),
-    ),
   }),
   Schema.Struct({
     ...OrchestrationV2PlanArtifactBaseFields,

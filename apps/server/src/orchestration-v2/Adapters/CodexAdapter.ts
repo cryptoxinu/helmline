@@ -110,7 +110,7 @@ import {
   dynamicToolTitle,
 } from "@t3tools/shared/toolActivity";
 import { getModelSelectionStringOptionValue, modelSelectionsEqual } from "@t3tools/shared/model";
-import { childTitle } from "../../fork/children/title.ts";
+import { stopChild } from "../../fork/children/adapters/stop.ts";
 import {
   appendGeneratedImageEmbeds,
   generatedMediaEmbed,
@@ -4919,7 +4919,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 nativeItemId: `${input.item.id}:${input.item.agentThreadId}`,
                 nativeToolCallId: input.item.id,
                 prompt: "",
-                title: childTitle(input.item.agentPath),
+                title: input.item.agentPath,
                 model: null,
                 ordinal,
                 emitInitialPrompt: false,
@@ -6033,7 +6033,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 context: resolved.context,
                 nativeItemId: update.itemId,
                 // A finished proposal stays active until Implement consumes it.
-                status: "active",
+                status: update.completed && !interrupted ? "active" : "draft",
                 markdown: update.text,
                 completed: update.completed && !interrupted,
                 interrupted: update.completed && interrupted,
@@ -11294,6 +11294,16 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 );
               }),
           ),
+          stopSubagent: (stopInput) =>
+            Effect.all([Ref.get(subagentThreads), Ref.get(activeTurns)]).pipe(
+              Effect.flatMap(([children, turns]) =>
+                stopChild(stopInput, {
+                  children: children.values(),
+                  turns: turns.values(),
+                  interrupt: runtime.interruptTurn,
+                }),
+              ),
+            ),
           respondToRuntimeRequest: Effect.fn("CodexAdapter.respondToRuntimeRequest")(
             function* (requestInput) {
               const pending = (yield* Ref.get(pendingRuntimeRequests)).get(

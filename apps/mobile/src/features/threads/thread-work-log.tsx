@@ -1,7 +1,6 @@
 import { ProviderIcon } from "../../components/ProviderIcon";
 import { Button } from "../../components/ui/Button";
 import { ProposedPlanCard } from "./ProposedPlanCard";
-import { PlanCardExtras } from "../../fork/compose";
 import {
   WorkLogLabel,
   WorkLogBlock,
@@ -600,20 +599,14 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
   const plan = props.activities[0]?.projectedItem.item;
   if (plan?.type === "proposed_plan") {
     return (
-      <>
-        <ProposedPlanCard
-          environmentId={props.environmentId}
-          workspaceRoot={props.workspaceRoot}
-          markdown={plan.markdown}
-          renderMarkdown={(text) =>
-            props.renderReasoning(text, { sourceId: MessageId.make(plan.id) })
-          }
-        />
-        <PlanCardExtras
-          environmentId={props.environmentId}
-          row={props.activities[0]?.projectedItem}
-        />
-      </>
+      <ProposedPlanCard
+        environmentId={props.environmentId}
+        workspaceRoot={props.workspaceRoot}
+        markdown={plan.markdown}
+        renderMarkdown={(text) =>
+          props.renderReasoning(text, { sourceId: MessageId.make(plan.id) })
+        }
+      />
     );
   }
 

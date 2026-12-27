@@ -334,6 +334,7 @@ function baseSnapshot(
     ...(input.accentColor ? { accentColor: input.accentColor } : {}),
     ...(iconUrl ? { iconUrl } : {}),
     continuation: { groupKey: input.continuationKey },
+    showInteractionModeToggle: false,
     enabled: input.settings.enabled,
     installed: input.installed,
     version: input.version,

@@ -1,5 +1,5 @@
 # Written by ./fk sync and ./fk rebase. Do not edit.
 tag: v0.1.18
 commit: 54edf6af83e72fefa86c2977afdd762b9075101c
-digest: 211377195e5e30172b52b2cbc4964598e60e7bafa1ac0f6f71b916449584bfad
-base: 15e4ac0dbae218a9956d0035896b39167dcd0e59
+digest: 509c77fa17e8add76ea1b2b16f9c3986f366f2223f15d4845a9132df102bb563
+base: ddf37920e2e2f7a31edbfb0d10d3654e3ecb1c80

@@ -11,6 +11,8 @@ const DETAILS = "apps/web/src/components/chat/threadDetailsItems.ts";
 
 const MCP_TEST = "apps/server/src/mcp/McpHttpServer.test.ts";
 
+const LAYERS_TEST = "apps/web/src/components/settings/SettingInheritance.test.ts";
+
 const on = (key) =>
   anchored(
     `default ${key}`,
@@ -59,6 +61,19 @@ export const edits = [
     MCP_TEST,
     `expect((yield* settings.getSettings).agentFeedback.mode).toBe("on-request");`,
     `yield* settings.updateSettings({ agentFeedback: { mode: "on-request" } });`,
+  ),
+  // This one sets the value that is not the default.
+  anchored(
+    "test-feedback-set",
+    LAYERS_TEST,
+    `agentFeedback: { mode: "off" as const }`,
+    `agentFeedback: { mode: "on-request" as const }`,
+  ),
+  anchored(
+    "test-feedback-shown",
+    LAYERS_TEST,
+    `["environment", "Off", true],\n      ["built-in", "When I ask", false],`,
+    `["environment", "When I ask", true],\n      ["built-in", "Off", false],`,
   ),
   // This test saves the value that is not the default, and then the one that is.
   anchored(

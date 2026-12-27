@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { Provider, Story, Thread } from "../../../../testkit/story/Story.ts";
-import { CLAUDE_NEVER_CAME_UP } from "./failure.ts";
+import { NEVER_CAME_UP } from "./failure.ts";
 
 const story = (name: string, continueThreadsAfterServerUpdate = true) =>
   Story.make({ name: `connection-${name}`, continueThreadsAfterServerUpdate });
@@ -9,7 +10,7 @@ const LOST = {
   message: "API Error: Unable to connect to API (ConnectionRefused)",
   code: "api_error",
 };
-const TRIES = ["1 minute", "5 minutes", "15 minutes", "30 minutes"] as const;
+const TRIES = ["1 minute", "5 minutes", "15 minutes", "1 hour", "3 hours"] as const;
 
 it.effect("a turn that lost its connection goes on, without the first prompt again", () => {
   const thread = Thread.ref("lost");
@@ -24,18 +25,19 @@ it.effect("a turn that lost its connection goes on, without the first prompt aga
   );
 });
 
-it.effect("it tries four times and then stays failed", () => {
+it.effect("it tries five times and then stays failed, with the queue held", () => {
   const thread = Thread.ref("cap");
   return story("cap")(
     Story.runningTurn(thread, "refactor the parser"),
+    Story.when(Thread.queue(thread, "then the docs")),
     Story.emit(Provider.turnFailed(thread, LOST)),
     ...TRIES.flatMap((wait) => [
       Story.advance(wait),
       Story.turnStarts(thread, /Continue where you left off/),
       Story.emit(Provider.turnFailed(thread, LOST)),
     ]),
-    Story.advance("3 hours"),
-    Story.runs(thread, ["failed", "failed", "failed", "failed", "failed"]),
+    Story.advance("6 hours"),
+    Story.runs(thread, ["failed", "queued:held", ...TRIES.map(() => "failed" as const)]),
   );
 });
 
@@ -123,7 +125,7 @@ it.effect("a Claude that never came up gets the message with the next try", () =
   const thread = Thread.ref("boot");
   const neverCameUp = {
     _tag: "ClaudeMcpRegistrationTimeoutError",
-    message: `${CLAUDE_NEVER_CAME_UP}. Retry the turn.`,
+    message: `${NEVER_CAME_UP}. Retry the turn.`,
   };
   return story("boot")(
     Story.when(Thread.create(thread), Thread.send(thread, "refactor the parser")),
@@ -145,6 +147,123 @@ it.effect.each([
     Story.emit(Provider.turnFailed(thread, { message, code, class: "provider_error" })),
     Story.advance("2 hours"),
     Story.runs(thread, ["failed"]),
+  );
+});
+
+it.effect("a try that a newer turn replaced does not hold back that turn's helper", () => {
+  const parent = Thread.ref("replaced");
+  const child = Thread.ref("replaced-child");
+  return story("replaced")(
+    Story.runningTurn(parent, "refactor the parser"),
+    Story.emit(Provider.turnFailed(parent, LOST)),
+    Story.when(Thread.send(parent, "check it instead")),
+    Story.turnStarts(parent, /check it instead/),
+    Story.when(Thread.delegate(parent, "run checks", { as: child, completionWake: "always" })),
+    Story.turnStarts(child, /run checks/),
+    Story.emit(Provider.turnCompleted(parent)),
+    Story.emit(Provider.assistantMessage(child, "CHECKS_PASSED")),
+    Story.emit(Provider.turnCompleted(child)),
+    Story.turnStarts(parent, /CHECKS_PASSED/),
+  );
+});
+
+it.effect("a message queued behind the turn runs once a try has ended well", () => {
+  const thread = Thread.ref("queue");
+  return story("queue")(
+    Story.runningTurn(thread, "refactor the parser"),
+    Story.when(Thread.queue(thread, "then the docs")),
+    Story.emit(Provider.turnFailed(thread, LOST)),
+    Story.runs(thread, ["failed", "queued"]),
+    Story.advance("61 seconds"),
+    Story.turnStarts(thread, /Continue where you left off/),
+    Story.emit(Provider.turnCompleted(thread)),
+    Story.turnStarts(thread, /then the docs/),
+  );
+});
+
+it.effect("a message that the person's own Stop holds stays where it is", () => {
+  const thread = Thread.ref("held");
+  return story("held")(
+    Story.runningTurn(thread, "refactor the parser"),
+    Story.when(Thread.queue(thread, "then the docs")),
+    Story.when(Thread.stop(thread)),
+    Story.turnInterrupts(thread),
+    Story.runs(thread, ["interrupted", "queued:held"]),
+    // Another agent's message starts a turn without letting the queue go.
+    Story.when(Thread.send(thread, "status?", { createdBy: "agent", creationSource: "mcp" })),
+    Story.turnStarts(thread, /status\?/),
+    Story.emit(Provider.turnFailed(thread, LOST)),
+    Story.advance("61 seconds"),
+    Story.turnStarts(thread, /Continue where you left off/),
+    Story.emit(Provider.turnCompleted(thread)),
+    Story.advance("2 hours"),
+    Story.projection(thread, ({ runs }) => {
+      const queued = runs.filter(({ status }) => status === "queued");
+      assert.deepEqual(
+        queued.map(({ queueHeld }) => queueHeld),
+        [true],
+      );
+    }),
+  );
+});
+
+it.effect("a Stop while the turn waits holds the queue", () => {
+  const thread = Thread.ref("stop-queue");
+  return story("stop-queue")(
+    Story.runningTurn(thread, "refactor the parser"),
+    Story.when(Thread.queue(thread, "then the docs")),
+    Story.emit(Provider.turnFailed(thread, LOST)),
+    Story.when(Thread.stop(thread)),
+    Story.advance("2 hours"),
+    Story.runs(thread, ["failed", "queued:held"]),
+  );
+});
+
+it.effect("a try that is given up does not keep the queue waiting", () => {
+  const thread = Thread.ref("given-up");
+  const codex = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" };
+  const scenario = Story.make({
+    name: "connection-given-up",
+    providers: { claudeAgent: {}, codex: {} },
+  });
+  return scenario(
+    Story.runningTurn(thread, "refactor the parser"),
+    Story.when(Thread.queue(thread, "then the docs")),
+    Story.emit(Provider.turnFailed(thread, LOST)),
+    Story.when(Thread.switchProvider(thread, codex)),
+    Story.runs(thread, ["failed", "queued"]),
+    Story.advance("61 seconds"),
+    Story.turnStarts(thread, /then the docs/, { provider: scenario.providers.codex }),
+  );
+});
+
+it.effect("a parent hears at once when its helper is stopped while it waits", () => {
+  const parent = Thread.ref("stopped-parent");
+  const child = Thread.ref("stopped-child");
+  return story("stopped-parent")(
+    Story.runningTurn(parent, "delegate work"),
+    Story.when(Thread.delegate(parent, "run checks", { as: child, completionWake: "always" })),
+    Story.turnStarts(child, /run checks/),
+    Story.emit(Provider.turnCompleted(parent)),
+    Story.emit(Provider.turnFailed(child, LOST)),
+    Story.when(Thread.stop(child)),
+    Story.projection(parent, ({ subagents }) =>
+      assert.include(["failed", "interrupted", "cancelled"], subagents[0]?.status),
+    ),
+    Story.turnStarts(parent, /run checks|Unable to connect/),
+  );
+});
+
+it.effect("a parent hears at once when threads are not to go on by themselves", () => {
+  const parent = Thread.ref("off-parent");
+  const child = Thread.ref("off-child");
+  return story("off-parent", false)(
+    Story.runningTurn(parent, "delegate work"),
+    Story.when(Thread.delegate(parent, "run checks", { as: child, completionWake: "always" })),
+    Story.turnStarts(child, /run checks/),
+    Story.emit(Provider.turnCompleted(parent)),
+    Story.emit(Provider.turnFailed(child, LOST)),
+    Story.turnStarts(parent, /Unable to connect to API/),
   );
 });
 

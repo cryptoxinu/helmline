@@ -15,8 +15,8 @@ describe("waitBeforeNext", () => {
 
   it("waits longer each time and then stops", () => {
     const failed = (count: number) => waitAfter(...Array.from({ length: count }, () => "failed"));
-    assert.deepEqual([1, 2, 3, 4].map(failed), [...WAITS_MS]);
-    assert.isUndefined(failed(5));
+    assert.deepEqual([1, 2, 3, 4, 5].map(failed), [...WAITS_MS]);
+    assert.isUndefined(failed(6));
     assert.isUndefined(failed(50));
   });
 

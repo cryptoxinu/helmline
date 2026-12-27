@@ -2,77 +2,39 @@
 import { anchored } from "./identity-edits.mjs";
 
 const root = "apps/server/src/orchestration-v2/";
-const NOTE = root + "RestartBackgroundNote.ts";
 const CONTINUE = root + "RestartContinuation.ts";
 const ORCHESTRATOR = root + "Orchestrator.ts";
-const CLAUDE = root + "Adapters/ClaudeAdapter.ts";
+const OUTBOX = root + "EffectOutbox.ts";
 const after = (id, file, line, added) => anchored(id, file, line, line + added);
 
 export const edits = [
   after(
     "connection-wait-import",
-    NOTE,
-    'import { subagentHoldsCompletion } from "@t3tools/provider-core/server/subagentProjection";\n',
-    'import { lostConnection, waitToContinue } from "../fork/connection/adapters/runs.ts";\n',
-  ),
-  after(
-    "connection-source-import",
-    CONTINUE,
-    'import * as ServerSettings from "../serverSettings.ts";\n',
-    'import { lostConnection } from "../fork/connection/adapters/runs.ts";\n',
-  ),
-  after(
-    "connection-accept-import",
     ORCHESTRATOR,
     'import * as ServerSettings from "../serverSettings.ts";\n',
-    'import { lostConnection } from "../fork/connection/adapters/runs.ts";\n',
+    'import { stopTry, waitToContinue } from "../fork/connection/adapters/runs.ts";\n',
   ),
-  after(
-    "connection-claude-import",
-    CLAUDE,
-    'import { field, text } from "../unknownField.ts";\n',
-    'import { CLAUDE_NEVER_CAME_UP } from "../../fork/connection/adapters/failure.ts";\n',
-  ),
-  // How long to wait, in place of upstream's answer that only a restart's own turn goes on.
-  anchored(
-    "connection-wait",
-    NOTE,
-    "  if (!continuationFailedBeforePrompt(run, projection.providerTurns)) return;\n",
-    `  if (lostConnection(run, projection.turnItems)) {
-    const reachedAgent = projection.providerTurns.some(
-      (turn) => turn.runAttemptId === run.activeAttemptId && isDeliveredProviderTurn(turn),
-    );
-    return waitToContinue(run, { runs: projection.runs, reachedAgent });
-  }
-  if (!continuationFailedBeforePrompt(run, projection.providerTurns)) return;\n`,
-  ),
-  // Whether the turn may go on, asked when the wait is over and again when it is sent.
+  // Only a turn that lost its connection, or upstream's own, has a try; so being failed is enough
+  // when the wait is over, and again when the turn is sent.
   anchored(
     "connection-source",
     CONTINUE,
     "      !continuationFailedBeforePrompt(source, projection.providerTurns)\n",
     `      !continuationFailedBeforePrompt(source, projection.providerTurns) &&
-      !lostConnection(source, projection.turnItems)\n`,
-  ),
-  anchored(
-    "connection-source-items",
-    CONTINUE,
-    'turnItemTypes: ["secret_request"] }',
-    'turnItemTypes: ["secret_request", "error"] }',
+      source.status !== "failed"\n`,
   ),
   anchored(
     "connection-source-ended",
     CONTINUE,
     "      isRestartNoteSource(source, projection.providerTurns),\n",
-    `      isRestartNoteSource(source, projection.providerTurns) ||
-        lostConnection(source, projection.turnItems),\n`,
+    '      isRestartNoteSource(source, projection.providerTurns) || source.status === "failed",\n',
   ),
   anchored(
     "connection-summary",
     CONTINUE,
     "              : note.settled\n",
-    `              : lostConnection(source, projection.turnItems)
-                ? "The connection was lost, so Helmline continued this turn"
+    `              : source.status === "failed"
+                ? "The turn was cut off, so Helmline continued it"
               : note.settled\n`,
   ),
   anchored(
@@ -80,14 +42,48 @@ export const edits = [
     ORCHESTRATOR,
     "          continuationFailedBeforePrompt(source, projection.providerTurns)\n",
     `          continuationFailedBeforePrompt(source, projection.providerTurns) ||
-          lostConnection(source, projection.turnItems)\n`,
+          source.status === "failed"\n`,
   ),
   anchored(
     "connection-accept-ended",
     ORCHESTRATOR,
     "          isRestartNoteSource(source, projection.providerTurns),\n",
-    `          isRestartNoteSource(source, projection.providerTurns) ||
-            lostConnection(source, projection.turnItems),\n`,
+    '          isRestartNoteSource(source, projection.providerTurns) || source.status === "failed",\n',
+  ),
+  // How long to wait, in place of upstream's answer that only a restart's own turn goes on.
+  anchored(
+    "connection-wait",
+    ORCHESTRATOR,
+    "    const delayMs = continuationStartRetryDelayMs(run, projection);\n",
+    `    const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+    const delayMs = waitToContinue(run, projection, settings, continuationStartRetryDelayMs);\n`,
+  ),
+  // The queue waits for the try, without a hold; so a hold stays what it is, the person's own.
+  anchored(
+    "connection-queue-waits",
+    ORCHESTRATOR,
+    "      const queuedMessage = projection.messages.find(\n        (candidate) => candidate.id === storedQueuedRun.userMessageId,\n",
+    `      const lastRun = latestExecutedRun(projection.runs);
+      if (
+        options?.userStarted !== true &&
+        lastRun?.status === "failed" &&
+        Option.exists(yield* getRestartContinuation(lastRun), ({ status }) => status === "pending")
+      )
+        return;
+      const queuedMessage = projection.messages.find(
+        (candidate) => candidate.id === storedQueuedRun.userMessageId,\n`,
+  ),
+  // A try that came to nothing leaves the queue as the failure would have.
+  anchored(
+    "connection-queue-given-up",
+    ORCHESTRATOR,
+    "          yield* endRestartLoad(threadId, sourceRunId);\n        }\n",
+    `          yield* endRestartLoad(threadId, sourceRunId);
+          yield* threadDispatch.withLock(
+            threadId,
+            startNextQueuedRun(threadId, { latestRunEnded: true }),
+          );
+        }\n`,
   ),
   // Every place that asks whether a failed turn still goes on; upstream asks it of its own only.
   anchored(
@@ -114,21 +110,38 @@ export const edits = [
     '              : run.status === "failed" &&\n                run.restartContinuationOfRunId !== undefined &&\n',
     '              : run.status === "failed" &&\n',
   ),
+  // A Stop ends the try at once, so a parent need not wait for it to be due.
+  after(
+    "connection-stop-try",
+    ORCHESTRATOR,
+    "          stoppedRun = true;\n          yield* signalRunInterrupt(event.payload.runId);\n",
+    "          yield* stopTry(effectOutbox, event.threadId, event.payload.runId);\n",
+  ),
   // A try that is not due yet holds nothing up; upstream's own could hold a new message for minutes.
   anchored(
     "connection-not-due",
-    root + "EffectOutbox.ts",
+    OUTBOX,
     "                    ? sql`active.effect_type != 'provider-runtime.continue'`\n                    : sql`1 = 1`\n",
     `                    ? sql\`active.effect_type != 'provider-runtime.continue'\`
                     : availableBefore === undefined
                       ? sql\`active.effect_type != 'provider-runtime.continue'\`
                       : sql\`NOT (active.effect_type = 'provider-runtime.continue' AND active.available_at > \${availableBefore})\`\n`,
   ),
-  // The wording we look for is written from our constant, so the two cannot drift apart.
+  // A newer turn takes the place of a try, so what waits for the try need not wait until it is due.
   anchored(
-    "connection-claude-wording",
-    CLAUDE,
-    '"Claude timed out while starting up. Retry the turn; if it keeps failing, check Claude and the server logs."',
-    "`${CLAUDE_NEVER_CAME_UP}. Retry the turn; if it keeps failing, check Claude and the server logs.`",
+    "connection-replaced",
+    OUTBOX,
+    "          // A purge runs only after the thread's earlier jobs,",
+    `          yield* Effect.forEach(
+            effects.filter((effect) => effect.request.type === "provider-turn.start"),
+            (start) => sql\`
+              UPDATE orchestration_v2_effect_outbox
+              SET available_at = \${nowIso}, updated_at = \${nowIso}
+              WHERE thread_id = \${start.threadId} AND status = 'pending'
+                AND effect_type = 'provider-runtime.continue' AND available_at > \${nowIso}
+            \`,
+            { concurrency: 1, discard: true },
+          );
+          // A purge runs only after the thread's earlier jobs,`,
   ),
 ];

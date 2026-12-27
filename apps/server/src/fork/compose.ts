@@ -5,8 +5,6 @@ import * as Layer from "effect/Layer";
 import * as Auto from "./autopilot/adapters/autoRouting.ts";
 import * as Autopilot from "./autopilot/adapters/orchestrator.ts";
 import { makeSweep } from "./autopilot/sweep.ts";
-import * as Connection from "./connection/adapters/network.ts";
-import { makeWatch as makeConnection } from "./connection/watch.ts";
 import * as Backup from "./backup/adapters/files.ts";
 import * as backup from "./backup/keeper.ts";
 import * as Inbox from "./inbox/adapters/orchestrator.ts";
@@ -21,7 +19,8 @@ import { launchesThatPlan, threadsThatPlan } from "./plan/adapters/canPlan.ts";
 import * as Priority from "./priority/adapters/mac.ts";
 import { makeCards } from "./push/cards.ts";
 import * as Push from "./push/adapters/server.ts";
-import type { Notice } from "./push/contract.ts";
+import * as Telling from "./push/adapters/telling.ts";
+import type { Moment, Notice } from "./push/contract.ts";
 import { withNotices } from "./push/notices.ts";
 import type { PushPort } from "./push/port.ts";
 import { makeWatch } from "./push/watch.ts";
@@ -29,16 +28,24 @@ import * as Starts from "./starts/adapters/runs.ts";
 import { makeSweep as makeStarts } from "./starts/sweep.ts";
 
 /** One look: first what buzzes, then what the Lock Screen shows. */
-const tellPhones = (notices: () => ReadonlyArray<Notice>) => (port: PushPort) => {
-  const watch = makeWatch(withNotices(port, notices));
-  const cards = makeCards(port);
-  return () => watch().pipe(Effect.andThen(cards()));
-};
+const tellPhones =
+  (
+    notices: () => ReadonlyArray<Notice>,
+    withoutRetried: (moments: ReadonlyArray<Moment>) => Effect.Effect<ReadonlyArray<Moment>>,
+  ) =>
+  (port: PushPort) => {
+    const moments = Effect.flatMap(port.moments, withoutRetried);
+    const watch = makeWatch(withNotices({ ...port, moments }, notices));
+    const cards = makeCards(port);
+    return () => watch().pipe(Effect.andThen(cards()));
+  };
 
-/** The phones, which also hear about drives. Without them: `Push.layer(tellPhones(() => []))`. */
+/** The phones, which also hear about drives. Without them, `() => []` is the first argument. */
 const layerPhones = Layer.unwrap(
-  Drive.start(makeDrives).pipe(Effect.map((notices) => Push.layer(tellPhones(notices)))),
-).pipe(Layer.provide(Push.layerSessions));
+  Effect.all([Drive.start(makeDrives), Telling.makeWithoutRetried]).pipe(
+    Effect.map(([notices, withoutRetried]) => Push.layer(tellPhones(notices, withoutRetried))),
+  ),
+).pipe(Layer.provide([Push.layerSessions, Telling.layerRetries]));
 
 /** Work that runs in the background beside upstream's own. */
 export const layerWorkers = Layer.mergeAll(
@@ -51,7 +58,7 @@ export const layerWorkers = Layer.mergeAll(
 );
 
 /** Ends turns that never start. Apart from the others, as it needs upstream's start service. */
-export const layerStarts = Layer.merge(Starts.layer(makeStarts), Connection.layer(makeConnection));
+export const layerStarts = Starts.layer(makeStarts);
 
 /** "Claude Auto" among the accounts a phone or the Mac offers, and a real one in its place. */
 export { withAuto } from "./autopilot/adapters/autoEntry.ts";

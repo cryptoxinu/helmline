@@ -45,6 +45,9 @@ export { NotificationsScreen } from "./notifications/NotificationsScreen";
 /** Settings, Environments, below the list of Macs. */
 export { InternetSection as EnvironmentsExtras };
 
+/** What Steer does, in words. */
+export { steerInWords } from "./adapters/steerHint";
+
 /** The message box: Plan after the attachment button; a limit and a ready plan on top. */
 export { PlanButton as ComposerLeadingExtras } from "./plan/PlanButton";
 export const ComposerTopExtras = (props: ComponentProps<typeof PlanBar>) => (

@@ -28,7 +28,7 @@ import {
 } from "../../state/use-composer-drafts";
 import { useQuietThreadStructure } from "../../state/use-thread-detail";
 import { useToldCommand } from "./commands";
-import type { Thread } from "./threads";
+import type { Thread } from "@t3tools/fork-core/adapters/threads";
 
 export type { ModelSelection, Thread };
 

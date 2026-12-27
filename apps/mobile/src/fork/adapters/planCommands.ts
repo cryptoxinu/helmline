@@ -11,7 +11,7 @@ import { threadEnvironment } from "../../state/threads";
 import { getComposerDraftSnapshot } from "../../state/use-composer-drafts";
 import { useToldCommand } from "./commands";
 import { useMac, useSetPlan } from "./plan";
-import type { Thread } from "./threads";
+import type { Thread } from "@t3tools/fork-core/adapters/threads";
 
 const isTaken = (result: { readonly _tag: string }): boolean => result._tag === "Success";
 

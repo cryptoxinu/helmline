@@ -7,7 +7,7 @@ import { uuidv4 } from "../../lib/uuid";
 import { threadEnvironment } from "../../state/threads";
 import { useToldCommand } from "./commands";
 import { useMac } from "./plan";
-import type { Thread } from "./threads";
+import type { Thread } from "@t3tools/fork-core/adapters/threads";
 
 export type { Thread };
 

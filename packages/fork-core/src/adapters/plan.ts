@@ -139,8 +139,9 @@ function workers(thread: ThreadStructure, run: Run) {
   const counts = { active: 0, waiting: 0, stopped: 0, finished: 0 };
   for (const child of thread.subagents) {
     if (child.runId !== run.id) continue;
-    if (child.status === "running" || child.status === "pending") counts.active++;
-    else if (child.status === "waiting" || child.parked) counts.waiting++;
+    if (child.status === "running") counts.active++;
+    else if (child.status === "pending" || child.status === "waiting" || child.parked)
+      counts.waiting++;
     else if (STOPPED.has(child.status)) counts.stopped++;
     else if (child.status === "completed") counts.finished++;
   }

@@ -51,7 +51,6 @@ import * as Struct from "effect/Struct";
 import * as EffectAcpErrors from "effect-acp/errors";
 
 import * as ServerConfig from "../config.ts";
-import { acquireInTime } from "../fork/starts/adapters/admission.ts";
 import { withOpenWork } from "../fork/openWork/adapters/openWork.ts";
 import { STOPPED, stoppedChildrenNote } from "../fork/children/adapters/lost.ts";
 import {
@@ -3899,8 +3898,7 @@ export const layer: Layer.Layer<
                 (message) => message.id === run.userMessageId && message.createdBy === "agent",
               )
             ) {
-              admission = yield* acquireInTime(
-                launches,
+              admission = yield* launches.acquire(
                 run.providerInstanceId,
                 thread.delegatedFrom?.threadId ?? thread.lineage.parentThreadId ?? thread.id,
                 run.activeAttemptId,

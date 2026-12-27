@@ -296,7 +296,7 @@ import { canShareGroup, newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
-import { lostConnection } from "../fork/connection/adapters/runs.ts";
+import { lostConnection, stopTry, waitToContinue } from "../fork/connection/adapters/runs.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 import * as AutopilotMove from "../fork/autopilot/adapters/move.ts";
 
@@ -3145,6 +3145,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       if (storedQueuedRun === undefined) {
         return;
       }
+      const lastRun = latestExecutedRun(projection.runs);
+      if (
+        options?.userStarted !== true &&
+        lastRun?.status === "failed" &&
+        Option.exists(yield* getRestartContinuation(lastRun), ({ status }) => status === "pending")
+      )
+        return;
       const queuedMessage = projection.messages.find(
         (candidate) => candidate.id === storedQueuedRun.userMessageId,
       );
@@ -4102,7 +4109,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     );
     const run = projection.runs.find((candidate) => candidate.id === runId);
     if (run === undefined) return;
-    const delayMs = continuationStartRetryDelayMs(run, projection);
+    const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+    const delayMs = waitToContinue(run, projection, settings, continuationStartRetryDelayMs);
     if (delayMs !== undefined) return { run, delayMs };
   });
 
@@ -20355,6 +20363,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ) {
           stoppedRun = true;
           yield* signalRunInterrupt(event.payload.runId);
+          yield* stopTry(effectOutbox, event.threadId, event.payload.runId);
           // The provider answers outside the thread lock.
           yield* threadReactions.run(
             event.threadId,
@@ -21328,6 +21337,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         });
         if (!runs.some((run) => run.restartContinuationOfRunId === sourceRunId)) {
           yield* endRestartLoad(threadId, sourceRunId);
+          yield* threadDispatch.withLock(
+            threadId,
+            startNextQueuedRun(threadId, { latestRunEnded: true }),
+          );
         }
       }
       const parentThreadId = yield* appOwnedSubagentParentThreadId(threadId);

@@ -24,6 +24,7 @@ import type * as Scope from "effect/Scope";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import type { EffectOutboxError } from "./EffectOutbox.ts";
+import { endLongHold } from "../fork/starts/adapters/holds.ts";
 
 // A provider accepts a turn before it sends the first retry. Count recent launches
 // beyond that receipt, but never hold a permit for the lifetime of a waiting parent.
@@ -669,6 +670,13 @@ const make = Effect.gen(function* () {
     }
     for (const [key, account] of accounts) {
       const { launches, pending } = account;
+      const lookAt = endLongHold(
+        account,
+        now,
+        ({ model }) => quotaDeadline(account.quota) > now || Boolean(modelBlocked(account, model)),
+      );
+      if (lookAt > now) deadline = Math.min(deadline, lookAt);
+      else account.pressure = transition(account.pressure, now, { type: "probe" });
       for (const [model, { reset }] of account.modelResets) {
         if (reset > now) deadline = Math.min(deadline, reset);
         else {

@@ -18,7 +18,6 @@ import {
   formatSearchToolLabel,
 } from "@t3tools/shared/toolActivity";
 import { field, text } from "../unknownField.ts";
-import { CLAUDE_NEVER_CAME_UP } from "../../fork/connection/adapters/failure.ts";
 import { shouldPrepareBackgroundCompaction } from "../BackgroundCompaction.ts";
 import { mergeWorkflowAgentMetadata, type WorkflowAgentMetadata } from "../workflowAgentAnswers.ts";
 import {
@@ -953,7 +952,7 @@ class ClaudeMcpRegistrationTimeoutError extends Schema.TaggedError<ClaudeMcpRegi
 ) {
   override get message(): string {
     return this.phase === "initialize"
-      ? `${CLAUDE_NEVER_CAME_UP}. Retry the turn; if it keeps failing, check Claude and the server logs.`
+      ? "Claude timed out while starting up. Retry the turn; if it keeps failing, check Claude and the server logs."
       : "Claude timed out while registering its MCP tools. Retry the turn; if it keeps failing, check Claude and the server logs.";
   }
 }

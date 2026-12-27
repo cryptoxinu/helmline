@@ -15,7 +15,6 @@ import type {
 } from "./ProjectionStore.ts";
 
 import * as ServerSettings from "../serverSettings.ts";
-import { lostConnection } from "../fork/connection/adapters/runs.ts";
 import { isNativeMaintenanceCommand } from "./CommandPolicy.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import {
@@ -214,7 +213,7 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
     const projection = yield* threads.getThreadRecords(
       input.threadId,
       ["messages", "runs", "providerTurns", "attempts", "runtimeRequests", "turnItems"],
-      { messageIds: [messageId], turnItemTypes: ["secret_request", "error"] },
+      { messageIds: [messageId], turnItemTypes: ["secret_request"] },
     );
     if (
       !resolveProjectSettings(enabled, projection.thread.projectId).settings
@@ -228,15 +227,14 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
     if (
       !isRestartContinuationSource(source, projection.providerTurns) &&
       !continuationFailedBeforePrompt(source, projection.providerTurns) &&
-      !lostConnection(source, projection.turnItems)
+      source.status !== "failed"
     )
       return yield* skip("source-ineligible");
     const reason = restartContinuationBlockReason(
       projection,
       source,
       yield* DateTime.now,
-      isRestartNoteSource(source, projection.providerTurns) ||
-        lostConnection(source, projection.turnItems),
+      isRestartNoteSource(source, projection.providerTurns) || source.status === "failed",
     );
     if (reason) return yield* skip(reason);
     if (
@@ -310,8 +308,8 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
           summary:
             input.cause === "provider_exit"
               ? "The agent runtime exited and stopped background work"
-              : lostConnection(source, projection.turnItems)
-                ? "The connection was lost, so Helmline continued this turn"
+              : source.status === "failed"
+                ? "The turn was cut off, so Helmline continued it"
                 : note.settled
                   ? "Helmline restarted and stopped background work"
                   : "Helmline restarted and resumed this turn",

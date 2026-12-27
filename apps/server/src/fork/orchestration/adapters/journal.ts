@@ -38,6 +38,7 @@ const plan = Schema.Struct({
 });
 const snapshot = Schema.Struct({
   thread: Schema.String,
+  retiredOwners: Schema.optionalKey(Schema.Array(short)),
   workspace: Schema.optionalKey(Schema.String),
   revision: count,
   plan: Schema.NullOr(plan),
@@ -57,10 +58,22 @@ export const request = Schema.Struct({
   ),
   models: Schema.optionalKey(Schema.Array(model).check(Schema.isMaxLength(100))),
 });
+function unique(items: readonly { readonly id: string }[]) {
+  return new Set(items.map((item) => item.id)).size === items.length;
+}
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(snapshot));
 function read(file: string): Snapshot {
   try {
-    return decode(NodeFS.readFileSync(file, "utf8"));
+    const state = decode(NodeFS.readFileSync(file, "utf8"));
+    if (
+      !state.thread.trim() ||
+      nameOf(state.thread) !== NodePath.basename(file) ||
+      !state.plan ||
+      !state.revision ||
+      !unique(state.plan.tasks)
+    )
+      throw new Error("Invalid checkpoint identity or task list");
+    return state;
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT")
       return { thread: "", revision: 0, plan: null };
@@ -98,22 +111,25 @@ export function hasPlan(root: string, thread: string) {
   return (
     state.plan !== null &&
     (state.plan.paused ||
-      state.plan.tasks.some((t) => t.status !== "completed" || !t.evidence?.trim()))
+      schedule({ tasks: state.plan.tasks, models: [], concurrency: 0 }).verified.length !==
+        state.plan.tasks.length)
   );
 }
 
 // Keep only live claim metadata hot in the single owning server. Rebuild on restart.
+type Worker = Pick<typeof task.Type, "id" | "paths" | "status" | "model" | "owner">;
 type Claims = Pick<Snapshot, "thread" | "revision" | "workspace"> & {
-  readonly workers: readonly Task[];
+  readonly workers: readonly Worker[];
 };
 let index: { folder: string; entries: Map<string, Claims> } | undefined;
 function remember(folder: string, name: string, state: Snapshot) {
   if (index?.folder !== folder) return;
-  const workers = live(state).map(({ id, paths, status, model }) => ({
+  const workers = live(state).map(({ id, paths, status, model, owner }) => ({
     id,
     status,
     ...(paths ? { paths } : {}),
     ...(model ? { model } : {}),
+    ...(owner ? { owner } : {}),
   }));
   if (!workers.length) index.entries.delete(name);
   else
@@ -151,7 +167,7 @@ function neighbours(
   name: string,
   workspace: string,
   idle: ReadonlyMap<string, number>,
-): Task[] {
+): Worker[] {
   return activePlans(folder, name).flatMap((state) => {
     if (idle.get(state.thread) === state.revision) return [];
     return state.workers.map((t) => (state.workspace === workspace ? t : { ...t, paths: [] }));
@@ -161,26 +177,105 @@ function update(state: Snapshot, input: typeof request.Type) {
   if (!input.patch) return input.plan;
   if (input.plan || !state.plan) throw new Error("Patch requires an existing plan");
   const { tasks = [], ...fields } = input.patch;
+  if (!unique(tasks)) throw new Error("Duplicate task");
   const byId = new Map(state.plan.tasks.map((t) => [t.id, t]));
   for (const t of tasks) byId.set(t.id, t);
   if (byId.size > 1000) throw new Error("Too many tasks");
   return { ...state.plan, ...fields, tasks: [...byId.values()] };
 }
 
-function conflict(state: Snapshot, next: Snapshot, others: Task[], maximum: number) {
-  const old = new Map(live(state).map((t) => [t.id, t]));
-  const active = live(next);
-  if (next.workspace !== state.workspace && old.size > 0) return true;
-  const claims = others.flatMap(scopes);
-  for (const t of active) {
-    const before = old.get(t.id);
-    if (!before && (next.plan?.paused || active.length + others.length > maximum)) return true;
-    if (before && before.attempts !== t.attempts) return true;
-    const paths = scopes(t);
-    if (paths.some((a) => claims.some((b) => a.startsWith(b) || b.startsWith(a)))) return true;
-    claims.push(...paths);
+function same(a: readonly string[] = [], b: readonly string[] = []) {
+  const left = [...a].sort();
+  return left.length === b.length && [...b].sort().every((value, i) => left[i] === value);
+}
+
+function keepsClaims(state: Snapshot, next: Snapshot, others: Worker[]) {
+  const reserved = others.flatMap(scopes);
+  const tasks = new Map(next.plan?.tasks.map((t) => [t.id, t]));
+  for (const before of state.plan?.tasks ?? []) {
+    const after = tasks.get(before.id);
+    if ((after?.attempts ?? 0) < (before.attempts ?? 0)) return false;
+    if (before.status !== "running") continue;
+    if (!after || after.status === "pending" || before.attempts !== after.attempts) return false;
+    if (after.status !== "running") continue;
+    if (
+      state.workspace !== next.workspace ||
+      before.model !== after.model ||
+      (before.owner !== undefined && before.owner !== after.owner) ||
+      scopes(after).some((a) => reserved.some((b) => a.startsWith(b) || b.startsWith(a))) ||
+      !same(scopes(before), scopes(after)) ||
+      !same(before.dependsOn, after.dependsOn)
+    )
+      return false;
   }
-  return false;
+  return true;
+}
+
+// Check the proposed launches as candidates, before counting them as running. Include
+// verified tasks and existing workers, but don't reserve resources for unrelated pending work.
+function conflict(
+  state: Snapshot,
+  next: Snapshot,
+  others: Worker[],
+  limits: ReturnType<typeof capacity>,
+  models: typeof request.Type.models,
+) {
+  if (!keepsClaims(state, next, others)) return true;
+  const old = new Map(state.plan?.tasks.map((t) => [t.id, t]));
+  const owners = new Set([...others.map((t) => t.owner), ...(next.retiredOwners ?? [])]);
+  const tasks: Task[] = [];
+  let launches = 0;
+  for (const t of next.plan?.tasks ?? []) {
+    if (t.status === "completed") tasks.push(t);
+    if (t.status !== "running") continue;
+    if (t.owner !== undefined) {
+      if (owners.has(t.owner)) return true;
+      owners.add(t.owner);
+    }
+    const before = old.get(t.id);
+    if (before?.status === "running") {
+      tasks.push(t);
+      continue;
+    }
+    const attempts = before?.attempts ?? 0;
+    if (
+      next.plan?.paused ||
+      (models !== undefined && !t.model) ||
+      t.attempts !== attempts + 1 ||
+      before?.status === "completed" ||
+      (t.owner !== undefined && t.owner === before?.owner) ||
+      (before && !same(before.dependsOn, t.dependsOn)) ||
+      (before?.model !== undefined && before.model !== t.model)
+    )
+      return true;
+    tasks.push({ ...t, attempts, status: before?.status ?? "pending" });
+    launches++;
+  }
+  if (!launches) return false;
+  // The MCP adapter always supplies a filtered list, even when no model is available.
+  // Local snapshots without provider information can still record unknown workers.
+  const batch = schedule({
+    tasks,
+    otherWorkers: others,
+    concurrency: limits.concurrency,
+    availableSlots: models ? limits.availableSlots : limits.concurrency,
+    models: models ?? tasks.map((t) => ({ id: t.model ?? "unknown", remaining: null })),
+  });
+  return batch.assignments.length !== launches;
+}
+
+// A retry is reserved before its delegate returns an owner. Keep the previous receipt
+// out of the editable plan so a later patch cannot accidentally attach it again.
+function retiredOwners(state: Snapshot, tasks: readonly (typeof task.Type)[]) {
+  const retired = new Set(state.retiredOwners);
+  const active = new Map(tasks.map((t) => [t.id, t]));
+  for (const t of state.plan?.tasks ?? []) {
+    if (!t.owner) continue;
+    const after = active.get(t.id);
+    if (after?.owner !== t.owner || after.status !== "running" || after.attempts !== t.attempts)
+      retired.add(t.owner);
+  }
+  return [...retired];
 }
 
 // A single server owns the directory. Recheck other threads before the atomic rename.
@@ -202,13 +297,19 @@ export function checkpoint(
     NodeOS.loadavg()[0] ?? 0,
   );
   const others = neighbours(folder, name, workspace, idle);
+  if (input.models && !unique(input.models)) throw new Error("Duplicate model");
   const proposed = update(state, input);
   if (proposed !== undefined) {
     if (input.revision !== state.revision) return { conflict: true, revision: state.revision };
-    const ids = proposed.tasks.map((t) => t.id);
-    if (new Set(ids).size !== ids.length) throw new Error("Duplicate task");
-    const next = { revision: state.revision + 1, thread, plan: proposed, workspace };
-    if (conflict(state, next, others, limits.concurrency))
+    if (!unique(proposed.tasks)) throw new Error("Duplicate task");
+    const next = {
+      revision: state.revision + 1,
+      thread,
+      plan: proposed,
+      workspace,
+      retiredOwners: retiredOwners(state, proposed.tasks),
+    };
+    if (conflict(state, next, others, limits, input.models))
       return { conflict: true, revision: state.revision };
     save(folder, file, next);
     remember(folder, name, next);

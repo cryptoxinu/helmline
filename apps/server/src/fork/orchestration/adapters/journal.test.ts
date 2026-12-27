@@ -81,3 +81,169 @@ it.effect("releases only the revision known to have no active parent or workers"
     });
   }).pipe(Effect.provide(NodeServices.layer)),
 );
+
+it.effect("keeps running claims intact while allowing one delegate receipt and pause", () =>
+  Effect.gen(function* () {
+    const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    const worker = { ...plan.tasks[0]!, owner: "worker" };
+    checkpoint(root, "a", { revision: 0, plan });
+    expect(
+      checkpoint(root, "a", { revision: 1, patch: { tasks: [worker], paused: true } }),
+    ).toMatchObject({ revision: 2 });
+    for (const tasks of [
+      [],
+      [plan.tasks[0]!],
+      [{ ...worker, model: "new" }],
+      [{ ...worker, paths: [] }],
+      [{ ...worker, owner: "other" }],
+      [{ ...worker, status: "pending" as const }],
+    ]) {
+      expect(checkpoint(root, "a", { revision: 2, plan: { ...plan, tasks } })).toMatchObject({
+        conflict: true,
+        revision: 2,
+      });
+    }
+    expect(() =>
+      checkpoint(root, "a", { revision: 2, patch: { tasks: [worker, worker] } }),
+    ).toThrow("Duplicate task");
+    expect(checkpoint(root, "a", {})).toMatchObject({ revision: 2, plan: { tasks: [worker] } });
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect("checks direct claims against dependencies and supplied model slots and quota", () =>
+  Effect.gen(function* () {
+    const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    const worker = { ...plan.tasks[0]!, model: "m" };
+    for (const models of [
+      [],
+      [{ id: "m", remaining: 0 }],
+      [{ id: "m", remaining: null, slots: 0 }],
+      [{ id: "other", remaining: 100 }],
+    ]) {
+      expect(
+        checkpoint(root, "a", { revision: 0, plan: { ...plan, tasks: [worker] }, models }),
+      ).toMatchObject({ conflict: true, revision: 0 });
+    }
+    expect(
+      checkpoint(root, "a", {
+        revision: 0,
+        plan: { ...plan, tasks: [{ ...worker, dependsOn: ["missing"] }] },
+      }),
+    ).toMatchObject({ conflict: true });
+    const pending = { ...worker, status: "pending" as const, attempts: 0, dependsOn: ["missing"] };
+    checkpoint(root, "a", { revision: 0, plan: { ...plan, tasks: [pending] } });
+    expect(checkpoint(root, "a", { revision: 1, patch: { tasks: [worker] } })).toMatchObject({
+      conflict: true,
+    });
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect("preserves failed launch counts across recovery and only admits a single retry", () =>
+  Effect.gen(function* () {
+    const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    const first = plan.tasks[0]!;
+    const failed = { ...first, status: "failed" as const };
+    const patch = (revision: number, worker: typeof first | typeof failed) =>
+      checkpoint(root, "a", { revision, patch: { tasks: [worker] } });
+    checkpoint(root, "a", { revision: 0, plan });
+    expect(patch(1, { ...failed, attempts: 0 })).toMatchObject({ conflict: true });
+    expect(patch(1, failed)).toMatchObject({ revision: 2 });
+    expect(patch(2, first)).toMatchObject({ conflict: true });
+    expect(patch(2, { ...first, attempts: 2 })).toMatchObject({ revision: 3 });
+    expect(patch(3, { ...failed, attempts: 2 })).toMatchObject({ revision: 4 });
+    expect(patch(4, { ...first, attempts: 3 })).toMatchObject({ conflict: true });
+    expect(patch(4, failed)).toMatchObject({ conflict: true });
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect("rejects a readable snapshot filed under the wrong thread", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.makeTempDirectoryScoped();
+    checkpoint(root, "a", { revision: 0, plan });
+    const folder = root + "/orchestration";
+    const [name] = yield* fs.readDirectory(folder);
+    yield* fs.writeFileString(
+      folder + "/" + name,
+      JSON.stringify({ thread: "b", revision: 1, plan }),
+    );
+    expect(() => checkpoint(root, "a", {})).toThrow();
+    expect(coordination(root, "a", "continue", false)).toContain("unreadable");
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect("requires a returning parent to reconcile a reclaimed path before updating", () =>
+  Effect.gen(function* () {
+    const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    checkpoint(root, "a", { revision: 0, plan });
+    checkpoint(root, "b", { revision: 0, plan }, "default", new Map([["a", 1]]));
+    expect(checkpoint(root, "a", { revision: 1, patch: { next: "resume" } })).toMatchObject({
+      conflict: true,
+    });
+    expect(
+      checkpoint(root, "a", {
+        revision: 1,
+        patch: { tasks: [{ ...plan.tasks[0]!, status: "failed" }] },
+      }),
+    ).toMatchObject({ revision: 2 });
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect("does not reuse a failed delegate receipt for another attempt", () =>
+  Effect.gen(function* () {
+    const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    const failed = { ...plan.tasks[0]!, owner: "original", status: "failed" as const };
+    checkpoint(root, "a", { revision: 0, plan: { ...plan, tasks: [failed] } });
+    expect(
+      checkpoint(root, "a", {
+        revision: 1,
+        patch: { tasks: [{ ...failed, status: "running", attempts: 2 }] },
+      }),
+    ).toMatchObject({ conflict: true });
+    expect(
+      checkpoint(root, "a", {
+        revision: 1,
+        patch: { tasks: [{ ...plan.tasks[0]!, attempts: 2 }] },
+      }),
+    ).toMatchObject({ revision: 2 });
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect("prevents reattaching a spent receipt after a separate retry claim", () =>
+  Effect.gen(function* () {
+    const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    const failed = { ...plan.tasks[0]!, owner: "old", status: "failed" as const };
+    checkpoint(root, "a", { revision: 0, plan: { ...plan, tasks: [failed] } });
+    const retry = { ...plan.tasks[0]!, attempts: 2 };
+    checkpoint(root, "a", { revision: 1, patch: { tasks: [retry] } });
+    const attach = (owner: string) =>
+      checkpoint(root, "a", { revision: 2, patch: { tasks: [{ ...retry, owner }] } });
+    expect(attach("old")).toMatchObject({ conflict: true });
+    expect(attach("new")).toMatchObject({ revision: 3 });
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+it.effect("preserves attempt history on plan replacement", () =>
+  Effect.gen(function* () {
+    const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    const failed = { ...plan.tasks[0]!, status: "failed" as const };
+    checkpoint(root, "a", { revision: 0, plan: { ...plan, tasks: [failed] } });
+    expect(checkpoint(root, "a", { revision: 1, plan: { ...plan, tasks: [] } })).toMatchObject({
+      conflict: true,
+    });
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+it.effect(
+  "keeps the coordinator on resume when completion evidence has an invalid dependency",
+  () =>
+    Effect.gen(function* () {
+      const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+      const done = { ...plan.tasks[0]!, status: "completed" as const, evidence: "checked" };
+      checkpoint(root, "a", {
+        revision: 0,
+        plan: { ...plan, tasks: [{ ...done, dependsOn: ["one"] }] },
+      });
+      expect(coordination(root, "a", "continue", false)).toContain("orchestration_plan");
+      checkpoint(root, "a", { revision: 1, patch: { tasks: [done] } });
+      expect(coordination(root, "a", "continue", false)).toBe("");
+    }).pipe(Effect.provide(NodeServices.layer)),
+);

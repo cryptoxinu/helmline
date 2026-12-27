@@ -114,7 +114,7 @@ it("a thread that was put off comes back for what is new, as on Home", () => {
   assert.deepStrictEqual(phasesOf(putOff(before, failed)), [`${ID} failed`]);
   assert.deepStrictEqual(kindsOf(putOff(before, { ...failed, status: "completed" })), []);
   // The card would call it "Failed", which it is not.
-  assert.deepStrictEqual(phasesOf([thread({ ...failed, lastErrorClass: "usage_limit" })]), []);
+  assert.deepStrictEqual(phasesOf(thread({ ...failed, lastErrorClass: "usage_limit" })), []);
 });
 
 it("a card with a question stays the same while subagents go on", () => {

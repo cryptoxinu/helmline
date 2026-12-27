@@ -5,6 +5,7 @@ import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "rea
 
 import {
   type ModelSelection,
+  observeResize,
   type PlanTarget,
   usePlanFacts,
   useSetPlan,
@@ -53,9 +54,7 @@ function useIsNarrow(button: RefObject<HTMLButtonElement | null>): boolean {
   useEffect(() => {
     const form = button.current?.closest("form");
     if (!form) return;
-    const observer = new ResizeObserver(() => setNarrow(form.clientWidth < NARROW));
-    observer.observe(form);
-    return () => observer.disconnect();
+    return observeResize(form, () => setNarrow(form.clientWidth < NARROW));
   }, [button]);
   return isNarrow;
 }

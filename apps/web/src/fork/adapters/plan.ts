@@ -22,6 +22,7 @@ import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { useQuietThreadProjection, useQuietThreadShell } from "../../state/entities";
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
+export { observeResize } from "../../lib/observeResize";
 import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";

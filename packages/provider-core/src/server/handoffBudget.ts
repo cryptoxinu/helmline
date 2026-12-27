@@ -12,13 +12,8 @@ import {
 import type { ThreadTokenUsageSnapshot } from "@t3tools/contracts/providerRuntime";
 
 import * as Config from "effect/Config";
-import {
-  changedFiles,
-  childSummary,
-  handoffOrder,
-  isLiveDelegate,
-} from "../fork/handoff/adapters/order.ts";
-export { shortChild } from "../fork/handoff/adapters/order.ts";
+import { changedFiles, childSummary, handoffOrder } from "../fork/handoff/adapters/order.ts";
+export { shortChild, taskLabel } from "../fork/handoff/adapters/order.ts";
 
 export const DEFAULT_HANDOFF_TOKEN_CAP = 16_000;
 const HANDOFF_BYTE_CAP = 64_000;
@@ -205,7 +200,6 @@ export function historicalMessage(
       text = `File change: ${item.changes?.length ? item.changes.map((change) => change.path).join(", ") : item.fileName}`;
       break;
     case "subagent":
-      if (isLiveDelegate(item)) return null;
       text = childSummary(item);
       break;
     case "proposed_plan":

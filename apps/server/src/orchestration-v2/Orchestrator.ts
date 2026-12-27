@@ -9738,6 +9738,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   .toSorted((a, b) => (written.get(b.id) ?? -1) - (written.get(a.id) ?? -1));
               }),
             );
+    if (sourcePlanProjection?.runs.some((run) => isActiveRun(run) || run.status === "queued")) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause:
+          "This plan may still change: a message to its thread is at work or waits. Build when it is done.",
+      });
+    }
     if (sourcePlan !== null && openPlans[0]?.id !== sourcePlan.id) {
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,

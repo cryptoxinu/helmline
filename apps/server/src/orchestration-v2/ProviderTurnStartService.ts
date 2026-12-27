@@ -2305,10 +2305,12 @@ export const layer: Layer.Layer<
             !deliveredAttemptIds.has(source.activeAttemptId),
         );
         const missedRunIds = new Set(missedRuns.map((source) => source.id));
+        // What the history leaves out: delivered items, and the tasks that the note names.
+        const leftOut = new Set(deliveredItemIds);
         return {
           sameNativeThread,
           handoffUsage,
-          deliveredItemIds,
+          deliveredItemIds: leftOut,
           isCovered,
           acceptedAttempts,
           missedRuns,
@@ -2335,8 +2337,10 @@ export const layer: Layer.Layer<
                 room,
               }),
             ),
-            Effect.map(({ note, room }) => {
+            Effect.map(({ note, room, named }) => {
               openWorkNote = note;
+              leftOut.clear();
+              for (const id of [...deliveredItemIds, ...named]) leftOut.add(id);
               return room;
             }),
           ),
@@ -3501,12 +3505,7 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const context = [
-            delivery.context,
-            sideChatContext,
-            compact ? "" : openWorkNote,
-            turnContext,
-          ]
+          const context = [delivery.context, sideChatContext, openWorkNote, turnContext]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;

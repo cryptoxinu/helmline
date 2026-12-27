@@ -2,6 +2,7 @@ import { anchored } from "./identity-edits.mjs";
 
 const root = "apps/server/src/";
 const tools = root + "mcp/toolkits/orchestrator/";
+const integration = root + "mcp/OrchestratorMcpToolkit.integration.test.ts";
 const service = root + "mcp/OrchestratorMcpService.ts";
 const start = root + "orchestration-v2/ProviderTurnStartService.ts";
 const adapter = "../../../fork/orchestration/adapters/tool.ts";
@@ -47,6 +48,33 @@ export const edits = [
           // ThreadManagementService.dispatch is the chokepoint for this command`,
   ),
   anchored(
+    "plan-claim-fixture",
+    integration,
+    'import * as ServerConfig from "../config.ts";',
+    `import * as ServerConfig from "../config.ts";
+    import {checkpoint as reservePlan} from "../fork/orchestration/adapters/journal.ts";`,
+  ),
+  anchored(
+    "plan-claim-use",
+    integration,
+    'clientRequestId: "delegate-codex-replay-1",',
+    "clientRequestId: launch.clientRequestId,",
+  ),
+  anchored(
+    "plan-claim-replay",
+    integration,
+    "        expect(delegatedStart.childRunId).not.toBeNull();",
+    `        expect(delegatedStart.childRunId).not.toBeNull();
+        const paused = yield* invoke("orchestration_plan",{revision:2,patch:{paused:true}});
+        expect(paused.isError).not.toBe(true);
+        const repeated = yield* invoke("delegate_task", {
+          task: delegatedPrompt, target: launch.target, clientRequestId: launch.clientRequestId,
+        }, {...invocation,requestNamespace:"after-handoff"});
+        const replayed = yield* decodeDelegateTaskResult(repeated.structuredContent).pipe(Effect.orDie);
+        expect(replayed.taskId).toBe(delegatedStart.taskId);
+        expect(replayed.childThreadId).toBe(delegatedStart.childThreadId);`,
+  ),
+  anchored(
     "plan-roundtrip",
     root + "mcp/OrchestratorMcpToolkit.integration.test.ts",
     '        const delegatedCall = yield* invoke("delegate_task", {',
@@ -62,6 +90,13 @@ export const edits = [
           task: delegatedPrompt, clientRequestId: "coord:missing",
         });
         expect(invalid.isError).toBe(true);
+        // Seed an already reserved claim so this replay does not depend on the test host's load.
+        const reserved = reservePlan((yield* ServerConfig.ServerConfig).stateDir,parentThreadId,{
+          revision:1,patch:{paused:false,tasks:[{id:"test",title:"Inspect",status:"running",
+          attempts:1, model:codexInstanceId+"/"+codexModel}]}
+        },projectId);
+        const launch = reserved.launches?.[0];
+        if (!launch) throw new Error("Missing delegation key");
         const delegatedCall = yield* invoke("delegate_task", {`,
   ),
   anchored(

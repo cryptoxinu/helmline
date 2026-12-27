@@ -238,7 +238,7 @@ index 4f3fa36424483d9e9773cc47e5fec217c0e26c4f..de7574f0060a51018792b1688dde7569
                    (cause) => !Cause.hasInterruptsOnly(cause),
                    (cause) =>
 diff --git a/apps/server/stories/SteeringAndStop.story.ts b/apps/server/stories/SteeringAndStop.story.ts
-index 4b10d3b98c6c9199417e2af0513ceaafd400c9f3..d4af5dc2b13b7fdc62d1d647f30932403696c541 100644
+index 7ee6980b1cf32067197891c364b99f69f460f9ad..b9021c68b084d03a2786eb8eea879615029a1941 100644
 --- a/apps/server/stories/SteeringAndStop.story.ts
 +++ b/apps/server/stories/SteeringAndStop.story.ts
 @@ -572,6 +572,40 @@ describe("Spec: Thread Stop & Held Queues", () => {

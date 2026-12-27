@@ -1,19 +1,86 @@
+diff --git a/apps/server/src/orchestration-v2/EventSink.ts b/apps/server/src/orchestration-v2/EventSink.ts
+index 35129d0de3378aaf2e670b930ab777c3a768908c..0813e170b9543f0f76795c62a2be7fc29dcb0d8c 100644
+--- a/apps/server/src/orchestration-v2/EventSink.ts
++++ b/apps/server/src/orchestration-v2/EventSink.ts
+@@ -1,6 +1,7 @@
+ import {
+   CommandId,
+   ProviderThreadId,
++  type ProviderTurnId,
+   RunAttemptId,
+   RunId,
+   RuntimeRequestId,
+@@ -180,6 +181,8 @@ export interface EventSinkV2Shape {
+     readonly loadedFromBackgroundTasks?: OrchestrationV2ProviderThread["pendingBackgroundTasks"];
+     /** Like writeWithEffects' keepStoredContextUsage. */
+     readonly keepStoredContextUsage?: boolean;
++    /** Also refuse unless each of these turns is still stored as cancelled or interrupted. */
++    readonly whileProviderTurnsStopped?: ReadonlyArray<ProviderTurnId>;
+   }) => Effect.Effect<
+     {
+       readonly committed: boolean;
+@@ -1058,6 +1061,22 @@ const layerBase: Layer.Layer<
+               }
+             }
+ 
++            if (input.whileProviderTurnsStopped !== undefined) {
++              const reported = yield* sql`
++                SELECT 1
++                FROM orchestration_v2_projection_provider_turns
++                WHERE provider_turn_id IN ${sql.in(input.whileProviderTurnsStopped)}
++                  AND status NOT IN ('cancelled', 'interrupted')
++                LIMIT 1
++              `;
++              if (reported.length > 0) {
++                return {
++                  committed: false as const,
++                  storedEvents: [] as ReadonlyArray<OrchestrationV2StoredEvent>,
++                };
++              }
++            }
++
+             const events =
+               input.expectedStatus === "starting"
+                 ? yield* Effect.forEach(input.events, (event) =>
 diff --git a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
-index bb9cddc3df5cdc281c9db682148e62cef71e9fd0..d1c97e1a340be05c3f17b37b2df2365462217843 100644
+index bb9cddc3df5cdc281c9db682148e62cef71e9fd0..e6333304e31e85aa7b33136c93d319c9cc21ee24 100644
 --- a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
 +++ b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
-@@ -258,8 +258,8 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
+@@ -258,8 +258,9 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
    return undefined;
  });
  
 -const CUT_TURN_SETTLED = "cut-turn-settled";
 -const RETRY_ADMISSION = "retry-admission";
 +const CUT_TURN_SETTLED = "cut-turn-settled" as const;
++const EARLIER_TURN_ENDED = "earlier-turn-ended" as const;
 +const RETRY_ADMISSION = "retry-admission" as const;
  
  /**
   * The latest cancelled or interrupted turn when no adapter said whether it kept the request. Later
-@@ -3888,20 +3888,16 @@ export const layer: Layer.Layer<
+@@ -1840,6 +1841,7 @@ export const layer: Layer.Layer<
+           runId: run.id,
+           activeAttemptId: attempt.id,
+           expectedStatus: "starting",
++          whileProviderTurnsStopped: droppedCutTurns.map((dropped) => dropped.turn.id),
+           events: [
+             ...(yield* Effect.forEach(droppedCutTurns, (dropped) =>
+               Effect.map(allocateEventId(), (id) => ({
+@@ -1879,9 +1881,12 @@ export const layer: Layer.Layer<
+             )),
+           ],
+         });
+-        if (!settled.committed) return;
++        if (!settled.committed && !(yield* isCurrentAttemptInStatus("starting"))) return;
+         // The restarted start captures the same baseline; never let the two write at once.
+         yield* baseline;
++        // Refused for a current run: the provider reported how a turn ended during the check, so
++        // read the stored outcome.
++        if (!settled.committed) return EARLIER_TURN_ENDED;
+         return CUT_TURN_SETTLED;
+       }
+       const preparedCompaction =
+@@ -3888,20 +3893,16 @@ export const layer: Layer.Layer<
                  : undefined;
              const cwd = thread.worktreePath ?? project?.workspaceRoot;
              const shared = project ? yield* sharedCheckoutRoots(project, policyPaths) : undefined;
@@ -35,7 +102,7 @@ index bb9cddc3df5cdc281c9db682148e62cef71e9fd0..d1c97e1a340be05c3f17b37b2df23654
 +            // stopped turn or uses up a prepared compaction, so the thread's turns bound it.
 +            const startSettled = Effect.gen(function* () {
 +              let started = yield* startAttempt;
-+              while (started === CUT_TURN_SETTLED) {
++              while (started === CUT_TURN_SETTLED || started === EARLIER_TURN_ENDED) {
 +                started = yield* startAttempt;
 +              }
 +              return started;
@@ -44,10 +111,10 @@ index bb9cddc3df5cdc281c9db682148e62cef71e9fd0..d1c97e1a340be05c3f17b37b2df23654
              const resolvedCwd = path.resolve(cwd);
              return yield* withTurnStartReservation(
 diff --git a/apps/server/stories/SteeringAndStop.story.ts b/apps/server/stories/SteeringAndStop.story.ts
-index 987f7ee5d11c1ae649773052e2d30a429753f75c..4b10d3b98c6c9199417e2af0513ceaafd400c9f3 100644
+index 987f7ee5d11c1ae649773052e2d30a429753f75c..7ee6980b1cf32067197891c364b99f69f460f9ad 100644
 --- a/apps/server/stories/SteeringAndStop.story.ts
 +++ b/apps/server/stories/SteeringAndStop.story.ts
-@@ -1078,4 +1078,43 @@ describe("Regressions: Steering & Stop Safety", () => {
+@@ -1078,4 +1078,73 @@ describe("Regressions: Steering & Stop Safety", () => {
        );
      },
    );
@@ -90,6 +157,36 @@ index 987f7ee5d11c1ae649773052e2d30a429753f75c..4b10d3b98c6c9199417e2af0513ceaaf
 +      );
 +    },
 +  );
++
++  it.effect(
++    "[#66535] a completion reported while a stopped turn's history is checked is kept",
++    () => {
++      const thread = Thread.ref("stopped-history-check");
++      const completed = Story.projection(thread, ({ providerTurns }) => {
++        assert.equal(providerTurns[0]?.status, "completed");
++        assert.isUndefined(providerTurns[0]?.promptDropped);
++      });
++      return Story.make({
++        name: "stopped-history-check",
++        providers: { codex: { scriptNativeTurnKept: true } },
++      })(
++        Story.runningTurn(thread, "first"),
++        Story.when(Thread.stop(thread)),
++        Story.call(Provider.interruptTurn, { threadId: thread }),
++        Story.succeed(Provider.interruptTurn),
++        Story.advance("3 seconds"),
++        Story.runs(thread, ["interrupted"]),
++        Story.when(Thread.send(thread, "second")),
++        Story.call(Provider.nativeTurnKept, { threadId: thread }),
++        Story.emit(Provider.turnCompleted(thread)),
++        completed,
++        Story.succeed(Provider.nativeTurnKept, false),
++        completed,
++        Story.turnStarts(thread, /second/),
++        Story.emit(Provider.turnCompleted(thread)),
++      );
++    },
++  );
  });
 diff --git a/apps/server/testkit/story/Calls.ts b/apps/server/testkit/story/Calls.ts
 index f8626f0e4c3e4430d1648518beb8283f264b5ddd..7da3bfc89391bc6af7f06466f7e18d5203ee617b 100644
@@ -103,6 +200,61 @@ index f8626f0e4c3e4430d1648518beb8283f264b5ddd..7da3bfc89391bc6af7f06466f7e18d52
      resumeTurn: [],
      startTurn: [],
      compactThread: [],
+diff --git a/apps/server/testkit/story/ProviderEvents.ts b/apps/server/testkit/story/ProviderEvents.ts
+index cff202c12e9fac307382f757c4601b9b9fbd8289..835cbfbca2cbd6011d234eb76b17184f543bf1e7 100644
+--- a/apps/server/testkit/story/ProviderEvents.ts
++++ b/apps/server/testkit/story/ProviderEvents.ts
+@@ -272,23 +272,33 @@ export const ProviderEvents = {
+       readonly childTurnsContinue?: true;
+     } = {},
+   ) =>
+-    builder(threadId, "turn completed", (turn) =>
+-      Effect.succeed({
+-        events: [
+-          {
+-            type: "turn.terminal",
+-            driver: turn.driver,
+-            providerThreadId: turn.providerThreadId,
+-            providerTurnId: turn.providerTurnId,
+-            runOrdinal: turn.runOrdinal,
+-            status: "completed",
+-            failure: null,
+-            threadDisposition: "reusable",
+-            ...(options.childTurnsContinue === true ? { childTurnsContinue: true } : {}),
+-            ...retained(options.retainRequests),
+-          },
+-        ],
+-        ingested: runIs(turn, "completed"),
++    builder(
++      threadId,
++      "turn completed",
++      Effect.fn("Story.Provider.turnCompleted")(function* (turn, ctx) {
++        const { runs } = yield* projectionOf(ctx.orchestrator, turn.threadId);
++        const run = runs.find((candidate) => candidate.id === turn.runId);
++        return {
++          events: [
++            {
++              type: "turn.terminal",
++              driver: turn.driver,
++              providerThreadId: turn.providerThreadId,
++              providerTurnId: turn.providerTurnId,
++              runOrdinal: turn.runOrdinal,
++              status: "completed",
++              failure: null,
++              threadDisposition: "reusable",
++              ...(options.childTurnsContinue === true ? { childTurnsContinue: true } : {}),
++              ...retained(options.retainRequests),
++            },
++          ],
++          // A run a Stop already ended emits no run update.
++          ingested:
++            run?.status === "interrupted"
++              ? providerTurnIs(turn, "completed")
++              : runIs(turn, "completed"),
++        };
+       }),
+     ),
+ 
 diff --git a/apps/server/testkit/story/ProviderOps.ts b/apps/server/testkit/story/ProviderOps.ts
 index 5b83793c14437de6c2018cca24c26879aa93e998..7967ac3f6e0fac52f4ae2216be0441417d69b3da 100644
 --- a/apps/server/testkit/story/ProviderOps.ts

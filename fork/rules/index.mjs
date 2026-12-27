@@ -5,6 +5,7 @@ import { edits as handoffEdits } from "./handoff.mjs";
 import { edits as openWorkEdits } from "./openWork.mjs";
 import { edits as restartEdits } from "./restart.mjs";
 import * as artwork from "./artwork.mjs";
+import { edits as childrenEdits } from "./children.mjs";
 import { edits as crewEdits } from "./crew.mjs";
 import { edits as defaultEdits } from "./defaults.mjs";
 import * as egress from "./egress.mjs";
@@ -35,6 +36,7 @@ export default function rules(values) {
       ...internetEdits,
       ...defaultEdits,
       ...crewEdits,
+      ...childrenEdits,
       ...accountEdits,
       ...handoffEdits,
       ...openWorkEdits,

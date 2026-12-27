@@ -7,9 +7,6 @@ export const CREW = `### Crew
 
 Only when the user asks for a crew, or to plan, build and audit. Show a short plan with \\\`send_to_user\\\` and go on. Build it yourself and run the checks. Then one \\\`delegate_task\\\`, role review, to the strongest ready model of another company (else another of yours, and say so), unless the user names one. Give it the user's words, the plan, the commit or patch and what the checks printed, never your reasoning. Ask for numbered findings and GO or NO-GO. Check each finding, fix the real ones, each with a test that failed before, and audit again with the earlier findings, three audits at most. Report who audited, the last verdict and what is still open.`;
 
-const CODEX = "apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts";
-const CODEX_IMPORT =
-  'import { getModelSelectionStringOptionValue, modelSelectionsEqual } from "@t3tools/shared/model";\n';
 export const DURABLE = `Subagents: \\\`delegate_task\\\` with a short \\\`title\\\`, also for your own provider and model. The user sees its task, progress and result, and it outlives a model switch. It starts without your history: put the goal, files, limits and expected report in \\\`task\\\`. Start independent ones together. \\\`spawn_agent\\\` only for a quick read-only lookup you wait for, or when the user names it. Separate checkout: \\\`isolation:"worktree"\\\`.`;
 
 export const edits = [
@@ -47,18 +44,6 @@ export const edits = [
     "apps/server/src/provider/CodexDeveloperInstructions.ts",
     "        themeRouting: true,",
     "        themeRouting: true,\n        durableChildren: true,",
-  ),
-  anchored(
-    "codex-child-title-import",
-    CODEX,
-    CODEX_IMPORT,
-    `${CODEX_IMPORT}import { childTitle } from "../../fork/children/title.ts";\n`,
-  ),
-  anchored(
-    "codex-child-title",
-    CODEX,
-    "title: input.item.agentPath,",
-    "title: childTitle(input.item.agentPath),",
   ),
   // Agents sleep and look again although Claude Code wakes them. Each look reads the whole conversation once more.
   anchored(

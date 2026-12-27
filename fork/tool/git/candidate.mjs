@@ -1,8 +1,10 @@
 // `capture`, `rebase`, `sync` and `rederive`. None of them moves `main`.
 import { DirTree } from "../transform/tree.mjs";
-import { buildBase, inputDigest, tagBase } from "./base.mjs";
+import { buildBase, inputDigest, tagBase, withTransformed } from "./base.mjs";
+import { storeDirectory } from "./files.mjs";
 import { captureAll, checkPatches, compareWithBase, PATCH_DIR, refresh } from "./patches.mjs";
 import { baseRef, formatPin, isStableTag, PIN_FILE, readPin } from "./pin.mjs";
+import { arrivedIn, takenIn } from "./take.mjs";
 import { classifierOf, resolveBase } from "./verify.mjs";
 
 const MAIN = "refs/heads/main";
@@ -167,6 +169,36 @@ export async function rebase(git, { upstream, replace }) {
   const { tag, commit } = pin;
   const name = `rules-${inputDigest(entries, commit).slice(0, 8)}`;
   return makeCandidate(git, { upstream, tag, commit, source, parent, name, replace });
+}
+
+/**
+ * Tries our rules and patches on any upstream commit, and keeps nothing.
+ * @returns `{ stops, arrived }`: a line for each place that does not fit, and the patches in `fork/taken` to delete
+ */
+export async function fit(git, { upstream, commit }) {
+  const sourceTree = git.snapshot({ staged: false });
+  const source = git.entries(sourceTree);
+  const oldPin = readPin(git, source);
+  if (!oldPin) throw new Error("there is no base yet; run ./fk sync first");
+  const classify = classifierOf(git, source);
+  return withTransformed({ git, upstream, commit, entries: source }, (root, report) => {
+    const stops = report.failures.map(
+      (f) => `[${f.rule}] ${f.file ? `${f.file}: ` : ""}${f.reason}`,
+    );
+    const newBase = git.entries(git.writeTree(storeDirectory(git, root)));
+    try {
+      refreshEdits(git, { source, sourceTree, oldPin, newBase, classify });
+    } catch (error) {
+      stops.push(
+        ...error.message
+          .split("\n")
+          .slice(1)
+          .map((line) => line.trim()),
+      );
+    }
+    const arrived = [...arrivedIn(upstream, commit, takenIn(source))];
+    return { stops, arrived };
+  });
 }
 
 /** Builds a commit's base again from upstream with the rules of `rules`; returns both ids. */

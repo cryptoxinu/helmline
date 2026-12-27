@@ -1,0 +1,284 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
+index 7c32c3ab2930401eced86b6b0dc937a685b79161..6361104a54be760efe8ac2f0c11b6313305acdee 100644
+--- a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
+@@ -7315,6 +7315,39 @@ describe("CodexAdapter subagents, rollback, fork & unconfirmed Stop", () => {
+         assert.equal((yield* turn.awaitTerminal()).status, "interrupted");
+       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+   );
++
++  it.effect("asks again when Codex is too busy to take a Stop", () =>
++    Effect.gen(function* () {
++      let interrupts = 0;
++      const { harness, thread } = yield* openCodexHarness({
++        scenario: "overloaded-stop",
++        client: {
++          onTurnStart: () => Effect.void,
++          onRequest: (method, params, ctrl, fallback) => {
++            if (method !== "turn/interrupt") return fallback();
++            interrupts += 1;
++            if (interrupts === 1) {
++              return Effect.fail(codexRpcError(method, -32001, "Server overloaded; retry later."));
++            }
++            const { threadId, turnId } = params as CodexSchema.V2TurnInterruptParams;
++            return ctrl
++              .schedule(ctrl.completeTurn({ threadId, turnId, status: "interrupted" }))
++              .pipe(Effect.as({}));
++          },
++        },
++      });
++      const turn = yield* thread.startTurn("work");
++      yield* turn.awaitStarted();
++      const stopping = yield* turn.interrupt().pipe(Effect.forkScoped);
++      yield* TestClock.adjust("999 millis");
++      assert.equal(interrupts, 1);
++      assert.isEmpty(harness.terminals());
++      yield* TestClock.adjust("1 millis");
++      yield* Fiber.join(stopping);
++      assert.equal(interrupts, 2);
++      assert.equal((yield* turn.awaitTerminal()).status, "interrupted");
++    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
++  );
+ });
+ 
+ describe("CodexAdapter native goals", () => {
+diff --git a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
+index 7c548950c2faf3fa1600a2e1f380c00f6700ce8f..f9d2c98ee3abdd8c5f07ffe20799c40610160410 100644
+--- a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
+@@ -139,6 +139,7 @@ import * as Path from "effect/Path";
+ import * as Queue from "effect/Queue";
+ import * as Random from "effect/Random";
+ import * as Ref from "effect/Ref";
++import * as Schedule from "effect/Schedule";
+ import * as Schema from "effect/Schema";
+ import * as Scope from "effect/Scope";
+ import * as Semaphore from "effect/Semaphore";
+@@ -478,6 +479,11 @@ function isCodexThreadNotFoundError(error: unknown): boolean {
+   );
+ }
+ 
++// Codex refuses a request this way before reading it, so whatever it asked for did not happen.
++function isCodexOverloadedError(error: unknown): boolean {
++  return isCodexAppServerRequestError(error) && error.code === -32001;
++}
++
+ function codexTimestamp(seconds: number | null | undefined): DateTime.Utc {
+   return seconds === null || seconds === undefined
+     ? DateTime.nowUnsafe()
+@@ -3002,6 +3008,16 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+           >(),
+         );
+         const turnWaiters = yield* Ref.make(new Map<string, Deferred.Deferred<void, never>>());
++        // Outlasts the caller's timeout, which keeps the turn open. A failure would end it here while
++        // Codex still runs it.
++        const requestTurnInterrupt = (params: CodexSchema.V2TurnInterruptParams) =>
++          client.request("turn/interrupt", params).pipe(
++            Effect.retry({
++              while: isCodexOverloadedError,
++              schedule: Schedule.spaced("1 second"),
++              times: 30,
++            }),
++          );
+         const subagentThreads = yield* Ref.make(new Map<string, CodexSubagentThreadContext>());
+         const subagentSelections = new Map<string, Omit<ModelSelection, "instanceId">>();
+         // A reroute names one turn; until new settings arrive, the thread's model is unknown.
+@@ -4285,32 +4301,27 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+             while (ancestor !== undefined) {
+               if (terminalizedNativeTurns.has(ancestor.nativeTurnId)) {
+                 // Fork requests off the notification reader so it can read their responses.
+-                yield* client
+-                  .request("turn/interrupt", {
+-                    threadId: nativeThreadId,
+-                    turnId: nativeTurnId,
+-                  })
+-                  .pipe(
+-                    Effect.catch((cause) =>
+-                      Effect.logWarning("orchestration-v2.codex-late-subagent-interrupt-failed", {
++                yield* requestTurnInterrupt({
++                  threadId: nativeThreadId,
++                  turnId: nativeTurnId,
++                }).pipe(
++                  Effect.catch((cause) =>
++                    Effect.logWarning("orchestration-v2.codex-late-subagent-interrupt-failed", {
++                      nativeThreadId,
++                      nativeTurnId,
++                      cause,
++                    }),
++                  ),
++                  Effect.timeoutOrElse({
++                    duration: "10 seconds",
++                    orElse: () =>
++                      Effect.logWarning("orchestration-v2.codex-late-subagent-interrupt-timeout", {
+                         nativeThreadId,
+                         nativeTurnId,
+-                        cause,
+                       }),
+-                    ),
+-                    Effect.timeoutOrElse({
+-                      duration: "10 seconds",
+-                      orElse: () =>
+-                        Effect.logWarning(
+-                          "orchestration-v2.codex-late-subagent-interrupt-timeout",
+-                          {
+-                            nativeThreadId,
+-                            nativeTurnId,
+-                          },
+-                        ),
+-                    }),
+-                    Effect.forkIn(scope),
+-                  );
++                  }),
++                  Effect.forkIn(scope),
++                );
+                 return true;
+               }
+               ancestor = ancestor.subagent?.parentContext;
+@@ -6716,7 +6727,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+                         )
+               ).pipe(
+                 Effect.andThen(
+-                  client.request("turn/interrupt", {
++                  requestTurnInterrupt({
+                     threadId: payload.threadId,
+                     turnId: payload.turn.id,
+                   }),
+@@ -8501,18 +8512,16 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+           nativeThreadId: string,
+           nativeTurnId: string,
+         ) {
+-          yield* client
+-            .request("turn/interrupt", { threadId: nativeThreadId, turnId: nativeTurnId })
+-            .pipe(
+-              Effect.timeout("10 seconds"),
+-              Effect.catch((cause) =>
+-                Effect.logWarning("orchestration-v2.codex-stalled-retry-interrupt-failed", {
+-                  nativeThreadId,
+-                  nativeTurnId,
+-                  cause,
+-                }),
+-              ),
+-            );
++          yield* requestTurnInterrupt({ threadId: nativeThreadId, turnId: nativeTurnId }).pipe(
++            Effect.timeout("10 seconds"),
++            Effect.catch((cause) =>
++              Effect.logWarning("orchestration-v2.codex-stalled-retry-interrupt-failed", {
++                nativeThreadId,
++                nativeTurnId,
++                cause,
++              }),
++            ),
++          );
+         });
+ 
+         const finalizeCodexTurn = (input: {
+@@ -10915,7 +10924,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+                       newlyDiscovered,
+                       (context) =>
+                         Effect.flatMap(getNativeThreadId(context.providerThread), (threadId) =>
+-                          client.request("turn/interrupt", {
++                          requestTurnInterrupt({
+                             threadId,
+                             turnId: context.nativeTurnId,
+                           }),
+@@ -10974,7 +10983,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+                   activeLineage,
+                   (context) =>
+                     Effect.flatMap(getNativeThreadId(context.providerThread), (threadId) =>
+-                      client.request("turn/interrupt", {
++                      requestTurnInterrupt({
+                         threadId,
+                         turnId: context.nativeTurnId,
+                       }),
+@@ -11162,7 +11171,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+                       if ((yield* Ref.get(activeTurns)).get(context.nativeTurnId) !== context) {
+                         return;
+                       }
+-                      const request = client.request("turn/interrupt", {
++                      const request = requestTurnInterrupt({
+                         threadId: yield* getNativeThreadId(context.providerThread),
+                         turnId: context.nativeTurnId,
+                       });
+@@ -11592,7 +11601,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+                       Effect.flatMap(
+                         getNativeThreadId(context.providerThread),
+                         (subagentThreadId) =>
+-                          client.request("turn/interrupt", {
++                          requestTurnInterrupt({
+                             threadId: subagentThreadId,
+                             turnId: context.nativeTurnId,
+                           }),
+diff --git a/apps/server/src/orchestration-v2/RunExecutionService.ts b/apps/server/src/orchestration-v2/RunExecutionService.ts
+index 4f3fa36424483d9e9773cc47e5fec217c0e26c4f..de7574f0060a51018792b1688dde75694016892d 100644
+--- a/apps/server/src/orchestration-v2/RunExecutionService.ts
++++ b/apps/server/src/orchestration-v2/RunExecutionService.ts
+@@ -2376,14 +2376,16 @@ export const layer: Layer.Layer<
+               const closeSession =
+                 input.session.closeSessionOnStop === true &&
+                 (yield* input.loadRunInterruptReason?.() ?? Effect.undefined) !== undefined;
+-              yield* Ref.get(latestProviderThread).pipe(
+-                Effect.flatMap((providerThread) =>
+-                  input.session.interruptTurn({
+-                    providerThread,
+-                    providerTurnId: startedRootTurn.id,
+-                    ...(closeSession ? { requestRuntimeRestart: true } : {}),
+-                  }),
+-                ),
++              yield* Effect.gen(function* () {
++                if ((yield* Ref.get(terminalEvent)) !== null) return;
++                yield* input.session.interruptTurn({
++                  providerThread: yield* Ref.get(latestProviderThread),
++                  providerTurnId: startedRootTurn.id,
++                  ...(closeSession ? { requestRuntimeRestart: true } : {}),
++                });
++              }).pipe(
++                // The run is already settled, so another Stop cannot reach this turn.
++                Effect.retry({ times: 2, schedule: Schedule.spaced("15 seconds") }),
+                 Effect.catchCauseIf(
+                   (cause) => !Cause.hasInterruptsOnly(cause),
+                   (cause) =>
+diff --git a/apps/server/stories/SteeringAndStop.story.ts b/apps/server/stories/SteeringAndStop.story.ts
+index 4b10d3b98c6c9199417e2af0513ceaafd400c9f3..d4af5dc2b13b7fdc62d1d647f30932403696c541 100644
+--- a/apps/server/stories/SteeringAndStop.story.ts
++++ b/apps/server/stories/SteeringAndStop.story.ts
+@@ -572,6 +572,40 @@ describe("Spec: Thread Stop & Held Queues", () => {
+     );
+   });
+ 
++  it.effect("keeps interrupting a turn that starts after Stop until it ends", () => {
++    const t1 = Thread.ref("stop-late-turn-refused");
++    const refused = Story.fail(
++      Provider.interruptTurn,
++      (call) =>
++        new ProviderAdapter.ProviderAdapterInterruptError({
++          driver: call.driver,
++          providerThreadId: call.providerThreadId,
++          providerTurnId: call.providerTurnId,
++          cause: "Provider is busy.",
++        }),
++    );
++    return story(
++      Story.when(Thread.create(t1)),
++      Story.when(Thread.send(t1, "work")),
++      Story.call(Provider.startTurn, { threadId: t1, text: "work" }),
++      Story.succeed(Provider.startTurn),
++      Story.when(Thread.stop(t1)),
++      Story.runs(t1, ["interrupted"]),
++
++      Story.emit(Provider.noWait(Provider.turnRunning(t1))),
++      Story.call(Provider.interruptTurn, { threadId: t1 }),
++      refused,
++      Story.advance("15 seconds"),
++      Story.call(Provider.interruptTurn, { threadId: t1 }),
++      refused,
++
++      // A turn that ends by itself is not asked again; an extra call fails the story.
++      Story.emit(Provider.noWait(Provider.turnCompleted(t1))),
++      Story.advance("15 seconds"),
++      Story.runs(t1, ["interrupted"]),
++    );
++  });
++
+   it.effect(
+     "leaves the run running and flags Stop when the provider times out on interrupt",
+     () => {

@@ -56,7 +56,7 @@ The app starts the agents' own programs with the setup they already have. It kee
 
 ## 7. Keeping up
 
-Two inputs, never mixed:
+Whether T3's way or ours is better is asked for each feature, by [UPDATES.md](UPDATES.md). Two inputs, never mixed:
 
 | Input                       | What happens                                                             | What we touch           |
 | --------------------------- | ------------------------------------------------------------------------ | ----------------------- |
@@ -66,7 +66,7 @@ Two inputs, never mixed:
 **Budget** (`fork/gates/budget.json`), in two parts:
 
 - **Patches by hand:** at most 20 upstream files and 150 lines. `./fk verify` fails above it.
-- **Edits by rules** (`fork/rules/*.mjs`): each one is a place where a new release can stop the update. `./fk gate` counts them and the upstream files they reach into, prints both for every rule file, and fails when the ones for features pass their ceiling. A rule file counts as a feature unless `budget.json` lists it under names, privacy, removals or backports (upstream's own later fixes, which leave with the release that brings them); those are printed and have no ceiling. Edits to upstream's tests count too. Not counted: replacements of a word over the whole tree, moved, left out and replaced files. The ceiling only goes down; a feature that needs more hooks first takes some out.
+- **Edits by rules** (`fork/rules/*.mjs`): each one is a place where a new release can stop the update. `./fk gate` counts them and the upstream files they reach into, prints both for every rule file, and fails when the ones for features pass their ceiling. A rule file counts as a feature unless `budget.json` lists it under names, privacy or removals; those are printed and have no ceiling. Edits to upstream's tests count too. Not counted: upstream's own later fixes in `fork/taken/`, which leave with the release that brings them, replacements of a word over the whole tree, moved, left out and replaced files. The ceiling only goes down; a feature that needs more hooks first takes some out.
 
 ## 8. Everyday rules
 

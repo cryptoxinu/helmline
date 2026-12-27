@@ -10,6 +10,7 @@ import { applyLiterals, checkMinimums } from "./literals.mjs";
 import { loadClassifier, matchesAny } from "./paths.mjs";
 import { Report } from "./report.mjs";
 import * as structure from "./structure.mjs";
+import { applyTaken } from "./taken.mjs";
 import { DirTree } from "./tree.mjs";
 
 const EMPTY_RULES = {
@@ -77,11 +78,13 @@ function renameAndTranslate(tree, report, rules, replaced) {
  * @param root the tree, changed in place
  * @param forkDir the `fork/` folder with identity and rules
  * @param formatter see format.mjs
+ * @param arrived upstream commits in the tree whose patches in `fork/taken` are no longer needed
  */
-export async function transform({ root, forkDir, formatter }) {
+export async function transform({ root, forkDir, formatter, arrived = new Set() }) {
   const report = new Report();
   const tree = new DirTree(root);
   const rules = await loadRules(forkDir);
+  applyTaken(tree, report, { forkDir, arrived });
   const replace = structure.checkReplaceTargets(tree, report, rules.replace);
   applyEdits(tree, report, rules.edits);
   structure.applyJsonSet(tree, report, rules.jsonSet);

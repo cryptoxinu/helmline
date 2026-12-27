@@ -22,6 +22,7 @@ import * as testing from "./tests/commands.mjs";
 import { loadFormatter, loadLinter, setup } from "./toolchain.mjs";
 import { transform } from "./transform/index.mjs";
 import { loadClassifier } from "./transform/paths.mjs";
+import { updates } from "./updates.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
 const FORK = path.join(REPO, "fork");
@@ -154,6 +155,8 @@ const COMMANDS = {
       return printCandidate(await candidate.rebase(git, { upstream, replace: values.replace }));
     },
   },
+
+  ...updates({ git, repo: REPO, fork: FORK, parse, upstreamFrom }),
 
   rederive: {
     help: "[--commit <rev>] [--rules <rev>] [--upstream <folder>]   build the base again and compare",

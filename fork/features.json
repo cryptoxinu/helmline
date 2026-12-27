@@ -1,0 +1,200 @@
+[
+  {
+    "name": "Going on with another account",
+    "folders": ["autopilot", "accounts", "limits"],
+    "rules": ["accounts"],
+    "does": "A thread whose account ran out goes on with another account of the same company; Claude Auto picks the account; another company only when switched on.",
+    "because": "T3 waits for the refill, so allowance on the other accounts lapses.",
+    "dropWhen": "T3 moves a running thread between accounts by itself.",
+    "watch": [
+      "apps/server/src/orchestration-v2/UsageLimitRecoveryWorker.ts",
+      "apps/server/src/orchestration-v2/usageLimitRecovery.ts",
+      "packages/shared/src/usageLimits.ts"
+    ],
+    "words": "usage limit|limited|allowance|account"
+  },
+  {
+    "name": "Starts that hang",
+    "folders": ["starts"],
+    "rules": ["restart"],
+    "does": "A turn that shows Starting starts, or ends with a reason.",
+    "because": "T3 let a helper wait for days for an account's reset, with nothing on screen.",
+    "dropWhen": "DelegateLaunches has a limit on its wait, and a start without work behind it ends by itself.",
+    "watch": [
+      "apps/server/src/orchestration-v2/DelegateLaunches.ts",
+      "apps/server/src/orchestration-v2/ProviderRuntimeRecoveryService.ts"
+    ],
+    "words": "stuck|in starting|starting or|keeps? the server from"
+  },
+  {
+    "name": "Lost connections",
+    "folders": ["connection"],
+    "rules": ["connection"],
+    "does": "A turn that the network cut off goes on by itself.",
+    "because": "T3 leaves it failed without a Resume button, and tells the parent at once.",
+    "dropWhen": "T3 resumes a turn after a lost connection.",
+    "watch": [
+      "apps/server/src/orchestration-v2/RestartContinuation.ts",
+      "apps/server/src/orchestration-v2/ProviderContinuationService.ts"
+    ],
+    "words": "network|offline|connection lost|reconnect|continu"
+  },
+  {
+    "name": "What the next model receives",
+    "folders": ["handoff", "openWork"],
+    "rules": ["handoff", "openWork"],
+    "does": "A handoff keeps more of the facts that matter, and brings the open task list and the helpers at work.",
+    "because": "T3's digest kept 9 of 50 test facts where ours kept 40, and leaves out open work.",
+    "dropWhen": "T3's own handoff keeps as many facts in the same test, and names open work.",
+    "watch": [
+      "apps/server/src/orchestration-v2/ContextHandoffService.ts",
+      "apps/server/src/orchestration-v2/ContextHandoffDelivery.ts",
+      "apps/server/src/orchestration-v2/ProviderSwitchService.ts",
+      "apps/server/src/orchestration-v2/modelSwitch.ts",
+      "packages/provider-core/src/server/handoffBudget.ts"
+    ],
+    "words": "handoff|hand off|provider switch|switched model"
+  },
+  {
+    "name": "Subagents that agents start themselves",
+    "folders": ["children"],
+    "rules": ["children"],
+    "does": "Claude hears which of its own were stopped by a switch; one Codex child can be stopped alone.",
+    "because": "T3 says the first only after a restart, and cannot do the second.",
+    "dropWhen": "T3 does both.",
+    "watch": [
+      "apps/server/src/orchestration-v2/RestartBackgroundNote.ts",
+      "apps/server/src/orchestration-v2/NativeChildWorkQuery.ts",
+      "packages/provider-core/src/server/subagentProjection.ts"
+    ],
+    "words": "native subagent|subagent|swarm"
+  },
+  {
+    "name": "Waiting messages join the turn",
+    "folders": ["inbox"],
+    "rules": [],
+    "does": "A message that waits although nobody chose Queue joins the running turn between two steps.",
+    "because": "T3 keeps it until the turn ends, which can take a day.",
+    "dropWhen": "T3 steers such messages in by itself, also after five minutes.",
+    "watch": [
+      "apps/server/src/orchestration-v2/NotificationMailbox.ts",
+      "apps/server/src/orchestration-v2/QueuedRunOrder.ts",
+      "apps/server/src/orchestration-v2/ThreadMessageIntake.ts"
+    ],
+    "words": "queue|steer|mailbox"
+  },
+  {
+    "name": "Plan first, build when you say so",
+    "folders": ["plan"],
+    "rules": ["plan"],
+    "does": "One Plan switch per thread on the Mac and the phone, Build with a chosen model, what changed between plans.",
+    "because": "T3 has plan mode without the choice of a builder, the comparison, or progress on the phone.",
+    "dropWhen": "T3's plan mode has a builder choice and shows progress on the phone.",
+    "watch": ["apps/web/src/components/chat/*Plan*", "apps/web/src/proposedPlan.ts"],
+    "words": "\\bplans?\\b"
+  },
+  {
+    "name": "Messages to the phone",
+    "folders": ["push", "notifications"],
+    "rules": [],
+    "does": "The Mac tells the phone through Apple directly when a thread needs you.",
+    "because": "T3 sends this through its own servers, and only with an account there.",
+    "dropWhen": "T3 can notify without its servers.",
+    "watch": ["apps/server/src/relay/**", "apps/mobile/src/features/agent-awareness/**"],
+    "words": "notif|alert|live activit|lock screen"
+  },
+  {
+    "name": "In from the internet",
+    "folders": ["internet"],
+    "rules": ["internet"],
+    "does": "A second way in through Tailscale Funnel, off until switched on, for phones that were paired before.",
+    "because": "T3's way in goes through its own servers and an account there.",
+    "dropWhen": "Nobody has switched it on for a month, or T3 offers it without an account.",
+    "watch": ["packages/tailscale/src/*"],
+    "words": "tailscale|funnel"
+  },
+  {
+    "name": "Copies of the database",
+    "folders": ["backup"],
+    "rules": [],
+    "does": "A copy before each upgrade of the database, and one a day.",
+    "because": "T3 cannot go back after an upgrade.",
+    "dropWhen": "T3 makes a copy before it changes the database.",
+    "watch": ["apps/server/src/persistence/Migrations.ts", "apps/server/src/persistence/Sqlite.ts"],
+    "words": "backup|migration|sqlite"
+  },
+  {
+    "name": "A drive that stops answering",
+    "folders": ["drive"],
+    "rules": [],
+    "does": "Notices a frozen project drive in a minute and tells the phone.",
+    "because": "T3 looks busy for as long as the drive hangs.",
+    "dropWhen": "T3 reports a drive that hangs.",
+    "watch": ["apps/server/src/diagnostics/*"],
+    "words": "drive|volume|hung|stall"
+  },
+  {
+    "name": "The app before its agents",
+    "folders": ["priority"],
+    "rules": [],
+    "does": "The server keeps the priority of an open app on macOS while agents fill the processor.",
+    "because": "T3 does so on Linux only.",
+    "dropWhen": "T3's agentScope covers macOS.",
+    "watch": ["apps/server/src/process/agentScope.ts"],
+    "words": "priority|agent scope"
+  },
+  {
+    "name": "Tools at their first use",
+    "folders": ["tools"],
+    "rules": [],
+    "does": "Codex starts Apple's tools and the browsers only when an agent uses them.",
+    "because": "T3 does so for browsers started by a package runner only; 29 threads took 8.6 GB.",
+    "dropWhen": "T3 starts every server without thread settings at its first use.",
+    "watch": ["packages/provider-core/src/server/McpProviderSessions.ts"],
+    "words": "mcp server|on demand"
+  },
+  {
+    "name": "Phone screens",
+    "folders": ["home", "kit", "phone"],
+    "rules": ["phone"],
+    "does": "Home sorted by what needs you, a tab bar with settings, Steer said in plain words.",
+    "because": "T3's phone app opens on a flat list.",
+    "dropWhen": "T3's list sorts by what needs you.",
+    "watch": ["apps/mobile/src/features/home/*", "apps/mobile/src/features/layout/workspace/*"],
+    "words": "mobile.*(home|tab bar|thread list)"
+  },
+  {
+    "name": "What agents are told",
+    "folders": [],
+    "rules": ["crew"],
+    "does": "The crew: plan, build, audit by another company's model; wait without sleeping.",
+    "because": "T3's instructions name neither.",
+    "dropWhen": "The instructions take more tokens than they save, or T3 describes the same.",
+    "watch": [
+      "packages/provider-core/src/server/orchestrationInstructions.ts",
+      "packages/provider-core/src/server/runtimeInstructions.ts",
+      "apps/server/src/provider/agentContextBudget.json"
+    ],
+    "words": "session instructions|agent instructions"
+  },
+  {
+    "name": "Defaults and small server hooks",
+    "folders": [],
+    "rules": ["server", "defaults"],
+    "does": "What is on from the start, and the calls that the features above need.",
+    "because": "They serve the features above.",
+    "dropWhen": "The feature that a hook serves goes, or T3's default is the same.",
+    "watch": ["packages/contracts/src/settings.ts"],
+    "words": "by default"
+  },
+  {
+    "name": "Ink and paper",
+    "folders": [],
+    "rules": ["accent"],
+    "does": "Our own colours instead of T3's blue.",
+    "because": "The two apps can be told apart side by side.",
+    "dropWhen": "Never; looks only.",
+    "watch": ["packages/shared/src/themePalettes.ts"],
+    "words": "default theme|accent"
+  }
+]

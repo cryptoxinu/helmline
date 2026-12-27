@@ -1,0 +1,205 @@
+diff --git a/apps/server/scripts/acp-mock-agent.ts b/apps/server/scripts/acp-mock-agent.ts
+index 6904dbe9b8fd066e6bbd67383c9c5f84a9b972f8..420d2792e108b416a6803d9245e229ef253fca59 100644
+--- a/apps/server/scripts/acp-mock-agent.ts
++++ b/apps/server/scripts/acp-mock-agent.ts
+@@ -2,6 +2,7 @@
+ // oxlint-disable effecttsgo/node-builtin-import
+ import * as NodeFS from "node:fs";
+ 
++import * as Config from "effect/Config";
+ import * as Effect from "effect/Effect";
+ import * as Schema from "effect/Schema";
+ import * as Deferred from "effect/Deferred";
+@@ -223,6 +224,10 @@ function modelState(): AcpCompat.SessionModelState {
+ }
+ 
+ const program = Effect.gen(function* () {
++  // While the load reply is delayed, send one more replay update this often, like a long history.
++  const loadReplayIntervalMs = yield* Config.Number("T3_ACP_LOAD_REPLAY_INTERVAL_MS").pipe(
++    Config.withDefault(0),
++  );
+   const agent = yield* EffectAcpAgent.AcpAgent;
+   const nativeCancelRequested = yield* Deferred.make<void>();
+   const nativeCancelRelease = yield* Deferred.make<void>();
+@@ -416,7 +421,22 @@ const program = Effect.gen(function* () {
+         },
+       });
+       if (Number.isFinite(loadReplyDelayMs) && loadReplyDelayMs > 0) {
+-        yield* Effect.sleep(`${loadReplyDelayMs} millis`);
++        if (loadReplayIntervalMs > 0) {
++          for (let sent = 0; sent * loadReplayIntervalMs < loadReplyDelayMs; sent++) {
++            yield* Effect.sleep(`${loadReplayIntervalMs} millis`);
++            writeJsonRpcNotification("session/update", {
++              _meta: { isReplay: true },
++              sessionId: requestedSessionId,
++              update: {
++                sessionUpdate: "agent_message_chunk",
++                messageId: `mock-replay-${sent}`,
++                content: { type: "text", text: "replayed history" },
++              },
++            });
++          }
++        } else {
++          yield* Effect.sleep(`${loadReplyDelayMs} millis`);
++        }
+       }
+       sessionsLoading.delete(requestedSessionId);
+       return { configOptions: configOptions() };
+diff --git a/apps/server/src/provider/acp/AcpJsonRpcConnection.test.ts b/apps/server/src/provider/acp/AcpJsonRpcConnection.test.ts
+index 2ac5fdd06284db6e58020c6dc163f4af252e6829..af501d5ea6d7adc2e3adb3047c2247cba31491f7 100644
+--- a/apps/server/src/provider/acp/AcpJsonRpcConnection.test.ts
++++ b/apps/server/src/provider/acp/AcpJsonRpcConnection.test.ts
+@@ -10,6 +10,7 @@ import * as Deferred from "effect/Deferred";
+ import * as Effect from "effect/Effect";
+ import * as Exit from "effect/Exit";
+ import * as Fiber from "effect/Fiber";
++import * as Queue from "effect/Queue";
+ import * as Result from "effect/Result";
+ import * as Stream from "effect/Stream";
+ import * as TestClock from "effect/testing/TestClock";
+@@ -823,6 +824,59 @@ describe("AcpSessionRuntime", () => {
+     ),
+   );
+ 
++  // A long history replays for longer than the load deadline; the deadline counts from the last update.
++  it.effect.each([
++    { name: "keeps waiting for session/load while replay updates arrive", replay: true },
++    { name: "fails session/load once replay goes quiet", replay: false },
++  ])("$name", ({ replay }) =>
++    Effect.gen(function* () {
++      const loadSent = yield* Deferred.make<void>();
++      const replayed = yield* Queue.unbounded<void>();
++      const runtime = yield* AcpSessionRuntime.make({
++        ...mockRuntimeOptions,
++        spawn: {
++          ...mockRuntimeOptions.spawn,
++          env: {
++            T3_ACP_LOAD_REPLY_DELAY_MS: "2000",
++            T3_ACP_LOAD_REPLAY_INTERVAL_MS: replay ? "20" : "0",
++          },
++        },
++        resumeSessionId: "mock-session-1",
++        requestLogger: (event) =>
++          event.method === "session/load" && event.status === "started"
++            ? Deferred.succeed(loadSent, undefined)
++            : Effect.void,
++        protocolLogging: {
++          logIncoming: true,
++          // One entry per decoded replay notification, however stdout was chunked.
++          logger: (event) =>
++            event.stage === "decoded" && Array.isArray(event.payload)
++              ? Queue.offerAll(
++                  replayed,
++                  event.payload
++                    .filter((message) => JSON.stringify(message).includes("mock-replay-"))
++                    .map(() => undefined),
++                ).pipe(Effect.asVoid)
++              : Effect.void,
++        },
++      });
++      const startup = yield* runtime.start().pipe(Effect.forkChild);
++      yield* Deferred.await(loadSent);
++      if (replay) {
++        // 180 s pass in steps far shorter than the deadline, each after a fresh replay update.
++        for (let step = 0; step < 9; step++) {
++          yield* Queue.take(replayed);
++          yield* TestClock.adjust("20 seconds");
++        }
++        assert.isTrue(Exit.isSuccess(yield* Fiber.await(startup)));
++      } else {
++        yield* TestClock.adjust("91 seconds");
++        const error = yield* Fiber.join(startup).pipe(Effect.flip);
++        expect(error._tag).toBe("AcpTransportError");
++      }
++    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
++  );
++
+   it.effect("sends configured custom models the agent does not advertise", () => {
+     const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "acp-runtime-"));
+     const requestLogPath = NodePath.join(tempDir, "requests.ndjson");
+diff --git a/packages/provider-acp/src/server/AcpSessionRuntime.ts b/packages/provider-acp/src/server/AcpSessionRuntime.ts
+index 690d7edb32c730c3f58aa600665a2f8a01f1b106..d541f2a40a45ba261c1a6ed8bbe9ca4fc08c48a6 100644
+--- a/packages/provider-acp/src/server/AcpSessionRuntime.ts
++++ b/packages/provider-acp/src/server/AcpSessionRuntime.ts
+@@ -1,4 +1,5 @@
+ import * as Cause from "effect/Cause";
++import * as Clock from "effect/Clock";
+ import * as Context from "effect/Context";
+ import * as Deferred from "effect/Deferred";
+ import * as Duration from "effect/Duration";
+@@ -646,6 +647,14 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
+         // load replays history, so quarantine only the loading session.
+         const loadingThisSession =
+           Option.isSome(gate) && notification.sessionId === gate.value.sessionId;
++        if (loadingThisSession) {
++          const lastActivityAtNanos = yield* Clock.monotonicTimeNanos;
++          yield* Ref.update(sessionLoadGateRef, (current) =>
++            Option.isSome(current) && current.value.sessionId === notification.sessionId
++              ? Option.some({ ...current.value, lastActivityAtNanos })
++              : current,
++          );
++        }
+         if (sessionUpdateIsReplay(notification)) {
+           return;
+         }
+@@ -828,12 +837,31 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
+   ): Effect.Effect<EffectAcpSchema.LoadSessionResponse, EffectAcpErrors.AcpError> =>
+     sessionLoadSemaphore.withPermits(1)(
+       Effect.gen(function* () {
+-        yield* Ref.set(sessionLoadGateRef, Option.some({ sessionId: loadPayload.sessionId }));
++        yield* Ref.set(
++          sessionLoadGateRef,
++          Option.some({
++            sessionId: loadPayload.sessionId,
++            lastActivityAtNanos: yield* Clock.monotonicTimeNanos,
++          }),
++        );
+         yield* logRequest({ method: "session/load", payload: loadPayload, status: "started" });
+-        const response = yield* acp.agent.loadSession(loadPayload).pipe(
+-          Effect.timeoutOrElse({
+-            duration: startupRequestTimeout,
+-            orElse: () =>
++        // A long history can take longer than the deadline to replay, so the deadline counts from
++        // the last replayed update, not from the request.
++        const replayWentIdle = Effect.gen(function* () {
++          while (true) {
++            const gate = yield* Ref.get(sessionLoadGateRef);
++            if (Option.isNone(gate)) return yield* Effect.never;
++            const idleUntil =
++              gate.value.lastActivityAtNanos + Duration.toNanosUnsafe(startupRequestTimeout);
++            const now = yield* Clock.monotonicTimeNanos;
++            if (now >= idleUntil) return;
++            yield* Effect.sleep(Duration.nanos(idleUntil - now));
++          }
++        });
++        const response = yield* Effect.raceFirst(
++          acp.agent.loadSession(loadPayload),
++          replayWentIdle.pipe(
++            Effect.andThen(
+               Effect.fail(
+                 new EffectAcpErrors.AcpTransportError({
+                   operation: "call-rpc",
+@@ -842,7 +870,9 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
+                   cause: undefined,
+                 }),
+               ),
+-          }),
++            ),
++          ),
++        ).pipe(
+           Effect.tap((result) =>
+             logRequest({
+               method: "session/load",
+diff --git a/packages/provider-acp/src/server/runtimeModel.ts b/packages/provider-acp/src/server/runtimeModel.ts
+index 7e2b742ced4d0385ef7fc99ed118f738710e3780..3a0dca4a564180d492193a57cf7e22ece6017f4b 100644
+--- a/packages/provider-acp/src/server/runtimeModel.ts
++++ b/packages/provider-acp/src/server/runtimeModel.ts
+@@ -1561,6 +1561,8 @@ export function sessionUpdateIsReplay(params: EffectAcpSchema.SessionNotificatio
+ 
+ export interface SessionLoadGate {
+   readonly sessionId: string;
++  // Monotonic time of the loading session's last update; the load times out when none follows in time.
++  readonly lastActivityAtNanos: bigint;
+   readonly candidateConfigOptions?: ReadonlyArray<EffectAcpSchema.SessionConfigOption>;
+ }
+ 

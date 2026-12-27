@@ -1,5 +1,6 @@
 # Looks for a new stable upstream release every morning. For one, it builds a candidate with our
-# rules, pushes it as a branch and opens a pull request. A person merges it.
+# rules, pushes it as a branch and opens a pull request. A person merges it. A second job holds
+# upstream's unreleased work against ours and keeps the result in one issue.
 name: Follow upstream
 
 on:
@@ -82,3 +83,31 @@ jobs:
           title="Upstream $TAG needs a rule repair"
           open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq length)
           [ "$open" != 0 ] || gh issue create --title "$title" --body-file "$RUNNER_TEMP/sync.log"
+
+  ahead:
+    name: Ahead of the next release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: package.json
+      - run: git clone -q --bare --single-branch --branch main https://github.com/pingdotgg/t3code.git "$RUNNER_TEMP/upstream"
+      - run: ./fk setup
+      - run: ./fk ahead --upstream "$RUNNER_TEMP/upstream" > "$RUNNER_TEMP/ahead.md"
+      - name: Keep it in one issue
+        run: |
+          gh label create ahead --description "What upstream has not released yet" --color ededed --force
+          number=$(gh issue list --label ahead --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then gh issue edit "$number" --body-file "$RUNNER_TEMP/ahead.md"
+          else gh issue create --label ahead --title "Ahead of the next release" --body-file "$RUNNER_TEMP/ahead.md"; fi

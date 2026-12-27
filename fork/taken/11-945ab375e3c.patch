@@ -1,0 +1,133 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+index 037c3599abe4139a3cd275e336045e4ddd608bdc..2b30a7545dc1513b2c5b13f3394590ab39d7d550 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+@@ -4552,6 +4552,64 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
+     }).pipe(Effect.provide(layerAdapterTest)),
+   );
+ 
++  it.effect("waits only for the command a steer moved to the background", () =>
++    Effect.gen(function* () {
++      const h = yield* makeClaudeHarness({
++        query: { onBackgroundTasks: () => Effect.succeed(true) },
++      });
++      const turn = yield* h.startTurn("Start the dev server, then run the build and wait for it.");
++      const bash = (id: string, input: Record<string, unknown>) =>
++        F.assistantToolUse(
++          { id, name: "Bash", input },
++          { messageId: `msg-${id}`, userMessageUuids: [h.claude.promptUuid(0)] },
++        );
++      const server = { task_id: "server", task_type: "local_bash", description: "Dev server" };
++      const build = { task_id: "build", task_type: "local_bash", description: "Build" };
++      const awaited = () =>
++        h
++          .publishedRoster()
++          .filter((task) => task.awaited === true)
++          .map((task) => task.taskId);
++      yield* h.claude.emitAll([
++        bash("toolu-server", { command: "pnpm dev", run_in_background: true }),
++        F.taskStarted({
++          taskId: "server",
++          toolUseId: "toolu-server",
++          description: "Dev server",
++          isBackgrounded: true,
++          taskType: "local_bash",
++        }),
++        F.bgTasksChanged([server]),
++        bash("toolu-build", { command: "pnpm build" }),
++      ]);
++      yield* h.claude.emitAndWait(
++        F.taskStarted({
++          taskId: "build",
++          toolUseId: "toolu-build",
++          description: "Build",
++          isBackgrounded: false,
++          taskType: "local_bash",
++        }),
++      );
++      yield* h.steerTurn(turn, "What is 30 plus 14?");
++      yield* TestClock.adjust(0);
++      yield* h.claude.emitAndWait(F.bgTasksChanged([server, build]));
++      yield* h.harness.awaitMatchingEvent(() => h.publishedRoster().length === 2);
++      assert.deepEqual(awaited(), ["build"]);
++
++      // The agent can stop waiting, and a later roster must not mark the command again.
++      yield* h.runtime.awaitBackgroundTasks!({
++        providerThread: h.lastProviderThread(),
++        taskIds: ["build"],
++        awaited: false,
++      });
++      const logs = { task_id: "logs", task_type: "local_bash", description: "Logs" };
++      yield* h.claude.emitAndWait(F.bgTasksChanged([server, build, logs]));
++      yield* h.harness.awaitMatchingEvent(() => h.publishedRoster().length === 3);
++      assert.deepEqual(awaited(), []);
++    }).pipe(Effect.provide(layerAdapterTest)),
++  );
++
+   // regression: #60307 Claude Code starts the next call of a batch as soon as one moves to the background
+   it.effect("keeps a foreground command in place while later calls in its batch wait on it", () =>
+     Effect.gen(function* () {
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+index 2a521c1b7540d5957d8140a9103f7feea770aceb..6871cbce6eb3d2ae1305d414eaf439a5c51f2337 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+@@ -6454,6 +6454,8 @@ interface ActiveClaudeTurnContext {
+   // Claude may settle a turn with a result that echoes only a steer's uuid.
+   readonly steerUuids: Set<string>;
+   readonly steerBackgroundMoves: Map<string, Deferred.Deferred<void>>;
++  /** Calls T3 asked Claude to move for a steer; the agent was waiting on their results. */
++  readonly movedForSteer: Set<string>;
+   // Top-level tool uses without a result yet, in arrival order, keyed to their assistant message id.
+   readonly unresolvedToolUseBatches: Map<string, string>;
+   // A completed result whose turn stays open while Claude still holds a steer; it settles the
+@@ -11818,7 +11820,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+               ) {
+                 return;
+               }
++              // Claude can list the moved command before it answers this request.
++              context.movedForSteer.add(toolUseId);
+               const moved = yield* live.query.backgroundTasks(toolUseId);
++              if (!moved) context.movedForSteer.delete(toolUseId);
+               if (moved && isForeground()) yield* onMoved;
+               return moved;
+             });
+@@ -13199,6 +13204,18 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+               }
+             }
+             yield* replacePendingBackgroundTasks(input.nativeThreadId, nextTasks);
++            const movedForSteer = input.activeContext?.movedForSteer;
++            yield* addTaskIdsToNativeThreadSet(
++              awaitedBackgroundTasksByNativeThread,
++              input.nativeThreadId,
++              nextTasks.flatMap((task) =>
++                task.nativeItemId !== undefined &&
++                movedForSteer?.has(task.nativeItemId) === true &&
++                !current.has(task.taskId)
++                  ? [task.taskId]
++                  : [],
++              ),
++            );
+             rosterChanged = true;
+           } else if (message.type === "system" && message.subtype === "task_started") {
+             if (!isClaudeNonSubagentTask(message)) {
+@@ -17577,6 +17594,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+               pendingSteers: new Map(),
+               steerUuids: new Set(),
+               steerBackgroundMoves: new Map(),
++              movedForSteer: new Set(),
+               unresolvedToolUseBatches: new Map(),
+               heldResult: undefined,
+               executedModel: undefined,
+diff --git a/docs/user/providers-claude.md b/docs/user/providers-claude.md
+index 1a0fba3f39f55e148dd5719340adc839e2cb3373..e8a0a266e2bfa23c40ddf621dda52cf3dac34d57 100644
+--- a/docs/user/providers-claude.md
++++ b/docs/user/providers-claude.md
+@@ -39,7 +39,7 @@ Add a second Claude instance with **Add provider** in **Settings → Providers**
+ 
+ ## Steering, usage limits, and tasks
+ 
+-- **Steering**: When you steer, T3 immediately asks Claude to move eligible shell commands and subagents to the background. Claude can then read your message while the work continues. Other tools may need to finish first. If Claude exits or drops the message, T3 queues it for the next turn.
++- **Steering**: When you steer, T3 immediately asks Claude to move eligible shell commands and subagents to the background. Claude can then read your message while the work continues. The thread keeps waiting for the moved work. Other tools may need to finish first. If Claude exits or drops the message, T3 queues it for the next turn.
+ - **Usage limits**: Mid-turn limit hits display the window and reset time; Claude holds the turn until reset, or you can stop and resume later.
+ - **Task lists**: Add `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` in the instance's **Environment variables** to show Claude's task list progress in web and desktop threads.
+ - **Auto mode**: Uses Claude Code's native auto mode (disabled if `disableAutoMode` is set in Claude's managed, user, or project settings). See [Permission modes](./permission-modes.md).

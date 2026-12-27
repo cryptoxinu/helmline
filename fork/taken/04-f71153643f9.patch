@@ -1,0 +1,97 @@
+diff --git a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
+index 291010d9bc3583dc3c0a550163a6d940ed81a83c..bb9cddc3df5cdc281c9db682148e62cef71e9fd0 100644
+--- a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
++++ b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
+@@ -549,19 +549,24 @@ export const layer: Layer.Layer<
+         loadPendingBackgroundTasks: (
+           fallback: OrchestrationV2ProviderThread["pendingBackgroundTasks"],
+         ) =>
+-          projectionStore.getThreadRecords(input.threadId, ["providerThreads"]).pipe(
+-            Effect.map(
+-              ({ providerThreads }) =>
+-                providerThreads.find((stored) => stored.id === input.providerThreadId)
+-                  ?.pendingBackgroundTasks,
+-            ),
+-            Effect.catchCause((cause) =>
+-              Effect.logWarning("Failed to read stored background tasks before a turn start.", {
+-                threadId: input.threadId,
+-                cause,
+-              }).pipe(Effect.as(fallback)),
++          projectionStore
++            // Without the filter this also reads the provider thread of every subagent the thread ever had.
++            .getThreadRecords(input.threadId, ["providerThreads"], {
++              providerThreadIds: [input.providerThreadId],
++            })
++            .pipe(
++              Effect.map(
++                ({ providerThreads }) =>
++                  providerThreads.find((stored) => stored.id === input.providerThreadId)
++                    ?.pendingBackgroundTasks,
++              ),
++              Effect.catchCause((cause) =>
++                Effect.logWarning("Failed to read stored background tasks before a turn start.", {
++                  threadId: input.threadId,
++                  cause,
++                }).pipe(Effect.as(fallback)),
++              ),
+             ),
+-          ),
+         readLatestProviderTurnOrdinal: (turn: {
+           readonly threadId: ThreadId;
+           readonly providerThreadId: OrchestrationV2ProviderThread["id"];
+diff --git a/apps/server/stories/RunExecution.story.ts b/apps/server/stories/RunExecution.story.ts
+index 523fb28b22faffaf8ef2937196d8af1259ae5270..69ad751b43303d545f5707040c3a153eead148fe 100644
+--- a/apps/server/stories/RunExecution.story.ts
++++ b/apps/server/stories/RunExecution.story.ts
+@@ -238,6 +238,51 @@ describe("Spec: Run Execution", () => {
+     );
+   });
+ 
++  it.effect("starts a turn beside background work without reading its subagents' records", () => {
++    const parent = Thread.ref("roster-read-parent");
++    const child = Thread.ref("roster-read-child");
++    const rowsRead: Array<number> = [];
++    return Story.make({
++      name: "roster-read",
++      wrapProjectionStore: (store) => ({
++        ...store,
++        getThreadRecords: (threadId, fields, filter) =>
++          store.getThreadRecords(threadId, fields, filter).pipe(
++            Effect.tap((records) =>
++              Effect.sync(() => {
++                // The turn start's own read of the roster asks for nothing else.
++                if (threadId !== parent || fields.join() !== "providerThreads") return;
++                const { providerThreads } = records as {
++                  readonly providerThreads?: ReadonlyArray<unknown>;
++                };
++                rowsRead.push(providerThreads?.length ?? 0);
++              }),
++            ),
++          ),
++      }),
++    })(
++      Story.runningTurn(parent, "delegate the build"),
++      Story.when(Thread.delegate(parent, "build it", { as: child })),
++      Story.turnStarts(child, /build it/),
++      Story.emit(Provider.assistantMessage(child, "DONE")),
++      Story.emit(Provider.turnCompleted(child)),
++      Story.call(Provider.steerTurn, { threadId: parent, text: /DONE/, delegatedCompletion: true }),
++      Story.succeed(Provider.steerTurn),
++      Story.emit(Provider.backgroundTasks(parent, [{ taskId: "watcher", kind: "command" }])),
++      Story.emit(Provider.turnCompleted(parent)),
++      Story.projection(parent, () => {
++        rowsRead.length = 0;
++      }),
++
++      Story.when(Thread.send(parent, "also check the migration")),
++      Story.call(Provider.startTurn, { threadId: parent, pendingBackgroundTaskIds: ["watcher"] }),
++      Story.succeed(Provider.startTurn),
++      Story.projection(parent, () => {
++        assert.deepEqual(rowsRead, [1]);
++      }),
++    );
++  });
++
+   it.effect.each([true, false] as const)(
+     "records lost background work on idle session exit and wakes only when awaited (%s)",
+     (awaited) => {

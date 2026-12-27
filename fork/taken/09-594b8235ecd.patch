@@ -1,0 +1,304 @@
+diff --git a/apps/server/src/orchestration-v2/NotificationMailbox.ts b/apps/server/src/orchestration-v2/NotificationMailbox.ts
+index d6fed27eac0ff67f8985b02bf7e3e2a1fdb92d6f..a3821de230158765ac6349c6c10755aad7b5a3a3 100644
+--- a/apps/server/src/orchestration-v2/NotificationMailbox.ts
++++ b/apps/server/src/orchestration-v2/NotificationMailbox.ts
+@@ -89,6 +89,15 @@ export function isUnreadSteer(item: OrchestrationV2TurnItem) {
+   );
+ }
+ 
++/** A question notice shares the source kind, but only it reports `updated`. */
++export function isDelegatedResultItem(item: OrchestrationV2TurnItem) {
++  return (
++    item.type === "notification" &&
++    item.source.kind === "delegated_task" &&
++    item.outcome !== "updated"
++  );
++}
++
+ export function isBufferedProviderNotification(
+   message: Pick<
+     OrchestrationV2ConversationMessage,
+diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
+index ebf8bd846419276bba994538f98631d64fddabf7..352317ec2c4a271ccf5eb26fa7a3e4761a5c6584 100644
+--- a/apps/server/src/orchestration-v2/Orchestrator.ts
++++ b/apps/server/src/orchestration-v2/Orchestrator.ts
+@@ -219,6 +219,7 @@ import {
+ } from "./RestartBackgroundNote.ts";
+ import {
+   isBufferedProviderNotification,
++  isDelegatedResultItem,
+   isLaunchCompletion,
+   isUnreadSteer,
+   isUndeliveredMailboxSteer,
+@@ -8125,7 +8126,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         const awaitingReceipt =
+           messageInput.providerTurnId !== null &&
+           session.reportsSteerAcceptance &&
+-          message.delegatedCompletion === undefined &&
+           (message.notification === undefined || isLaunchCompletion(message));
+         const turnItem: OrchestrationV2TurnItem = {
+           createdBy: input.createdBy,
+@@ -19017,7 +19017,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       if (delegated.length === 0) return;
+       const { turnItems } = yield* projectionStore.getThreadRecords(threadId, ["turnItems"], {
+         turnItemTypes: ["notification"],
+-        turnItemStatuses: ["pending", "cancelled"],
++        turnItemStatuses: ["pending"],
+         turnItemRunIds: [runId],
+       });
+       const unread = delegated.flatMap((message) => {
+@@ -19026,8 +19026,22 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         const ownership = message.delegatedCompletion;
+         return item === undefined || ownership === undefined ? [] : [{ message, item, ownership }];
+       });
+-      if (unread.length === 0 || (yield* projectionStore.hasRunInterruptRequest(threadId, runId)))
++      if (unread.length === 0) return;
++      const now = yield* DateTime.now;
++      const settled = (entries: typeof unread, status: "interrupted" | "cancelled") =>
++        entries.map(({ item }) => ({
++          type: "turn-item.updated" as const,
++          threadId,
++          runId,
++          ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
++          occurredAt: now,
++          payload: { ...item, status, completedAt: now, updatedAt: now },
++        }));
++      // A pending item means its result is still owed, so none may stay pending past this.
++      if (yield* projectionStore.hasRunInterruptRequest(threadId, runId)) {
++        yield* writeSystemEvents(settled(unread, "cancelled"));
+         return;
++      }
+       for (const parentRunId of new Set(unread.map(({ ownership }) => ownership.parentRunId))) {
+         const projection = yield* projectionStore.getThreadRecords(
+           threadId,
+@@ -19036,12 +19050,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         );
+         const parentRun = projection.runs.find((run) => run.id === parentRunId);
+         const cohort = parentRun?.delegatedCompletion;
++        const ofParent = unread.filter(({ ownership }) => ownership.parentRunId === parentRunId);
+         if (parentRun === undefined || cohort === undefined || cohort.disposition !== "open") {
++          yield* writeSystemEvents(settled(ofParent, "cancelled"));
+           continue;
+         }
+-        const ofParent = unread.filter(({ ownership }) => ownership.parentRunId === parentRunId);
+         // An unaccepted wake is still the cohort's delivery and is offered again as it is.
+-        if (ofParent.some(({ message }) => cohort.delivery?.messageId === message.id)) {
++        const unaccepted = ofParent.filter(
++          ({ message }) => cohort.delivery?.messageId === message.id,
++        );
++        if (unaccepted.length > 0) {
++          yield* writeSystemEvents(settled(unaccepted, "cancelled"));
+           yield* offerDelegatedCompletionDelivery(threadId, parentRunId);
+         }
+         const accepted = ofParent.filter(
+@@ -19060,18 +19079,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+             )
+             .map((task) => [task.id, { state: "pending" as const, observedByRunId: null }]),
+         );
+-        const now = yield* DateTime.now;
+         // Interrupted marks a dropped wake as handed to a new one, so it is reopened only once.
+         // It commits with the tasks' reset, so neither can land without the other.
+-        const markers = accepted.map(({ item }) => ({
+-          type: "turn-item.updated" as const,
+-          threadId,
+-          runId,
+-          ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
+-          providerInstanceId: parentRun.providerInstanceId,
+-          occurredAt: now,
+-          payload: { ...item, status: "interrupted" as const, completedAt: now, updatedAt: now },
+-        }));
++        const markers = settled(accepted, "interrupted");
+         if (nextTaskStates.size === 0) {
+           yield* writeSystemEvents(markers);
+           continue;
+@@ -21029,6 +21039,28 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     Effect.forkScoped,
+   );
+ 
++  // Acceptance clears a result's delivery before the provider reads it, so only the pending item
++  // records that the parent still needs it.
++  const recoverUnreadSteers = Effect.fn("Orchestrator.recoverUnreadSteers")(function* (
++    threadId: ThreadId,
++  ) {
++    yield* requeueUnreadSteers(threadId);
++    const { turnItems } = yield* projectionStore.getThreadRecords(threadId, ["turnItems"], {
++      turnItemTypes: ["notification"],
++      turnItemStatuses: ["pending"],
++    });
++    const runIds = turnItems.flatMap((item) =>
++      isDelegatedResultItem(item) && item.runId !== null ? [item.runId] : [],
++    );
++    if (runIds.length === 0) return;
++    const { runs } = yield* projectionStore.getThreadRecords(threadId, ["runs"], { runIds });
++    for (const run of runs) {
++      if (delegatedTaskTerminalStatus(run.status) !== null) {
++        yield* reopenUnreadDelegatedSteers(threadId, run.id);
++      }
++    }
++  });
++
+   const recoverDelegatedTasks = Effect.gen(function* () {
+     // Settle unread steers first. Stop can discard one without another run update to notify the parent.
+     yield* projectionStore.getRecoveryThreadIds("unread-steers").pipe(
+@@ -21036,7 +21068,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         Effect.forEach(
+           threadIds,
+           (threadId) =>
+-            threadDispatch.withLock(threadId, requeueUnreadSteers(threadId)).pipe(
++            threadDispatch.withLock(threadId, recoverUnreadSteers(threadId)).pipe(
+               Effect.catchCause((cause) =>
+                 Effect.logWarning("Failed to requeue an unread steer during recovery", {
+                   threadId,
+diff --git a/apps/server/src/orchestration-v2/ProjectionStore.ts b/apps/server/src/orchestration-v2/ProjectionStore.ts
+index e77ddc5ee496a56c2c31f12c8748daeea356fadd..0eac0fe78ac319ba51547e6ea04abecc153ab184 100644
+--- a/apps/server/src/orchestration-v2/ProjectionStore.ts
++++ b/apps/server/src/orchestration-v2/ProjectionStore.ts
+@@ -7858,6 +7858,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
+                   AND CASE WHEN json_valid(item.payload_json)
+                     THEN (item.type = 'user_message' AND json_extract(item.payload_json, '$.inputIntent') IN ('steer', 'promoted_queued_to_steer'))
+                       OR (item.type = 'notification' AND json_extract(item.payload_json, '$.source.kind') = 'system' AND json_extract(item.payload_json, '$.source.launchedThreadId') IS NOT NULL)
++                      OR (item.type = 'notification' AND json_extract(item.payload_json, '$.source.kind') = 'delegated_task' AND json_extract(item.payload_json, '$.outcome') <> 'updated')
+                     ELSE 0 END
+               `;
+             case "delegated-completions":
+diff --git a/apps/server/src/orchestration-v2/ProviderEventIngestor.ts b/apps/server/src/orchestration-v2/ProviderEventIngestor.ts
+index e7ffa144936b0fb9542162b8c07e0b6e67a2c31f..672c7bbe6a1ae59f3d008cc1367c4e5ac9fa3048 100644
+--- a/apps/server/src/orchestration-v2/ProviderEventIngestor.ts
++++ b/apps/server/src/orchestration-v2/ProviderEventIngestor.ts
+@@ -43,7 +43,7 @@ import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.
+ import { UsageLimitResetFallback } from "../usage/UsageLimitSources.ts";
+ import * as EventSink from "./EventSink.ts";
+ import * as ProjectionStore from "./ProjectionStore.ts";
+-import { isLaunchNoticeItem } from "./NotificationMailbox.ts";
++import { isDelegatedResultItem, isLaunchNoticeItem } from "./NotificationMailbox.ts";
+ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+ import { makeProviderFailureTurnItem } from "@t3tools/provider-core/server/failure";
+@@ -907,14 +907,19 @@ export const layer: Layer.Layer<
+                 threadId: input.event.threadId,
+                 itemId: idAllocator.derive.userTurnItem({ messageId: input.event.messageId }),
+               });
++              // A delegated result the provider dropped unread is still owed when the run ends.
++              const status =
++                input.event.status === "cancelled" && item !== null && isDelegatedResultItem(item)
++                  ? "pending"
++                  : input.event.status;
+               // A steered delegated completion or notification is shown as a notification item.
+               if (
+                 (item?.type !== "user_message" && item?.type !== "notification") ||
+                 item.runId !== input.event.runId ||
+-                item.status === input.event.status ||
++                item.status === status ||
+                 (item.status !== "pending" && item.status !== "completed") ||
+                 // A launch notice the provider dropped unread stays pending so it is requeued.
+-                (input.event.status === "cancelled" && isLaunchNoticeItem(item))
++                (status === "cancelled" && isLaunchNoticeItem(item))
+               ) {
+                 return [];
+               }
+@@ -925,8 +930,8 @@ export const layer: Layer.Layer<
+                   threadId: item.threadId,
+                   payload: {
+                     ...item,
+-                    status: input.event.status,
+-                    completedAt: input.event.status === "pending" ? null : occurredAt,
++                    status,
++                    completedAt: status === "pending" ? null : occurredAt,
+                     updatedAt: occurredAt,
+                   },
+                   runId: item.runId,
+diff --git a/apps/server/src/orchestration-v2/ProviderRuntimeRecoveryService.ts b/apps/server/src/orchestration-v2/ProviderRuntimeRecoveryService.ts
+index 053478cc2839a7e7aa7b3e3fe6ec6c822579f8f4..0ee36cce675cfc879a37de175cce2dd7571935bd 100644
+--- a/apps/server/src/orchestration-v2/ProviderRuntimeRecoveryService.ts
++++ b/apps/server/src/orchestration-v2/ProviderRuntimeRecoveryService.ts
+@@ -37,7 +37,11 @@ import {
+   restartContinuationRun,
+   restartStopRequested,
+ } from "./RestartContinuation.ts";
+-import { isBufferedProviderNotification, isUnreadSteer } from "./NotificationMailbox.ts";
++import {
++  isBufferedProviderNotification,
++  isDelegatedResultItem,
++  isUnreadSteer,
++} from "./NotificationMailbox.ts";
+ import { queuedRunsInDeliveryOrder } from "./QueuedRunOrder.ts";
+ import {
+   endOrphanedNativeSubagent,
+@@ -933,8 +937,9 @@ export const make = Effect.gen(function* () {
+             // So does a feedback card, answered from what it recorded.
+             candidate.type !== "feedback_request" &&
+             candidate.type !== "handoff_request" &&
+-            // The orchestrator queues a steer the provider never reported reading.
++            // The orchestrator sends a steer or result the provider never reported reading again.
+             !isUnreadSteer(candidate) &&
++            !isDelegatedResultItem(candidate) &&
+             (candidate.status === "pending" ||
+               candidate.status === "running" ||
+               candidate.status === "waiting"),
+diff --git a/apps/server/stories/DelegatedTasks.story.ts b/apps/server/stories/DelegatedTasks.story.ts
+index 1a55cb1fd4ebcb2cf06058ea89aa859d3e3ff78d..a2eae60855afd0294b403ab38e9cfaf0392177e9 100644
+--- a/apps/server/stories/DelegatedTasks.story.ts
++++ b/apps/server/stories/DelegatedTasks.story.ts
+@@ -354,6 +354,62 @@ describe("Regressions: Delegated Completion & Restart Recovery", () => {
+     continueThreadsAfterServerUpdate: false,
+   });
+ 
++  const receiptStory = Story.make({
++    name: "delegated-restart-receipts",
++    continueThreadsAfterServerUpdate: false,
++    providers: { codex: { driver: "codex", reportsSteerAcceptance: true } },
++  });
++
++  it.effect.each([
++    { before: "nothing else" },
++    { before: "the provider dropping it" },
++    { before: "Stop" },
++  ])(
++    "resends an accepted result unread at a restart once, unless stopped ($before)",
++    ({ before }) => {
++      const parent = Thread.ref("unread-parent");
++      const child = Thread.ref("unread-child");
++      const stopped = before === "Stop";
++      return receiptStory(
++        Story.runningTurn(parent, "delegate a review"),
++        Story.when(Thread.delegate(parent, "review", { as: child, completionWake: "always" })),
++        Story.turnStarts(child),
++        Story.emit(Provider.assistantMessage(child, "REVIEW_RESULT")),
++        Story.emit(Provider.turnCompleted(child)),
++        Story.call(Provider.steerTurn, { threadId: parent, text: /REVIEW_RESULT/ }),
++        Story.succeed(Provider.steerTurn),
++        Story.projection(parent, (p) => {
++          assert.equal(p.subagents[0]?.completionDelivery?.state, "delivered");
++        }),
++        ...(before === "the provider dropping it"
++          ? [Story.emit(Provider.noWait(Provider.steerUpdated(parent, { status: "cancelled" })))]
++          : []),
++        ...(stopped
++          ? [
++              Story.when(Thread.stop(parent)),
++              Story.call(Provider.interruptTurn, { threadId: parent }),
++            ]
++          : []),
++        Story.reconcile("startup", { abortInFlightCalls: true }),
++        ...(stopped
++          ? []
++          : [
++              Story.turnStarts(parent, /REVIEW_RESULT/),
++              Story.emit(Provider.turnCompleted(parent)),
++            ]),
++        Story.reconcile("startup"),
++        Story.projection(parent, (p) => {
++          assert.lengthOf(p.runs, stopped ? 1 : 2);
++          // Nothing stays pending for a later restart to find.
++          assert.deepEqual(
++            p.turnItems.flatMap((item) => (item.type === "notification" ? [item.status] : [])),
++            stopped ? ["cancelled"] : ["interrupted", "completed"],
++          );
++        }),
++      );
++    },
++  );
++
+   it.effect(
+     "[PR #15323] holds a restart-cancelled child for its continuation's result before waking the parent",
+     () => {

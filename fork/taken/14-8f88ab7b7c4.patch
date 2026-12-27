@@ -1,0 +1,119 @@
+diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
+index 352317ec2c4a271ccf5eb26fa7a3e4761a5c6584..ca917cb37dc44205a14691c6c175080d38fd2370 100644
+--- a/apps/server/src/orchestration-v2/Orchestrator.ts
++++ b/apps/server/src/orchestration-v2/Orchestrator.ts
+@@ -4725,6 +4725,31 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     const deliveryProjection = { messages, runs };
+     const remainingTaskIds = delivery.taskIds.filter((taskId) => taskId !== task.id);
+     const deliveryRun = completionDeliveryRun(deliveryProjection, delivery);
++    // A steered wake sits in another message's run, whose end never settles this delivery. Once its
++    // last task is resolved, free it here so a sibling's result can still reach the parent.
++    if (
++      remainingTaskIds.length === 0 &&
++      deliveryRun !== undefined &&
++      deliveryRun.userMessageId !== delivery.messageId
++    ) {
++      const { thread, subagents } = yield* loadProjectionForCommand(command, ["subagents"], {
++        subagentRunIds: [parentRun.id],
++        omitSettledSubagents: true,
++      });
++      const releasedRunId = yield* acceptDelegatedCompletionDelivery({
++        command,
++        events,
++        projection: {
++          thread,
++          messages,
++          runs: [parentRun],
++          subagents: subagents.map((row) => (row.id === task.id ? updatedTask : row)),
++        },
++        messageId: delivery.messageId,
++        now,
++      });
++      if (releasedRunId !== undefined) return releasedRunId;
++    }
+     const clearDelivery =
+       remainingTaskIds.length === 0 &&
+       (deliveryRun === undefined || deliveryRun.status === "queued");
+@@ -20335,6 +20360,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+           ({ event }) =>
+             event.type === "run.updated" && event.payload.delegatedCompletion?.delivery != null,
+         )) ||
++      // Resolving the last task of a steered wake can reserve a new one for a sibling.
++      ((command.type === "delegated_task.completion-delivery.acknowledge" ||
++        command.type === "delegated_task.completion-delivery.dispose") &&
++        committed.storedEvents.some(
++          ({ event }) =>
++            event.type === "subagent.updated" &&
++            event.payload.completionDelivery?.state === "claimed",
++        )) ||
+       isUnobservedAcknowledgement(command)
+     ) {
+       yield* mapDispatchError(command)(offerDelegatedCompletionDeliveries(command.parentThreadId));
+diff --git a/apps/server/stories/DelegatedTasks.story.ts b/apps/server/stories/DelegatedTasks.story.ts
+index a2eae60855afd0294b403ab38e9cfaf0392177e9..2625f3d324f804e2f52bb1b04460b9d9ec043c67 100644
+--- a/apps/server/stories/DelegatedTasks.story.ts
++++ b/apps/server/stories/DelegatedTasks.story.ts
+@@ -18,6 +18,11 @@ describe("Spec: Delegated Completion Delivery", () => {
+     providers: { codex: { prefersMessageReferences: true } },
+   });
+ 
++  const failingSteers = Story.make({
++    name: "delegated-failing-steers",
++    expectedFailedEffects: ["provider-turn.steer"],
++  });
++
+   const taskReference = /^.*task_status .*"taskId":"node:delegated-task:[^"]+"}$/;
+ 
+   it.effect("waits for an unread child steer before waking the parent", () => {
+@@ -136,6 +141,51 @@ describe("Spec: Delegated Completion Delivery", () => {
+     },
+   );
+ 
++  it.effect.each(["before", "after"] as const)(
++    "wakes the parent for a result that arrives %s a failed steer's result is read",
++    (arrives) => {
++      const parent = Thread.ref("read-failed-steer-parent");
++      const first = Thread.ref("read-failed-steer-first");
++      const second = Thread.ref("read-failed-steer-second");
++      const secondFinishes = [
++        Story.emit(Provider.assistantMessage(second, "RESULT_TWO")),
++        Story.emit(Provider.turnCompleted(second)),
++      ];
++      return failingSteers(
++        Story.runningTurn(parent, "spawn two workers"),
++        Story.when(Thread.delegate(parent, "worker one", { as: first, completionWake: "always" })),
++        Story.turnStarts(first, /worker one/),
++        Story.when(Thread.delegate(parent, "worker two", { as: second, completionWake: "always" })),
++        Story.turnStarts(second, /worker two/),
++
++        // The provider refuses every attempt to steer the first result into the running turn.
++        Story.emit(Provider.assistantMessage(first, "RESULT_ONE")),
++        Story.emit(Provider.turnCompleted(first)),
++        ...Array.from({ length: 5 }, () => [
++          Story.call(Provider.steerTurn, { threadId: parent, delegatedCompletion: true }),
++          Story.fail(Provider.steerTurn, Provider.steerError("delivery failed")),
++          Story.advance("1 minute"),
++        ]).flat(),
++
++        // The parent reads that result itself, such as with task_status.
++        ...(arrives === "before" ? secondFinishes : []),
++        Story.when(Thread.acknowledgeDelegated(parent, first)),
++        ...(arrives === "after" ? secondFinishes : []),
++
++        Story.call(Provider.steerTurn, { threadId: parent, text: /RESULT_TWO/ }),
++        Story.succeed(Provider.steerTurn),
++        Story.emit(Provider.turnCompleted(parent)),
++        Story.projection(parent, (p) => {
++          assert.deepEqual(
++            p.subagents.map((task) => task.completionDelivery?.state),
++            ["acknowledged", "delivered"],
++          );
++          assert.isNull(p.runs[0]?.delegatedCompletion?.delivery ?? null);
++        }),
++      );
++    },
++  );
++
+   it.effect(
+     "treats repeated acknowledge and dispose with distinct command IDs as idempotent no-ops and never revives disposed",
+     () => {

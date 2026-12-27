@@ -1,0 +1,50 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/AcpAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/AcpAdapter.test.ts
+index 49c4abb0857363b7115fcbdd33afd2057cff003b..b9a625168b7f616361ac0a92adeba26baab1aacb 100644
+--- a/apps/server/src/orchestration-v2/Adapters/AcpAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/AcpAdapter.test.ts
+@@ -5187,6 +5187,9 @@ describe("AcpAdapter", () => {
+             ...(outcome === "refused" ? [["Also say PINEAPPLE", undefined]] : []),
+           ],
+         );
++        // Declined, not failed: the server then runs the late message as its own turn.
++        const late = yield* t1.steer("Too late").pipe(Effect.flip);
++        assert.equal(late._tag, "ProviderAdapterSteerDeclinedError");
+       }).pipe(Effect.provide(layerTest)),
+   );
+ 
+diff --git a/packages/provider-acp/src/server/adapter.ts b/packages/provider-acp/src/server/adapter.ts
+index cfde6952a27243899da55ac8e332f0f2419caad7..8d1fe9e78dce81061fd3a751c7f06e682d15eec9 100644
+--- a/packages/provider-acp/src/server/adapter.ts
++++ b/packages/provider-acp/src/server/adapter.ts
+@@ -12634,9 +12634,17 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
+               if (
+                 context === null ||
+                 context.finalized ||
+-                context.interrupted ||
+                 context.providerTurnId !== turnInput.providerTurnId
+               ) {
++                // Nothing was sent, so the message can run as its own turn. The server can still be
++                // recording this turn's end, and any other error would drop the message.
++                return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
++                  driver,
++                  providerThreadId: turnInput.providerThread.id,
++                  providerTurnId: turnInput.providerTurnId,
++                });
++              }
++              if (context.interrupted) {
+                 return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                   driver,
+                   detail: `Provider turn ${turnInput.providerTurnId} is not active and cannot be steered.`,
+@@ -13244,9 +13252,10 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
+                 context.finalized ||
+                 context.providerTurnId !== turnInput.providerTurnId
+               ) {
+-                return yield* new ProviderAdapter.ProviderAdapterProtocolError({
++                return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
+                   driver,
+-                  detail: `Provider turn ${turnInput.providerTurnId} is not active and cannot be steered.`,
++                  providerThreadId: turnInput.providerThread.id,
++                  providerTurnId: turnInput.providerTurnId,
+                 });
+               }
+               // An agent that drops an early cancel drops an early steer too.

@@ -8,8 +8,7 @@
     "kinds": {
       "names": ["identity-edits", "identity-tests"],
       "privacy": ["egress", "privacy"],
-      "removals": ["structure", "guide", "hosted"],
-      "backports": ["backports", "backportTests"]
+      "removals": ["structure", "guide", "hosted"]
     }
   }
 }

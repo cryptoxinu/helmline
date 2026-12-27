@@ -9,11 +9,16 @@ import { loadFormatter } from "../toolchain.mjs";
 import { checkoutEntries, storeDirectory } from "./files.mjs";
 import { withScratchAsync } from "./git.mjs";
 import { baseRef } from "./pin.mjs";
+import { arrivedIn, takenIn } from "./take.mjs";
 
 /** Whatever can change a byte of the base, and nothing else. */
-const INPUTS = ["fork/tool/transform/", "fork/rules/", "fork/identity.json", "fork/toolchain/"].map(
-  globToRegExp,
-);
+const INPUTS = [
+  "fork/tool/transform/",
+  "fork/rules/",
+  "fork/taken/",
+  "fork/identity.json",
+  "fork/toolchain/",
+].map(globToRegExp);
 
 const inputEntries = (entries) =>
   [...entries].filter(([file]) => INPUTS.some((input) => input.test(file)));
@@ -48,7 +53,9 @@ export async function withTransformed({ git, upstream, commit, entries }, use) {
     const module = path.join(code, "fork/tool/transform/index.mjs");
     const { transform } = await import(pathToFileURL(module).href);
     const forkDir = path.join(code, "fork");
-    return use(root, await transform({ root, forkDir, formatter: loadFormatter(forkDir) }));
+    const arrived = arrivedIn(upstream, commit, takenIn(entries));
+    const formatter = loadFormatter(forkDir);
+    return use(root, await transform({ root, forkDir, formatter, arrived }));
   });
 }
 

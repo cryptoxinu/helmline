@@ -1,0 +1,62 @@
+diff --git a/apps/web/src/components/ProjectFavicon.tsx b/apps/web/src/components/ProjectFavicon.tsx
+index dd80b5277e19d63e26755e35909f1eaeecf09d5d..b80ddae34d77920cb05c25e7fbaa746ba2fdbc75 100644
+--- a/apps/web/src/components/ProjectFavicon.tsx
++++ b/apps/web/src/components/ProjectFavicon.tsx
+@@ -242,7 +242,7 @@ function ProjectFaviconFallback({
+       <span
+         aria-hidden="true"
+         className={cn(
+-          "inline-flex size-3.5 shrink-0 items-center justify-center leading-none [container-type:size]",
++          "inline-flex size-3.5 shrink-0 items-center justify-center leading-none [container-type:size] container-unskipped",
+           className,
+         )}
+       >
+diff --git a/apps/web/src/components/chat/ProviderInstanceIcon.tsx b/apps/web/src/components/chat/ProviderInstanceIcon.tsx
+index ee5f98fca7689bf41f46edd8242cf3e1f719b9d8..3de78b782c5b9cb4d7149709d82a45ee62576d05 100644
+--- a/apps/web/src/components/chat/ProviderInstanceIcon.tsx
++++ b/apps/web/src/components/chat/ProviderInstanceIcon.tsx
+@@ -194,7 +194,7 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
+         // The tile is a size container: below ~18px it keeps one letter and drops the mark.
+         <span
+           className={cn(
+-            "@container relative flex size-5 shrink-0 items-center justify-center rounded-md border bg-card text-4xs font-semibold leading-none text-foreground",
++            "@container relative flex size-5 shrink-0 items-center justify-center rounded-md border bg-card text-4xs font-semibold leading-none text-foreground container-unskipped",
+             iconClassName,
+           )}
+           aria-hidden
+diff --git a/apps/web/src/components/pullRequest/PullRequestRow.tsx b/apps/web/src/components/pullRequest/PullRequestRow.tsx
+index f351a9477fa9574b823401a1342c0e32e5dd6551..35396af80592d35c1eb550a4a5b4a6831d531cc6 100644
+--- a/apps/web/src/components/pullRequest/PullRequestRow.tsx
++++ b/apps/web/src/components/pullRequest/PullRequestRow.tsx
+@@ -298,7 +298,7 @@ function PullRequestRowImpl({
+               />
+             </>
+           }
+-          metaClassName="@container/pr-row-meta"
++          metaClassName="@container/pr-row-meta container-unskipped"
+           meta={
+             <>
+               {matchedElsewhere ? (
+diff --git a/apps/web/src/index.css b/apps/web/src/index.css
+index 318598b51652cd465d9bee1590bbf90203c74a4e..26eff263309a0822d5e212573a52757aa55a7b35 100644
+--- a/apps/web/src/index.css
++++ b/apps/web/src/index.css
+@@ -434,6 +434,18 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+   }
+ }
+ 
++/* Electron 44.13.2+ crashes the window when a size container inside a content-visibility:auto row has
++   its style update postponed to a layout that never reaches it (electron/electron#56405). Chromium
++   does not postpone containers that set scroll-marker-group. The marker group itself stays hidden:
++   it would take up a flex gap next to a clipped container. */
++@utility container-unskipped {
++  scroll-marker-group: after;
++
++  &::scroll-marker-group {
++    display: none;
++  }
++}
++
+ /* Cut-off text runs in the direction of its first letter, so a right-to-left title keeps its
+    opening words. A `dir` on the element or above it decides instead. Code and monospace text, such
+    as paths and commands, stay left to right. Firefox needs an ellipsis for each side; the other

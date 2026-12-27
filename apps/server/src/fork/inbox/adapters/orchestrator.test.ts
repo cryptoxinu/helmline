@@ -13,6 +13,7 @@ import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/C
 import * as EffectWorker from "../../../orchestration-v2/EffectWorker.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
+import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import { makeSweep } from "../sweep.ts";
 import * as Inbox from "./orchestrator.ts";
@@ -21,6 +22,7 @@ const DRIVER = ProviderDriverKind.make("claudeAgent");
 const ACCOUNT = ProviderInstanceId.make("claudeAgent");
 const MODEL = "claude-test";
 const THREAD = ThreadId.make("thread:inbox");
+type Threads = ThreadManagement.ThreadManagementService;
 
 /** The real orchestrator with a scripted agent that writes down what reaches it in its turn. */
 const makeApp = Effect.gen(function* () {
@@ -49,17 +51,24 @@ const makeApp = Effect.gen(function* () {
         work.set(name, task.pipe(Effect.provideContext(context), Effect.orDie));
       }),
   });
-  const layer = Inbox.layer(makeSweep).pipe(
-    Layer.provide(layerScheduler),
-    Layer.provideMerge(
-      McpToolkitSupport.makeMcpTestBaseLayer({
-        prefix: "inbox-",
-        name: "inbox",
-        adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([adapter]),
-      }),
+  const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
+    prefix: "inbox-",
+    name: "inbox",
+    adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([adapter]),
+  });
+  const makeLayer = (layerThreads: Layer.Layer<Threads, never, Threads>) =>
+    Inbox.layer(makeSweep).pipe(
+      Layer.provide(layerScheduler),
+      Layer.provide(layerThreads),
+      Layer.provideMerge(layerBase),
+    );
+  const layer = makeLayer(
+    Layer.effect(
+      ThreadManagement.ThreadManagementService,
+      ThreadManagement.ThreadManagementService,
     ),
   );
-  return { cwd, heard, look: Effect.suspend(() => work.get("inbox")!), layer };
+  return { cwd, heard, look: Effect.suspend(() => work.get("inbox")!), layer, makeLayer };
 });
 
 const drain = EffectWorker.OrchestrationEffectWorkerV2.use((worker) => worker.drain());
@@ -131,16 +140,13 @@ it.effect("waiting messages join the running turn, the person's first, and the t
       yield* TestClock.adjust("10 minutes");
       yield* send("Report", undefined, { senderThreadId: ThreadId.make("thread:other") });
       yield* send("Also check the login page");
-      yield* send("/review");
-      yield* send("After the review");
       yield* look;
-      assert.lengthOf(yield* queued, 4);
+      assert.lengthOf(yield* queued, 2);
 
       yield* TestClock.adjust("3 minutes");
       yield* look;
       yield* drain;
-      // The command needs its own turn, and what was sent after it stays behind it.
-      assert.deepEqual(yield* queued, ["/review", "After the review"]);
+      assert.deepEqual(yield* queued, []);
       assert.lengthOf(heard, 2);
       assert.equal(heard[0], steerText("Also check the login page"));
       assert.match(heard[1]!, /does not replace it.*thread:other.*not the user.*Report$/s);
@@ -193,30 +199,71 @@ it("building a plan is a turn of its own, or the plan would stay open", () => {
   assert.isFalse(Inbox.isMoreThanWords({}));
 });
 
-it.effect("honors explicit queues and sender order while unrelated messages can still join", () =>
+it.effect("your Queue and what follows it wait, and no agent keeps the turn going meanwhile", () =>
   Effect.gen(function* () {
     const { cwd, heard, look, layer } = yield* makeApp;
     yield* Effect.gen(function* () {
       yield* startThread(cwd);
-      const sender = { senderThreadId: ThreadId.make("thread:writer") };
       yield* send("Later", "queue_after_active", null, MODEL, true);
       yield* send("Also later");
-      yield* send("Separate review", "queue_after_active", sender, MODEL, true);
-      yield* send("Review follow-up", "queue_after_active", sender);
       yield* send("Progress", "queue_after_active", {
         senderThreadId: ThreadId.make("thread:helper"),
       });
       yield* TestClock.adjust("10 minutes");
       yield* look;
       yield* drain;
-      assert.deepEqual(yield* queued, [
-        "Later",
-        "Also later",
-        "Separate review",
-        "Review follow-up",
-      ]);
-      assert.lengthOf(heard, 1);
-      assert.match(heard[0]!, /thread:helper.*Progress$/s);
+      assert.deepEqual(yield* queued, ["Later", "Also later", "Progress"]);
+      assert.deepEqual(heard, []);
     }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a command waits for its own turn, and what was sent after it stays behind it", () =>
+  Effect.gen(function* () {
+    const { cwd, heard, look, layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd);
+      yield* send("Before the review");
+      yield* send("/review");
+      yield* send("After the review");
+      yield* TestClock.adjust("3 minutes");
+      yield* look;
+      yield* drain;
+      assert.deepEqual(yield* queued, ["/review", "After the review"]);
+      assert.deepEqual(heard, [steerText("Before the review")]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a message sent while the listener is away is found once it listens again", () =>
+  Effect.gen(function* () {
+    const { cwd, heard, look, makeLayer } = yield* makeApp;
+    let isFirst = true;
+    const layerInterrupted = Layer.effect(
+      ThreadManagement.ThreadManagementService,
+      Effect.map(ThreadManagement.ThreadManagementService, (threads) => ({
+        ...threads,
+        streamDomainEvents: Stream.suspend(() => {
+          if (!isFirst) return threads.streamDomainEvents;
+          isFirst = false;
+          return Stream.fail(
+            new Orchestrator.OrchestratorProjectionError({ threadId: THREAD, cause: "lost" }),
+          );
+        }),
+      })),
+    );
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd);
+      yield* look;
+      yield* send("One more thing");
+      yield* look;
+      yield* TestClock.adjust("2 minutes");
+      yield* Effect.yieldNow.pipe(
+        Effect.andThen(look),
+        Effect.andThen(drain),
+        Effect.repeat({ until: () => heard.length > 0, times: 100 }),
+      );
+      assert.deepEqual(heard, [steerText("One more thing")]);
+    }).pipe(Effect.provide(makeLayer(layerInterrupted)));
   }),
 );

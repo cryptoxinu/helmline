@@ -1,7 +1,7 @@
 // Hands waiting messages to the turn that is running, a few at a time and never one by one.
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { chooseJoining } from "./contract.ts";
+import { AGENT_GAP_MS, chooseJoining } from "./contract.ts";
 import type { BusyThread, InboxPort } from "./port.ts";
 
 /** What was refused is offered again after this long. */
@@ -47,8 +47,7 @@ export function makeSweep(port: InboxPort) {
     const threads = yield* port.busyThreads;
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     for (const [id, at] of retryAt) if (at <= now) retryAt.delete(id);
-    const busy = new Set(threads.map(({ threadId }) => threadId));
-    for (const threadId of joinedAt.keys()) if (!busy.has(threadId)) joinedAt.delete(threadId);
+    for (const [id, at] of joinedAt) if (now - at >= AGENT_GAP_MS) joinedAt.delete(id);
     for (const thread of threads) if (!mustWait(thread.threadId, now)) yield* handOver(thread, now);
   });
 }

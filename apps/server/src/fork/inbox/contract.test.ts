@@ -43,11 +43,13 @@ it.each([
     waiting: ["a:900", "b:800", "me:5"],
     expected: ["me:5", "a:900", "b:800"],
   },
+  { about: "nobody overtakes their own message", waiting: ["me:9!", "me:8"], expected: [] },
   {
-    about: "nobody overtakes their own message",
-    waiting: ["me:9!", "me:8", "a:9!", "a:8", "b:7"],
-    expected: ["b:7"],
+    about: "agents do not prolong a turn that another message waits behind",
+    waiting: ["me:9!", "a:8", "b:7"],
+    expected: [],
   },
+  { about: "the person still can", waiting: ["a:9!", "b:8", "me:7"], expected: ["me:7"] },
   { about: "an empty queue", waiting: [], expected: [] },
 ])("$about", ({ waiting, expected }) => assert.deepEqual(joining(waiting), expected));
 

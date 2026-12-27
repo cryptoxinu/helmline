@@ -12,7 +12,7 @@ const PERSON_LONGEST_MS = 3 * MINUTE;
 
 /** Agents report often and none of it is urgent, so theirs arrive together and seldom. */
 const AGENT_WAIT_MS = 3 * MINUTE;
-const AGENT_GAP_MS = 5 * MINUTE;
+export const AGENT_GAP_MS = 5 * MINUTE;
 const MOST_AT_ONCE = 10;
 
 export interface WaitingMessage {
@@ -22,7 +22,7 @@ export interface WaitingMessage {
   readonly isFromPerson: boolean;
   /** When it was sent, in epoch milliseconds. */
   readonly at: number;
-  /** False for what needs a turn of its own: a command, a scheduled task, another model. */
+  /** False for what needs a turn of its own: Queue, a command, a scheduled task, another model. */
   readonly canJoin: boolean;
 }
 
@@ -48,7 +48,9 @@ export function chooseJoining(input: {
   const { waiting, calmSince, now } = input;
   const ready = inOrder(waiting);
   const people = ready.filter(({ isFromPerson }) => isFromPerson);
-  const agents = ready.filter(({ isFromPerson }) => !isFromPerson);
+  // A turn that agents keep feeding never ends, and what needs its own turn waits for that end.
+  const isEndAwaited = waiting.some(({ canJoin }) => !canJoin);
+  const agents = isEndAwaited ? [] : ready.filter(({ isFromPerson }) => !isFromPerson);
   const waited = (messages: ReadonlyArray<WaitingMessage>) =>
     messages.length === 0 ? null : now - Math.min(...messages.map(({ at }) => at));
   const quiet = now - Math.max(...people.map(({ at }) => at));

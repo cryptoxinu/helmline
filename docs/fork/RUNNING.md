@@ -82,9 +82,9 @@ Some agents cannot plan, Antigravity for one. While Plan is on they get no messa
 ## Messages while an agent works
 
 - **Steer** hands your message to the agent between two of its steps, at once.
-- **Queue** keeps it for a moment. About a minute after your last message, everything waiting joins the running turn together. Messages from other agents come in small rounds, at most every five minutes.
+- **Queue** keeps it until the running turn has ended, and gives it a turn of its own. Until then you can edit, reorder or delete it, or steer with it after all. Each queued message gets its own turn, so for one thought in several messages Steer is the better choice.
 
-Either way the agent reads that the message adds to its task and does not replace it, and that it must deal with both before it ends. To replace the task, say so: "stop that, do this instead". Which of the two Enter does: Settings, "Follow-up behavior". Commands, scheduled tasks and messages for another model or effort than the running turn's still wait for their own turn. How it decides: [Inbox](../../apps/server/src/fork/inbox/README.md).
+The button shows which of the two it does; Steer is the default. With Steer the agent reads that the message adds to its task and does not replace it, and that it must deal with both before it ends. To replace the task, say so: "stop that, do this instead". Which of the two Enter does: Settings, "Follow-up behavior", on the Mac and on the phone separately. Commands always wait for their own turn. A message that has to wait although you did not choose Queue joins the turn about a minute after your last one. Messages from other agents that had to wait come in small rounds, at most every five minutes, and not while something of yours is queued. How it decides: [Inbox](../../apps/server/src/fork/inbox/README.md).
 
 ## Going back
 

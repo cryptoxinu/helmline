@@ -54,6 +54,23 @@ it.effect("joins what is ready and spaces out agents' messages", () =>
   }),
 );
 
+it.effect("the gap between agents' messages outlives an empty queue", () =>
+  Effect.gen(function* () {
+    const app = makeApp({ one: [message("report", "agent")] });
+    yield* TestClock.adjust("10 minutes");
+    yield* app.look();
+    delete app.queues["one"];
+    yield* app.look();
+    app.queues["one"] = [message("next report", "agent")];
+    yield* TestClock.adjust("4 minutes");
+    yield* app.look();
+    assert.deepEqual(app.joined, ["report"]);
+    yield* TestClock.adjust("1 minute");
+    yield* app.look();
+    assert.deepEqual(app.joined, ["report", "next report"]);
+  }),
+);
+
 it.effect("the person's messages do not put off agents' reports", () =>
   Effect.gen(function* () {
     const app = makeApp({ one: [message("mine")] });
@@ -66,7 +83,7 @@ it.effect("the person's messages do not put off agents' reports", () =>
   }),
 );
 
-it.effect("a refused message holds back its sender only, and is offered again", () =>
+it.effect("a refused message holds back what follows it, and is offered again", () =>
   Effect.gen(function* () {
     const app = makeApp(
       { one: [message("skill"), message("after it"), message("report", "agent")] },
@@ -76,12 +93,12 @@ it.effect("a refused message holds back its sender only, and is offered again", 
     yield* app.look();
     yield* app.look();
     yield* app.look();
-    assert.deepEqual(app.offered, ["skill", "report"]);
+    assert.deepEqual(app.offered, ["skill"]);
 
     delete app.answers["skill"];
     yield* TestClock.adjust("1 minute");
     yield* app.look();
-    assert.deepEqual(app.joined, ["report", "skill", "after it"]);
+    assert.deepEqual(app.joined, ["skill", "after it", "report"]);
   }),
 );
 

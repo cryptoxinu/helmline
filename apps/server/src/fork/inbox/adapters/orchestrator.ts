@@ -86,12 +86,12 @@ const makeCandidates = Effect.fnUntraced(function* (
       if (event.type !== "run.created" && event.type !== "run.updated") return;
       if (event.payload.status === "queued") candidates.add(event.threadId);
     });
-  yield* Stream.runForEach(threads.streamDomainEvents, note).pipe(
-    Effect.tapError((cause) => {
-      // What was missed meanwhile is found as after a start.
-      isSeeded = false;
-      return Effect.logWarning("the inbox listens again", { cause });
-    }),
+  yield* Effect.suspend(() => {
+    // What was missed while nobody listened is found as after a start.
+    isSeeded = false;
+    return Stream.runForEach(threads.streamDomainEvents, note);
+  }).pipe(
+    Effect.tapError((cause) => Effect.logWarning("the inbox listens again", { cause })),
     Effect.retry({ schedule: Schedule.spaced("1 minute"), times: 1_000 }),
     Effect.forkScoped,
   );

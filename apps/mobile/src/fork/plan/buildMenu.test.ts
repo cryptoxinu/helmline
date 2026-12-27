@@ -42,13 +42,3 @@ it("offers the effort of the chosen builder, below that builder", () => {
   expect(pickedBuilder(levels[0]?.id ?? "", builders)).toBeNull();
   expect(pickedEffort("newThread")).toBeNull();
 });
-
-it("offers orchestration independently of the chosen builder and effort", () => {
-  const action = buildMenu(builders, true).find(({ id }) => id === "orchestrate");
-  expect(buildMenu(builders, false).find(({ id }) => id === "direct")?.title).toBe(
-    "Build Directly",
-  );
-  expect(action?.title).toMatch(/Orchestrate/);
-  expect(pickedBuilder("orchestrate", builders)).toBeNull();
-  expect(pickedEffort("orchestrate")).toBeNull();
-});

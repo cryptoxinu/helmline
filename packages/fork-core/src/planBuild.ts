@@ -1,11 +1,9 @@
 // Building a plan: the message that starts it, who builds, and where.
 
-import { autoPlan, ORDER } from "./orchestration/mode.ts";
 import type { Parts, PlanVersion } from "./plan.ts";
 import type { Step } from "./planSteps.ts";
 
 export interface BuildExtras {
-  readonly orchestrate?: boolean;
   readonly note: string;
   /** Null for the whole plan. */
   readonly part: Part | null;
@@ -79,11 +77,6 @@ export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
       ? []
       : [`${ONLY_THESE}\n${part.steps.map(asItem).join("\n")}`, ...doneWords(part)]),
     ...(note === "" ? [] : [`${NOTE}\n${note}`]),
-    ...((choice.orchestrate ?? autoPlan(plan.markdown, note, part?.steps.length ?? null))
-      ? [ORDER]
-      : choice.orchestrate === false
-        ? ["Build directly. Do not delegate or launch subagents."]
-        : []),
     TASK_LIST,
   ];
   const isWhole = part === null || part.isLast;
@@ -91,7 +84,6 @@ export function buildOrder(plan: PlanVersion, choice: BuildChoice): BuildOrder {
 }
 
 export interface ReadOrder {
-  readonly orchestrated: boolean;
   /** Null for the whole plan. */
   readonly steps: ReadonlyArray<string> | null;
   /** Whether it is about this plan; one that carries no plan is about the newest at that time. */
@@ -106,7 +98,6 @@ export function readOrder(text: string): ReadOrder | null {
   const [, listed] = ours.split(`\n\n${ONLY_THESE}\n`);
   const lines = listed?.split("\n") ?? [];
   return {
-    orchestrated: text.endsWith(ORDER + "\n\n" + TASK_LIST),
     steps: listed === undefined ? null : lines.flatMap((line) => ASKED_STEP.exec(line)?.[1] ?? []),
     isFor: (plan, newest) => (carries ? text.startsWith(carried(plan)) : plan.id === newest?.id),
   };

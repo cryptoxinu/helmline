@@ -50,8 +50,6 @@ export function buildMenu(builders: Builders, hasSteps: boolean): RowMenu {
         })),
       ],
     },
-    { id: "orchestrate", title: "Orchestrate with Agents", image: "person.3" },
-    { id: "direct", title: "Build Directly", image: "hammer" },
     { id: "newThread", title: "Build in a New Thread", image: "square.and.pencil" },
     ...(hasSteps ? [{ id: "steps", title: "Choose Steps…", image: "list.number" as const }] : []),
     { id: "note", title: "Add a Note…", image: "text.bubble" },

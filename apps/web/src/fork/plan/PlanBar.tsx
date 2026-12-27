@@ -3,7 +3,7 @@ import {
   type Bar,
   planBar,
   type PlanVersion,
-  buildingDetail,
+  progressWords,
   readyWords,
 } from "@t3tools/fork-core/plan";
 import {
@@ -90,15 +90,11 @@ export function BuildingBar(props: {
   /** Null for a plan of another thread. */
   readonly onRead: (() => void) | null;
 }) {
-  const { number } = props.bar;
-  const detail = buildingDetail(props.bar);
+  const { number, progress } = props.bar;
+  const detail = progressWords(progress) ?? "";
   return (
     <ComposerBanner.Attachment>
-      <BarRow
-        title={props.bar.orchestrated ? "Orchestrating the plan" : "Building the plan"}
-        version={versionWords(number)}
-        detail={detail}
-      >
+      <BarRow title="Building the plan" version={versionWords(number)} detail={detail}>
         {props.onRead === null ? undefined : <OpenButton onClick={props.onRead} />}
       </BarRow>
     </ComposerBanner.Attachment>
@@ -157,7 +153,6 @@ export function PlanBarView(props: {
               <BuildMenu
                 builders={builders}
                 disabled={isDisabled}
-                onStart={(orchestrate) => void build(builders.usual, { orchestrate })}
                 onNewThread={() => void build(builders.elsewhere)}
                 onNote={() => setAsking("note")}
                 onSteps={left.steps.length < 2 ? null : () => setAsking("steps")}

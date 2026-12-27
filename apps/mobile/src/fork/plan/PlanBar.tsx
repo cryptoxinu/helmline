@@ -4,7 +4,7 @@ import {
   planBar,
   type PlanFacts,
   type PlanVersion,
-  buildingDetail,
+  progressWords,
   readyWords,
 } from "@t3tools/fork-core/plan";
 import {
@@ -68,8 +68,6 @@ function BuildButton(props: {
     const effort = pickedEffort(id);
     if (picked !== null) choose(picked);
     else if (effort !== null) chooseEffort(effort);
-    else if (id === "orchestrate" || id === "direct")
-      onBuild(usual, { orchestrate: id === "orchestrate" });
     else if (id === "newThread") onBuild(elsewhere);
     else if (id === "steps") onSteps();
     else if (id === "note")
@@ -137,14 +135,13 @@ function BuildingBar(props: {
   /** Null for a plan of another thread. */
   readonly onRead: (() => void) | null;
 }) {
-  const { number } = props.bar;
-  const verb = props.bar.orchestrated ? "Orchestrating" : "Building";
-  const title = number !== null && number > 1 ? `${verb} version ${number}` : `${verb} the plan`;
+  const { number, progress } = props.bar;
+  const title = number !== null && number > 1 ? `Building version ${number}` : "Building the plan";
   return (
     <ComposerCard icon={PLAN_ICON}>
       <BarWords
         title={title}
-        detail={buildingDetail(props.bar) || "At work"}
+        detail={progressWords(progress) ?? "At work"}
         onPress={props.onRead}
       />
     </ComposerCard>

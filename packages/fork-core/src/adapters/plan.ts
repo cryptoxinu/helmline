@@ -89,7 +89,7 @@ function progressOf(thread: ThreadStructure, run: Run): Building["progress"] {
   return { done, total: steps.length, step };
 }
 
-interface Order extends Pick<ReadOrder, "steps" | "orchestrated"> {
+interface Order extends Pick<ReadOrder, "steps"> {
   /** The last turn for it; a turn that was stopped may have been resumed. */
   readonly run: Run;
   /** Null for a plan of another thread. */
@@ -123,33 +123,12 @@ function ordersIn(
     const plan = source
       ? versions.find(({ id }) => id === source.planId)
       : earlier.findLast((version) => order?.isFor(version, earlier.at(-1)));
-    orders.set(run.id, {
-      run,
-      orchestrated: order?.orchestrated ?? false,
-      steps: order?.steps ?? null,
-      plan: plan ?? null,
-    });
+    orders.set(run.id, { run, steps: order?.steps ?? null, plan: plan ?? null });
   });
   return [...orders.values()];
 }
 
 const STOPPED: ReadonlySet<string> = new Set(["interrupted", "failed", "cancelled"]);
-
-function workers(thread: ThreadStructure, run: Run) {
-  const counts = { active: 0, waiting: 0, stopped: 0, finished: 0 };
-  for (const child of thread.subagents) {
-    if (child.runId !== run.id) continue;
-    if (child.status === "running") counts.active++;
-    else if (child.status === "pending" || child.status === "waiting" || child.parked)
-      counts.waiting++;
-    else if (STOPPED.has(child.status)) counts.stopped++;
-    else if (child.status === "completed") counts.finished++;
-  }
-  return Object.entries(counts)
-    .filter(([, n]) => n > 0)
-    .map(([label, n]) => n + " " + label)
-    .join(" · ");
-}
 
 /** What is being built, and how far the newest plan is. */
 export function workIn(thread: ThreadStructure, versions: ReadonlyArray<PlanVersion>): PlanWork {
@@ -168,13 +147,7 @@ export function workIn(thread: ThreadStructure, versions: ReadonlyArray<PlanVers
     steps.length > 0 && steps.every(({ id }) => built.has(id));
   return {
     building: atWork
-      ? {
-          ...(atWork.orchestrated
-            ? { orchestrated: true, workers: workers(thread, atWork.run) }
-            : {}),
-          number: atWork.plan?.number ?? null,
-          progress: progressOf(thread, atWork.run),
-        }
+      ? { number: atWork.plan?.number ?? null, progress: progressOf(thread, atWork.run) }
       : null,
     built: [...built],
     inParts:

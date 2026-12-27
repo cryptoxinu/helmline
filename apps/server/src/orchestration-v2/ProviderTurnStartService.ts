@@ -2135,6 +2135,7 @@ export const layer: Layer.Layer<
               projection.thread.id,
               providerMessage.text,
               manualResume || resumeSource !== undefined,
+              { previous, run, pending: handoffs.length > 0 },
             )
           : "",
         !compactionMessageIds().has(run.userMessageId) &&

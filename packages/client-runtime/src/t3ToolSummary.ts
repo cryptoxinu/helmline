@@ -76,6 +76,7 @@ export function t3ToolOutcomeLabel(
   call: T3ToolSummaryCall,
   resolve: M = mSource,
 ): string | undefined {
+  if (action === "orchestration-plan") return summarizeT3ToolCalls(action, [call], resolve).label;
   if (
     action !== "create-pr" &&
     action !== "merge-pr" &&
@@ -164,6 +165,17 @@ export function summarizeT3ToolCalls(
   });
   let label: string;
   switch (action) {
+    case "orchestration-plan": {
+      const write = completed.findLast(
+        ({ input }) => input?.patch !== undefined || input?.plan !== undefined,
+      );
+      const result = readResult(write?.output?.result).data;
+      if (!done) label = "Tried to check the orchestration plan";
+      else if (result?.conflict === true) label = "Plan update conflicted";
+      else if (typeof result?.revision === "number") label = "Updated the orchestration plan";
+      else label = "Checked the orchestration plan";
+      break;
+    }
     case "delegate": {
       const count = countEntities(entityIds("taskId"));
       label = done

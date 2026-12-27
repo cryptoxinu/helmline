@@ -7,6 +7,7 @@ export interface T3McpToolPresentation {
 
 export type T3McpToolSummaryAction =
   | "capabilities"
+  | "orchestration-plan"
   | "delegate"
   | "task-status"
   | "task-cancel"
@@ -229,6 +230,10 @@ const HELMLINE_MCP_TOOL_DEFINITIONS = {
   orchestrator_capabilities: tool(
     ["Get", "Getting", "Got", "orchestration capabilities"],
     "capabilities",
+  ),
+  orchestration_plan: tool(
+    ["Check", "Checking", "Checked", "the orchestration plan"],
+    "orchestration-plan",
   ),
   delegate_task: tool(["Delegate", "Delegating", "Delegated", "a child task"], "delegate"),
   task_status: tool(["Get", "Getting", "Got", "delegated task status"], "task-status"),

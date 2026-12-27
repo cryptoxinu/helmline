@@ -79,3 +79,14 @@ describe("accountTable", () => {
     expect(table[0]).toMatchObject({ week: null, session: { leftPercent: 100, refillsAt: null } });
   });
 });
+
+it("is not used up while a little is left", () => {
+  expect(row(window("Week", 99.6, 50))).toMatchObject({ leftPercent: 1, state: "low" });
+  expect(row(window("Week", 100, 50))).toMatchObject({ leftPercent: 0, state: "usedUp" });
+});
+
+it("has nothing left now while the week is used up", () => {
+  const windows = [window("5 hours", 20, 2), window("Week", 100, 50)];
+  const [cells] = accountTable([{ key: "a", driver: "alpha", name: "Work", windows }], NOW);
+  expect(cells?.session).toEqual({ leftPercent: 0, refillsAt: NOW + 50 * HOUR });
+});

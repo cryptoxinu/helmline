@@ -32,10 +32,11 @@ export interface AccountRow {
 
 const LOW_PERCENT = 15;
 
-const left = (window: AccountWindow, now: number) =>
-  window.resetsAt !== null && window.resetsAt <= now
-    ? 100
-    : Math.max(0, Math.round(100 - window.usedPercent));
+const left = ({ usedPercent, resetsAt }: AccountWindow, now: number) => {
+  if (resetsAt !== null && resetsAt <= now) return 100;
+  // The last bit still works, so it is not rounded down to "used up".
+  return usedPercent >= 100 ? 0 : Math.max(1, Math.round(100 - usedPercent));
+};
 
 /** An account is back once every limit that blocks it has refilled. */
 function backAt(windows: ReadonlyArray<AccountWindow>, now: number): number | null {
@@ -98,9 +99,12 @@ export function accountTable(
   return accountRows(accounts, now)
     .map((row) => {
       const windows = windowsOf.get(row.key) ?? [];
+      const session = cell(windows, "session", now);
       return {
         ...row,
-        session: cell(windows, "session", now),
+        // A used-up week stops the account, whatever its short limit has left.
+        session:
+          session && row.state === "usedUp" ? { leftPercent: 0, refillsAt: row.backAt } : session,
         week: cell(windows, "weekly", now),
         others: windows
           .filter(({ kind }) => kind === "other")

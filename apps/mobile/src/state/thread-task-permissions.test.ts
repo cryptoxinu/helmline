@@ -40,6 +40,7 @@ const state = vi.hoisted(() => ({
   },
   serverConfig: null as ServerConfig | null,
   projection: null as OrchestrationV2ThreadProjection | null,
+  queueWorkflow: null as { readonly canPromoteToSteer: boolean } | null,
   pendingRequests: { approvals: [], userInputs: [] } as PendingThreadRequests,
   enqueue: vi.fn(async () => undefined),
   queuedEdit: null as QueuedRunEdit | null,
@@ -192,7 +193,7 @@ vi.mock("./threads", async () => {
   const { Atom } = await import("effect/reactivity");
   return {
     environmentThreadDetails: {
-      queueWorkflowAtom: () => Atom.make(null),
+      queueWorkflowAtom: () => Atom.make(state.queueWorkflow),
       checkpointSummariesAtom: () => Atom.make([]),
       sequenceAtom: () => Atom.make(0),
       pendingRequestsAtom: () => Atom.make(state.pendingRequests),
@@ -424,6 +425,21 @@ describe("mobile task permissions", () => {
       expect.not.objectContaining({ compactBeforeSend: true }),
     );
     expect(state.enqueue).toHaveBeenLastCalledWith(expect.objectContaining({ freshContext: true }));
+  });
+
+  it("steers a turn that is still starting, as the button says", async () => {
+    state.grantedEnvironments.add("secondary");
+    state.queueWorkflow = { canPromoteToSteer: true };
+    state.thread.runtime = { status: "starting", activeRunId: "run" } as never;
+    try {
+      await useThreadComposerState(NO_SIDE_CHATS).onSendMessage();
+    } finally {
+      state.queueWorkflow = null;
+      state.thread.runtime = null;
+    }
+    expect(state.enqueue).toHaveBeenLastCalledWith(
+      expect.objectContaining({ dispatchMode: "steer" }),
+    );
   });
 
   it("starts a side chat for /side instead of sending to the thread", async () => {

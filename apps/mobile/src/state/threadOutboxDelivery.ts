@@ -1,4 +1,4 @@
-import { dispatchModeNow, tellUnsendable } from "../fork/adapters/outbox";
+import { tellUnsendable } from "../fork/adapters/outbox";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { trimMessageText } from "@t3tools/shared/model";
 import { changeRequestTermKind } from "../lib/changeRequestTerm";
@@ -1092,7 +1092,7 @@ export function createThreadOutboxDelivery(): {
         runtimeMode: sendSettings.runtimeMode,
         interactionMode: sendSettings.interactionMode,
         createdAt: queuedMessage.createdAt,
-        dispatchMode: dispatchModeNow(queuedMessage, thread.latestRun?.requestedAt),
+        dispatchMode: queuedMessage.dispatchMode ?? "start",
         ...(queuedMessage.freshContext ? { freshContext: true } : {}),
         resendAfterSocketLoss: false,
       },

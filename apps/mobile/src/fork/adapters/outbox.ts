@@ -1,8 +1,6 @@
 // What becomes of messages that waited on the phone, for example without a connection.
 import * as Dialog from "../../components/ui/Dialog";
 
-export { dispatchModeNow } from "./dispatchMode";
-
 // Loaded when it is needed: this file is read wherever messages are sent, the clipboard is not.
 const copy = async (text: string) => (await import("expo-clipboard")).setStringAsync(text);
 

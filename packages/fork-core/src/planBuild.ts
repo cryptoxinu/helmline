@@ -14,7 +14,7 @@ export function buildOrder(markdown: string, note: string): string {
     `${CARRIES_PLAN}\n${markdown.trim()}`,
     LOOK_FIRST,
     TASK_LIST,
-    // Last, since it may leave out a part of the plan.
+    // Last, as it outweighs the plan.
     ...(word === "" ? [] : [`From me:\n${word}`]),
   ].join("\n\n");
 }

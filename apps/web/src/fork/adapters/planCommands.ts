@@ -12,7 +12,7 @@ import { serverEnvironment } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
-import { reason, tell, useSetPlan } from "./plan";
+import { reason, tell, useServerConfig, useSetPlan } from "./plan";
 
 function accepted(result: AtomCommandResult<unknown, unknown>, otherwise: string): boolean {
   if (result._tag === "Success") return true;
@@ -26,6 +26,7 @@ export function useBuild(
 ): (plan: Plan, builders: Builders, note: string) => Promise<boolean> {
   const { environmentId, threadId } = threadRef;
   const shell = useQuietThreadShell(threadRef);
+  const config = useServerConfig(threadRef);
   const quiet = { reportFailure: false } as const;
   const setMode = useSetPlan(threadRef, null);
   const setRuntimeMode = useOrchestrationCommand(threadEnvironment.setRuntimeMode, quiet);
@@ -37,6 +38,7 @@ export function useBuild(
     const picked = useComposerDraftStore.getState().getComposerDraft(threadRef)?.runtimeMode;
     const isStarted = await runBuild({
       threadId,
+      config,
       plan,
       selection: usual.selection,
       startClean: usual.key !== planner.key,

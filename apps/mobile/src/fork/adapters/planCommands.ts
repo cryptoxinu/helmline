@@ -10,7 +10,7 @@ import { serverEnvironment } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
 import { getComposerDraftSnapshot } from "../../state/use-composer-drafts";
 import { useToldCommand } from "./commands";
-import { useSetPlan } from "./plan";
+import { useMac, useSetPlan } from "./plan";
 import type { Thread } from "./threads";
 
 const isTaken = (result: { readonly _tag: string }): boolean => result._tag === "Success";
@@ -20,6 +20,7 @@ export function useBuild(
   thread: Thread,
 ): (plan: Plan, builders: Builders, note: string) => Promise<boolean> {
   const { environmentId, id: threadId, runtimeMode: access } = thread;
+  const config = useMac(thread);
   const setMode = useSetPlan(thread, null);
   const setRuntimeMode = useToldCommand(threadEnvironment.setRuntimeMode, "access level");
   const start = useToldCommand(threadEnvironment.startTurn, "build a plan");
@@ -28,6 +29,7 @@ export function useBuild(
     const draft = getComposerDraftSnapshot(scopedThreadKey(environmentId, threadId));
     const isStarted = await runBuild({
       threadId,
+      config,
       plan,
       selection: usual.selection,
       startClean: usual.key !== planner.key,

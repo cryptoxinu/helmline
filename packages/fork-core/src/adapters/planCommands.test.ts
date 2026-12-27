@@ -1,5 +1,6 @@
 import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import { expect, it } from "vite-plus/test";
 
 import { type PlanCommands, runBuild } from "./planCommands.ts";
@@ -7,6 +8,9 @@ import { type PlanCommands, runBuild } from "./planCommands.ts";
 const HERE = ThreadId.make("here");
 const selection = { instanceId: ProviderInstanceId.make("work"), model: "big" };
 const plan = { id: "a", markdown: "# Door", turn: null, isSent: false, before: null };
+
+const mac = (capabilities: object) =>
+  ({ environment: { capabilities } }) as unknown as ServerConfig;
 
 const build = async (
   some: Partial<Parameters<typeof runBuild>[0]> = {},
@@ -19,6 +23,7 @@ const build = async (
   };
   const result = await runBuild({
     threadId: HERE,
+    config: mac({}),
     plan,
     selection,
     startClean: false,
@@ -31,6 +36,22 @@ const build = async (
   return { sent, result, names: sent.map(([name]) => name) };
 };
 
+it("sends one command with everything, and nothing else when that fails", async () => {
+  const some = {
+    config: mac({ planBuild: true }),
+    access: "approval-required",
+    pickedAccess: "full-access",
+  } as const;
+  for (const refuse of [null, "start"] as const) {
+    const { sent, result } = await build(some, refuse);
+    expect(result).toBe(refuse === null);
+    expect(sent).toMatchObject([
+      ["start", { sourceProposedPlan: { planId: "a", runtimeMode: "full-access" } }],
+    ]);
+  }
+});
+
+// From here on: a Mac with an older version.
 it("turns Plan off, then builds this plan", async () => {
   const { sent, result } = await build({ startClean: true, note: "Gently" });
   expect(result).toBe(true);

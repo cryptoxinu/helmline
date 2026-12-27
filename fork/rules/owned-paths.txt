@@ -11,6 +11,7 @@ fork/
 docs/README.md
 docs/fork/
 packages/fork-*/**
+packages/provider-core/src/server/handoffOrder*.ts
 apps/server/src/fork/
 apps/web/src/fork/
 apps/web/src/routes/_chat.fork.tsx

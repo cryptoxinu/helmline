@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { install, regenerate } from "./derived.mjs";
 import { egress } from "./egress/index.mjs";
+import { checkHooks } from "./gate/hooks.mjs";
 import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
 import * as candidate from "./git/candidate.mjs";
@@ -43,10 +44,23 @@ function parse(args, names, flags = []) {
   return parseArgs({ args, options, allowPositionals: true });
 }
 
-const readIdentity = () => JSON.parse(fs.readFileSync(path.join(FORK, "identity.json"), "utf8"));
+const readFork = (file) => JSON.parse(fs.readFileSync(path.join(FORK, file), "utf8"));
+const readIdentity = () => readFork("identity.json");
+
+/** The rules of this folder, as the gate's other rules are, whatever commit is judged. */
+async function hooks() {
+  const { editsByFile } = await import("../rules/index.mjs");
+  const { namesFrom } = await import("../rules/names.mjs");
+  return checkHooks(editsByFile(namesFrom(readIdentity())), readFork("gates/budget.json").hooks);
+}
 
 const gateHits = (files) => gate(files, { forkDir: FORK, linter: loadLinter(FORK) });
-const gateCommit = (commit) => formatHits(gateHits(readCommit(REPO, commit)).hits);
+
+/** @returns a check for commits: their gate hits, and ours for the rules */
+async function commitGate() {
+  const over = await hooks();
+  return (commit) => formatHits([...gateHits(readCommit(REPO, commit)).hits, ...over.hits]);
+}
 
 function printCandidate({ name, candidate: commit, pin, report }) {
   for (const notice of report.notices) console.log("note", notice);
@@ -87,14 +101,14 @@ const COMMANDS = {
 
   verify: {
     help: "[--staged | --commit <rev>]   the tree is base + patches + our own paths, within budget",
-    run(argv) {
+    async run(argv) {
       const { values } = parse(argv, ["commit"], ["staged"]);
       const tree = values.commit
         ? git.commitOf(values.commit)
         : git.snapshot({ staged: Boolean(values.staged) });
       if (!tree) throw new Error(`no commit called ${values.commit}`);
       const { problems, pin, classes, patched } = verifyTree(git, tree);
-      const hits = gateCommit(tree);
+      const hits = (await commitGate())(tree);
       for (const line of [...problems.map((p) => p.join(": ")), ...hits]) console.error(line);
       console.log(
         pin ? `pin:     ${pin.tag} ${pin.commit}\nbase:    ${pin.base}` : "pin:     none yet",
@@ -155,22 +169,26 @@ const COMMANDS = {
 
   promote: {
     help: "<candidate> --expect <rev>   move main to a checked candidate, forward only",
-    run(argv) {
+    async run(argv) {
       const { values, positionals } = parse(argv, ["expect"]);
       if (!positionals[0] || !values.expect)
         throw new Error("promote needs a candidate and --expect");
-      const options = { candidate: positionals[0], expect: values.expect, check: gateCommit };
+      const check = await commitGate();
+      const options = { candidate: positionals[0], expect: values.expect, check };
       console.log(`main is now ${promote(git, options)}`);
       return 0;
     },
   },
 
   gate: {
-    help: "[--commit <rev>]   vendor and architecture rules over the final tree",
-    run(argv) {
+    help: "[--commit <rev>]   vendor and architecture rules over the final tree, and how much our rules touch",
+    async run(argv) {
       const { values } = parseArgs({ args: argv, options: { commit: { type: "string" } } });
       const files = values.commit ? readCommit(REPO, values.commit) : readWorktree(REPO);
-      const { hits, unusedAllowances } = gateHits(files);
+      const { hits: found, unusedAllowances } = gateHits(files);
+      const ours = await hooks();
+      const hits = [...found, ...ours.hits];
+      for (const line of ours.lines) console.log(line);
       for (const line of formatHits(hits)) console.error(line);
       if (values.commit && unusedAllowances.length > 0) {
         console.log(`note: vendor.json allows text that is gone: ${unusedAllowances.join("; ")}`);
@@ -184,9 +202,7 @@ const COMMANDS = {
     help: "[--commit <rev>]   personal details and keys in our files and commits",
     run(argv) {
       const { values } = parse(argv, ["commit"]);
-      const { rules, authors } = JSON.parse(
-        fs.readFileSync(path.join(FORK, "gates/pii.json"), "utf8"),
-      );
+      const { rules, authors, ordinary } = readFork("gates/pii.json");
       const words = pii.privateWords(process.env.FK_PII_WORDS);
       const classify = loadClassifier(FORK);
       const isOurs = (file) => classify(file) === "owned";
@@ -195,7 +211,7 @@ const COMMANDS = {
       const past = pii.readHistory(git, values.commit ?? "HEAD", files);
       const names = pii.readOldNames(git, values.commit ?? "HEAD", files.concat(past));
       const hits = [
-        ...pii.scanFiles([...files, ...past, ...names], { rules, words, isOurs }),
+        ...pii.scanFiles([...files, ...past, ...names], { rules, words, ordinary, isOurs }),
         ...pii.scanCommits(commits, { rules, words, authors }),
       ];
       for (const { rule, where } of hits) console.error(`${where}  [${rule}]`);
@@ -218,9 +234,7 @@ const COMMANDS = {
     async run(argv) {
       const { values } = parse(argv, ["seconds"]);
       const { cli, defaultPort: port } = readIdentity();
-      const { allow } = JSON.parse(
-        fs.readFileSync(path.join(FORK, "gates/egress-allow.json"), "utf8"),
-      );
+      const { allow } = readFork("gates/egress-allow.json");
       const seconds = Number(values.seconds ?? 30);
       const { allowed, refused } = await egress({ repo: REPO, port, cli, allow, seconds });
       for (const [host, { times }] of Object.entries(allowed))

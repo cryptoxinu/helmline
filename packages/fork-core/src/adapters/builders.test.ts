@@ -56,6 +56,7 @@ const configWith = (planBuilder: ModelSelection | null, projectSettingsOverrides
       provider("home"),
       provider("out", { auth: { status: "unauthenticated" } }),
     ],
+    environment: { capabilities: { planBuild: true } },
     settings: {
       providerModelPreferences: { home: { hiddenModels: ["maker-big-5"] } },
       planBuilder,
@@ -167,4 +168,11 @@ it("offers no effort for a model without that choice", () => {
   const plain = remembering(pick("home", "maker-plain-1"));
   expect(plain.usual.effort).toBeNull();
   expect(pickedEffort(plain, "high")).toEqual(pick("home", "maker-plain-1"));
+});
+
+it("builds nothing on a Mac that would do it in steps", () => {
+  expect(remembering(null).needsUpdate).toBe(false);
+  const config = { ...configWith(null), environment: { capabilities: {} } } as ServerConfig;
+  const builders = buildersIn({ config, thread: thread(PLANNER), picked: null, now: 0 });
+  expect(builders.needsUpdate).toBe(true);
 });

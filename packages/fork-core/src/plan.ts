@@ -63,8 +63,13 @@ export function planBar({ mode, working, waiting, plan, canPlan }: PlanFacts): B
 }
 
 /** What the bar of a ready plan says about it. The person's own messages go before a build. */
-export function readyWords(waiting: number, canBuild: boolean): string {
-  if (waiting === 0) return canBuild ? "Reply to change it" : "Its model cannot build now";
+export function readyWords(
+  waiting: number,
+  builders: { readonly needsUpdate: boolean; readonly usual: { readonly ready: boolean } },
+): string {
+  if (builders.needsUpdate) return "Update Helmline on the Mac to build";
+  if (waiting === 0)
+    return builders.usual.ready ? "Reply to change it" : "Its model cannot build now";
   return waiting === 1
     ? "Your waiting message goes first"
     : `Your ${waiting} waiting messages go first`;

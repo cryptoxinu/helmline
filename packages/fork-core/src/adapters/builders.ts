@@ -143,6 +143,8 @@ export interface Builders {
   /** What one tap on Build takes. */
   readonly usual: ModelBuilder;
   readonly groups: ReadonlyArray<BuilderGroup>;
+  /** The Mac is too old to turn Plan off and save the access together with a build, so nothing is built. */
+  readonly needsUpdate: boolean;
 }
 
 export function buildersIn(input: {
@@ -157,7 +159,8 @@ export function buildersIn(input: {
   const planner = builderOf({ ...known, selection, usual: selection });
   const saved = input.picked ?? input.config.settings.planBuilder;
   const usual = usualBuilder(saved && rememberedIn(known, saved, planner), planner);
-  return { planner, usual, groups: builderGroups(known) };
+  const needsUpdate = input.config.environment.capabilities.planBuild !== true;
+  return { planner, usual, groups: builderGroups(known), needsUpdate };
 }
 
 /** What to remember for a tap on an effort. Its usual one is not a choice, so it may change later. */

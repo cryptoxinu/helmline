@@ -1,12 +1,11 @@
 // "Plan ready" on top of the message box: Build is under the thumb however long the plan is.
 import { type Bar, planBar, readyWords } from "@t3tools/fork-core/plan";
 import { buildLabel } from "@t3tools/fork-core/planBuild";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import {
   askForNote,
-  type Builders,
   type Thread,
   useBuilders,
   useBuildProgress,
@@ -19,48 +18,26 @@ import { Text } from "../kit/Card";
 import { ComposerCard, PLAN_ICON } from "../kit/composer";
 import { MenuIcon } from "../kit/MenuIcon";
 import { say } from "../kit/say";
-import { buildMenu, type Offer, pickedBuilder, pickedEffort, stillOffered } from "./buildMenu";
+import { buildMenu, pickedBuilder, pickedEffort } from "./buildMenu";
+import { type Offer, useNotePrompt } from "./notePrompt";
 import { PlanReader } from "./PlanReader";
 
 type ReadyBar = Extract<Bar, { kind: "ready" }>;
 
 interface BuildButtonProps extends Offer {
-  readonly builders: Builders;
   /** Nobody can build now, whoever is chosen. */
   readonly isDim: boolean;
-  readonly onBuild: (note?: string) => void;
 }
 
-function BuildButton(props: BuildButtonProps) {
-  const { builders, label, canBuild, isDim, onBuild } = props;
-  // What was written for a building that did not start.
-  const [note, setNote] = useState("");
-  const latest = useRef<BuildButtonProps>(props);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the phone's own prompt stays open across renders and answers later.
-  useEffect(() => {
-    latest.current = props;
-  });
+function BuildButton({ isDim, ...offer }: BuildButtonProps) {
+  const { builders, label, canBuild, onBuild } = offer;
+  const openNote = useNotePrompt(offer, { ask: askForNote, say });
   const onMenu = (id: string) => {
     const picked = pickedBuilder(id, builders);
     const effort = pickedEffort(id);
     if (picked !== null) builders.choose(picked);
     else if (effort !== null) builders.chooseEffort(effort);
-    else if (id === "note")
-      void askForNote({
-        title: "Note for the builder",
-        message: "Anything to keep in mind, such as “use a crew”.",
-        initialValue: note,
-        confirmText: label,
-        onConfirm: (written) => {
-          setNote(written);
-          if (stillOffered(label, latest.current)) latest.current.onBuild(written);
-          else
-            say(
-              "The plan is not being built",
-              "Something changed while you wrote. Your note is kept.",
-            );
-        },
-      });
+    else if (id === "note") openNote();
   };
   return (
     <View
@@ -121,7 +98,7 @@ function ReadyPlan(props: {
   if (builders === null) return null;
   const label = buildLabel(builders.usual, builders.planner);
   // Also for a page that was open when a message began to wait.
-  const isDim = isBuilding || !mayAct || bar.waiting > 0;
+  const isDim = isBuilding || !mayAct || bar.waiting > 0 || builders.needsUpdate;
   const canBuild = !isDim && builders.usual.ready;
   const build = async (note = "") => {
     setBuilding(true);
@@ -133,10 +110,11 @@ function ReadyPlan(props: {
     <ComposerCard icon={PLAN_ICON}>
       <BarWords
         title="Plan ready"
-        detail={readyWords(bar.waiting, builders.usual.ready)}
+        detail={readyWords(bar.waiting, builders)}
         onPress={() => setReading(true)}
       />
       <BuildButton
+        planId={bar.plan.id}
         builders={builders}
         label={label}
         canBuild={canBuild}

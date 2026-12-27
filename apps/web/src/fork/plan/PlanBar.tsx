@@ -56,7 +56,7 @@ export function PlanBarView(props: {
   const [open, setOpen] = useState<"plan" | "note" | null>(null);
   const label = buildLabel(builders.usual, builders.planner);
   // Also for a dialog that was open when a message began to wait.
-  const isBlocked = isBuilding || !mayAct || bar.waiting > 0;
+  const isBlocked = isBuilding || !mayAct || bar.waiting > 0 || builders.needsUpdate;
   // Another model can still be chosen.
   const isDisabled = isBlocked || !builders.usual.ready;
   const build = async (note = "") => {
@@ -69,7 +69,7 @@ export function PlanBarView(props: {
   const close = () => setOpen(null);
   return (
     <ComposerBanner.Attachment>
-      <BarRow title="Plan ready" detail={readyWords(bar.waiting, builders.usual.ready)}>
+      <BarRow title="Plan ready" detail={readyWords(bar.waiting, builders)}>
         <Button type="button" size="xs" variant="ghost" onClick={() => setOpen("plan")}>
           Open
         </Button>

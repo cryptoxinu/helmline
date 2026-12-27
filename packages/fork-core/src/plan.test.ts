@@ -51,12 +51,14 @@ it("offers a finished plan once nothing runs, and until it is built", () => {
 });
 
 it("lets waiting messages go first", () => {
-  expect([0, 1, 2].map((waiting) => readyWords(waiting, true))).toEqual([
+  const mac = { needsUpdate: false, usual: { ready: true } };
+  expect([0, 1, 2].map((waiting) => readyWords(waiting, mac))).toEqual([
     "Reply to change it",
     "Your waiting message goes first",
     "Your 2 waiting messages go first",
   ]);
-  expect(readyWords(0, false)).toBe("Its model cannot build now");
+  expect(readyWords(0, { ...mac, usual: { ready: false } })).toBe("Its model cannot build now");
+  expect(readyWords(1, { ...mac, needsUpdate: true })).toBe("Update Helmline on the Mac to build");
 });
 
 it("sends Plan along with a message, and never turns it off with one", () => {

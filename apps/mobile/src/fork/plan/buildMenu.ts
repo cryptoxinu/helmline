@@ -54,16 +54,6 @@ export function buildMenu(builders: Builders): RowMenu {
   ];
 }
 
-/** What the button does at this moment. */
-export interface Offer {
-  readonly label: string;
-  readonly canBuild: boolean;
-}
-
-/** The phone's own prompt stays open while the thread goes on, so its answer is held against what is offered by then. */
-export const stillOffered = (shown: string, { label, canBuild }: Offer): boolean =>
-  canBuild && label === shown;
-
 /** The builder that a menu entry stands for. */
 export function pickedBuilder(id: string, { planner, usual, groups }: Builders): Builder | null {
   if (!id.startsWith(PICK)) return null;

@@ -37,6 +37,7 @@ const buildersWith = (
       { account: "Work", builders: [planner] },
       { account: "Home", builders: [other] },
     ],
+    needsUpdate: false,
     choose,
     chooseEffort,
   };
@@ -143,6 +144,14 @@ it("does not build with a model that cannot, and lets you choose another", async
   await expect.element(page.getByText("Its model cannot build now")).toBeVisible();
   await openMenu();
   await expect.element(page.getByRole("menuitem", { name: "Home" })).toBeVisible();
+});
+
+it("asks for an update when the Mac is too old to build in one step", async () => {
+  const builders = { ...buildersWith(planner), needsUpdate: true };
+  await using _screen = await render(view({ builders }));
+  await expect.element(page.getByText("Update Helmline on the Mac to build")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Build", exact: true })).toBeDisabled();
+  await expect.element(page.getByRole("button", { name: "Choose who builds" })).toBeDisabled();
 });
 
 it("lets your waiting message go first, also while the plan is open", async () => {

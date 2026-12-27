@@ -59,7 +59,7 @@ function taskList({ threadId, id, steps }: TodoList, turnsAgo: number): string[]
 }
 
 function delegates(subagents: ReadonlyArray<OrchestrationV2Subagent>): string[] {
-  // A provider's own subagents end with its session; delegated ones are threads and go on.
+  // Delegated ones are threads and go on. A provider's own are in the history, with how they stand.
   const live = subagents.filter(
     ({ origin, status }) =>
       origin === "app_owned" && LIVE.some((candidate) => candidate === status),

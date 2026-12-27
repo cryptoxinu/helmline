@@ -16,8 +16,8 @@ export const edits = [
     "  `### Visuals and preview\n",
     `  \`${CREW}\`,\n  \`### Visuals and preview\n`,
   ),
-  // Codex reports neither the task nor the prompt of its own children, and they stop when the thread changes model.
-  // A delegate is a thread of its own that shows both and keeps running.
+  // Codex encrypts what it tells its own children, so nobody can see their task.
+  // A delegate is a thread of its own that shows its task, progress and result, and survives a change of account.
   anchored(
     "codex-durable-option",
     "packages/provider-core/src/server/orchestrationInstructions.ts",

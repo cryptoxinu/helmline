@@ -71,7 +71,7 @@ export function handoffOrder<M extends Message>(
 
 const CHILD_CHARS = 1_000;
 
-/** Delegated tasks at work go with the open work note; a provider's own subagents end with its session. */
+/** Delegated tasks at work go with the open work note. A provider's own go here, also Codex's that still run. */
 export const isLiveDelegate = (child: { readonly origin: string; readonly status: string }) =>
   child.origin === "app_owned" && ["pending", "running", "waiting"].includes(child.status);
 

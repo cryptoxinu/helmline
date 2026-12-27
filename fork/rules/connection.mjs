@@ -12,22 +12,32 @@ export const edits = [
     "connection-wait-import",
     ORCHESTRATOR,
     'import * as ServerSettings from "../serverSettings.ts";\n',
-    'import { lostConnection, stopTry, waitToContinue } from "../fork/connection/adapters/runs.ts";\n',
+    'import * as Tries from "../fork/connection/adapters/runs.ts";\n',
   ),
   // When the wait is over, being failed is enough: "connection-accept" has the last word when the
   // turn is sent, and takes only one that lost its connection.
   anchored(
     "connection-source",
     CONTINUE,
-    "      !continuationFailedBeforePrompt(source, projection.providerTurns)\n",
+    `      !continuationFailedBeforePrompt(source, projection.providerTurns)
+    )
+      return yield* skip("source-ineligible");
+    const reason = restartContinuationBlockReason(
+      projection,
+      source,
+      yield* DateTime.now,
+      isRestartNoteSource(source, projection.providerTurns),
+`,
     `      !continuationFailedBeforePrompt(source, projection.providerTurns) &&
-      source.status !== "failed"\n`,
-  ),
-  anchored(
-    "connection-source-ended",
-    CONTINUE,
-    "      isRestartNoteSource(source, projection.providerTurns),\n",
-    '      isRestartNoteSource(source, projection.providerTurns) || source.status === "failed",\n',
+      source.status !== "failed"
+    )
+      return yield* skip("source-ineligible");
+    const reason = restartContinuationBlockReason(
+      projection,
+      source,
+      yield* DateTime.now,
+      isRestartNoteSource(source, projection.providerTurns) || source.status === "failed",
+`,
   ),
   anchored(
     "connection-summary",
@@ -42,22 +52,45 @@ export const edits = [
     ORCHESTRATOR,
     "          continuationFailedBeforePrompt(source, projection.providerTurns)\n",
     `          continuationFailedBeforePrompt(source, projection.providerTurns) ||
-          lostConnection(source, projection.turnItems)\n`,
+          Tries.lostConnection(source, projection.turnItems)\n`,
   ),
   anchored(
     "connection-accept-ended",
     ORCHESTRATOR,
     "          isRestartNoteSource(source, projection.providerTurns),\n",
     `          isRestartNoteSource(source, projection.providerTurns) ||
-            lostConnection(source, projection.turnItems),\n`,
+            Tries.lostConnection(source, projection.turnItems),\n`,
   ),
   // How long to wait, in place of upstream's answer that only a restart's own turn goes on.
   anchored(
     "connection-wait",
     ORCHESTRATOR,
-    "    const delayMs = continuationStartRetryDelayMs(run, projection);\n",
+    `    const delayMs = continuationStartRetryDelayMs(run, projection);
+    if (delayMs !== undefined) return { run, delayMs };\n`,
     `    const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
-    const delayMs = waitToContinue(run, projection, settings, continuationStartRetryDelayMs);\n`,
+    const delayMs = Tries.waitToContinue(run, projection, settings, continuationStartRetryDelayMs);
+    if (delayMs !== undefined) return { run, delayMs, thread: projection.thread };\n`,
+  ),
+  // The thread says when, together with the try itself.
+  anchored(
+    "connection-tells",
+    ORCHESTRATOR,
+    "    yield* writeSystemEvents(\n      [],\n      [\n        {\n          id: `effect:restart-continuation:",
+    "    yield* writeSystemEvents(\n      [Tries.goesOn(retry.thread, run.id, yield* DateTime.now, delayMs)],\n      [\n        {\n          id: `effect:restart-continuation:",
+  ),
+  // Who waits for the turn can ask before the try is written; then it is written for them.
+  anchored(
+    "connection-pending",
+    ORCHESTRATOR,
+    "        return awaitsRestartContinuation(run).pipe(Effect.orElseSucceed(() => false));\n",
+    `        return Tries.hasTry({
+          isPending: restartBlocksAutoSettlement(run),
+          written: getRestartContinuation(run),
+          write: threadDispatch.withLock(
+            run.threadId,
+            retryContinuationStart(run.threadId, run.id),
+          ),
+        }).pipe(Effect.orElseSucceed(() => false));\n`,
   ),
   // The queue waits for the try, without a hold; so a hold stays what it is, the person's own.
   anchored(
@@ -105,18 +138,12 @@ export const edits = [
     '      run.status === "failed" &&\n      run.restartContinuationOfRunId !== undefined &&\n',
     '      run.status === "failed" &&\n',
   ),
-  anchored(
-    "connection-stop-one",
-    ORCHESTRATOR,
-    '              : run.status === "failed" &&\n                run.restartContinuationOfRunId !== undefined &&\n',
-    '              : run.status === "failed" &&\n',
-  ),
   // A Stop ends the try at once, so a parent need not wait for it to be due.
   after(
     "connection-stop-try",
     ORCHESTRATOR,
     "          stoppedRun = true;\n          yield* signalRunInterrupt(event.payload.runId);\n",
-    "          yield* stopTry(effectOutbox, event.threadId, event.payload.runId);\n",
+    "          yield* Tries.stopTry(effectOutbox, event.threadId, event.payload.runId);\n",
   ),
   // A try that is not due yet holds nothing up; upstream's own could hold a new message for minutes.
   anchored(

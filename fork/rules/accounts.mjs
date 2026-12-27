@@ -44,7 +44,7 @@ export const edits = [
     "auto-in-list-import",
     SOCKET,
     SOCKET_IMPORT,
-    `${SOCKET_IMPORT}import { withAuto } from "./fork/compose.ts";\n`,
+    `${SOCKET_IMPORT}import { FromInternet, phonesFrom, withAuto } from "./fork/compose.ts";\n`,
   ),
   anchored(
     "auto-in-list",

@@ -1,8 +1,8 @@
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index c0cbd9fde1d205084add33dfc2325efee40833f2..b4a8bababffcfc80814648a03378f9e010eb5fee 100644
+index c0cbd9fde1d205084add33dfc2325efee40833f2..0649ff7ecfebdcdf5ba4415334cea59b165712c6 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
-@@ -1540,6 +1540,33 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
+@@ -1540,6 +1540,34 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
    return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
  }
  
@@ -20,6 +20,7 @@ index c0cbd9fde1d205084add33dfc2325efee40833f2..b4a8bababffcfc80814648a03378f9e0
 +      sandbox: Schema.Boolean,
 +      results: Schema.Boolean,
 +      card: Schema.NullOr(Schema.String),
++      session: Schema.optionalKey(Schema.String),
 +    }),
 +  ),
 +);
@@ -36,7 +37,7 @@ index c0cbd9fde1d205084add33dfc2325efee40833f2..b4a8bababffcfc80814648a03378f9e0
  export const ServerSettings = Schema.Struct({
    // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
    favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
-@@ -1658,6 +1685,14 @@ export const ServerSettings = Schema.Struct({
+@@ -1658,6 +1686,14 @@ export const ServerSettings = Schema.Struct({
    snoozePresets: SnoozePresetSettings.pipe(
      Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
    ),
@@ -51,7 +52,7 @@ index c0cbd9fde1d205084add33dfc2325efee40833f2..b4a8bababffcfc80814648a03378f9e0
    /** Clients hide threads with these tags while `hideTaggedThreads` is on. Bad entries drop alone, so a hand edit cannot reset settings. */
    hiddenThreadTags: Schema.Array(Schema.Unknown).pipe(
      Schema.decodeTo(
-@@ -2457,6 +2492,12 @@ export const ServerSettingsPatch = Schema.Struct({
+@@ -2457,6 +2493,12 @@ export const ServerSettingsPatch = Schema.Struct({
    sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
    sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
    autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
@@ -64,7 +65,7 @@ index c0cbd9fde1d205084add33dfc2325efee40833f2..b4a8bababffcfc80814648a03378f9e0
    snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
    snoozePresets: Schema.optionalKey(SnoozePresetSettings),
    hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
-@@ -2611,7 +2652,11 @@ export function requiredScopesForServerSettingsPatch(
+@@ -2611,7 +2653,11 @@ export function requiredScopesForServerSettingsPatch(
    let changesAccess = false;
    for (const [key, value] of Object.entries(patch)) {
      if (value === undefined) continue;

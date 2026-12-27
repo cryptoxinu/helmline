@@ -12,6 +12,7 @@ import {
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -27,6 +28,7 @@ import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import type { PushPort } from "../port.ts";
 import * as Push from "./server.ts";
+import { phonesFrom } from "./sessions.ts";
 
 const NOW = DateTime.makeUnsafe("2026-01-01T12:00:00.000Z");
 const ID = ThreadId.make("thread:1");
@@ -57,6 +59,7 @@ const ENTRY = {
   sandbox: false,
   results: true,
   card: null,
+  session: "s1",
 };
 
 const PHONE = { id: ID_OF_PHONE, ...ENTRY };
@@ -72,14 +75,20 @@ it.effect("two phones that change at the same time both stay", () =>
   }).pipe(Effect.provide(ServerSettings.layerTest())),
 );
 
-type SignedIn = Effect.Effect<ReadonlyArray<{ client: { deviceType: string } }>, string>;
-const signedIn = (...types: ReadonlyArray<string>): SignedIn =>
-  Effect.succeed(types.map((deviceType) => ({ client: { deviceType } })));
+/** The sessions that count now, by their id; a phone with a key of its own has that beside it. */
+const session = (sessionId: string, proofKeyThumbprint: string | null = null) => ({
+  sessionId,
+  proofKeyThumbprint,
+  client: { deviceType: "mobile" },
+});
+type SignedIn = Effect.Effect<ReadonlyArray<ReturnType<typeof session>>, string>;
+const signedIn = (...ids: ReadonlyArray<string>): SignedIn =>
+  Effect.succeed(ids.map((id) => session(id)));
 
 /** The port on a made-up Mac with one phone and no key yet. */
 const withPort = <A, E, R>(
   use: (port: PushPort) => Effect.Effect<A, E, R>,
-  sessions: { now: SignedIn } = { now: signedIn("mobile") },
+  sessions: { now: SignedIn } = { now: signedIn("s1") },
   snapshot: (id?: ThreadId) => ReadonlyArray<AgentAwarenessThread> = () => [thread()],
 ) => {
   const ports: Array<PushPort> = [];
@@ -125,24 +134,49 @@ const goodKey = () =>
     format: "pem",
   }) as string;
 
-it.live("a phone that was removed hears nothing until it is paired again", () => {
-  const sessions = { now: signedIn("desktop", "mobile") };
-  const told = (port: PushPort) => Effect.map(port.phones, ({ length }) => length);
+it.live("a phone that was removed hears nothing more, and the other phones go on", () => {
+  const sessions = { now: signedIn("mac", "s1", "s2") };
   return withPort(
     (port) =>
       Effect.gen(function* () {
+        const settings = yield* ServerSettings.ServerSettingsService;
+        const register = (id: string, patch: object, by: ReturnType<typeof session>) =>
+          settings.updateSettings(
+            phonesFrom({ phonesToTell: { [id]: { ...ENTRY, ...patch } } }, by as never),
+          );
+        const told = Effect.map(port.phones, (phones) => phones.map(({ id }) => id));
         yield* putKey(goodKey());
-        assert.strictEqual(yield* told(port), 1);
-        sessions.now = signedIn("desktop");
-        assert.strictEqual(yield* told(port), 0);
+        yield* register("p2", { token: "ccdd", session: "s1" }, session("s2"));
+        assert.deepStrictEqual(yield* told, ["p1", "p2"]);
+
         sessions.now = Effect.fail("busy");
-        assert.strictEqual(yield* told(port), 1);
-        sessions.now = signedIn("unknown");
-        assert.strictEqual(yield* told(port), 1);
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(told)));
+        sessions.now = signedIn("mac", "s2");
+        assert.deepStrictEqual(yield* told, ["p2"]);
+        // It is out of the settings, so that the phone writes itself there when it is paired again.
+        assert.isNull((yield* settings.getSettings).phonesToTell[ID_OF_PHONE]);
+
+        // A key of its own outlives the session.
+        yield* register(ID_OF_PHONE, {}, session("s3", "key"));
+        sessions.now = Effect.succeed([session("s4", "key")]);
+        assert.deepStrictEqual(yield* told, ["p1"]);
       }),
     sessions,
   );
 });
+
+it.live("a phone from before the change is asked to write itself down again", () =>
+  withPort((port) =>
+    Effect.gen(function* () {
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const { session: _, ...before } = ENTRY;
+      yield* putKey(goodKey());
+      yield* settings.updateSettings({ phonesToTell: { old: before } });
+      assert.deepStrictEqual(yield* port.phones, [PHONE]);
+      assert.isNull((yield* settings.getSettings).phonesToTell["old"]);
+    }),
+  ),
+);
 
 it.effect("a listener that broke is no reason to miss something", () =>
   Effect.gen(function* () {

@@ -1554,6 +1554,7 @@ export const PhonesToTell = Schema.Record(
       sandbox: Schema.Boolean,
       results: Schema.Boolean,
       card: Schema.NullOr(Schema.String),
+      session: Schema.optionalKey(Schema.String),
     }),
   ),
 );

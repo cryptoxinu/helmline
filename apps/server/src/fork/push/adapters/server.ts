@@ -21,6 +21,7 @@ import type { Note, Phone } from "../contract.ts";
 import { PushError, type PushPort } from "../port.ts";
 import { makeNamed } from "./names.ts";
 import { type AppleKey, cardPayload, isUsable, payload, send, signedToken } from "./apple.ts";
+import { nameOf } from "./sessions.ts";
 import { speaksThrough, toCardThreads, toMoments } from "./telling.ts";
 
 /** What can start or end a question or a run. Text and tool output cannot. */
@@ -55,7 +56,6 @@ function makeIsWorkNews() {
   };
 }
 
-const NO_PHONE: ReadonlySet<string> = new Set(["desktop", "bot"]);
 const RECENT = { minutes: 10 };
 const TOKEN_LASTS_SECONDS = 40 * 60;
 const KEY_FILE = /^AuthKey_([A-Z0-9]{10})\.p8$/;
@@ -170,24 +170,38 @@ const withSpeakers = Effect.fnUntraced(function* (
   return [...all.values()];
 });
 
-/** Signed in here, and not as a computer. A phone that you remove is signed out. */
-const makeHasPhone = Effect.map(AuthSessions.AuthSessionRepository, (sessions) =>
-  Effect.gen(function* () {
+/**
+ * The phones that are still signed in here. When that cannot be read, this fails and the look is
+ * made again. One that was removed is taken out of the settings, and so is one from before entries
+ * said whose they are: a phone that misses itself there writes itself down again.
+ */
+const makeSignedInPhones = Effect.fnUntraced(function* (
+  settings: ServerSettings.ServerSettingsService["Service"],
+) {
+  const sessions = yield* AuthSessions.AuthSessionRepository;
+  return Effect.gen(function* () {
     const active = yield* sessions.listActive({ now: yield* DateTime.now });
-    return active.some(({ client: { deviceType } }) => !NO_PHONE.has(deviceType));
-  }).pipe(
-    // A message too many is better than a question that nobody hears of.
-    Effect.catch((cause) =>
-      Effect.logWarning("the signed-in phones could not be read", { cause }).pipe(Effect.as(true)),
-    ),
-  ),
-);
+    const signedIn = new Set(active.map(nameOf));
+    const { phonesToTell } = yield* settings.getSettings;
+    const phones = Object.entries(phonesToTell).flatMap(([id, phone]) =>
+      phone === null ? [] : [{ id, ...phone }],
+    );
+    const isHere = ({ session }: (typeof phones)[number]) =>
+      session !== undefined && signedIn.has(session);
+    const gone = phones.filter((phone) => !isHere(phone));
+    if (gone.length > 0) {
+      const out = Object.fromEntries(gone.map(({ id }) => [id, null]));
+      yield* settings.updateSettings({ phonesToTell: out });
+    }
+    return phones.filter(isHere);
+  });
+});
 
 const makePort = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const settings = yield* ServerSettings.ServerSettingsService;
   const environment = yield* ServerEnvironment.ServerEnvironmentIdentity;
-  const hasPhone = yield* makeHasPhone;
+  const signedInPhones = yield* makeSignedInPhones(settings);
   const readKey = yield* makeReadKey;
   const tokenFor = makeTokens();
   const named = makeNamed(threads);
@@ -223,14 +237,11 @@ const makePort = Effect.gen(function* () {
   return {
     makeTakeChange,
     phones: Effect.gen(function* () {
-      const { phonesToTell, canTellPhones } = yield* settings.getSettings;
+      const { canTellPhones } = yield* settings.getSettings;
       const hasKey = (yield* readKey) !== null;
       // The phone shows whether this Mac can reach it.
       if (hasKey !== canTellPhones) yield* settings.updateSettings({ canTellPhones: hasKey });
-      if (!hasKey || !(yield* hasPhone)) return [];
-      return Object.entries(phonesToTell).flatMap(([id, phone]) =>
-        phone === null ? [] : [{ id, ...phone }],
-      );
+      return hasKey ? yield* signedInPhones : [];
     }).pipe(inOurWords),
     moments: recentThreads.pipe(
       Effect.map(({ list, now }) => toMoments(list, now)),

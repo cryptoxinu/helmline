@@ -61,5 +61,11 @@ export { importsWithAuto } from "./autopilot/adapters/autoRouting.ts";
 export const threadsWithAuto = Function.flow(threadsThatPlan, Auto.threadsWithAuto);
 export const launchesWithAuto = Function.flow(launchesThatPlan, Auto.launchesWithAuto);
 
+/** Whether a request came from the internet, for the socket. */
+export { FromInternet } from "./internet/adapters/door.ts";
+
+/** A phone's entry in the settings, with the session that wrote it. */
+export { phonesFrom } from "./push/adapters/sessions.ts";
+
 /** Sees every request before upstream's routes do. */
 export const layerGuard = layerDoor(guard);

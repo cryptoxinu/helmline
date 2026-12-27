@@ -23,12 +23,6 @@ export const edits = [
     `            if (yield* FromInternet) return yield* failEnvironmentAuthInvalid("invalid_credential");
             return yield* serverAuth.exchangeBootstrapCredentialForAccessToken(\n`,
   ),
-  after(
-    "internet-socket-import",
-    SOCKET,
-    'import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http.ts";\n',
-    'import { FromInternet } from "./fork/internet/adapters/door.ts";\n',
-  ),
   // A ticket that was made inside Tailscale without a phone's key would work for whoever holds it.
   anchored(
     "internet-socket-needs-key",

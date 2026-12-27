@@ -212,4 +212,14 @@ export const edits = [
     "          dispatchMode: { type: expectedType },\n",
     '          dispatchMode: { type: expectedType },\n          ...(mode === "queue" ? { explicitQueue: true } : {}),\n',
   ),
+  // The server alone knows which signed-in phone writes itself down; see `fork/push`.
+  anchored(
+    "phones-have-a-session",
+    "apps/server/src/ws.ts",
+    "            const nextPatch = { ...patch, ...(deviceHosts ? { deviceHosts } : {}) };\n",
+    `            const nextPatch = {
+              ...phonesFrom(patch, currentSession),
+              ...(deviceHosts ? { deviceHosts } : {}),
+            };\n`,
+  ),
 ];

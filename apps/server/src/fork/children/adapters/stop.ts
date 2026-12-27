@@ -9,7 +9,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 type StopInput = Parameters<
-  NonNullable<ProviderAdapter.ProviderAdapterV2SessionRuntime["stopSubagent"]>
+  NonNullable<ProviderAdapter.ProviderAdapterSessionRuntime["stopSubagent"]>
 >[0];
 
 interface Session {
@@ -21,7 +21,7 @@ interface Session {
     readonly providerThread: Pick<OrchestrationV2ProviderThread, "id">;
     readonly providerTurnId: OrchestrationV2ProviderTurn["id"];
   }>;
-  readonly interrupt: ProviderAdapter.ProviderAdapterV2SessionRuntime["interruptTurn"];
+  readonly interrupt: ProviderAdapter.ProviderAdapterSessionRuntime["interruptTurn"];
 }
 
 /** Stops one child, and what that child started, while the agent and its other children go on. */

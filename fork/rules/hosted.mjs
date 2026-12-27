@@ -38,10 +38,15 @@ const promptLinks = [
     "test-prompt-link",
     `${PROMPT_LINK}.test.ts`,
     `import { describe, expect, it } from "vite-plus/test";\n`,
-    `import { describe, expect, it, vi } from "vite-plus/test";
+    `import { describe, expect, it, vi } from "vite-plus/test";\n`,
+  ),
+  anchored(
+    "test-prompt-link-address",
+    `${PROMPT_LINK}.test.ts`,
+    `describe("composerPromptLink", () => {`,
+    `vi.stubEnv("VITE_HOSTED_APP_URL", "https://app.example.com");
 
-vi.mock("~/hostedPairing", () => ({ configuredHostedAppUrl: () => "https://app.example.com" }));
-`,
+describe("composerPromptLink", () => {`,
   ),
   anchored(
     "no-prompt-link-phone-import",

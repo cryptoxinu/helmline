@@ -572,6 +572,40 @@ describe("Spec: Thread Stop & Held Queues", () => {
     );
   });
 
+  it.effect("keeps interrupting a turn that starts after Stop until it ends", () => {
+    const t1 = Thread.ref("stop-late-turn-refused");
+    const refused = Story.fail(
+      Provider.interruptTurn,
+      (call) =>
+        new ProviderAdapter.ProviderAdapterInterruptError({
+          driver: call.driver,
+          providerThreadId: call.providerThreadId,
+          providerTurnId: call.providerTurnId,
+          cause: "Provider is busy.",
+        }),
+    );
+    return story(
+      Story.when(Thread.create(t1)),
+      Story.when(Thread.send(t1, "work")),
+      Story.call(Provider.startTurn, { threadId: t1, text: "work" }),
+      Story.succeed(Provider.startTurn),
+      Story.when(Thread.stop(t1)),
+      Story.runs(t1, ["interrupted"]),
+
+      Story.emit(Provider.noWait(Provider.turnRunning(t1))),
+      Story.call(Provider.interruptTurn, { threadId: t1 }),
+      refused,
+      Story.advance("15 seconds"),
+      Story.call(Provider.interruptTurn, { threadId: t1 }),
+      refused,
+
+      // A turn that ends by itself is not asked again; an extra call fails the story.
+      Story.emit(Provider.noWait(Provider.turnCompleted(t1))),
+      Story.advance("15 seconds"),
+      Story.runs(t1, ["interrupted"]),
+    );
+  });
+
   it.effect(
     "leaves the run running and flags Stop when the provider times out on interrupt",
     () => {
@@ -791,20 +825,33 @@ describe("Regressions: Steering & Stop Safety", () => {
     );
   });
 
-  it.effect("[PR #16926] refuses a steer after Stop so a stopped run is never resurrected", () => {
+  it.effect("[PR #16926] refuses explicit steers after Stop and queues a composer steer", () => {
     const t1 = Thread.ref("no-steer-after-stop");
     return story(
       Story.runningTurn(t1, "first"),
       Story.when(Thread.stop(t1)),
       Story.call(Provider.interruptTurn, { threadId: t1 }),
 
-      // Stop is already committed (interrupt in flight); steering the stopped run must be refused.
+      // Stop is already committed (interrupt in flight); explicit target-run and agent steers fail.
       Story.when(Thread.steer(t1, "too late")),
       Story.rejected("OrchestratorDispatchError", /is stopping and cannot be steered/),
+      Story.when(
+        Thread.send(t1, "agent too late", {
+          createdBy: "agent",
+          creationSource: "mcp",
+          deliveryIntent: "steer",
+        }),
+      ),
+      Story.rejected("OrchestratorDispatchError", /is stopping and cannot be steered/),
+
+      // A user composer steer in the same window queues cleanly instead of failing.
+      Story.when(Thread.send(t1, "follow up after stop", { deliveryIntent: "steer" })),
+      Story.runs(t1, ["running", "queued"]),
 
       Story.succeed(Provider.interruptTurn),
       Story.emit(Provider.turnInterrupted(t1)),
-      Story.runs(t1, ["interrupted"]),
+      Story.turnStarts(t1, "follow up after stop"),
+      Story.runs(t1, ["interrupted", "running"]),
     );
   });
 
@@ -1062,6 +1109,45 @@ describe("Regressions: Steering & Stop Safety", () => {
             ],
           );
         }),
+      );
+    },
+  );
+
+  it.effect(
+    "[#66630] stopped prompts found lost one start at a time do not strand the next",
+    () => {
+      const thread = Thread.ref("stopped-checkpoints");
+      const stop = [Story.when(Thread.stop(thread)), ...Story.turnInterrupts(thread)];
+      const read = Story.call(Provider.nativeTurnKept, { threadId: thread });
+      const kept = [read, Story.succeed(Provider.nativeTurnKept, true)];
+      const lost = [read, Story.succeed(Provider.nativeTurnKept, false)];
+      return Story.make({
+        name: "stopped-checkpoints",
+        providers: { codex: { scriptNativeTurnKept: true } },
+      })(
+        Story.runningTurn(thread, "first"),
+        stop,
+        Story.when(Thread.send(thread, "second")),
+        kept,
+        Story.turnStarts(thread, "second"),
+        stop,
+        Story.when(Thread.send(thread, "third")),
+        kept,
+        Story.turnStarts(thread, "third"),
+        stop,
+        Story.when(Thread.send(thread, "fourth")),
+        // Each start drops one prompt and stops at the next one still in native history.
+        lost,
+        kept,
+        lost,
+        kept,
+        lost,
+        Story.when(Thread.queue(thread, "fifth")),
+        Story.turnStarts(thread, /fourth$/),
+        Story.emit(Provider.turnCompleted(thread)),
+        Story.turnStarts(thread, "fifth"),
+        Story.emit(Provider.turnCompleted(thread)),
+        Story.runs(thread, ["interrupted", "interrupted", "interrupted", "completed", "completed"]),
       );
     },
   );

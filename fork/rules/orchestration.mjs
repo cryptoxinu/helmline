@@ -54,8 +54,10 @@ import { coordination } from "../fork/orchestration/adapters/resume.ts";`,
   anchored(
     "plan-launch-identity",
     root + "mcp/OrchestratorMcpService.ts",
-    "      stablePart(input.scope.requestNamespace),\n      stablePart(input.operation),",
-    `      stablePart(input.operation === "delegate-task" && input.scope.thread && input.requestKey.startsWith("coord:")
+    '      "command",\n      "mcp",\n      stablePart(input.scope.requestNamespace),\n      stablePart(input.operation),',
+    `      "command",
+      "mcp",
+      stablePart(input.operation === "delegate-task" && input.scope.thread && input.requestKey.startsWith("coord:")
         ? "coord:" + input.scope.thread.threadId : input.scope.requestNamespace),
       stablePart(input.operation),`,
   ),

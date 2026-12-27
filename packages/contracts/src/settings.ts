@@ -1685,7 +1685,7 @@ export const ServerSettings = Schema.Struct({
   snoozeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   switchAccountsAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   phonesToTell: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   canTellPhones: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   openToInternetUntil: Schema.NullOr(Schema.Finite).pipe(

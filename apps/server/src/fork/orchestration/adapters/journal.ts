@@ -107,14 +107,23 @@ export function capacity(cores: number, ram: number, free: number, load: number)
 const nameOf = (thread: string) =>
   NodeCrypto.createHash("sha256").update(thread).digest("hex") + ".json";
 const live = (state: Snapshot) => state.plan?.tasks.filter((t) => t.status === "running") ?? [];
-export function hasPlan(root: string, thread: string) {
-  const state = read(NodePath.join(root, "orchestration", nameOf(thread)));
-  return (
-    state.plan !== null &&
-    (state.plan.paused ||
-      schedule({ tasks: state.plan.tasks, models: [], concurrency: 0 }).verified.length !==
-        state.plan.tasks.length)
-  );
+const pageSize = 20;
+export function planProgress(root: string, thread: string) {
+  const { revision, plan } = read(NodePath.join(root, "orchestration", nameOf(thread)));
+  if (!plan) return;
+  const verified = schedule({ tasks: plan.tasks, models: [], concurrency: 0 }).verified.length;
+  if (!plan.paused && verified === plan.tasks.length) return;
+  const offsets = new Set<number>();
+  plan.tasks.forEach((task, i) => {
+    if (task.status === "running") offsets.add(i - (i % pageSize));
+  });
+  return {
+    revision,
+    paused: plan.paused,
+    verified,
+    total: plan.tasks.length,
+    offsets: [...offsets],
+  };
 }
 
 // Keep only live claim metadata hot in the single owning server. Rebuild on restart.
@@ -360,13 +369,13 @@ export function checkpoint(
       : null;
   const offset = input.offset ?? 0;
   const total = state.plan?.tasks.length ?? 0;
-  const page = state.plan?.tasks.slice(offset, offset + 20) ?? [];
+  const page = state.plan?.tasks.slice(offset, offset + pageSize) ?? [];
   const ids = new Set(page.map((t) => t.id));
   return {
     revision: state.revision,
     total,
     launches: launches(state, workspace, others),
-    nextOffset: offset + 20 < total ? offset + 20 : null,
+    nextOffset: offset + pageSize < total ? offset + pageSize : null,
     plan: state.plan ? { ...state.plan, tasks: page } : null,
     limits,
     batch: batch

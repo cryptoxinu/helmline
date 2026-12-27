@@ -11,7 +11,7 @@ const offline = Effect.fail(new InternetError({ cause: "offline" }));
 
 /** A made-up Mac, and what was done to its door. */
 function setUp(access: InternetAccess, door: Door = { isOpen: false, blockedBy: null }) {
-  const mac = { access, door, done: [] as Array<string>, isBroken: false };
+  const mac = { access, door, done: [] as Array<string>, isBroken: false, isFull: false };
   const move = (isOpen: boolean) =>
     Effect.suspend(() => {
       mac.done.push(isOpen ? "open" : "close");
@@ -22,8 +22,10 @@ function setUp(access: InternetAccess, door: Door = { isOpen: false, blockedBy: 
   const look = makeKeeper({
     access: Effect.sync(() => mac.access),
     save: (change) =>
-      Effect.sync(() => {
+      Effect.suspend(() => {
+        if (mac.isFull) return offline;
         mac.access = { ...mac.access, ...change };
+        return Effect.void;
       }),
     door: Effect.sync(() => mac.door),
     open: move(true),
@@ -58,6 +60,22 @@ it.effect("shuts a door that was left open while the app was not running", () =>
     yield* look();
     assert.deepStrictEqual(mac.done, ["close"]);
     assert.deepStrictEqual(mac.access, OFF);
+  }),
+);
+
+it.effect("says that the door is shut as soon as that can be saved, and then rests", () =>
+  Effect.gen(function* () {
+    const { mac, look } = setUp({ until: null, state: "failed" });
+    mac.isFull = true;
+    yield* Effect.flip(look());
+    mac.isFull = false;
+    yield* TestClock.adjust("15 seconds");
+    yield* look();
+    assert.deepStrictEqual(mac.access, OFF);
+    mac.door = { isOpen: true, blockedBy: null };
+    yield* TestClock.adjust("1 hour");
+    yield* look();
+    assert.deepStrictEqual(mac.done, []);
   }),
 );
 

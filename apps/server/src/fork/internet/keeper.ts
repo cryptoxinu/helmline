@@ -48,10 +48,12 @@ export function makeKeeper(port: InternetPort) {
       ),
     );
     const isShut = !wanted && state === "closed";
-    last = { wanted, againAt: isShut ? Number.POSITIVE_INFINITY : now + LOOKS_AGAIN_MS };
+    last = { wanted, againAt: now + LOOKS_AGAIN_MS };
     // A Tailscale that gives no answer is no news about a door that was never open.
     const isKnownShut = isShut || (!wasSeenOpen && access.state === "closed");
     const says = wanted ? state : isKnownShut ? "closed" : "failed";
     if (says !== access.state) yield* port.save({ state: says });
+    // Only now: a save that fails is made again at the next look.
+    if (isShut) last = { wanted, againAt: Number.POSITIVE_INFINITY };
   });
 }

@@ -71,6 +71,24 @@ const approvalCard = [
   ),
 ];
 
+// Upstream says that Steer interrupts. It does not, and nobody would press it in the middle of good work.
+const COMPOSER = "apps/mobile/src/features/threads/ThreadComposer.tsx";
+const COMPOSER_IMPORT = 'import { perfProbe } from "../development/perf-probe-hooks";\n';
+const steer = [
+  anchored(
+    "steer-hint",
+    COMPOSER,
+    "subtitle: m(FOLLOW_UP_ACTION_SUBTITLE[action]),",
+    "subtitle: steerInWords(m(FOLLOW_UP_ACTION_SUBTITLE[action])),",
+  ),
+  anchored(
+    "steer-hint-import",
+    COMPOSER,
+    COMPOSER_IMPORT,
+    `${COMPOSER_IMPORT}import { steerInWords } from "../../fork/adapters/steerHint";\n`,
+  ),
+];
+
 const PAIRING = "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx";
 const pairing = [
   // `helmline pair` prints an app link that upstream's phone app only knows from its own scanner.
@@ -178,6 +196,7 @@ export const edits = (n) => [
   ),
   ...tabBar,
   ...approvalCard,
+  ...steer,
   ...pairing,
   // The team that signs is given at build time and never stored here.
   anchored(

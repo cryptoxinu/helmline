@@ -5,6 +5,7 @@ import { edits as handoffEdits } from "./handoff.mjs";
 import { edits as openWorkEdits } from "./openWork.mjs";
 import { edits as restartEdits } from "./restart.mjs";
 import * as artwork from "./artwork.mjs";
+import { edits as backports } from "./backports.mjs";
 import { edits as childrenEdits } from "./children.mjs";
 import { edits as crewEdits } from "./crew.mjs";
 import { edits as defaultEdits } from "./defaults.mjs";
@@ -41,6 +42,7 @@ export const editsByFile = (names) => ({
   handoff: handoffEdits,
   openWork: openWorkEdits,
   restart: restartEdits,
+  backports,
   plan: planEdits,
   accent: accent.edits,
   "identity-edits": identityEdits(names),

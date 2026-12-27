@@ -7,6 +7,10 @@ const SAVING_TEST = "apps/web/src/components/settings/scopedSettings.test.ts";
 
 const PANEL_TEST = "apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx";
 
+const DETAILS = "apps/web/src/components/chat/threadDetailsItems.ts";
+
+const MCP_TEST = "apps/server/src/mcp/McpHttpServer.test.ts";
+
 const on = (key) =>
   anchored(
     `default ${key}`,
@@ -18,12 +22,44 @@ const on = (key) =>
 export const edits = [
   // How full the conversation is and what is left on the account, beside every thread.
   on("threadDetailsUsageEnabled"),
+  // The list of the panel's parts has its own defaults, and "Restore defaults" goes by those.
+  anchored(
+    "details-usage-shown",
+    DETAILS,
+    `label: msg("Usage limits"), defaultVisible: false`,
+    `label: msg("Usage limits"), defaultVisible: true`,
+  ),
+  anchored(
+    "details-context-shown",
+    DETAILS,
+    `label: msg("Context window"), defaultVisible: false`,
+    `label: msg("Context window"), defaultVisible: true`,
+  ),
+  anchored(
+    "details-restore",
+    DETAILS,
+    "threadDetailsUsageEnabled: false,",
+    "threadDetailsUsageEnabled: true,",
+  ),
   // Steps that run one after another across agents, with a person's approval in between.
   on("workflowsEnabled"),
   // A thread that stopped at a limit goes on when it refills.
   on("autoResumeLimitedThreads"),
   // A tour of a pull request, written only when someone asks for it.
   on("reviewGuidesEnabled"),
+  // Reports go to upstream's team; here nobody receives them, so agents are not told to write any.
+  anchored(
+    "no-feedback",
+    SETTINGS,
+    /(mode: AgentFeedbackMode\.pipe\(\s*Schema\.withDecodingDefaultKey\(Effect\.succeed\()"on-request"/,
+    `$1"off"`,
+  ),
+  anchored(
+    "test-feedback",
+    MCP_TEST,
+    `expect((yield* settings.getSettings).agentFeedback.mode).toBe("on-request");`,
+    `yield* settings.updateSettings({ agentFeedback: { mode: "on-request" } });`,
+  ),
   // This test saves the value that is not the default, and then the one that is.
   anchored(
     "test-same-value",

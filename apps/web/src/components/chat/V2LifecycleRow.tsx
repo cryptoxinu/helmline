@@ -4,7 +4,7 @@ import { runStopReasonLabel } from "@t3tools/client-runtime/contract-labels";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
 import { projectedSubagentsToRuntime } from "@t3tools/client-runtime/state/subagentRuntime";
-import { use, useMemo, type ReactNode } from "react";
+import { use, type ReactNode } from "react";
 import { useThreadShell, useProject, useThreadStructureValue } from "../../state/entities";
 import { handoffPreview, receiptFor } from "@t3tools/fork-core/handoff/receipt";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
@@ -807,7 +807,7 @@ function EnvironmentHandoffRow({
   readonly failed: boolean;
 }) {
   const providers = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
-  const select = useMemo(() => receiptFor(item.contextHandoffId), [item.contextHandoffId]);
+  const select = receiptFor(item.contextHandoffId);
   const receipt = useThreadStructureValue(scopeThreadRef(environmentId, item.threadId), select);
   return (
     <HandoffRow {...props} receipt={receipt} environmentId={environmentId} providers={providers} />

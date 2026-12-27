@@ -13,9 +13,8 @@ import {
 } from "../../features/agent-awareness/agentLiveActivity";
 import { useThreadListNow } from "../../features/threads/use-thread-list-now";
 import { appAtomRegistry } from "../../state/atom-registry";
-import { useProjects } from "../../state/entities";
+import { useNavigationThreadShells, useProjects } from "../../state/entities";
 import { connectedEnvironmentIdsAtom } from "../../state/presentation";
-import { searchThreadShellsAtom } from "../../state/threads";
 import type { AgentActivityProps } from "../../widgets/AgentActivity";
 import type { AgentActivityWidgetSource } from "../../widgets/agentActivityWidgetTimeline";
 import { publishAgentActivityWidget } from "../../widgets/publishAgentActivityWidget";
@@ -137,7 +136,8 @@ function fillWidget(rows: ReadonlyArray<CardThread>): void {
 
 /** Mounted once, with the first tab. @param macs those that may keep a card current */
 export function useShowOutside(macs: ReadonlySet<EnvironmentId>): void {
-  const threads = useAtomValue(searchThreadShellsAtom);
+  // Without the steps of a run: this stays mounted behind an open thread, and a card says only that work goes on.
+  const threads = useNavigationThreadShells();
   const projects = useProjects();
   const connected = useAtomValue(connectedEnvironmentIdsAtom);
   const now = useThreadListNow(threads);

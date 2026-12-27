@@ -42,12 +42,6 @@
     },
     {
       "kind": "failed",
-      "file": "apps/server/src/provider/AgentContextBudget.test.ts",
-      "test": "AgentContextBudget agent context matches the committed budget",
-      "why": "our name is longer than upstream's, so the instructions for agents are a few bytes over its exact count"
-    },
-    {
-      "kind": "failed",
       "file": "apps/server/src/triage/triagePrompt.test.ts",
       "test": "stays byte-identical to .github/triage/PLAYBOOK.md",
       "why": "compares with a file of upstream's own issue triage, which we leave out"

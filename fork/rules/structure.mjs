@@ -123,6 +123,18 @@ export const jsonSet = (n) => [
     path: ["dependencies", "@t3tools/fork-core"],
     value: "workspace:*",
   })),
+  // What our texts cost every session; see crew.mjs. The test compares it exactly, so growth is a decision.
+  ...Object.entries({
+    claudeSystemAppendBytes: [6971, 7823],
+    codexAdditionalContextBytes: [8762, 9394],
+    mcpToolListJsonBytes: [65347, 65405],
+  }).map(([key, [expect, value]]) => ({
+    id: `context-budget ${key}`,
+    file: "apps/server/src/provider/agentContextBudget.json",
+    path: [key],
+    expect,
+    value,
+  })),
   // Uploads to upstream's own entries in the app stores.
   { id: "store-uploads", file: "apps/mobile/eas.json", path: ["submit"], remove: true },
   // Upstream's list of every setting an administrator can lock, with ours in it.

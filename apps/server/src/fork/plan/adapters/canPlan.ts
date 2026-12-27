@@ -35,9 +35,12 @@ function mayChooseAgent(
   Command,
   { type: "message.dispatch" | "queued-run.edit" | "runtime-request.respond" }
 > {
-  // Reports of helpers and other agents arrive in any mode; they belong to work that is under way.
+  // Reports of helpers and other agents arrive in any mode; they belong to work that is under way. A build ends Plan.
   if (command.type === "message.dispatch")
-    return command.createdBy === "user" || command.manualContinuationOfRunId !== undefined;
+    return (
+      command.sourcePlanRef === undefined &&
+      (command.createdBy === "user" || command.manualContinuationOfRunId !== undefined)
+    );
   return (
     (command.type === "queued-run.edit" || command.type === "runtime-request.respond") &&
     command.modelSelection !== undefined

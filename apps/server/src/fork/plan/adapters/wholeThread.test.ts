@@ -67,7 +67,13 @@ const say = Effect.fnUntraced(function* (
     dispatchMode: { type: "start_immediately" },
     ...(planId === null
       ? {}
-      : { sourcePlanRef: { threadId: THREAD, planId: PlanId.make(planId) } }),
+      : {
+          sourcePlanRef: {
+            threadId: THREAD,
+            planId: PlanId.make(planId),
+            runtimeMode: "full-access",
+          },
+        }),
     createdBy: "user",
     creationSource: "web",
   });
@@ -145,60 +151,79 @@ const plans = Effect.map(read, (thread) =>
   ),
 );
 
-it.effect("only the newest plan is built, and it leaves no older one open", () =>
-  Effect.gen(function* () {
-    const cwd = yield* checkpointWorkspace("whole-plan");
-    const turns: Array<Started> = [];
-    const layer = McpToolkitSupport.makeMcpTestBaseLayer({
-      prefix: "whole-plan-",
-      name: "whole-plan",
-      adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([
-        McpToolkitSupport.makeScriptedProviderAdapter({
-          ...modelSelection,
-          driver,
-          cwd,
-          capabilities: ClaudeProviderCapabilities,
-          turns,
-        }),
-      ]),
-      settings: {
-        providerInstances: { [modelSelection.instanceId]: { driver, enabled: true } },
-      },
-    });
-    yield* Effect.gen(function* () {
-      const orchestrator = yield* Orchestrator.OrchestratorV2;
-      yield* orchestrator.dispatch({
-        type: "thread.create",
-        commandId: CommandId.make("create"),
-        threadId: THREAD,
-        projectId: ProjectId.make("project:whole-plan"),
-        title: "Thread",
-        modelSelection,
-        runtimeMode: "full-access",
-        interactionMode: "plan",
-        branch: null,
-        worktreePath: cwd,
-        createdBy: "user",
-        creationSource: "web",
+const settings = Effect.map(
+  read,
+  ({ thread }) => `${thread.interactionMode} ${thread.runtimeMode}`,
+);
+
+// Some agents take a new access level only with a new session.
+it.effect.each([true, false])(
+  "builds the newest plan with everything or nothing (%s)",
+  (canSwitch) =>
+    Effect.gen(function* () {
+      const cwd = yield* checkpointWorkspace("whole-plan");
+      const turns: Array<Started> = [];
+      const layer = McpToolkitSupport.makeMcpTestBaseLayer({
+        prefix: "whole-plan-",
+        name: "whole-plan",
+        adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([
+          McpToolkitSupport.makeScriptedProviderAdapter({
+            ...modelSelection,
+            driver,
+            cwd,
+            capabilities: {
+              ...ClaudeProviderCapabilities,
+              sessions: {
+                ...ClaudeProviderCapabilities.sessions,
+                supportsRuntimeModeSwitchInSession: canSwitch,
+              },
+            },
+            turns,
+          }),
+        ]),
+        settings: {
+          providerInstances: { [modelSelection.instanceId]: { driver, enabled: true } },
+        },
       });
-      for (const [name, end] of [
-        ["a", "completed"],
-        ["b", "completed"],
-        ["c", "interrupted"],
-      ] as const) {
-        const turn = yield* say(turns, `Plan ${name}`);
-        yield* writePlan(turn, name, end);
-        yield* endTurn(turn, end);
-      }
-      assert.deepEqual(yield* plans, ["a active", "b active", "c draft"]);
-      // A phone that has not heard of the newer plan yet still offers the one before.
-      const refused = yield* Effect.flip(say(turns, buildOrder(markdown, ""), "a"));
-      assert.equal(userFacingDispatchErrorMessage(refused), OUT_OF_DATE);
-      assert.deepEqual(yield* plans, ["a active", "b active", "c draft"]);
-      yield* endTurn(yield* say(turns, buildOrder(markdown, ""), "b"), "completed");
-      assert.deepEqual(yield* plans, ["a superseded", "b completed", "c draft"]);
-      const again = yield* Effect.flip(say(turns, buildOrder(markdown, ""), "b"));
-      assert.equal(userFacingDispatchErrorMessage(again), OUT_OF_DATE);
-    }).pipe(Effect.provide(layer));
-  }),
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        yield* orchestrator.dispatch({
+          type: "thread.create",
+          commandId: CommandId.make("create"),
+          threadId: THREAD,
+          projectId: ProjectId.make("project:whole-plan"),
+          title: "Thread",
+          modelSelection,
+          runtimeMode: "approval-required",
+          interactionMode: "plan",
+          branch: null,
+          worktreePath: cwd,
+          createdBy: "user",
+          creationSource: "web",
+        });
+        for (const [name, end] of [
+          ["a", "completed"],
+          ["b", "completed"],
+          ["c", "interrupted"],
+        ] as const) {
+          const turn = yield* say(turns, `Plan ${name}`);
+          yield* writePlan(turn, name, end);
+          yield* endTurn(turn, end);
+        }
+        assert.deepEqual(yield* plans, ["a active", "b active", "c draft"]);
+        // A phone that has not heard of the newer plan yet still offers the one before.
+        const refused = yield* Effect.flip(say(turns, buildOrder(markdown, ""), "a"));
+        assert.equal(userFacingDispatchErrorMessage(refused), OUT_OF_DATE);
+        assert.deepEqual(yield* plans, ["a active", "b active", "c draft"]);
+        assert.equal(yield* settings, "plan approval-required");
+        const building = yield* say(turns, buildOrder(markdown, ""), "b");
+        const { interactionMode, runtimeMode } = building.turn.runtimePolicy;
+        assert.equal(`${interactionMode} ${runtimeMode}`, "default full-access");
+        assert.equal(yield* settings, "default full-access");
+        yield* endTurn(building, "completed");
+        assert.deepEqual(yield* plans, ["a superseded", "b completed", "c draft"]);
+        const again = yield* Effect.flip(say(turns, buildOrder(markdown, ""), "b"));
+        assert.equal(userFacingDispatchErrorMessage(again), OUT_OF_DATE);
+      }).pipe(Effect.provide(layer));
+    }),
 );

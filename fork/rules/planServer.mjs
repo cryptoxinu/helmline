@@ -37,6 +37,35 @@ export const serverEdits = [
         cause: "This plan is out of date: it was built already, or a newer one took its place.",
       });
     }
+    if (command.sourcePlanRef !== undefined) {
+      // The access and the end of Plan are saved with the build, or not at all.
+      const { runtimeMode = projection.thread.runtimeMode } = command.sourcePlanRef;
+      const planned = (yield* Ref.get(events)).length;
+      if (runtimeMode !== projection.thread.runtimeMode) {
+        const { commandId, threadId } = command;
+        // Named, because a thread's change can itself send a message.
+        const saved: Effect.Effect<unknown, OrchestratorV2Error> = dispatchThreadMutation(
+          { type: "thread.runtime-mode.set", commandId, threadId, runtimeMode },
+          events,
+          effects,
+        );
+        yield* saved;
+      }
+      yield* emit(
+        events,
+        command,
+      )({
+        type: "thread.interaction-mode-updated",
+        threadId: command.threadId,
+        providerInstanceId: projection.thread.providerInstanceId,
+        occurredAt: yield* DateTime.now,
+        // The change of access knows only what was stored before this command.
+        payload: { ...projection.thread, runtimeMode, interactionMode: "default" },
+      });
+      for (const event of (yield* Ref.get(events)).slice(planned)) {
+        projection = applyToProjection(projection, event);
+      }
+    }
     const completeSourcePlan = (occurredAt: DateTime.Utc) =>
       Effect.forEach(
         openPlans,
@@ -55,6 +84,36 @@ export const serverEdits = [
         { discard: true },
       );
 `,
+  ),
+  // The settings of a build go with it, so that a lost connection leaves nothing changed behind.
+  anchored(
+    "plan-build-settings",
+    "packages/contracts/src/orchestrationV2.ts",
+    "    sourcePlanRef: Schema.optional(Schema.Struct({ threadId: ThreadId, planId: PlanId })),\n",
+    `    /** Builds this plan: Plan goes off and the access is saved together with the message, or nothing is. */
+    sourcePlanRef: Schema.optional(
+      Schema.Struct({
+        threadId: ThreadId,
+        planId: PlanId,
+        runtimeMode: Schema.optional(RuntimeMode),
+      }),
+    ),
+`,
+  ),
+  anchored(
+    "plan-build-capability",
+    "packages/contracts/src/environment.ts",
+    "  freshContext: Schema.optionalKey(Schema.Boolean),\n",
+    `  freshContext: Schema.optionalKey(Schema.Boolean),
+  /** Building a plan turns Plan off and saves the access in one step; older servers do neither. */
+  planBuild: Schema.optionalKey(Schema.Boolean),
+`,
+  ),
+  anchored(
+    "plan-build-told",
+    "apps/server/src/server.ts",
+    "const layerServerEnvironment = ServerEnvironment.layer.pipe(\n",
+    "const layerServerEnvironment = ForkServer.buildsInOneStep(ServerEnvironment.layer).pipe(\n",
   ),
   // Codex called a plan ready from its first words on, also one that was cut off by a stop or a restart.
   anchored(

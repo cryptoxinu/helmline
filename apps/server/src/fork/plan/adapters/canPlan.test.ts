@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { CommandId, MessageId, PlanId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
@@ -109,6 +109,33 @@ it.effect("an agent that cannot plan gets no message while Plan is on", () =>
       const error = yield* Effect.flip(say("doer"));
       assert.match(error.message, /^This agent cannot plan/);
       assert.equal(yield* say("planner"), 1);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("such an agent may build, which ends Plan", () =>
+  Effect.gen(function* () {
+    const { cwd, layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      yield* startThread(cwd, "plan");
+      const error = yield* Effect.flip(
+        threads.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make("build"),
+          threadId: THREAD,
+          messageId: MessageId.make("message:build"),
+          modelSelection: { instanceId: ProviderInstanceId.make("doer"), model: "one" },
+          sourcePlanRef: { threadId: THREAD, planId: PlanId.make("plan:none") },
+          text: "Build",
+          attachments: [],
+          dispatchMode: { type: "start_immediately" },
+          createdBy: "user",
+          creationSource: "web",
+        }),
+      );
+      // It gets as far as the plan itself, and there is none here.
+      assert.notMatch(error.message, /cannot plan/);
     }).pipe(Effect.provide(layer));
   }),
 );

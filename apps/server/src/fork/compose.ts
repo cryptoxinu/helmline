@@ -16,6 +16,7 @@ import * as Internet from "./internet/adapters/tailscale.ts";
 import * as guard from "./internet/guard.ts";
 import { makeKeeper } from "./internet/keeper.ts";
 import { launchesThatPlan, threadsThatPlan } from "./plan/adapters/canPlan.ts";
+export { buildsInOneStep } from "./plan/adapters/oneStep.ts";
 import * as Priority from "./priority/adapters/mac.ts";
 import { makeCards } from "./push/cards.ts";
 import * as Push from "./push/adapters/server.ts";

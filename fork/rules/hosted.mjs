@@ -66,9 +66,60 @@ import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";\n`,
 const THREAD_LINKS = "packages/shared/src/threadLinks";
 const PASTE = "apps/mobile/modules/t3-composer-editor";
 
+const appThreads = (n) => `${n.cli}://threads/`;
+
 /** A copied thread led to the hosted app. The apps open their own links; the old ones are still read. */
+const threadLinkFormat = (n) => [
+  anchored(
+    "thread-link-prefix",
+    `${THREAD_LINKS}.ts`,
+    "const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;\n",
+    `const APP_PREFIX = "${appThreads(n)}";
+const HOSTED_PREFIXES = [APP_PREFIX, \`\${DEFAULT_HOSTED_APP_URL}/threads/\`];
+const hostedPrefixOf = (href: string) => HOSTED_PREFIXES.find((prefix) => href.startsWith(prefix));\n`,
+  ),
+  anchored(
+    "thread-link-pattern",
+    `${THREAD_LINKS}.ts`,
+    /`\$\{HOSTED_PREFIX(\.replace\([^\n]*?"\\\\\$&"\))\}/,
+    '`(?:${HOSTED_PREFIXES.map((prefix) => prefix$1).join("|")})',
+  ),
+  anchored(
+    "thread-link-copied",
+    `${THREAD_LINKS}.ts`,
+    "  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;\n  return new URL(path, origin).toString();",
+    `  const path = \`\${hostedSegment(ref.environmentId)}/\${hostedSegment(ref.threadId)}\`;
+  if (origin${NOBODY}) return APP_PREFIX + path;
+  return new URL(\`/threads/\${path}\`, origin).toString();`,
+  ),
+  anchored(
+    "thread-link-read",
+    `${THREAD_LINKS}.ts`,
+    `  if (href.startsWith(HOSTED_PREFIX)) {
+    return parseHostedThreadLinkPath(href.slice(HOSTED_PREFIX.length));`,
+    `  const hostedPrefix = hostedPrefixOf(href);
+  if (hostedPrefix !== undefined) {
+    return parseHostedThreadLinkPath(href.slice(hostedPrefix.length));`,
+  ),
+  anchored(
+    "thread-link-found",
+    `${THREAD_LINKS}.ts`,
+    "  return markdown.includes(`${THREAD_LINK_PROTOCOL}://v`) || markdown.includes(HOSTED_PREFIX);",
+    `  return [\`\${THREAD_LINK_PROTOCOL}://v\`, ...HOSTED_PREFIXES].some((prefix) =>
+    markdown.includes(prefix),
+  );`,
+  ),
+  anchored(
+    "thread-link-in-text",
+    `${THREAD_LINKS}.ts`,
+    "if (decoded.startsWith(HOSTED_PREFIX)) return decoded;",
+    "if (hostedPrefixOf(decoded) !== undefined) return decoded;",
+  ),
+];
+
+/** Whatever shows, pastes or hands out such a link. */
 const threadLinks = (n) => {
-  const ours = `${n.cli}://threads/`;
+  const ours = appThreads(n);
   const pastedOnPhone = (id, file) =>
     anchored(
       id,
@@ -77,51 +128,6 @@ const threadLinks = (n) => {
       `text.contains("${ours}") || `,
     );
   return [
-    anchored(
-      "thread-link-prefix",
-      `${THREAD_LINKS}.ts`,
-      "const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;\n",
-      `const APP_PREFIX = "${ours}";
-const HOSTED_PREFIXES = [APP_PREFIX, \`\${DEFAULT_HOSTED_APP_URL}/threads/\`];
-const hostedPrefixOf = (href: string) => HOSTED_PREFIXES.find((prefix) => href.startsWith(prefix));\n`,
-    ),
-    anchored(
-      "thread-link-pattern",
-      `${THREAD_LINKS}.ts`,
-      /`\$\{HOSTED_PREFIX(\.replace\([^\n]*?"\\\\\$&"\))\}/,
-      '`(?:${HOSTED_PREFIXES.map((prefix) => prefix$1).join("|")})',
-    ),
-    anchored(
-      "thread-link-copied",
-      `${THREAD_LINKS}.ts`,
-      "  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;\n  return new URL(path, origin).toString();",
-      `  const path = \`\${hostedSegment(ref.environmentId)}/\${hostedSegment(ref.threadId)}\`;
-  if (origin${NOBODY}) return APP_PREFIX + path;
-  return new URL(\`/threads/\${path}\`, origin).toString();`,
-    ),
-    anchored(
-      "thread-link-read",
-      `${THREAD_LINKS}.ts`,
-      `  if (href.startsWith(HOSTED_PREFIX)) {
-    return parseHostedThreadLinkPath(href.slice(HOSTED_PREFIX.length));`,
-      `  const hostedPrefix = hostedPrefixOf(href);
-  if (hostedPrefix !== undefined) {
-    return parseHostedThreadLinkPath(href.slice(hostedPrefix.length));`,
-    ),
-    anchored(
-      "thread-link-found",
-      `${THREAD_LINKS}.ts`,
-      "  return markdown.includes(`${THREAD_LINK_PROTOCOL}://v`) || markdown.includes(HOSTED_PREFIX);",
-      `  return [\`\${THREAD_LINK_PROTOCOL}://v\`, ...HOSTED_PREFIXES].some((prefix) =>
-    markdown.includes(prefix),
-  );`,
-    ),
-    anchored(
-      "thread-link-in-text",
-      `${THREAD_LINKS}.ts`,
-      "if (decoded.startsWith(HOSTED_PREFIX)) return decoded;",
-      "if (hostedPrefixOf(decoded) !== undefined) return decoded;",
-    ),
     anchored(
       "thread-link-shown",
       "packages/shared/src/markdownHast.ts",
@@ -301,6 +307,7 @@ export const LEGAL_URL = TERMS_OF_SERVICE_URL;
 export const edits = (n) => [
   ...pairing,
   ...promptLinks,
+  ...threadLinkFormat(n),
   ...threadLinks(n),
   ...feedback,
   ...installers(n),

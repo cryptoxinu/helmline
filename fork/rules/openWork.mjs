@@ -9,20 +9,49 @@ export const edits = [
     start,
     'import * as ServerConfig from "../config.ts";',
     `import * as ServerConfig from "../config.ts";
-import { openWork, turnsHandedOver } from "../fork/openWork/adapters/openWork.ts";`,
+import { withOpenWork } from "../fork/openWork/adapters/openWork.ts";`,
+  ),
+  // Every check whether the handoff fits asks for this budget, and so does the delivery.
+  anchored(
+    "open-work-room",
+    start,
+    `                  ? yield* nativeContextEstimate
+                  : 0,
+            });
+          }),
+        };
+      };`,
+    `                  ? yield* nativeContextEstimate
+                  : 0,
+            });
+          }).pipe(
+            Effect.flatMap((room) =>
+              withOpenWork({
+                store: projectionStore,
+                threadId: projection.thread.id,
+                runs: handoffRuns,
+                handoffs: slashCommand ? [] : effectiveHandoffs,
+                room,
+              }),
+            ),
+            Effect.map(({ note, room }) => {
+              openWorkNote = note;
+              return room;
+            }),
+          ),
+        };
+      };
+      let openWorkNote = "";`,
   ),
   anchored(
     "open-work-note",
     start,
     "          const context = [delivery.context, sideChatContext, turnContext]",
-    `          const openWorkContext =
-            effectiveHandoffs.length > 0 && !compact && !slashCommand
-              ? yield* openWork(
-                  projectionStore,
-                  projection.thread.id,
-                  turnsHandedOver(projection.runs, effectiveHandoffs),
-                )
-              : "";
-          const context = [delivery.context, sideChatContext, openWorkContext, turnContext]`,
+    `          const context = [
+            delivery.context,
+            sideChatContext,
+            compact ? "" : openWorkNote,
+            turnContext,
+          ]`,
   ),
 ];

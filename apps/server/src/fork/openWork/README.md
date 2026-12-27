@@ -8,9 +8,12 @@ newest task list, which is the list the plan bar counts, and the live delegated 
 There is no tool, no instruction and no file of ours. An ordinary turn reads nothing and carries nothing.
 
 - **Port:** `getThreadRecords` of upstream's projection store.
-- **Hook:** one line in `ProviderTurnStartService.ts`, from `fork/rules/openWork.mjs`. Upstream repeats a handoff until a
-  turn took it, and the note goes with it.
+- **Hooks:** two in `ProviderTurnStartService.ts`, from `fork/rules/openWork.mjs`: one takes the note out of the room that
+  upstream gives a handoff, one puts it in the prompt. Upstream repeats a handoff until a turn took it, and the note goes
+  with it.
+- **Size:** at most a quarter of that room, with fewer steps when it is small, and no note below 4,000 bytes.
 - **How it fails:** when the read fails, the turn starts without the note and the log says so. A list with more than 30
   open steps is cut, with the call that reads the rest.
-- **An old list:** only one from a turn that this handoff hands over counts, never one that was taken back. When later
+- **An old list:** only one from a turn that this handoff hands over counts, never one that was taken back or one
+  that only shares its number with a turn of a merged fork. When later
   turns did not touch it, the note says so.

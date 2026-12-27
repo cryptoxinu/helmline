@@ -25,7 +25,7 @@ import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/C
 import * as EffectWorker from "../../../orchestration-v2/EffectWorker.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
-import { openWorkNote, turnsHandedOver } from "./openWork.ts";
+import { openWorkNote, turnsHandedOver, withOpenWork } from "./openWork.ts";
 
 const FIRST = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "first" };
 const SECOND = { instanceId: ProviderInstanceId.make("codex"), model: "second" };
@@ -252,12 +252,15 @@ it("says nothing when all is done, and cuts a long list after the step at work",
   assert.isBelow(note.length, 1_500);
 });
 
+const OWN = ProviderThreadId.make("provider");
+
 it("leaves out a list that the handoff does not cover or that was taken back, and says how old one is", () => {
   const now = DateTime.makeUnsafe(0);
   const run = (id: string, ordinal: number, status: "completed" | "rolled_back" = "completed") => ({
     id: RunId.make(id),
     ordinal,
     status,
+    providerThreadId: OWN,
   });
   const listIn = (id: string) => {
     const thread = {
@@ -267,7 +270,8 @@ it("leaves out a list that the handoff does not cover or that was taken back, an
     return listOf(thread, [step(1, "pending")], now);
   };
   const runs = [run("a", 1), run("b", 2), run("c", 3, "rolled_back"), run("d", 4), run("e", 5)];
-  const turns = turnsHandedOver(runs, [{ coveredRunOrdinals: { from: 2, to: 5 } }]);
+  const covered = { coveredRunOrdinals: { from: 2, to: 5 } };
+  const turns = turnsHandedOver(runs, [{ ...covered, fromProviderThreadIds: [OWN] }]);
   assert.equal(openWorkNote([listIn("a")], [], turns), "");
   assert.equal(openWorkNote([listIn("c")], [], turns), "");
   assert.include(
@@ -275,4 +279,42 @@ it("leaves out a list that the handoff does not cover or that was taken back, an
     "Last changed 2 turn(s) before the latest",
   );
   assert.notInclude(openWorkNote([listIn("e")], [], turns), "Last changed");
+  // The numbers of a fork merged back are the fork's runs, not this thread's.
+  const merged = { ...covered, fromProviderThreadIds: [ProviderThreadId.make("fork")] };
+  assert.equal(turnsHandedOver(runs, [merged]).size, 0);
 });
+
+it.effect("takes the note out of the room for the handoff, and shortens or drops it", () =>
+  Effect.gen(function* () {
+    const thread = {
+      runs: [{ id: "run", rootNodeId: "node" }],
+      providerTurns: [{ id: "turn", providerThreadId: "provider" }],
+    } as unknown as Projection;
+    const steps = Array.from({ length: 60 }, (_, index) =>
+      step(index + 1, index === 59 ? "running" : "pending"),
+    );
+    const turnItems = [listOf(thread, steps, DateTime.makeUnsafe(0))];
+    const within = (room: number, handedOver = true) =>
+      withOpenWork({
+        store: { getThreadRecords: () => Effect.succeed({ turnItems, subagents: [] }) } as never,
+        threadId: THREAD,
+        runs: Effect.succeed([
+          { id: RunId.make("run"), ordinal: 1, status: "completed", providerThreadId: OWN },
+        ]),
+        handoffs: handedOver
+          ? [{ coveredRunOrdinals: { from: 1, to: 1 }, fromProviderThreadIds: [OWN] }]
+          : [],
+        room,
+      });
+    const size = (note: string) => Buffer.byteLength(JSON.stringify(note));
+    const wide = yield* within(64_000);
+    assert.include(wide.note, "30 more:");
+    assert.isAtMost(wide.room + size(wide.note), 64_000);
+    const narrow = yield* within(5_000);
+    assert.include(narrow.note, "[running] Move screen 60");
+    assert.isAtMost(size(narrow.note), 1_250);
+    assert.isAtMost(narrow.room + size(narrow.note), 5_000);
+    assert.deepEqual(yield* within(3_000), { note: "", room: 3_000 });
+    assert.deepEqual(yield* within(64_000, false), { note: "", room: 64_000 });
+  }),
+);

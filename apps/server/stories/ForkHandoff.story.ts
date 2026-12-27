@@ -1,5 +1,5 @@
 import { describe, it } from "@effect/vitest";
-import { NodeId } from "@t3tools/contracts/baseSchemas";
+import { NodeId, PlanId } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
 
@@ -59,6 +59,48 @@ describe("Spec: what a handoff carries", () => {
       Story.turnStarts(
         t,
         /^(?![\s\S]*(?:never touch the schema|migrator))[\s\S]*the lock is fixed[\s\S]*check it/,
+        { provider: codex, model: "gpt-5.4" },
+      ),
+      Story.emit(Provider.turnCompleted(t)),
+    );
+  });
+
+  it.effect("stays within the room of a nearly full session, with the open work counted in", () => {
+    const t = Thread.ref("handoff-nearly-full");
+    return story(
+      Story.runningTurn(t, "move every screen"),
+      Story.emit(Provider.contextUsage(t, { usedTokens: 247_850, maxTokens: 272_000 })),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.when(Thread.switchProvider(t, claudeModel)),
+      Story.when(Thread.send(t, "go on")),
+      Story.call(codex.unloadThread, { threadId: t }),
+      Story.succeed(codex.unloadThread),
+      Story.turnStarts(t, /go on/, { provider: claude, model: "claude-sonnet-4-6" }),
+      Story.emit(
+        Provider.turnItem(t, {
+          id: "list",
+          status: "completed",
+          type: "todo_list",
+          planId: PlanId.make("plan:list"),
+          steps: Array.from({ length: 60 }, (_, n) => ({
+            id: String(n),
+            text: `Move screen ${n} ${"and its tests ".repeat(8)}`,
+            status: "pending" as const,
+          })),
+        }),
+      ),
+      ...["a", "b", "c", "d"].map((part) =>
+        Story.emit(Provider.assistantMessage(t, part.repeat(1_700))),
+      ),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.when(Thread.switchProvider(t, codexModel)),
+      Story.when(Thread.send(t, "check it")),
+      Story.call(claude.unloadThread, { threadId: t }),
+      Story.succeed(claude.unloadThread),
+      // 272 000 less what is used, 16 000 for work and the message leaves about 8 100 bytes.
+      Story.turnStarts(
+        t,
+        /^(?=[\s\S]*d{1700}[\s\S]*Open work in this thread[\s\S]*Move screen 0 )[\s\S]{0,8200}$/,
         { provider: codex, model: "gpt-5.4" },
       ),
       Story.emit(Provider.turnCompleted(t)),

@@ -84,20 +84,20 @@ export const edits = [
     "children-lost-import",
     START,
     START_IMPORT,
-    `${START_IMPORT}import { lostChildrenNote, UNFINISHED } from "../fork/children/adapters/lost.ts";\n`,
+    `${START_IMPORT}import { STOPPED, stoppedChildrenNote } from "../fork/children/adapters/lost.ts";\n`,
   ),
-  // Only a turn that is handed history can have lost another session's children.
+  // A model comes back with a handoff of what the other one did; an ordinary turn reads nothing.
   anchored(
     "children-lost",
     START,
     START_LAST,
     `        handoffs.length === 0 || compactionMessageIds().has(run.userMessageId)
           ? ""
-          : lostChildrenNote(
+          : stoppedChildrenNote(
               run,
               (yield* fullTurnRecords).runs,
               (yield* projectionStore.getThreadRecords(projection.thread.id, ["subagents"], {
-                subagentStatuses: UNFINISHED,
+                subagentStatuses: STOPPED,
               })).subagents,
             ),
 ${START_LAST}`,
@@ -107,6 +107,17 @@ ${START_LAST}`,
     "packages/contracts/src/orchestrationV2.ts",
     'new Set(["claudeAgent", "githubCopilot"])',
     'new Set(["claudeAgent", "codex", "githubCopilot"])',
+  ),
+  // Upstream's example of a provider without this Stop was Codex; Antigravity still has none.
+  anchored(
+    "children-stop-offered-test",
+    "packages/client-runtime/src/state/threadSubagents.test.ts",
+    'resolveSubagentStopTarget({ ...native, driver: ProviderDriverKind.make("codex") }),\n    ).toBeNull();',
+    `resolveSubagentStopTarget({ ...native, driver: ProviderDriverKind.make("antigravity") }),
+    ).toBeNull();
+    expect(
+      resolveSubagentStopTarget({ ...native, driver: ProviderDriverKind.make("codex") })?.kind,
+    ).toBe("subagent");`,
   ),
   anchored(
     "children-stop-import",

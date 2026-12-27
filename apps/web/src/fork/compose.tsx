@@ -12,7 +12,6 @@ import { LimitsStrip } from "./limits/LimitsStrip";
 import { ConnectPhone } from "./phone/ConnectPhone";
 import { PlanBar } from "./plan/PlanBar";
 import { PlanButton } from "./plan/PlanButton";
-import { PlanFootnote } from "./plan/PlanFootnote";
 
 /** Beside the model under the message box. */
 export { PlanButton as ComposerControlExtras };
@@ -25,17 +24,11 @@ export const ComposerTopExtras = (props: ComponentProps<typeof PlanBar>) => (
   </>
 );
 
-/** What the empty message box says while Plan is on, and the mode of a thread not sent yet. */
-export { draftMode, useComposerHint } from "./adapters/plan";
-
-/** Below a plan in the conversation. */
-export { PlanFootnote as PlanCardExtras };
+/** The mode of a thread that has not been sent yet. */
+export { draftMode } from "./adapters/plan";
 
 /** On a thread in the sidebar. */
 export { readyPlanBadge } from "./plan/readyBadge";
-
-/** An answer that the agent offers with its question. */
-export { OptionLabel } from "./kit/OptionLabel";
 
 /** Above the icons at the bottom of the sidebar. */
 export { LimitsStrip as SidebarFooterExtras };

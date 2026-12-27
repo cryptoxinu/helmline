@@ -1,6 +1,5 @@
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { buildWith } from "@t3tools/fork-core/planBuild";
 import { expect, it } from "vite-plus/test";
 
 import type { Builders } from "../adapters/plan";
@@ -10,23 +9,22 @@ const builder = (model: string, chosen: string): Builders["planner"] => {
   const selection: ModelSelection = { instanceId: ProviderInstanceId.make("work"), model };
   const levels = ["low", "high"].map((id) => ({ id, label: id.toUpperCase() }));
   const effort = { option: "effort", levels, chosen, usual: "low" };
-  const free = { ready: true, fitsThread: true, asked: null };
+  const free = { ready: true, asked: null };
   return { key: model, label: model, account: "Work", selection, effort, ...free };
 };
 const planner = builder("big", "low");
 const chosen = builder("quick", "high");
-const how = { builder: chosen, planner, canStartClean: true };
 const builders: Builders = {
   planner,
-  usual: buildWith({ ...how, newThread: false }),
-  elsewhere: buildWith({ ...how, newThread: true }),
+  usual: chosen,
   groups: [{ account: "Work", builders: [planner, chosen] }],
   choose: () => {},
   chooseEffort: () => {},
 };
 
 it("offers the effort of the chosen builder, below that builder", () => {
-  const [who] = buildMenu(builders, true);
+  const [who, ...more] = buildMenu(builders);
+  expect(more.map(({ id }) => id)).toEqual(["note"]);
   expect(who?.subactions?.map(({ title }) => title)).toEqual([
     "big",
     "quick",
@@ -40,5 +38,5 @@ it("offers the effort of the chosen builder, below that builder", () => {
   ]);
   expect(levels.map(({ id }) => pickedEffort(id ?? ""))).toEqual(["low", "high"]);
   expect(pickedBuilder(levels[0]?.id ?? "", builders)).toBeNull();
-  expect(pickedEffort("newThread")).toBeNull();
+  expect(pickedEffort("note")).toBeNull();
 });

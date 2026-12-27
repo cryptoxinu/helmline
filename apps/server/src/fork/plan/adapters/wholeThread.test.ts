@@ -47,7 +47,11 @@ const waitFor = Effect.fnUntraced(function* (isThere: (thread: Projection) => bo
 const drain = EffectWorker.OrchestrationEffectWorkerV2.use((worker) => worker.drain());
 
 /** A person says something, and the agent's turn begins. */
-const say = Effect.fnUntraced(function* (turns: ReadonlyArray<Started>, text: string) {
+const say = Effect.fnUntraced(function* (
+  turns: ReadonlyArray<Started>,
+  text: string,
+  planId: string | null = null,
+) {
   const count = turns.length;
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   yield* orchestrator.dispatch({
@@ -58,6 +62,9 @@ const say = Effect.fnUntraced(function* (turns: ReadonlyArray<Started>, text: st
     text,
     attachments: [],
     dispatchMode: { type: "start_immediately" },
+    ...(planId === null
+      ? {}
+      : { sourcePlanRef: { threadId: THREAD, planId: PlanId.make(planId) } }),
     createdBy: "user",
     creationSource: "web",
   });
@@ -68,7 +75,7 @@ const say = Effect.fnUntraced(function* (turns: ReadonlyArray<Started>, text: st
 
 type End = "completed" | "interrupted";
 
-/** The agent calls its plan active from the first words on, as Codex does, and then the writing ends. */
+/** The agent writes a plan, whole or cut off. It says nothing of the ones before, as Codex does not. */
 const writePlan = Effect.fnUntraced(function* ({ turn, events }: Started, id: string, end: End) {
   const now = yield* DateTime.now;
   const planId = PlanId.make(id);
@@ -83,7 +90,7 @@ const writePlan = Effect.fnUntraced(function* ({ turn, events }: Started, id: st
       runId,
       nodeId,
       kind: "proposed_plan",
-      status: "active",
+      status: end === "completed" ? "active" : "draft",
       markdown,
     },
   });
@@ -129,16 +136,13 @@ const endTurn = Effect.fnUntraced(function* ({ turn, events }: Started, status: 
   yield* drain;
 });
 
-/** The plans as `name status built,steps`. */
 const plans = Effect.map(read, (thread) =>
   thread.plans.flatMap((plan) =>
-    plan.kind === "proposed_plan"
-      ? [[plan.id, plan.status, ...(plan.builtParts ?? []).flatMap(({ steps }) => steps)].join(" ")]
-      : [],
+    plan.kind === "proposed_plan" ? [`${plan.id} ${plan.status}`] : [],
   ),
 );
 
-it.effect("a plan is written, replaced, cut off, and built in parts", () =>
+it.effect("a plan that is built leaves no older one open", () =>
   Effect.gen(function* () {
     const cwd = yield* checkpointWorkspace("whole-plan");
     const turns: Array<Started> = [];
@@ -183,19 +187,9 @@ it.effect("a plan is written, replaced, cut off, and built in parts", () =>
         yield* writePlan(turn, name, end);
         yield* endTurn(turn, end);
       }
-      assert.deepEqual(yield* plans, ["a superseded", "b active", "c draft"]);
-
-      const version = { id: "b", number: 2, status: "active", turn: null, markdown } as const;
-      const part = { steps: [{ id: "2", title: "Door" }], done: [], isLast: false };
-      const { text } = buildOrder(
-        { ...version, built: [] },
-        { knowsTheTalk: true, note: "", part },
-      );
-      yield* endTurn(yield* say(turns, text), "interrupted");
-      assert.equal((yield* plans)[1], "b active");
-      yield* endTurn(yield* say(turns, text), "completed");
-      yield* endTurn(yield* say(turns, "Thank you"), "completed");
-      assert.deepEqual(yield* plans, ["a superseded", "b active 2", "c draft"]);
+      assert.deepEqual(yield* plans, ["a active", "b active", "c draft"]);
+      yield* endTurn(yield* say(turns, buildOrder(markdown, ""), "b"), "completed");
+      assert.deepEqual(yield* plans, ["a superseded", "b completed", "c draft"]);
     }).pipe(Effect.provide(layer));
   }),
 );

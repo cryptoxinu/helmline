@@ -1,21 +1,6 @@
 // "Plan ready" on top of the message box: Build is under the thumb however long the plan is.
-import {
-  type Bar,
-  planBar,
-  type PlanFacts,
-  type PlanVersion,
-  progressWords,
-  readyWords,
-} from "@t3tools/fork-core/plan";
-import {
-  type BuildExtras,
-  buildLabel,
-  NO_EXTRAS,
-  type Part,
-  partOf,
-  restOf,
-} from "@t3tools/fork-core/planBuild";
-import { planSteps } from "@t3tools/fork-core/planSteps";
+import { type Bar, planBar, readyWords } from "@t3tools/fork-core/plan";
+import { buildLabel } from "@t3tools/fork-core/planBuild";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -24,61 +9,43 @@ import {
   type Builders,
   type Thread,
   useBuilders,
+  useBuildProgress,
   usePlanFacts,
   useSetPlan,
 } from "../adapters/plan";
-import { type Planning, usePlanning } from "../adapters/planCommands";
+import { useBuild } from "../adapters/planCommands";
 import { Button } from "../kit/Button";
 import { Text } from "../kit/Card";
 import { ComposerCard, PLAN_ICON } from "../kit/composer";
 import { MenuIcon } from "../kit/MenuIcon";
 import { buildMenu, pickedBuilder, pickedEffort } from "./buildMenu";
-import { BuildSteps } from "./BuildSteps";
 import { PlanReader } from "./PlanReader";
 
-type Choice = Builders["usual"];
-type OpenBar = Extract<Bar, { kind: "ready" | "waiting" }>;
-type OnBuild = (choice: Choice, extras?: Partial<BuildExtras>) => void;
-
-const waitingWords = (count: number) =>
-  count === 1 ? "Your waiting message goes first" : `Your ${count} waiting messages go first`;
-
-function detailOf(bar: OpenBar): string {
-  if (bar.kind === "waiting") return waitingWords(bar.count);
-  const version = bar.plan.number > 1 ? `Version ${bar.plan.number}. ` : "";
-  return `${version}${readyWords(bar)}`;
-}
+type ReadyBar = Extract<Bar, { kind: "ready" }>;
 
 function BuildButton(props: {
   readonly builders: Builders;
-  readonly rest: Part | null;
-  /** What was written for a building that did not start. */
-  readonly note: string;
-  readonly onNote: (note: string) => void;
-  readonly hasSteps: boolean;
+  readonly label: string;
   readonly isDim: boolean;
-  readonly onBuild: OnBuild;
-  readonly onSteps: () => void;
+  readonly onBuild: (note?: string) => void;
 }) {
-  const { builders, rest, note, onNote, hasSteps, isDim, onBuild, onSteps } = props;
-  const { usual, elsewhere, choose, chooseEffort } = builders;
-  const label = buildLabel(usual, rest);
+  const { builders, label, isDim, onBuild } = props;
+  // What was written for a building that did not start.
+  const [note, setNote] = useState("");
   const onMenu = (id: string) => {
     const picked = pickedBuilder(id, builders);
     const effort = pickedEffort(id);
-    if (picked !== null) choose(picked);
-    else if (effort !== null) chooseEffort(effort);
-    else if (id === "newThread") onBuild(elsewhere);
-    else if (id === "steps") onSteps();
+    if (picked !== null) builders.choose(picked);
+    else if (effort !== null) builders.chooseEffort(effort);
     else if (id === "note")
       void askForNote({
         title: "Note for the builder",
-        message: "It goes below the plan.",
+        message: "Anything to keep in mind, such as “only the first phase” or “use a crew”.",
         initialValue: note,
         confirmText: label,
         onConfirm: (written) => {
-          onNote(written);
-          onBuild(usual, { note: written });
+          setNote(written);
+          onBuild(written);
         },
       });
   };
@@ -90,7 +57,7 @@ function BuildButton(props: {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: isDim }}
-        onPress={() => onBuild(usual)}
+        onPress={() => onBuild()}
         className="min-h-11 shrink justify-center py-2 pr-1 pl-4 active:opacity-70"
       >
         <Text
@@ -100,11 +67,7 @@ function BuildButton(props: {
           {label}
         </Text>
       </Pressable>
-      <MenuIcon
-        label="Choose who builds and where"
-        menu={buildMenu(builders, hasSteps)}
-        onMenu={onMenu}
-      />
+      <MenuIcon label="Choose who builds" menu={buildMenu(builders)} onMenu={onMenu} />
     </View>
   );
 }
@@ -130,151 +93,88 @@ function BarWords(props: {
   );
 }
 
-function BuildingBar(props: {
-  readonly bar: Extract<Bar, { kind: "building" }>;
-  /** Null for a plan of another thread. */
-  readonly onRead: (() => void) | null;
-}) {
-  const { number, progress } = props.bar;
-  const title = number !== null && number > 1 ? `Building version ${number}` : "Building the plan";
-  return (
-    <ComposerCard icon={PLAN_ICON}>
-      <BarWords
-        title={title}
-        detail={progressWords(progress) ?? "At work"}
-        onPress={props.onRead}
-      />
-    </ComposerCard>
-  );
-}
-
-function CannotPlanBar({ onOff }: { readonly onOff: () => void }) {
-  return (
-    <ComposerCard icon={PLAN_ICON}>
-      <BarWords title="This agent cannot plan" detail="Choose another model" onPress={null} />
-      <Button size="compact" label="Turn Plan off" onPress={onOff} />
-    </ComposerCard>
-  );
-}
-
-function PlanBarView(props: {
-  readonly bar: OpenBar;
+function ReadyPlan(props: {
+  readonly bar: ReadyBar;
   readonly builders: Builders;
   readonly mayAct: boolean;
-  readonly onRead: () => void;
-  readonly onBuild: Planning["build"];
+  readonly onBuild: (note: string) => Promise<boolean>;
 }) {
-  const { bar, builders, mayAct, onRead, onBuild } = props;
-  const [building, setBuilding] = useState(false);
-  const [isPicking, setPicking] = useState(false);
-  const [note, setNote] = useState("");
-  const rest = restOf(bar.kind === "ready" ? bar.parts : null);
-  const left = rest ?? { steps: planSteps(bar.plan.markdown), done: [], isLast: true };
-  // Also for a list that was open when a message began to wait.
-  const isDim = building || !mayAct || bar.kind === "waiting";
-  const build = async (choice: Choice, extras: Partial<BuildExtras> = {}) => {
+  const { bar, builders, mayAct, onBuild } = props;
+  const [isBuilding, setBuilding] = useState(false);
+  const [isReading, setReading] = useState(false);
+  const label = buildLabel(builders.usual, builders.planner);
+  // Also for a page that was open when a message began to wait.
+  const isDim = isBuilding || !mayAct || bar.waiting > 0;
+  const build = async (note = "") => {
     setBuilding(true);
-    const isBuilding = await onBuild(bar.plan, choice, { ...NO_EXTRAS, part: rest, ...extras });
+    const isStarted = await onBuild(note);
     setBuilding(false);
-    // What was picked is still there when nothing started.
-    if (isBuilding) setPicking(false);
+    if (isStarted) setReading(false);
   };
   return (
     <ComposerCard icon={PLAN_ICON}>
-      <BarWords title="Plan ready" detail={detailOf(bar)} onPress={onRead} />
-      {bar.kind === "waiting" ? null : (
-        <BuildButton
-          builders={builders}
-          rest={rest}
-          note={note}
-          onNote={setNote}
-          hasSteps={left.steps.length > 1}
-          isDim={isDim}
-          onBuild={(choice, extras) => void build(choice, extras)}
-          onSteps={() => setPicking(true)}
-        />
-      )}
-      {isPicking ? (
-        <BuildSteps
-          steps={left.steps}
+      <BarWords
+        title="Plan ready"
+        detail={readyWords(bar.waiting)}
+        onPress={() => setReading(true)}
+      />
+      <BuildButton
+        builders={builders}
+        label={label}
+        isDim={isDim}
+        onBuild={(note) => void build(note)}
+      />
+      {isReading ? (
+        <PlanReader
+          plan={bar.plan}
+          buildLabel={label}
           disabled={isDim}
-          onClose={() => setPicking(false)}
-          onBuild={(picked) => void build(builders.usual, { part: partOf(picked, left) })}
+          onClose={() => setReading(false)}
+          onBuild={() => void build()}
         />
       ) : null}
     </ComposerCard>
-  );
-}
-
-/** The plan whose turn it is, open to read. */
-function Reader(props: {
-  readonly facts: PlanFacts;
-  readonly plan: PlanVersion;
-  readonly builders: Builders | null;
-  readonly planning: Planning;
-  readonly onClose: () => void;
-}) {
-  const { facts, plan, builders, planning, onClose } = props;
-  const isFree = facts.mayAct && facts.connected && !facts.working && facts.waiting === 0;
-  return (
-    <PlanReader
-      versions={facts.versions}
-      work={facts.work}
-      startAt={plan}
-      startWithChanges={false}
-      builders={isFree ? builders : null}
-      onBuild={planning.build}
-      onChange={planning.change}
-      onClose={onClose}
-    />
   );
 }
 
 function ThreadBar({ thread }: { readonly thread: Thread }) {
   const facts = usePlanFacts(thread, null);
   const builders = useBuilders(thread);
-  const planning = usePlanning(thread);
+  const progress = useBuildProgress(thread);
+  const build = useBuild(thread);
   const setPlan = useSetPlan(thread, null);
-  const [reading, setReading] = useState<PlanVersion | null>(null);
   // Plan goes off before the turn starts. The bar waits for the turn, and is still there without one.
-  const [held, setHeld] = useState<OpenBar | null>(null);
+  const [held, setHeld] = useState<ReadyBar | null>(null);
   const bar = held ?? planBar(facts);
-  const buildFrom =
-    (from: OpenBar): Planning["build"] =>
-    async (...order) => {
-      setHeld(from);
-      const isBuilding = await planning.build(...order);
-      setHeld(null);
-      return isBuilding;
-    };
-  const read = (number: number | null) => {
-    const plan = facts.versions.find((version) => version.number === number);
-    return plan === undefined ? null : () => setReading(plan);
+  if (bar === null)
+    return progress === null ? null : (
+      <ComposerCard icon={PLAN_ICON}>
+        <BarWords title="Building the plan" detail={progress} onPress={null} />
+      </ComposerCard>
+    );
+  if (bar.kind === "cannotPlan")
+    return (
+      <ComposerCard icon={PLAN_ICON}>
+        <BarWords title="This agent cannot plan" detail="Choose another model" onPress={null} />
+        <Button size="compact" label="Turn Plan off" onPress={() => void setPlan("default")} />
+      </ComposerCard>
+    );
+  if (builders === null) return null;
+  const buildHere = async (note: string) => {
+    setHeld(bar);
+    const isStarted = await build(bar.plan, builders, note);
+    setHeld(null);
+    return isStarted;
   };
   return (
-    <>
-      {bar?.kind === "building" ? <BuildingBar bar={bar} onRead={read(bar.number)} /> : null}
-      {bar?.kind === "cannotPlan" ? <CannotPlanBar onOff={() => void setPlan("default")} /> : null}
-      {(bar?.kind === "ready" || bar?.kind === "waiting") && builders !== null ? (
-        <PlanBarView
-          key={bar.plan.id}
-          bar={bar}
-          builders={builders}
-          mayAct={facts.mayAct && facts.connected}
-          onRead={() => setReading(bar.plan)}
-          onBuild={buildFrom(bar)}
-        />
-      ) : null}
-      {reading === null ? null : (
-        <Reader
-          facts={facts}
-          plan={reading}
-          builders={builders}
-          planning={planning}
-          onClose={() => setReading(null)}
-        />
-      )}
-    </>
+    <ReadyPlan
+      // Another plan starts with an empty note.
+      key={bar.plan.id}
+      bar={bar}
+      builders={builders}
+      mayAct={facts.mayAct && facts.connected}
+      onBuild={buildHere}
+    />
   );
 }
 

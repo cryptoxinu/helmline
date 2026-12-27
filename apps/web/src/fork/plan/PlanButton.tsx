@@ -85,7 +85,7 @@ export function PlanButton(
   const { threadRef, draftId, selection, size, onModel } = props;
   const facts = usePlanFacts(props);
   const setPlan = useSetPlan(threadRef, draftId);
-  const planner = useUsualPlanner(threadRef);
+  const planner = useUsualPlanner(props);
   const before = useRef<ModelSelection | null>(null);
   const pick = (model: ModelSelection) => onModel(model.instanceId, model.model);
   // A new thread takes the model that planned last time, and gives the earlier one back.

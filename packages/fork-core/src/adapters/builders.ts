@@ -7,13 +7,15 @@ import {
 } from "@t3tools/client-runtime/model-traits";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import { threadSupportsProviderHandoff } from "@t3tools/client-runtime/state/thread-workflows";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ServerConfig, ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
+import { resolveReportedProviderEnabled } from "@t3tools/contracts/settings";
 import { getProviderOptionDescriptors } from "@t3tools/shared/model";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 
 import { modelName } from "../models.ts";
-import { type Builder, type BuildWith, buildWith, usualBuilder } from "../planBuild.ts";
+import { type Builder, usualBuilder } from "../planBuild.ts";
 import { plannerIn, providerOf } from "./plan.ts";
 
 export interface Effort {
@@ -37,8 +39,17 @@ const keyOf = ({ instanceId, model }: ModelSelection) => `${instanceId} ${model}
 /** Without any setting, so with the model's own defaults. */
 const bare = ({ instanceId, model }: ModelSelection): ModelSelection => ({ instanceId, model });
 
-const canRun = ({ enabled, installed, auth, availability }: ServerProvider) =>
-  enabled && installed && auth.status !== "unauthenticated" && availability !== "unavailable";
+/** An account can be turned off for one project, and the server would refuse the build there. */
+function canRun(provider: ServerProvider, { config, projectId }: Known): boolean {
+  const { enabled, installed, auth, availability } = provider;
+  return (
+    enabled &&
+    installed &&
+    auth.status !== "unauthenticated" &&
+    availability !== "unavailable" &&
+    (!config || resolveReportedProviderEnabled(config.settings, projectId, provider))
+  );
+}
 
 function effortOf(
   model: ServerProviderModel | undefined,
@@ -60,7 +71,9 @@ const labelOf = ({ levels }: Pick<Effort, "levels">, level: string) =>
 
 interface Known {
   readonly config: ServerConfig | null | undefined;
+  /** Null for one that has not been sent yet. */
   readonly thread: ThreadStructure | null;
+  readonly projectId: ProjectId | null;
   readonly now: number;
 }
 
@@ -85,10 +98,10 @@ export function builderOf(
     account: provider === undefined ? "" : resolveProviderInstanceDisplayName(provider),
     ready:
       provider !== undefined &&
-      canRun(provider) &&
+      canRun(provider, input) &&
       model !== undefined &&
-      exhaustedUsageWindow(provider, now, selection.model) === undefined,
-    fitsThread: isSameAccount || threadSupportsProviderHandoff(thread),
+      exhaustedUsageWindow(provider, now, selection.model) === undefined &&
+      (thread === null || isSameAccount || threadSupportsProviderHandoff(thread)),
     effort: effort && { ...effort, usual: usual ?? effort.chosen },
     asked: effort === null || effort.chosen === usual ? null : labelOf(effort, effort.chosen),
   };
@@ -127,39 +140,34 @@ function rememberedIn(known: Known, saved: ModelSelection, planner: ModelBuilder
 
 export interface Builders {
   readonly planner: ModelBuilder;
-  /** What one tap on Build does. */
-  readonly usual: BuildWith<ModelBuilder>;
-  readonly elsewhere: BuildWith<ModelBuilder>;
+  /** What one tap on Build takes. */
+  readonly usual: ModelBuilder;
   readonly groups: ReadonlyArray<BuilderGroup>;
 }
 
-export function buildersIn(
-  known: Known & { readonly config: ServerConfig; readonly thread: ThreadStructure },
-): Builders {
-  const { settings, environment } = known.config;
-  const selection = plannerIn(known.thread);
+export function buildersIn(input: {
+  readonly config: ServerConfig;
+  readonly thread: ThreadStructure;
+  readonly now: number;
+}): Builders {
+  const known: Known = { ...input, projectId: input.thread.thread.projectId };
+  const selection = plannerIn(input.thread);
   const planner = builderOf({ ...known, selection, usual: selection });
-  const saved = settings.planBuilder;
-  const builder = usualBuilder(saved && rememberedIn(known, saved, planner), planner);
-  const canStartClean = environment.capabilities.freshContext === true;
-  return {
-    planner,
-    usual: buildWith({ builder, planner, newThread: false, canStartClean }),
-    elsewhere: buildWith({ builder, planner, newThread: true, canStartClean }),
-    groups: builderGroups(known),
-  };
+  const saved = input.config.settings.planBuilder;
+  const usual = usualBuilder(saved && rememberedIn(known, saved, planner), planner);
+  return { planner, usual, groups: builderGroups(known) };
 }
 
 /** What to remember for a tap on an effort. Its usual one is not a choice, so it may change later. */
 export function pickedEffort({ usual }: Builders, level: string): ModelSelection {
-  const { selection, effort } = usual.builder;
+  const { selection, effort } = usual;
   if (effort === null || level === effort.usual) return bare(selection);
   return { ...bare(selection), options: [{ id: effort.option, value: level }] };
 }
 
 /** What to remember for a tap on a model. The one that builds already keeps its effort. */
 export function pickedModel(builders: Builders, picked: ModelBuilder): ModelSelection {
-  const { key, effort } = builders.usual.builder;
+  const { key, effort } = builders.usual;
   return picked.key === key && effort !== null
     ? pickedEffort(builders, effort.chosen)
     : bare(picked.selection);

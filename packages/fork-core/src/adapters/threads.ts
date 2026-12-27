@@ -42,7 +42,7 @@ export const time = (value: string | null | undefined): number | null => {
 const wakesAt = (until: string | null) =>
   until === INDEFINITE_SNOOZE_UNTIL ? Number.POSITIVE_INFINITY : time(until);
 
-/** A built plan stays open on the server, so only a thread that still plans has one for the person. */
+/** A plan that was never built stays open on the server, so only a thread that still plans has one for the person. */
 export const hasPlanReady = (
   thread: Pick<Thread, "interactionMode" | "hasActionableProposedPlan">,
 ): boolean => thread.interactionMode === "plan" && thread.hasActionableProposedPlan;

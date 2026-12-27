@@ -14,21 +14,8 @@ import {
   pickedModel,
 } from "@t3tools/fork-core/adapters/builders";
 export { effortWords } from "@t3tools/fork-core/adapters/builders";
-import {
-  isAtWork,
-  planFactsOf,
-  versionsIn,
-  waitingIn,
-  workIn,
-} from "@t3tools/fork-core/adapters/plan";
-import {
-  type Mode,
-  NO_WORK,
-  type PlanFacts,
-  planHint,
-  type PlanVersion,
-  type PlanWork,
-} from "@t3tools/fork-core/plan";
+import { planFactsOf } from "@t3tools/fork-core/adapters/plan";
+import type { Mode, PlanFacts } from "@t3tools/fork-core/plan";
 
 import { stackedThreadToast, toastManager } from "../../components/ui/toast";
 import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
@@ -75,35 +62,15 @@ export function usePlanFacts({ threadRef, draftId, selection }: PlanTarget): Pla
   });
 }
 
-/** The words of the empty message box while Plan is on. */
-export const useComposerHint = (target: PlanTarget): string | null =>
-  planHint(usePlanFacts(target), "wide");
-
 /** The mode of a thread that has not been sent yet. */
 export const draftMode = (draftId: DraftId | null): Mode =>
   (draftId === null
     ? undefined
     : useComposerDraftStore.getState().getDraftSession(draftId)?.interactionMode) ?? "default";
 
-/** A thread's plans for reading, and whether one of them can be built now. */
-export function usePlansOf(threadRef: ScopedThreadRef): {
-  readonly versions: ReadonlyArray<PlanVersion>;
-  readonly work: PlanWork;
-  readonly mayBuild: boolean;
-  readonly cwd: string | undefined;
-} {
-  const thread = useQuietThreadProjection(threadRef)?.projection ?? null;
-  const shell = useQuietThreadShell(threadRef);
-  const mayAct = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
-  const isWorking = shell === null || thread === null || isAtWork(thread);
-  const versions = thread === null ? [] : versionsIn(thread);
-  return {
-    versions,
-    work: thread === null ? NO_WORK : workIn(thread, versions),
-    mayBuild: mayAct && !isWorking && waitingIn(thread) === 0,
-    cwd: shell?.worktreePath ?? undefined,
-  };
-}
+/** Where the files are that a plan names. */
+export const useThreadFolder = (threadRef: ScopedThreadRef): string | undefined =>
+  useQuietThreadShell(threadRef)?.worktreePath ?? undefined;
 
 /** Turns Plan on or off, and says so when that did not reach the Mac. */
 export function useSetPlan(
@@ -156,11 +123,14 @@ export function useBuilders(threadRef: ScopedThreadRef): Builders | null {
 }
 
 /** The planner of the last plan, for a thread that has not been sent yet. */
-export function useUsualPlanner(threadRef: ScopedThreadRef): ModelBuilder | null {
+export function useUsualPlanner({ threadRef, draftId }: PlanTarget): ModelBuilder | null {
   const config = useServerConfig(threadRef);
+  const projectId = useComposerDraftStore((state) =>
+    draftId === null ? null : (state.getDraftSession(draftId)?.projectId ?? null),
+  );
   const now = useMinute();
   const selection = config?.settings.planPlanner ?? null;
   if (selection === null) return null;
-  const planner = builderOf({ selection, config, thread: null, now });
+  const planner = builderOf({ selection, config, thread: null, projectId, now });
   return planner.ready ? planner : null;
 }

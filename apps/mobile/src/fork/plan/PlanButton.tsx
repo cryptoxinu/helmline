@@ -30,7 +30,7 @@ export function PlanButton(props: {
   const { thread, draftKey, isLarge } = props;
   const { on, enabled, why } = planButton(usePlanFacts(thread, draftKey));
   const setPlan = useSetPlan(thread, draftKey);
-  const planner = usualPlanner(useMac(thread));
+  const planner = usualPlanner(useMac(thread), thread);
   const before = useRef<ModelSelection | null>(null);
 
   const change = () => {

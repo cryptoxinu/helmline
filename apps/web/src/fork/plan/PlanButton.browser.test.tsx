@@ -1,4 +1,4 @@
-import { NO_WORK, type PlanFacts } from "@t3tools/fork-core/plan";
+import type { PlanFacts } from "@t3tools/fork-core/plan";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
@@ -10,8 +10,7 @@ const facts = (some: Partial<PlanFacts>): PlanFacts => ({
   canPlan: true,
   working: false,
   waiting: 0,
-  versions: [],
-  work: NO_WORK,
+  plan: null,
   mayAct: true,
   connected: true,
   ...some,

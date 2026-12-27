@@ -25,16 +25,9 @@ const PHONE_TASK = "apps/mobile/src/features/threads/new-task-flow-provider.tsx"
 const PHONE_COMPOSER = "apps/mobile/src/features/threads/ThreadComposer.tsx";
 const PHONE_IMPORT = 'import { ComposerAttachmentButton } from "./ComposerAttachmentButton";\n';
 
-const ROWS = "apps/web/src/components/chat/TimelineAssistantRows.tsx";
-const ROWS_IMPORT = 'import { ProposedPlanCard } from "./ProposedPlanCard";\n';
-const ASKED = "apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx";
-const ASKED_IMPORT = 'import { CheckboxMark } from "../ui/checkbox";\n';
 const SIDEBAR = "apps/web/src/components/sidebar/SidebarThreadRow.tsx";
 const SIDEBAR_IMPORT =
   'import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";\n';
-const PHONE_LOG = "apps/mobile/src/features/threads/thread-work-log.tsx";
-const PHONE_ASKED = "apps/mobile/src/features/threads/PendingUserInputCard.tsx";
-const PHONE_ASKED_IMPORT = 'import { AppText as Text } from "../../components/ui/AppText";\n';
 
 const SEVERAL = "apps/web/src/components/chat/useMultipleModelSend.ts";
 const OUTBOX = "apps/mobile/src/state/thread-outbox-model.ts";
@@ -142,25 +135,7 @@ const mac = [
     "plan-bar-import",
     COMPOSER,
     READ_ALOUD_IMPORT,
-    `${READ_ALOUD_IMPORT}import { ComposerTopExtras, useComposerHint } from "../../fork/compose";\n`,
-  ),
-  // Where the usual words would stand, and after a suggested prompt.
-  anchored(
-    "plan-hint",
-    COMPOSER,
-    "  // Offered only where the default placeholder would show",
-    `  const composerHint = useComposerHint({
-    threadRef: routeThreadRef,
-    draftId: routeKind === "draft" ? draftId : null,
-    selection: selectedModelSelection,
-  });
-  // Offered only where the default placeholder would show`,
-  ),
-  anchored(
-    "plan-hint-shown",
-    COMPOSER,
-    ": (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))",
-    ": (offeredPromptSuggestion ?? composerHint ?? m(DEFAULT_COMPOSER_PLACEHOLDER))",
+    `${READ_ALOUD_IMPORT}import { ComposerTopExtras } from "../../fork/compose";\n`,
   ),
   anchored(
     "plan-bar",
@@ -171,33 +146,6 @@ const mac = [
             <ComposerTopExtras threadRef={routeThreadRef} selection={selectedModelSelection} />
           ) : null}
 `,
-  ),
-];
-
-const macReading = [
-  anchored(
-    "plan-card-import",
-    ROWS,
-    ROWS_IMPORT,
-    `${ROWS_IMPORT}import { PlanCardExtras } from "../../fork/compose";\n`,
-  ),
-  anchored(
-    "plan-card",
-    ROWS,
-    "          request: ctx.citationRequest,\n          listRef: ctx.listRef,\n        }}\n      />\n    </div>\n",
-    "          request: ctx.citationRequest,\n          listRef: ctx.listRef,\n        }}\n      />\n      <PlanCardExtras planId={row.proposedPlan.id} threadRef={ctx.threadRef} />\n    </div>\n",
-  ),
-  anchored(
-    "question-label-import",
-    ASKED,
-    ASKED_IMPORT,
-    `${ASKED_IMPORT}import { OptionLabel } from "../../fork/compose";\n`,
-  ),
-  anchored(
-    "question-label",
-    ASKED,
-    "                        {option.label}\n",
-    "                        <OptionLabel label={option.label} />\n",
   ),
 ];
 
@@ -213,39 +161,6 @@ const macSidebar = [
     SIDEBAR,
     "  return { status, topStatus, isWoke, isUnread };\n",
     "  return { status, topStatus: readyPlanBadge(status, thread) ?? topStatus, isWoke, isUnread };\n",
-  ),
-];
-
-const phoneReading = [
-  anchored(
-    "plan-phone-card-import",
-    PHONE_LOG,
-    ROWS_IMPORT,
-    `${ROWS_IMPORT}import { PlanCardExtras } from "../../fork/compose";\n`,
-  ),
-  anchored(
-    "plan-phone-card",
-    PHONE_LOG,
-    /^ {6}<ProposedPlanCard\n[\s\S]*?^ {6}\/>\n/m,
-    `      <>
-$&        <PlanCardExtras
-          environmentId={props.environmentId}
-          row={props.activities[0]?.projectedItem}
-        />
-      </>
-`,
-  ),
-  anchored(
-    "question-phone-label-import",
-    PHONE_ASKED,
-    PHONE_ASKED_IMPORT,
-    `${PHONE_ASKED_IMPORT}import { OptionLabel } from "../../fork/compose";\n`,
-  ),
-  anchored(
-    "question-phone-label",
-    PHONE_ASKED,
-    "                            {option.label}\n",
-    "                            <OptionLabel label={option.label} />\n",
   ),
 ];
 
@@ -280,16 +195,9 @@ const phone = [
   anchored(
     "plan-phone-never-dropped",
     OUTBOX,
-    /interactionMode: resolveProviderInteractionMode\(\n\s*provider,\n\s*(message\.interactionMode \?\? thread\.interactionMode),\n\s*\),/,
-    "interactionMode: $1,",
+    "  return provider?.showInteractionModeToggle === false\n",
+    '  return provider?.showInteractionModeToggle === false && interactionMode !== "plan"\n',
   ),
-  anchored(
-    "plan-phone-never-dropped-function",
-    OUTBOX,
-    /^\/\/ Providers without a Build\/Plan toggle[^\n]*\nfunction resolveProviderInteractionMode\([\s\S]*?^\}\n\n/m,
-    "",
-  ),
-  anchored("plan-phone-never-dropped-import", OUTBOX, "  DEFAULT_PROVIDER_INTERACTION_MODE,\n", ""),
   anchored("plan-phone-mode-import", PHONE_STATE, "  DEFAULT_PROVIDER_INTERACTION_MODE,\n", ""),
   anchored(
     "plan-phone-new-task",
@@ -301,15 +209,7 @@ const phone = [
     "plan-phone-import",
     PHONE_COMPOSER,
     PHONE_IMPORT,
-    `import { ComposerLeadingExtras, ComposerTopExtras, useComposerHint } from "../../fork/compose";\n${PHONE_IMPORT}`,
-  ),
-  anchored(
-    "plan-phone-hint",
-    PHONE_COMPOSER,
-    "  const editorPlaceholder = offeredPromptSuggestion ?? props.placeholder;\n",
-    `  const composerHint = useComposerHint(props.selectedThread, props.isDraft ? composerDraftKey : null);
-  const editorPlaceholder = offeredPromptSuggestion ?? composerHint ?? props.placeholder;
-`,
+    `import { ComposerLeadingExtras, ComposerTopExtras } from "../../fork/compose";\n${PHONE_IMPORT}`,
   ),
   anchored(
     "plan-phone-button",
@@ -333,65 +233,4 @@ const phone = [
   ),
 ];
 
-// Building in a new thread makes the thread first, so that the turn can say which plan it builds. Upstream makes one
-// only with a first message, which cannot say it, and took this command out of its apps; the server still knows it.
-const COMMANDS = "packages/client-runtime/src/operations/commands.ts";
-const THREAD_COMMANDS = "packages/client-runtime/src/state/threadCommands.ts";
-const newThread = [
-  anchored(
-    "plan-new-thread",
-    COMMANDS,
-    'export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(function* (\n',
-    `export interface CreateThreadInput extends CommandMetadata {
-  readonly threadId: ThreadId;
-  readonly projectId: ProjectId;
-  readonly title: string;
-  readonly modelSelection: ModelSelection;
-  readonly runtimeMode: RuntimeMode;
-  readonly interactionMode: ProviderInteractionMode;
-  readonly branch: string | null;
-  readonly worktreePath: string | null;
-}
-
-export const createThread = Effect.fn("EnvironmentCommands.createThread")(function* ({
-  creationSource = "web",
-  createdAt: _createdAt,
-  ...input
-}: CreateThreadInput) {
-  const commandId = yield* allocateCommandId(input);
-  return yield* dispatch({
-    ...input,
-    type: "thread.create",
-    commandId,
-    createdBy: "user",
-    creationSource,
-  });
-});
-
-export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(function* (
-`,
-  ),
-  anchored(
-    "plan-new-thread-import",
-    THREAD_COMMANDS,
-    "  closeGuestShare,\n",
-    "  closeGuestShare,\n  createThread,\n",
-  ),
-  anchored(
-    "plan-new-thread-command",
-    THREAD_COMMANDS,
-    '    delete: threadCommand("delete", deleteThread),\n',
-    '    create: threadCommand("create", createThread),\n    delete: threadCommand("delete", deleteThread),\n',
-  ),
-];
-
-export const edits = [
-  ...settings,
-  ...serverEdits,
-  ...mac,
-  ...macReading,
-  ...macSidebar,
-  ...phone,
-  ...phoneReading,
-  ...newThread,
-];
+export const edits = [...settings, ...serverEdits, ...mac, ...macSidebar, ...phone];

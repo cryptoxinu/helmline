@@ -1,206 +1,86 @@
-// Planning in upstream's words: a thread's plans, and how far they are built.
+// Planning in upstream's words: a thread's newest plan, and how far its building is.
 import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 import type { ServerConfig } from "@t3tools/contracts/server";
 
-import {
-  type Building,
-  currentPlan,
-  type Mode,
-  NO_WORK,
-  type Plan,
-  type PlanFacts,
-  type PlanVersion,
-  planVersions,
-  type PlanWork,
-} from "../plan.ts";
-import { type ReadOrder, readOrder, resumed } from "../planBuild.ts";
-import { planSteps, type Step } from "../planSteps.ts";
+import type { Mode, Plan, PlanFacts } from "../plan.ts";
 
 type Run = ThreadStructure["runs"][number];
 
 const AT_WORK: ReadonlySet<string> = new Set(["preparing", "starting", "running", "waiting"]);
 
-export const isAtWork = ({ runs }: ThreadStructure): boolean =>
-  runs.some(({ status }) => AT_WORK.has(status));
+const isAtWork = ({ status }: Run): boolean => AT_WORK.has(status);
 
 export const providerOf = (
   config: ServerConfig | null | undefined,
   id: ModelSelection["instanceId"],
 ) => config?.providers.find(({ instanceId }) => instanceId === id);
 
-/** A plan as it stands in the conversation. */
-export type PlanRow = OrchestrationV2ProjectedTurnItem | undefined;
-
-/** The thread and the plan of a card; null in a copy of that thread, where it is there to read. */
-export const planPlaceOf = (row: PlanRow) =>
-  row?.visibility === "local" && row.item.type === "proposed_plan"
-    ? { threadId: row.item.threadId, planId: row.item.planId }
-    : null;
-
-export function versionsIn(thread: ThreadStructure): ReadonlyArray<PlanVersion> {
-  const items = thread.turnItems.filter((item) => item.type === "proposed_plan");
-  const written = new Map<string, (typeof items)[number]>(items.map((item) => [item.planId, item]));
+/** The newest finished plan that was not taken back. */
+export function planIn({ plans, runs, turnItems }: ThreadStructure): Plan | null {
+  const items = turnItems.filter((item) => item.type === "proposed_plan");
+  const places = new Map(items.map(({ planId }, index) => [planId, index]));
   const takenBack = new Set(
-    thread.runs.filter(({ status }) => status === "rolled_back").map(({ id }) => id),
+    runs.filter(({ status }) => status === "rolled_back").map(({ id }) => id),
   );
-  const plans = thread.plans.flatMap((plan): ReadonlyArray<Plan> => {
-    if (plan.kind !== "proposed_plan" || (plan.runId !== null && takenBack.has(plan.runId)))
-      return [];
-    const item = written.get(plan.id);
-    if (plan.status === "superseded" && item === undefined) return [];
-    // Some agents call a plan active from its first words on, and after a stop.
-    // One that was built was whole, also when the agent put it away afterwards.
-    const isWhole =
-      item === undefined || item.status === "completed" || plan.status === "completed";
-    return [
-      {
-        id: plan.id,
-        status: isWhole ? plan.status : "draft",
-        turn: plan.runId,
-        built: (plan.builtParts ?? []).flatMap(({ runId, steps }) =>
-          takenBack.has(runId) ? [] : steps,
-        ),
-        // What the server clips from an old plan is still in the conversation.
-        markdown: item?.markdown ?? plan.markdown,
-      },
-    ];
-  });
-  return planVersions(
-    plans,
-    items.map(({ planId }) => planId),
-  );
-}
-
-/** The agent's own task list for a turn. */
-function progressOf(thread: ThreadStructure, run: Run): Building["progress"] {
-  // A list that was begun while planning belongs to that turn, and names the one that updates it.
-  const list = thread.plans.findLast(
-    (plan) =>
-      plan.kind === "todo_list" &&
-      plan.status !== "superseded" &&
-      (plan.reportedByRunId ?? plan.runId) === run.id,
-  );
-  const steps = list?.kind === "todo_list" ? list.steps : [];
-  if (steps.length === 0) return null;
-  const done = steps.filter(({ status }) => status === "completed").length;
-  const step = steps.find(({ status }) => status === "running")?.text ?? null;
-  return { done, total: steps.length, step };
-}
-
-interface Order extends Pick<ReadOrder, "steps"> {
-  /** The last turn for it; a turn that was stopped may have been resumed. */
-  readonly run: Run;
-  /** Null for a plan of another thread. */
-  readonly plan: PlanVersion | null;
-}
-
-/** What was asked to be built, by the messages of the turns. */
-function ordersIn(
-  thread: ThreadStructure,
-  versions: ReadonlyArray<PlanVersion>,
-): ReadonlyArray<Order> {
-  const texts = new Map(thread.messages.map(({ id, text }) => [id, text]));
-  const places = new Map<string, number>(thread.runs.map(({ id }, index) => [id, index]));
-  const orders = new Map<string, Order>();
-  thread.runs.forEach((run, index) => {
-    if (run.status === "queued" || run.status === "rolled_back") return;
-    const first = resumed(run);
-    const goesOn = first === undefined ? undefined : orders.get(first);
-    if (first !== undefined && goesOn !== undefined) {
-      orders.delete(first);
-      orders.set(run.id, { ...goesOn, run });
-      return;
-    }
-    const order = readOrder(texts.get(run.userMessageId) ?? "");
-    const source = run.sourcePlanRef;
-    if (order === null && source === undefined) return;
-    const earlier = versions.filter(
-      ({ turn, status }) =>
-        status !== "draft" && (turn === null || (places.get(turn) ?? -1) < index),
-    );
-    const plan = source
-      ? versions.find(({ id }) => id === source.planId)
-      : earlier.findLast((version) => order?.isFor(version, earlier.at(-1)));
-    orders.set(run.id, { run, steps: order?.steps ?? null, plan: plan ?? null });
-  });
-  return [...orders.values()];
-}
-
-const STOPPED: ReadonlySet<string> = new Set(["interrupted", "failed", "cancelled"]);
-
-/** What is being built, and how far the newest plan is. */
-export function workIn(thread: ThreadStructure, versions: ReadonlyArray<PlanVersion>): PlanWork {
-  const orders = ordersIn(thread, versions);
-  const atWork = orders.findLast(({ run }) => AT_WORK.has(run.status));
-  const current = currentPlan(versions);
-  const ofCurrent = orders.filter(({ plan }) => plan !== null && plan.id === current?.id);
-  const last = ofCurrent.at(-1);
-  const finished = ofCurrent.filter(({ run }) => run.status === "completed");
-  // The turns may no longer be loaded; what the server keeps with the plan always is.
-  const built = new Set([
-    ...(current?.built ?? []),
-    ...finished.flatMap(({ steps }) => steps ?? []),
-  ]);
-  const isAll = (steps: ReadonlyArray<Step>) =>
-    steps.length > 0 && steps.every(({ id }) => built.has(id));
+  const [plan, before] = plans
+    .filter((one) => one.kind === "proposed_plan")
+    .filter(({ status, runId }) => status !== "draft" && (runId === null || !takenBack.has(runId)))
+    // One that is not in the conversation is older than what is loaded.
+    .sort((left, right) => (places.get(right.id) ?? -1) - (places.get(left.id) ?? -1));
+  if (plan === undefined) return null;
+  // What the server clips from an old plan is still in the conversation.
+  const textOf = (one: typeof plan) =>
+    items.find(({ planId }) => planId === one.id)?.markdown ?? one.markdown;
   return {
-    building: atWork
-      ? { number: atWork.plan?.number ?? null, progress: progressOf(thread, atWork.run) }
-      : null,
-    built: [...built],
-    inParts:
-      last !== undefined &&
-      last.steps !== null &&
-      last.run === thread.runs.findLast(({ status }) => status !== "queued"),
-    isBuilt:
-      current !== null &&
-      (finished.some(({ steps }) => steps === null) || isAll(planSteps(current.markdown))),
-    stopped: last !== undefined && STOPPED.has(last.run.status),
+    id: plan.id,
+    markdown: textOf(plan),
+    turn: plan.runId,
+    isSent: plan.status === "completed",
+    before: before === undefined ? null : textOf(before),
   };
 }
 
-/** The agent still has this plan in its conversation, so it need not be sent again. */
-export function remembersPlan(
-  thread: ThreadStructure,
-  versions: ReadonlyArray<PlanVersion>,
-  plan: PlanVersion,
-): boolean {
-  const start = thread.runs.findIndex(({ id }) => id === plan.turn);
-  const planning = thread.runs[start];
-  if (planning === undefined || currentPlan(versions)?.id !== plan.id) return false;
-  const since = thread.runs.slice(start);
-  const turns = new Set<string | null>(since.map(({ id }) => id));
-  const isShortened = thread.turnItems.some(
-    ({ type, runId }) => type === "compaction" && (runId === null || turns.has(runId)),
+/** The turn that this one goes on with, after a stop, a limit or a restart. */
+const resumed = (run: Run) =>
+  run.manualContinuationOfRunId ??
+  run.usageLimitContinuationOfRunId ??
+  run.restartContinuationOfRunId;
+
+/** How far the turn that builds a plan is, by the agent's own task list; null for any other turn. */
+export function buildProgress({ plans, runs }: ThreadStructure): string | null {
+  const now = runs.findLast(isAtWork);
+  let first = now;
+  for (let id = first && resumed(first); id !== undefined; id = first && resumed(first)) {
+    const before = id;
+    first = runs.find((run) => run.id === before);
+  }
+  if (now === undefined || first?.sourcePlanRef === undefined) return null;
+  // A list that was begun while planning belongs to that turn, and names the one that updates it.
+  const list = plans.findLast(
+    (plan) =>
+      plan.kind === "todo_list" &&
+      plan.status !== "superseded" &&
+      (plan.reportedByRunId ?? plan.runId) === now.id,
   );
-  // Without the plan's own place in the conversation, a summary after it may be missing too.
-  const isLoaded = thread.turnItems.some(
-    (item) => item.type === "proposed_plan" && item.planId === plan.id,
-  );
-  return (
-    isLoaded &&
-    !isShortened &&
-    since.every(
-      (run) =>
-        run === planning ||
-        run.status === "queued" ||
-        (run.freshContext !== true && run.providerInstanceId === planning.providerInstanceId),
-    )
-  );
+  const steps = list?.kind === "todo_list" ? list.steps : [];
+  if (steps.length === 0) return "At work";
+  const done = steps.filter(({ status }) => status === "completed").length;
+  const step = steps.find(({ status }) => status === "running")?.text;
+  const counted = `${done} of ${steps.length} steps done`;
+  return step === undefined ? counted : `${counted} · Now: ${step}`;
 }
 
 /** The model that planned. After a change of account, the one that has the thread now. */
 export function plannerIn(thread: ThreadStructure): ModelSelection {
   const now = thread.thread.modelSelection;
-  const plan = currentPlan(versionsIn(thread));
+  const plan = planIn(thread);
   const planned = thread.runs.find(({ id }) => id === plan?.turn)?.modelSelection;
   return planned === undefined || planned.model === now.model ? now : planned;
 }
 
 /** How many of the person's own messages wait for their turn; they go before a build. */
-export function waitingIn({ messages, runs }: ThreadStructure): number {
+function waitingIn({ messages, runs }: ThreadStructure): number {
   const mine = new Set(
     messages.filter(({ createdBy }) => createdBy === "user").map(({ id }) => id),
   );
@@ -218,14 +98,12 @@ export function planFactsOf(input: {
 }): PlanFacts {
   const { mode, selection, config, thread, mayAct, connected } = input;
   const provider = selection === null ? undefined : providerOf(config, selection.instanceId);
-  const versions = thread === null ? [] : versionsIn(thread);
   return {
     mode,
     canPlan: provider?.showInteractionModeToggle !== false,
-    working: thread !== null && isAtWork(thread),
+    working: thread !== null && thread.runs.some(isAtWork),
     waiting: thread === null ? 0 : waitingIn(thread),
-    versions,
-    work: thread === null ? NO_WORK : workIn(thread, versions),
+    plan: thread === null ? null : planIn(thread),
     mayAct,
     connected,
   };

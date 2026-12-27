@@ -38,10 +38,3 @@ export const ComposerTopExtras = (props: ComponentProps<typeof PlanBar>) => (
     <PlanBar {...props} />
   </>
 );
-export { useComposerHint } from "./adapters/plan";
-
-/** Below a plan in the conversation. */
-export { PlanFootnote as PlanCardExtras } from "./plan/PlanFootnote";
-
-/** An answer that the agent offers with its question. */
-export { OptionLabel } from "./kit/OptionLabel";

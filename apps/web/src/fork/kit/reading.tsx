@@ -1,32 +1,7 @@
-// For reading a text and choosing from it.
-import type { ReactNode } from "react";
-
-import { CheckboxMark } from "../../components/ui/checkbox";
+// For reading a text.
 import { cn } from "../../lib/utils";
 
 export { default as Markdown } from "../../components/ChatMarkdown";
-
-export function CheckRow(props: {
-  readonly checked: boolean;
-  readonly onChange: (checked: boolean) => void;
-  readonly children: ReactNode;
-}) {
-  const { checked, onChange, children } = props;
-  return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="flex w-full items-start gap-3 rounded-lg px-2 py-2 text-start text-sm hover:bg-accent"
-    >
-      <span className="flex h-5 items-center">
-        <CheckboxMark checked={checked} />
-      </span>
-      <span className="min-w-0 flex-1">{children}</span>
-    </button>
-  );
-}
 
 const LOOK = {
   same: "border-transparent",

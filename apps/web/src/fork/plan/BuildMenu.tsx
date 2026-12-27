@@ -1,4 +1,4 @@
-// Who builds the plan, how hard it thinks, and where. The choice stays for the next plan.
+// Who builds the plan, and how hard it thinks. The choice stays for the next plan.
 import { ChevronDownIcon } from "lucide-react";
 
 import { type Builders, effortWords } from "../adapters/plan";
@@ -43,16 +43,15 @@ function Choice(props: {
 
 /** How hard the chosen builder thinks. */
 function EffortChoice({ builders }: { readonly builders: Builders }) {
-  const { effort } = builders.usual.builder;
+  const { usual, planner } = builders;
+  const { effort } = usual;
   if (effort === null) return null;
   return (
     <MenuSub>
       <MenuSubTrigger>
         <span className="flex min-w-0 flex-1 items-baseline justify-between gap-4">
           <span>Effort</span>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {effortWords(builders.usual.builder)}
-          </span>
+          <span className="shrink-0 text-xs text-muted-foreground">{effortWords(usual)}</span>
         </span>
       </MenuSubTrigger>
       <MenuSubPopup>
@@ -68,7 +67,7 @@ function EffortChoice({ builders }: { readonly builders: Builders }) {
               <span>{label}</span>
               {id === effort.usual ? (
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  {builders.usual.isPlanner ? "As planned" : "Default"}
+                  {usual.key === planner.key ? "As planned" : "Default"}
                 </span>
               ) : null}
             </span>
@@ -82,24 +81,16 @@ function EffortChoice({ builders }: { readonly builders: Builders }) {
 export function BuildMenu(props: {
   readonly builders: Builders;
   readonly disabled: boolean;
-  readonly onNewThread: () => void;
   readonly onNote: () => void;
-  /** Null when the plan has no steps to choose from. */
-  readonly onSteps: (() => void) | null;
 }) {
-  const { builders, disabled, onNewThread, onNote, onSteps } = props;
+  const { builders, disabled, onNote } = props;
   const { planner, usual, groups, choose } = builders;
-  const chosen = usual.builder.key;
+  const chosen = usual.key;
   return (
     <Menu>
       <MenuTrigger
         render={
-          <Button
-            type="button"
-            size="icon-xs"
-            aria-label="Choose who builds and where"
-            disabled={disabled}
-          />
+          <Button type="button" size="icon-xs" aria-label="Choose who builds" disabled={disabled} />
         }
       >
         <ChevronDownIcon />
@@ -113,13 +104,8 @@ export function BuildMenu(props: {
             chosen={chosen}
             onChoose={choose}
           />
-          {usual.isPlanner ? null : (
-            <Choice
-              builder={usual.builder}
-              detail={usual.builder.account}
-              chosen={chosen}
-              onChoose={choose}
-            />
+          {usual.key === planner.key ? null : (
+            <Choice builder={usual} detail={usual.account} chosen={chosen} onChoose={choose} />
           )}
           <EffortChoice builders={builders} />
         </MenuGroup>
@@ -133,7 +119,7 @@ export function BuildMenu(props: {
                   <Choice
                     key={builder.key}
                     builder={builder}
-                    detail={builder.fitsThread ? "" : "New thread"}
+                    detail=""
                     chosen={chosen}
                     onChoose={choose}
                   />
@@ -143,8 +129,6 @@ export function BuildMenu(props: {
           ))}
         </MenuGroup>
         <MenuSeparator />
-        <MenuItem onClick={onNewThread}>Build in a new thread</MenuItem>
-        {onSteps === null ? null : <MenuItem onClick={onSteps}>Choose steps…</MenuItem>}
         <MenuItem onClick={onNote}>Add a note for the builder…</MenuItem>
       </MenuPopup>
     </Menu>

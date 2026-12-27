@@ -1,7 +1,6 @@
 // Planning on the phone: upstream's thread store, drafts and commands.
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
@@ -12,26 +11,13 @@ import {
   pickedEffort,
   pickedModel,
 } from "@t3tools/fork-core/adapters/builders";
-import {
-  isAtWork,
-  planFactsOf,
-  versionsIn,
-  waitingIn,
-  workIn,
-} from "@t3tools/fork-core/adapters/plan";
-import {
-  type Mode,
-  NO_WORK,
-  type PlanFacts,
-  planHint,
-  type PlanVersion,
-  type PlanWork,
-} from "@t3tools/fork-core/plan";
+import { buildProgress, planFactsOf } from "@t3tools/fork-core/adapters/plan";
+import type { Mode, PlanFacts } from "@t3tools/fork-core/plan";
 import { useMemo } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { useNowMinuteMs } from "../../lib/clock";
-import { useEnvironmentServerConfig, useQuietThreadShell } from "../../state/entities";
+import { useEnvironmentServerConfig } from "../../state/entities";
 import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
@@ -70,34 +56,10 @@ export function usePlanFacts(thread: Thread, draftKey: string | null): PlanFacts
   });
 }
 
-/** The words of the empty message box while Plan is on. */
-export const useComposerHint = (thread: Thread, draftKey: string | null): string | null =>
-  planHint(usePlanFacts(thread, draftKey), "narrow");
-
-export interface PlanPlace {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-}
-
-/** A thread's plans for reading, and whether one of them can be built now. */
-export function usePlansOf({ environmentId, threadId }: PlanPlace): {
-  readonly versions: ReadonlyArray<PlanVersion>;
-  readonly work: PlanWork;
-  readonly thread: Thread | null;
-  readonly mayBuild: boolean;
-} {
-  const ref = useMemo(() => ({ environmentId, threadId }), [environmentId, threadId]);
-  const structure = useQuietThreadStructure(ref)?.projection ?? null;
-  const thread = useQuietThreadShell(ref);
-  const mayAct = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  if (structure === null) return { versions: [], work: NO_WORK, thread, mayBuild: false };
-  const versions = versionsIn(structure);
-  return {
-    versions,
-    work: workIn(structure, versions),
-    thread,
-    mayBuild: mayAct && !isAtWork(structure) && waitingIn(structure) === 0,
-  };
+/** How far a building is. The phone has no other place for the agent's task list; the Mac has its Tasks. */
+export function useBuildProgress(thread: Thread): string | null {
+  const structure = useQuietThreadStructure(useThreadRef(thread))?.projection ?? null;
+  return structure === null ? null : buildProgress(structure);
 }
 
 /** Turns Plan on or off, and says so when that did not reach the Mac. */
@@ -120,10 +82,12 @@ export const pickModel = (draftKey: string, modelSelection: ModelSelection) =>
 /** The planner of the last plan, for a task that has not been sent yet. */
 export function usualPlanner(
   config: ReturnType<typeof useEnvironmentServerConfig>,
+  { projectId }: Thread,
 ): ModelSelection | null {
   const selection = config?.settings.planPlanner ?? null;
   if (selection === null) return null;
-  return builderOf({ selection, config, thread: null, now: Date.now() }).ready ? selection : null;
+  const known = { config, thread: null, projectId, now: Date.now() };
+  return builderOf({ ...known, selection }).ready ? selection : null;
 }
 
 export const useMac = ({ environmentId }: Thread) => useEnvironmentServerConfig(environmentId);

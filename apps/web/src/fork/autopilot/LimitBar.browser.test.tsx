@@ -37,3 +37,18 @@ it("turns other companies on and off with one switch", async () => {
   await page.getByRole("switch", { name: "Go on with another company's model" }).click();
   expect(onChange).toHaveBeenCalledWith(true);
 });
+
+it("keeps the headline and the reset readable in a narrow window", async () => {
+  const screen = await render(
+    <div style={{ width: 380 }}>
+      <LimitBarView notice={notice} now={NOW} onAccept={async () => {}} />
+    </div>,
+  );
+  const button = screen.getByRole("button").element().getBoundingClientRect();
+  for (const words of [/are at their limit/, /The first one resets/]) {
+    const text = screen.getByText(words).element();
+    const box = text.getBoundingClientRect();
+    expect(box.width).toBeGreaterThan(60);
+    expect(box.right).toBeLessThanOrEqual(button.left);
+  }
+});

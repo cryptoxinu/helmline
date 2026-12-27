@@ -32,8 +32,10 @@ export function LimitBarView(props: {
             <GaugeIcon />
           </ComposerBanner.Icon>
           <ComposerBanner.Content>
-            <span className="min-w-0 truncate font-medium">{title}</span>
-            <span className="ms-1 shrink-0 text-muted-foreground">{detail}</span>
+            <span className="flex min-w-0 flex-wrap gap-x-2 whitespace-normal">
+              <span className="font-medium">{title}</span>
+              <span className="text-muted-foreground">{detail}</span>
+            </span>
           </ComposerBanner.Content>
           {action === null ? null : (
             <ComposerBanner.Actions className="flex-nowrap">

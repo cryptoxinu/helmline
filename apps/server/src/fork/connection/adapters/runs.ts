@@ -1,7 +1,8 @@
 // The question upstream's continuation asks, on upstream's runs and error items.
 import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
-import { isLostConnection, waitBeforeNext } from "../contract.ts";
+import { waitBeforeNext } from "../contract.ts";
+import { isLostConnection } from "./failure.ts";
 
 /** Whether the network cut this turn off, so that it may go on where it stopped. */
 export const lostConnection = (

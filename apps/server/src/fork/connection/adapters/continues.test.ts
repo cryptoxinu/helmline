@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Provider, Story, Thread } from "../../../../testkit/story/Story.ts";
-import { CLAUDE_NEVER_CAME_UP } from "../contract.ts";
+import { CLAUDE_NEVER_CAME_UP } from "./failure.ts";
 
 const story = (name: string, continueThreadsAfterServerUpdate = true) =>
   Story.make({ name: `connection-${name}`, continueThreadsAfterServerUpdate });

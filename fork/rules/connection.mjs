@@ -31,7 +31,7 @@ export const edits = [
     "connection-claude-import",
     CLAUDE,
     'import { field, text } from "../unknownField.ts";\n',
-    'import { CLAUDE_NEVER_CAME_UP } from "../../fork/connection/contract.ts";\n',
+    'import { CLAUDE_NEVER_CAME_UP } from "../../fork/connection/adapters/failure.ts";\n',
   ),
   // How long to wait, in place of upstream's answer that only a restart's own turn goes on.
   anchored(

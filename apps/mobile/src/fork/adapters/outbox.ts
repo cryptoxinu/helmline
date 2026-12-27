@@ -20,7 +20,7 @@ export function tellUnsendable(text: string): void {
 
 /** Asked when it leaves, after its attachments: the turn may have ended while they uploaded. */
 export function modeNow(message: QueuedThreadMessage) {
-  if (message.steerRunId === undefined) return modeFor(message, null);
+  if (message.dispatchMode !== "steer") return modeFor(message, null);
   const runtime = appAtomRegistry
     .get(environmentThreadShells.threadShellsAtom)
     .find(

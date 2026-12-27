@@ -39,15 +39,16 @@ export const steerTarget = (
 
 /**
  * A Steer goes only to the turn it was written for. Once that one is over the message waits for a
- * turn of its own: whatever runs by then is other work.
+ * turn of its own: whatever runs by then is other work. So does one that an older app stored, which
+ * does not say which turn it meant.
  */
 export function modeFor(
   message: Pick<QueuedThreadMessage, "dispatchMode" | "steerRunId">,
   activeRunId: string | null,
 ): { readonly dispatchMode: ComposerDispatchMode | "start"; readonly steerRunId?: RunId } {
   const { dispatchMode = "start", steerRunId } = message;
-  if (dispatchMode !== "steer" || steerRunId === undefined) return { dispatchMode };
-  return steerRunId === activeRunId
+  if (dispatchMode !== "steer") return { dispatchMode };
+  return steerRunId !== undefined && steerRunId === activeRunId
     ? { dispatchMode, steerRunId: RunId.make(steerRunId) }
     : { dispatchMode: "queue" };
 }

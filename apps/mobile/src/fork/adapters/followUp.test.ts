@@ -72,7 +72,6 @@ it("waits for a turn of its own once that one is over, whatever runs by then", (
 it("leaves every other message as it was", () => {
   expect(modeFor({}, "run-b")).toEqual({ dispatchMode: "start" });
   expect(modeFor({ dispatchMode: "queue" }, "run-b")).toEqual({ dispatchMode: "queue" });
-  expect(modeFor({ dispatchMode: "steer" }, "run-b")).toEqual({ dispatchMode: "steer" });
 });
 
 it("still knows its turn after the app was closed", () => {
@@ -88,4 +87,9 @@ it("still knows its turn after the app was closed", () => {
   };
   const stored: unknown = JSON.parse(JSON.stringify(encodeQueuedThreadMessage(message)));
   expect(decodeQueuedThreadMessage(stored)).toMatchObject(steer);
+});
+
+it("does not steer with a message that an older app stored without a turn", () => {
+  expect(modeFor({ dispatchMode: "steer" }, "run-b")).toEqual({ dispatchMode: "queue" });
+  expect(modeFor({ dispatchMode: "steer" }, null)).toEqual({ dispatchMode: "queue" });
 });

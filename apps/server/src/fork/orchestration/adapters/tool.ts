@@ -5,7 +5,7 @@ import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as McpSchema from "effect/ai/McpSchema";
 import { ProviderRegistry } from "../../../provider/ProviderRegistry.ts";
-import { canRun, windowsFor } from "../../autopilot/adapters/accounts.ts";
+import { canRun, windowsFor } from "@t3tools/fork-core/adapters/modelAvailability";
 import { ServerConfig } from "../../../config.ts";
 import { ThreadManagementService } from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Invocation from "../../../mcp/McpInvocationContext.ts";

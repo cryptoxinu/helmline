@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { checkpoint, capacity } from "./journal.ts";
-import { brief } from "../brief.ts";
+import { brief } from "./brief.ts";
 const plan = {
   goal: "Ship",
   next: "review",

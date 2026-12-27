@@ -1,4 +1,4 @@
-import { brief } from "../brief.ts";
+import { brief } from "./brief.ts";
 import { hasPlan } from "./journal.ts";
 
 export function coordination(root: string, thread: string, text: string, resuming: boolean) {

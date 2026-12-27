@@ -60,6 +60,7 @@ export function toWaiting(
       isFromPerson,
       at: DateTime.toEpochMillis(run.requestedAt),
       canJoin:
+        run.explicitQueue !== true &&
         (isFromPerson || message.createdBy === "agent") &&
         message.scheduledTaskId === undefined &&
         !isSlashCommandMessage(message) &&

@@ -2,20 +2,66 @@ import { anchored } from "./identity-edits.mjs";
 
 const root = "apps/server/src/";
 const tools = root + "mcp/toolkits/orchestrator/";
+const service = root + "mcp/OrchestratorMcpService.ts";
 const start = root + "orchestration-v2/ProviderTurnStartService.ts";
 const adapter = "../../../fork/orchestration/adapters/tool.ts";
 const context = "      const turnContext = [";
 export const edits = [
   anchored(
+    "plan-launch-import",
+    service,
+    'import * as ServerConfig from "../config.ts";',
+    `import * as ServerConfig from "../config.ts";
+    import {derive as planIds} from "@t3tools/provider-core/server/IdAllocator";
+    import {checkLaunch} from "../fork/orchestration/adapters/launch.ts";`,
+  ),
+  anchored(
+    "plan-launch-root",
+    service,
+    "const { attachmentsDir } = yield* ServerConfig.ServerConfig;",
+    "const { attachmentsDir, stateDir: planRoot } = yield* ServerConfig.ServerConfig;",
+  ),
+  anchored(
+    "plan-local-only",
+    service,
+    "        // The task's child runs as an ordinary thread there; this thread keeps the task.",
+    `        if(input.clientRequestId?.startsWith("coord:")) return yield* failure("invalid_request", "Plan launch keys are local. Use ordinary delegation for a remote task.");
+        // The task's child runs as an ordinary thread there; this thread keeps the task.`,
+  ),
+  anchored(
+    "plan-launch-replay",
+    service,
+    "      const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);",
+    `      const coordinated = key.startsWith("coord:");
+      if (coordinated && (yield* threadManagement.hasAcceptedReceipt(commandId))) {
+        const previous = planIds.delegatedTaskNode({ commandId });
+        return yield* input.mode === "wait" ? awaitTask(scope, previous, key, input.timeoutMs) : readTask(scope, previous, false, true);
+      }
+      const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);`,
+  ),
+  anchored(
+    "plan-launch-check",
+    service,
+    "          // ThreadManagementService.dispatch is the chokepoint for this command",
+    `          if (coordinated) yield* restore(checkLaunch(planRoot, parent.thread.id, parent.thread.projectId, key, target.modelSelection, threadManagement));
+          // ThreadManagementService.dispatch is the chokepoint for this command`,
+  ),
+  anchored(
     "plan-roundtrip",
     root + "mcp/OrchestratorMcpToolkit.integration.test.ts",
     '        const delegatedCall = yield* invoke("delegate_task", {',
-    `        const saved = yield* invoke("orchestration_plan", {
+    `        const refused = yield* invoke("orchestration_plan", {}, {...invocation, capabilities: new Set()});
+        expect(refused.isError).toBe(true);
+        const saved = yield* invoke("orchestration_plan", {
           revision: 0, plan: {goal: "Ship", decisions: "", next: "Test", paused: true, tasks: []},
         });
         expect(saved.isError).not.toBe(true);
         const restored = yield* invoke("orchestration_plan", {});
         expect(restored.structuredContent).toMatchObject({result: expect.stringContaining('"goal":"Ship"')});
+        const invalid = yield* invoke("delegate_task", {
+          task: delegatedPrompt, clientRequestId: "coord:missing",
+        });
+        expect(invalid.isError).toBe(true);
         const delegatedCall = yield* invoke("delegate_task", {`,
   ),
   anchored(

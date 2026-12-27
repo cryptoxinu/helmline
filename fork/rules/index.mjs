@@ -3,6 +3,7 @@ import * as accent from "./accent.mjs";
 import { edits as accountEdits } from "./accounts.mjs";
 import { edits as handoffEdits } from "./handoff.mjs";
 import { edits as orchestrationEdits } from "./orchestration.mjs";
+import { edits as restartEdits } from "./restart.mjs";
 import * as artwork from "./artwork.mjs";
 import { edits as crewEdits } from "./crew.mjs";
 import { edits as defaultEdits } from "./defaults.mjs";
@@ -37,6 +38,7 @@ export default function rules(values) {
       ...accountEdits,
       ...handoffEdits,
       ...orchestrationEdits,
+      ...restartEdits,
       ...planEdits,
       ...accent.edits,
       ...identityEdits(names),

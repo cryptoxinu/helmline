@@ -247,3 +247,29 @@ it.effect(
       expect(coordination(root, "a", "continue", false)).toBe("");
     }).pipe(Effect.provide(NodeServices.layer)),
 );
+
+it.effect("issues a stable local launch key bound to the live claim and its attempt", () =>
+  Effect.gen(function* () {
+    const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    const task = { ...plan.tasks[0]!, model: "instance/model" };
+    const first = checkpoint(root, "a", { revision: 0, plan: { ...plan, tasks: [task] } });
+    expect(first).toHaveProperty("launches");
+    if (!first.launches) throw new Error("missing claim");
+    const key = first.launches[0]!.clientRequestId;
+    expect(key).toMatch(/^coord:/);
+    expect(checkpoint(root, "a", {})).toMatchObject({ launches: first.launches });
+    expect(checkpoint(root, "a", { revision: 1, patch: { paused: true } })).toMatchObject({
+      launches: [],
+    });
+    checkpoint(root, "a", {
+      revision: 2,
+      patch: { paused: false, tasks: [{ ...task, status: "failed" }] },
+    });
+    const next = checkpoint(root, "a", {
+      revision: 3,
+      patch: { tasks: [{ ...task, attempts: 2 }] },
+    });
+    expect(next).toMatchObject({ revision: 4 });
+    expect(next).not.toMatchObject({ launches: first.launches });
+  }).pipe(Effect.provide(NodeServices.layer)),
+);

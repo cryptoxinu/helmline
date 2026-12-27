@@ -15,7 +15,7 @@ import { checkpoint, request } from "./journal.ts";
 
 export const planTool = Tool.make("orchestration_plan", {
   description:
-    "Read this thread's private plan with {}. Read 20 tasks at a time with offset=nextOffset. Create a plan with revision 0. Use patch with the current revision to replace only changed tasks by ID, pause, or update next and decisions. Use providerInstanceId/model as model id. Supply candidates with remaining null for automatic quota lookup, or omit for the current model. Paths omitted means all writes, [] read only. Claim with the assigned model, candidates and incremented attempts before launching. Keep attempted tasks. On conflict reread. Never store secrets.",
+    "Read this thread's private plan with {}. Read 20 tasks at a time with offset=nextOffset. Create a plan with revision 0. Use patch with the current revision to replace only changed tasks by ID, pause, or update next and decisions. Use providerInstanceId/model as model id. Supply candidates with remaining null for automatic quota lookup, or omit for the current model. Paths omitted means all writes, [] read only. Claim with the assigned model, candidates and incremented attempts before launching. Use the matching launches entry for local delegate_task and save its returned taskId as owner. Keep attempted tasks. On conflict reread. Never store secrets.",
   parameters: request,
   success: Schema.Struct({ result: Schema.String }),
   failure: OrchestratorMcpFailure,
@@ -36,7 +36,12 @@ const failed = (message: string) =>
   new OrchestratorMcpFailure({ code: "orchestration_error", message });
 export const planHandler = Access.actsAsCaller((input: typeof request.Type) =>
   Effect.gen(function* () {
-    const { thread } = yield* Invocation.McpInvocationContext;
+    const { thread, capabilities } = yield* Invocation.McpInvocationContext;
+    if (!capabilities.has("orchestration"))
+      return yield* new OrchestratorMcpFailure({
+        code: "capability_denied",
+        message: "Plan access requires orchestration permission.",
+      });
     if (!thread || thread.subagent)
       return yield* failed("Only the parent thread can update its plan.");
     const { stateDir } = yield* ServerConfig;

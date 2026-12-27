@@ -13,11 +13,13 @@ A single server owns the state directory. Its in-memory index contains running c
 
 The scheduler suggests assignments based on available memory, CPU load, task dependencies,
 project settings and quota windows for each candidate. The model supplies candidates,
-check evidence and priorities. The scheduler cannot police independent tool calls.
+check evidence and priorities. Independent delegations continue to follow the normal tool rules.
 The agent records claims before launching through the existing delegation service.
-A coordinated request ID is scoped to the parent thread so retrying the same attempt
-can retrieve its receipt after a provider change. A pause stops suggested assignments
-and leaves running children alone. A new launch attempt needs a distinct ID.
+The server issues a local launch key for each unowned running claim. The key is scoped
+to the thread, task and attempt. Before dispatch the server checks the current pause,
+ownership, project and resolved model. An accepted key retrieves its existing task
+across provider changes. Remote work uses ordinary delegation without these keys.
+A pause blocks new coordinated launches and leaves running children alone. A new launch attempt needs a distinct ID.
 
 Ask for plan status, pause, resume or a priority change in the thread. The agent applies
 these requests when it reads them. Normal queue and steering rules still apply.

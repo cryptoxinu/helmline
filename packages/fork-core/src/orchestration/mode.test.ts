@@ -28,3 +28,12 @@ it("understands conversational implementation requests and avoids passing questi
   expect(autoRequest("Build this without parallel agents")).toBe(false);
   expect(autoRequest("Build this and do not\ndelegate, then audit it")).toBe(false);
 });
+it("recognizes explicit delegation in dictated requests and respects negative instructions", () => {
+  expect(autoRequest("Please spawn a bunch of subagents and get it done")).toBe(true);
+  expect(autoRequest("Okay, go ahead and use orchestration agents for this")).toBe(true);
+  expect(autoRequest("Run this with a team of agents")).toBe(true);
+  expect(autoRequest("Build it with agents, but don't spin up any subagents")).toBe(false);
+  expect(autoRequest("Review the subagent status display")).toBe(false);
+  expect(autoRequest("Fix the subagent icon")).toBe(false);
+  expect(autoRequest("Build this and skip the independent audit")).toBe(false);
+});

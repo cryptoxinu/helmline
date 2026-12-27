@@ -198,4 +198,17 @@ export const edits = [
     'assert.deepEqual(first.args.slice(0, 3), [\n          "--require",',
     'assert.deepEqual(first.args.slice(0, 4), [\n          "--use-system-ca",\n          "--require",',
   ),
+  // Keep a deliberate Queue separate from an automatic send waiting for a busy provider.
+  anchored(
+    "inbox-queue-intent",
+    "packages/client-runtime/src/operations/commands.ts",
+    '      ...(requestedMode !== "queue" ? { deliveryIntent: requestedMode } : {}),',
+    '      ...(requestedMode === "queue"\n        ? { explicitQueue: true as const }\n        : { deliveryIntent: requestedMode }),',
+  ),
+  anchored(
+    "test-inbox-queue-intent",
+    "packages/client-runtime/src/operations/commands.test.ts",
+    "          dispatchMode: { type: expectedType },\n",
+    '          dispatchMode: { type: expectedType },\n          ...(mode === "queue" ? { explicitQueue: true } : {}),\n',
+  ),
 ];

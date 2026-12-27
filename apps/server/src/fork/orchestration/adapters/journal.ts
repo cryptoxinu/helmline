@@ -9,6 +9,7 @@ import { schedule, scopes, type Task } from "@t3tools/fork-core/orchestration/sc
 const short = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256));
 const detail = Schema.String.check(Schema.isMaxLength(4000));
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const receipt = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(2048));
 const task = Schema.Struct({
   id: short,
   title: short,
@@ -18,7 +19,7 @@ const task = Schema.Struct({
   priority: Schema.optionalKey(Schema.Int),
   model: Schema.optionalKey(short),
   evidence: Schema.optionalKey(detail),
-  owner: Schema.optionalKey(short),
+  owner: Schema.optionalKey(receipt),
   attempts: Schema.optionalKey(count),
 });
 const model = Schema.Struct({
@@ -38,7 +39,7 @@ const plan = Schema.Struct({
 });
 const snapshot = Schema.Struct({
   thread: Schema.String,
-  retiredOwners: Schema.optionalKey(Schema.Array(short)),
+  retiredOwners: Schema.optionalKey(Schema.Array(receipt)),
   workspace: Schema.optionalKey(Schema.String),
   revision: count,
   plan: Schema.NullOr(plan),
@@ -278,6 +279,36 @@ function retiredOwners(state: Snapshot, tasks: readonly (typeof task.Type)[]) {
   return [...retired];
 }
 
+// Thread and attempt, deliberately independent of the provider or current page.
+function launches(state: Snapshot, workspace: string, others: Worker[]) {
+  if (
+    !state.plan ||
+    state.plan.paused ||
+    workspace !== state.workspace ||
+    !keepsClaims(state, state, others)
+  )
+    return [];
+  return live(state).flatMap(({ id, attempts, model, owner }) => {
+    if (owner || !model || !attempts) return [];
+    const identity = JSON.stringify([state.thread, id, attempts]);
+    const clientRequestId =
+      "coord:" + NodeCrypto.createHash("sha256").update(identity).digest("hex");
+    return [{ id, model, clientRequestId }];
+  });
+}
+
+export function currentLaunches(
+  root: string,
+  thread: string,
+  workspace: string,
+  idle: ReadonlyMap<string, number>,
+) {
+  const folder = NodePath.join(root, "orchestration");
+  const name = nameOf(thread);
+  const state = read(NodePath.join(folder, name));
+  return launches(state, workspace, neighbours(folder, name, workspace, idle));
+}
+
 // A single server owns the directory. Recheck other threads before the atomic rename.
 export function checkpoint(
   root: string,
@@ -331,6 +362,7 @@ export function checkpoint(
   return {
     revision: state.revision,
     total,
+    launches: launches(state, workspace, others),
     nextOffset: offset + 20 < total ? offset + 20 : null,
     plan: state.plan ? { ...state.plan, tasks: page } : null,
     limits,

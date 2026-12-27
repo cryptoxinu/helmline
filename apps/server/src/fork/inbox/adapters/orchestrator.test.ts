@@ -96,6 +96,7 @@ const send = (
   type: "start_immediately" | "queue_after_active" = "queue_after_active",
   from: { senderThreadId: ThreadId } | null = null,
   model = MODEL,
+  explicitQueue = false,
 ) =>
   Orchestrator.OrchestratorV2.use((orchestrator) =>
     orchestrator.dispatch({
@@ -106,6 +107,7 @@ const send = (
       text,
       attachments: [],
       dispatchMode: { type },
+      ...(explicitQueue ? { explicitQueue: true as const } : {}),
       modelSelection: { instanceId: ACCOUNT, model },
       ...(from === null
         ? { createdBy: "user", creationSource: "web" }
@@ -190,3 +192,31 @@ it("building a plan is a turn of its own, or the plan would stay open", () => {
   assert.isTrue(Inbox.isMoreThanWords({ sourcePlanRef }));
   assert.isFalse(Inbox.isMoreThanWords({}));
 });
+
+it.effect("honors explicit queues and sender order while unrelated messages can still join", () =>
+  Effect.gen(function* () {
+    const { cwd, heard, look, layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      yield* startThread(cwd);
+      const sender = { senderThreadId: ThreadId.make("thread:writer") };
+      yield* send("Later", "queue_after_active", null, MODEL, true);
+      yield* send("Also later");
+      yield* send("Separate review", "queue_after_active", sender, MODEL, true);
+      yield* send("Review follow-up", "queue_after_active", sender);
+      yield* send("Progress", "queue_after_active", {
+        senderThreadId: ThreadId.make("thread:helper"),
+      });
+      yield* TestClock.adjust("10 minutes");
+      yield* look;
+      yield* drain;
+      assert.deepEqual(yield* queued, [
+        "Later",
+        "Also later",
+        "Separate review",
+        "Review follow-up",
+      ]);
+      assert.lengthOf(heard, 1);
+      assert.match(heard[0]!, /thread:helper.*Progress$/s);
+    }).pipe(Effect.provide(layer));
+  }),
+);

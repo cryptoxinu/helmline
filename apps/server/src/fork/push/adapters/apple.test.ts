@@ -63,7 +63,6 @@ it("a message about no thread names none, so that a tap just opens the app", () 
       alert: { title: NOTE.title, body: NOTE.body },
       sound: "default",
       "thread-id": "computer",
-      "interruption-level": "time-sensitive",
     },
   });
 });

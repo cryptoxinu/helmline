@@ -31,7 +31,7 @@ import * as Push from "./server.ts";
 const NOW = DateTime.makeUnsafe("2026-01-01T12:00:00.000Z");
 const ID = ThreadId.make("thread:1");
 
-const thread = (more: Partial<Push.Telling> = {}): Push.Telling => ({
+const thread = (more: Partial<AgentAwarenessThread> = {}): AgentAwarenessThread => ({
   id: ID,
   projectId: ProjectId.make("project:1"),
   title: "Fix the login",
@@ -42,26 +42,12 @@ const thread = (more: Partial<Push.Telling> = {}): Push.Telling => ({
   settledOverride: null,
   pendingRuntimeRequest: null,
   hasActionableProposedPlan: false,
-  hasPlanReady: false,
   activeRunId: null,
   latestRunId: RunId.make("run:1"),
   latestRunCompletedAt: null,
   archivedAt: null,
   updatedAt: NOW,
   ...more,
-});
-const request = (kind: "command" | "user_input") => ({
-  id: RuntimeRequestId.make("request:1"),
-  kind,
-  createdAt: NOW,
-});
-const CHILD = ThreadId.make("thread:child");
-const child = thread({
-  id: CHILD,
-  title: "Read the logs",
-  lineage: { rootThreadId: ID, parentThreadId: ID, relationshipToParent: "subagent" },
-  activityRunStatus: "running",
-  pendingRuntimeRequest: request("command"),
 });
 const ID_OF_PHONE = "p1";
 const ENTRY = {
@@ -75,51 +61,6 @@ const ENTRY = {
 
 const PHONE = { id: ID_OF_PHONE, ...ENTRY };
 
-const later = DateTime.add(NOW, { hours: 1 });
-
-it.each([
-  ["work says nothing", [thread()], []],
-  ["a command", [thread({ pendingRuntimeRequest: request("command") })], ["permission"]],
-  ["a question", [thread({ pendingRuntimeRequest: request("user_input") })], ["question"]],
-  ["a result", [thread({ status: "completed" })], ["finished"]],
-  ["a plan", [thread({ status: "completed", hasPlanReady: true })], ["plan"]],
-  ["a new version at work", [thread({ hasPlanReady: true })], []],
-  ["an error", [thread({ status: "failed" })], ["failed"]],
-  ["stopped by a person", [thread({ status: "interrupted" })], []],
-  ["put off", [thread({ status: "failed", snoozedUntil: later })], []],
-  ["archived", [thread({ status: "failed", archivedAt: NOW })], []],
-] as const)("%s", (_, threads, kinds) => {
-  assert.deepStrictEqual(
-    Push.toMoments(threads, NOW).map(({ kind }) => kind),
-    [...kinds],
-  );
-});
-
-it("a subagent speaks through the thread that started it", () => {
-  const [moment, ...others] = Push.toMoments([thread(), child], NOW);
-  assert.lengthOf(others, 0);
-  assert.strictEqual(moment?.threadId, ID);
-  assert.strictEqual(moment?.title, "Fix the login");
-  assert.strictEqual(moment?.kind, "permission");
-});
-
-it("a subagent of a thread that was put off stays quiet", () => {
-  assert.lengthOf(Push.toMoments([thread({ snoozedUntil: later }), child], NOW), 0);
-});
-
-it("the card says who waits, who works, and what ended", () => {
-  const rows = (...threads: ReadonlyArray<AgentAwarenessThread>) =>
-    Push.toCardThreads(threads, EnvironmentId.make("mac"), NOW).map(
-      ({ threadId, phase }) => `${threadId} ${phase}`,
-    );
-  assert.deepStrictEqual(rows(thread()), [`${ID} running`]);
-  assert.deepStrictEqual(rows(thread({ status: "completed" })), [`${ID} completed`]);
-  assert.deepStrictEqual(rows(thread({ status: "interrupted" })), []);
-  assert.deepStrictEqual(rows(thread({ snoozedUntil: later })), []);
-  // Its subagent has no row of its own, yet its question shows.
-  assert.deepStrictEqual(rows(thread(), child), [`${ID} waiting_for_approval`]);
-});
-
 it.effect("two phones that change at the same time both stay", () =>
   Effect.gen(function* () {
     const settings = yield* ServerSettings.ServerSettingsService;
@@ -131,12 +72,6 @@ it.effect("two phones that change at the same time both stay", () =>
   }).pipe(Effect.provide(ServerSettings.layerTest())),
 );
 
-it("work that goes on does not change the card", () => {
-  const at = (updatedAt: DateTime.Utc) =>
-    Push.toCardThreads([thread({ updatedAt })], EnvironmentId.make("mac"), NOW);
-  assert.deepStrictEqual(at(NOW), at(later));
-});
-
 type SignedIn = Effect.Effect<ReadonlyArray<{ client: { deviceType: string } }>, string>;
 const signedIn = (...types: ReadonlyArray<string>): SignedIn =>
   Effect.succeed(types.map((deviceType) => ({ client: { deviceType } })));
@@ -145,6 +80,7 @@ const signedIn = (...types: ReadonlyArray<string>): SignedIn =>
 const withPort = <A, E, R>(
   use: (port: PushPort) => Effect.Effect<A, E, R>,
   sessions: { now: SignedIn } = { now: signedIn("mobile") },
+  snapshot: (id?: ThreadId) => ReadonlyArray<AgentAwarenessThread> = () => [thread()],
 ) => {
   const ports: Array<PushPort> = [];
   const layer = Push.layer((port) => {
@@ -157,7 +93,7 @@ const withPort = <A, E, R>(
         ServerConfig.layerTest(process.cwd(), { prefix: "push-" }),
         Layer.succeed(ThreadManagement.ThreadManagementService, {
           streamDomainEvents: Stream.empty,
-          getAgentAwarenessSnapshot: () => Effect.succeed({ threads: [thread()] }),
+          getAgentAwarenessSnapshot: (id?: ThreadId) => Effect.succeed({ threads: snapshot(id) }),
           getThreadRecords: () =>
             Effect.succeed({ thread: {}, messages: [{ text: "Fix the login" }] }),
         } as never),
@@ -268,3 +204,48 @@ it("a card that a subagent shows the person is news, its text and tools are not"
   assert.isTrue(Push.isTelling(item("secret_request")));
   assert.isFalse(Push.isTelling(item("assistant_message")));
 });
+
+it.effect("a subagent's question reaches the phone though its thread ended long ago", () => {
+  const child = thread({
+    id: ThreadId.make("thread:child"),
+    lineage: { rootThreadId: ID, parentThreadId: ID, relationshipToParent: "subagent" },
+    activityRunStatus: "running",
+    pendingRuntimeRequest: {
+      id: RuntimeRequestId.make("request:1"),
+      kind: "command",
+      createdAt: NOW,
+    },
+  });
+  return withPort(
+    (port) =>
+      Effect.gen(function* () {
+        const moments = yield* port.moments;
+        assert.deepStrictEqual(
+          moments.map((moment) => [moment.kind, "threadId" in moment && moment.threadId]),
+          [["permission", ID]],
+        );
+        assert.strictEqual((yield* port.card).activeCount, 1);
+      }),
+    undefined,
+    (id) => (id === undefined ? [child] : [thread({ status: "completed" })]),
+  );
+});
+
+it.effect("background work that ends or begins to wait is news, its other steps are not", () =>
+  Effect.gen(function* () {
+    const events = yield* Queue.unbounded<never>();
+    const takeChange = (yield* Push.makeCounter(Stream.fromQueue(events)))();
+    yield* takeChange;
+    const isNews = Effect.fnUntraced(function* (...tasks: ReadonlyArray<object>) {
+      const payload = { id: "provider-thread:1", pendingBackgroundTasks: tasks };
+      yield* Queue.offer(events, { type: "provider-thread.updated", payload } as never);
+      yield* TestClock.adjust("1 second");
+      return yield* takeChange;
+    });
+    assert.isFalse(yield* isNews());
+    assert.isTrue(yield* isNews({ taskId: "t" }));
+    assert.isFalse(yield* isNews({ taskId: "t" }));
+    assert.isTrue(yield* isNews({ taskId: "t", needsUserAction: true }));
+    assert.isTrue(yield* isNews());
+  }).pipe(Effect.scoped),
+);

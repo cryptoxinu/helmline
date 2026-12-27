@@ -156,7 +156,24 @@ it.effect("what Apple did not take goes again while it still matters", () =>
   }),
 );
 
-it.effect("what was answered meanwhile, or is ten minutes old, stays quiet", () =>
+it.effect("a result that was put away and taken back does not buzz again", () =>
+  Effect.gen(function* () {
+    const { mac, see } = setUp();
+    yield* see(moment("failed", "old"));
+    const both = [moment("failed", "old"), moment("finished", "run 1")];
+    yield* see(...both);
+    yield* see(...both);
+    yield* see();
+    yield* see(...both);
+    yield* see(...both);
+    assert.deepStrictEqual(
+      mac.said.map(({ id }) => id),
+      ["run 1"],
+    );
+  }),
+);
+
+it.effect("what was answered meanwhile, or is an old result, stays quiet", () =>
   Effect.gen(function* () {
     const { mac, see } = setUp();
     yield* see();
@@ -165,9 +182,25 @@ it.effect("what was answered meanwhile, or is ten minutes old, stays quiet", () 
     yield* TestClock.adjust("30 seconds");
     yield* see();
     assert.lengthOf(mac.said, 1);
-    yield* see(moment("question", "q2"));
+    yield* see(moment("finished", "f"));
+    yield* see(moment("finished", "f"));
     yield* TestClock.adjust("10 minutes");
-    yield* see(moment("question", "q2"));
+    yield* see(moment("finished", "f"));
+    assert.lengthOf(mac.said, 2);
+  }),
+);
+
+it.effect("a question that still waits buzzes when the Mac is online again", () =>
+  Effect.gen(function* () {
+    const { mac, see } = setUp();
+    yield* see();
+    mac.answer = Effect.fail(new PushError({ cause: "offline" }));
+    yield* see(moment("question", "q"));
+    yield* TestClock.adjust("2 hours");
+    mac.answer = Effect.succeed("sent");
+    yield* see(moment("question", "q"));
+    yield* TestClock.adjust("2 hours");
+    yield* see(moment("question", "q"));
     assert.lengthOf(mac.said, 2);
   }),
 );

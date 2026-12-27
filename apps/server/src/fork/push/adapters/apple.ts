@@ -54,7 +54,6 @@ export const payload = (note: Note, environmentId: string) => ({
     alert: { title: note.title, body: note.body },
     sound: "default",
     "thread-id": note.threadId ?? "computer",
-    "interruption-level": "time-sensitive",
   },
   ...(note.threadId === null
     ? {}

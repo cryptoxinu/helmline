@@ -1,12 +1,8 @@
 // Telling phones, on upstream's thread store, settings and scheduler.
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
-import { type Card, type CardPhase, type CardThread, makeCard } from "@t3tools/fork-core/card";
-import {
-  projectThreadAwarenessV2,
-  subagentUserWait,
-  turnItemCanChangeUserWait,
-} from "@t3tools/shared/agentAwareness";
+import { type Card, makeCard } from "@t3tools/fork-core/card";
+import { subagentUserWait, turnItemCanChangeUserWait } from "@t3tools/shared/agentAwareness";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -21,10 +17,11 @@ import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementSer
 import * as AuthSessions from "../../../persistence/AuthSessions.ts";
 import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
-import type { Kind, Note, Phone, ThreadMoment } from "../contract.ts";
+import type { Note, Phone } from "../contract.ts";
 import { PushError, type PushPort } from "../port.ts";
 import { makeNamed } from "./names.ts";
 import { type AppleKey, cardPayload, isUsable, payload, send, signedToken } from "./apple.ts";
+import { speaksThrough, toCardThreads, toMoments } from "./telling.ts";
 
 /** What can start or end a question or a run. Text and tool output cannot. */
 const TELLING: ReadonlySet<OrchestrationV2DomainEvent["type"]> = new Set([
@@ -33,6 +30,8 @@ const TELLING: ReadonlySet<OrchestrationV2DomainEvent["type"]> = new Set([
   "runtime-request.updated",
   "subagent.updated",
   "thread.settled",
+  "thread.snoozed",
+  "thread.unsnoozed",
 ]);
 
 /** A subagent's card for the person is an item of its turn, which is text and tools otherwise. */
@@ -40,103 +39,29 @@ export const isTelling = (event: OrchestrationV2DomainEvent): boolean =>
   TELLING.has(event.type) ||
   (event.type === "turn-item.updated" && turnItemCanChangeUserWait(event.payload));
 
+/** What an agent left running in the background can end, or begin to wait for the person, by itself. */
+function makeIsWorkNews() {
+  const known = new Map<string, string>();
+  return (event: OrchestrationV2DomainEvent): boolean => {
+    if (event.type !== "provider-thread.updated") return false;
+    const { id, pendingBackgroundTasks = [] } = event.payload;
+    const tasks = pendingBackgroundTasks
+      .map(({ taskId, needsUserAction }) => `${taskId} ${needsUserAction === true}`)
+      .join("\n");
+    if ((known.get(id) ?? "") === tasks) return false;
+    if (tasks === "") known.delete(id);
+    else known.set(id, tasks);
+    return true;
+  };
+}
+
 const NO_PHONE: ReadonlySet<string> = new Set(["desktop", "bot"]);
 const RECENT = { minutes: 10 };
 const TOKEN_LASTS_SECONDS = 40 * 60;
 const KEY_FILE = /^AuthKey_([A-Z0-9]{10})\.p8$/;
 const TEAM = /^[A-Z0-9]{10}$/;
 
-const KINDS: Readonly<Record<string, Kind>> = {
-  waiting_for_approval: "permission",
-  waiting_for_input: "question",
-  completed: "finished",
-  failed: "failed",
-};
-
 const inOurWords = Effect.mapError((cause: unknown) => new PushError({ cause }));
-
-const isQuiet = ({ archivedAt, snoozedUntil }: AgentAwarenessThread, now: DateTime.Utc) =>
-  archivedAt !== null || (snoozedUntil != null && DateTime.isGreaterThan(snoozedUntil, now));
-
-/** A thread as the store tells it, and whether its last turn left a plan for the person. */
-export type Telling = AgentAwarenessThread & { readonly hasPlanReady: boolean };
-
-/** What a thread has to say, or nothing. A subagent speaks through the thread that started it. */
-export function toMoments(
-  threads: ReadonlyArray<Telling>,
-  now: DateTime.Utc,
-): ReadonlyArray<ThreadMoment> {
-  const byId = new Map(threads.map((thread) => [thread.id, thread]));
-  return threads.flatMap((thread): ReadonlyArray<ThreadMoment> => {
-    if (isQuiet(thread, now)) return [];
-    const wait = subagentUserWait(thread);
-    if (wait !== null) {
-      const speaker = byId.get(thread.lineage.parentThreadId ?? thread.id) ?? thread;
-      if (isQuiet(speaker, now)) return [];
-      const kind = wait.waitsForInput ? "question" : "permission";
-      const { id: threadId } = speaker;
-      return [{ id: `${thread.id} ${wait.id}`, kind, threadId, title: speaker.title }];
-    }
-    const state = projectThreadAwarenessV2({
-      environmentId: "" as never,
-      project: { title: "" },
-      thread,
-    });
-    const said = KINDS[state?.phase ?? ""];
-    if (said === undefined) return [];
-    const kind = said === "finished" && thread.hasPlanReady ? "plan" : said;
-    const about = thread.pendingRuntimeRequest?.id ?? thread.latestRunId ?? "";
-    return [
-      // One name for both, so that a plan that is built or replaced later does not ring again as finished.
-      { id: `${thread.id} ${said} ${about}`, kind, threadId: thread.id, title: thread.title },
-    ];
-  });
-}
-
-const PHASES: Readonly<Record<string, CardPhase>> = {
-  starting: "running",
-  running: "running",
-  waiting_for_approval: "waiting_for_approval",
-  waiting_for_input: "waiting_for_input",
-  completed: "completed",
-  failed: "failed",
-};
-
-/** This Mac's threads as rows of the card. Apple passes them on, so the project stays out. */
-export function toCardThreads(
-  threads: ReadonlyArray<AgentAwarenessThread>,
-  environmentId: EnvironmentId,
-  now: DateTime.Utc,
-): ReadonlyArray<CardThread> {
-  return threads.flatMap((thread): ReadonlyArray<CardThread> => {
-    if (isQuiet(thread, now)) return [];
-    const waiting = threads
-      .filter(({ lineage }) => lineage.parentThreadId === thread.id)
-      .flatMap((child) => {
-        const wait = isQuiet(child, now) ? null : subagentUserWait(child);
-        return wait === null ? [] : [{ ...wait, updatedAt: child.updatedAt }];
-      })[0];
-    const state = projectThreadAwarenessV2({
-      environmentId,
-      project: { title: "" },
-      thread,
-      pendingSubagentRequest:
-        waiting === undefined
-          ? null
-          : {
-              requestId: waiting.id,
-              updatedAt: waiting.updatedAt,
-              waitsForInput: waiting.waitsForInput,
-            },
-    });
-    const phase = PHASES[state?.phase ?? ""];
-    if (state === null || phase === undefined) return [];
-    const { id: threadId } = thread;
-    // A thread at work changes all the time; its row says only that it works.
-    const at = phase === "running" ? 0 : Date.parse(state.updatedAt);
-    return [{ environmentId, threadId, title: thread.title, project: null, phase, at }];
-  });
-}
 
 /** `push/<team>/AuthKey_<key>.p8` in the app's folder, named as Apple's download is. */
 const makeReadKey = Effect.gen(function* () {
@@ -175,10 +100,12 @@ export const makeCounter = Effect.fnUntraced(function* <E, R>(
 ) {
   let changes = 0;
   let isDeaf = false;
+  const isWorkNews = makeIsWorkNews();
   const count = (event: OrchestrationV2DomainEvent) =>
     Effect.sync(() => {
       // The first one after a break also stands for what was missed.
-      if (isDeaf || isTelling(event)) changes += 1;
+      const isNews = isWorkNews(event) || isTelling(event);
+      if (isDeaf || isNews) changes += 1;
       isDeaf = false;
     });
   yield* Stream.runForEach(events, count).pipe(
@@ -218,6 +145,32 @@ const makeWithPlan =
         )
       : Effect.succeed({ ...thread, hasPlanReady: false });
 
+type Snapshots = Pick<
+  ThreadManagement.ThreadManagementService["Service"],
+  "getAgentAwarenessSnapshot"
+>;
+
+/** A thread that ended long ago is not among the recent ones, but still speaks for its subagents. */
+const withSpeakers = Effect.fnUntraced(function* (
+  store: Snapshots,
+  recent: ReadonlyArray<AgentAwarenessThread>,
+) {
+  const all = new Map(recent.map((thread) => [thread.id, thread]));
+  const seen = new Set<ThreadId>();
+  const above = recent.flatMap((thread) =>
+    subagentUserWait(thread) === null ? [] : [speaksThrough(thread)],
+  );
+  for (const id of above) {
+    if (id === null || seen.has(id)) continue;
+    seen.add(id);
+    const thread = all.get(id) ?? (yield* store.getAgentAwarenessSnapshot(id)).threads[0];
+    if (thread === undefined) continue;
+    all.set(id, thread);
+    above.push(speaksThrough(thread));
+  }
+  return [...all.values()];
+});
+
 /** Signed in here, and not as a computer. A phone that you remove is signed out. */
 const makeHasPhone = Effect.map(AuthSessions.AuthSessionRepository, (sessions) =>
   Effect.gen(function* () {
@@ -246,7 +199,9 @@ const makePort = Effect.gen(function* () {
     const now = yield* DateTime.now;
     const completedAfter = DateTime.formatIso(DateTime.subtract(now, RECENT));
     const snapshot = yield* threads.getAgentAwarenessSnapshot(undefined, { completedAfter });
-    return { list: yield* Effect.forEach(snapshot.threads, named), now };
+    const all = yield* withSpeakers(threads, snapshot.threads);
+    const list = yield* Effect.forEach(all, (thread) => Effect.flatMap(named(thread), withPlan));
+    return { list, now };
   });
 
   const deliver = Effect.fnUntraced(function* (
@@ -279,9 +234,7 @@ const makePort = Effect.gen(function* () {
       );
     }).pipe(inOurWords),
     moments: recentThreads.pipe(
-      Effect.flatMap(({ list, now }) =>
-        Effect.map(Effect.forEach(list, withPlan), (telling) => toMoments(telling, now)),
-      ),
+      Effect.map(({ list, now }) => toMoments(list, now)),
       inOurWords,
     ),
     send: Effect.fnUntraced(function* (phone: Phone, note: Note) {

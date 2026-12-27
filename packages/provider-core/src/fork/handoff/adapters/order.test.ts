@@ -59,13 +59,41 @@ describe("facts planted in a long thread", () => {
   });
 });
 
+const at = (kind: string, text: string, runId: string, automatedPrompt = false) => ({
+  kind,
+  text,
+  runId,
+  status: "completed",
+  automatedPrompt,
+});
+const isMessage = (message: { readonly kind: string }) => message.kind === "user_message";
+
+it("puts the first and the latest request before any answer or notice", () => {
+  const messages = [
+    at("user_message", "notice at the start", "0", true),
+    at("user_message", "the brief", "1"),
+    at("assistant_message", "a long report", "1"),
+    at("user_message", "continue", "2"),
+    at("assistant_message", "a short update", "2"),
+    at("user_message", "notice at the end", "3", true),
+  ];
+  const said = (list: typeof messages) =>
+    handoffOrder(list, FULL, isMessage).map((index) => list[index]!.text);
+  assert.deepEqual(said(messages).slice(0, 4), [
+    "continue",
+    "the brief",
+    "notice at the end",
+    "notice at the start",
+  ]);
+  // A delegated thread has only prompts of agents.
+  const delegated = messages.map((message) => ({
+    ...message,
+    automatedPrompt: isMessage(message),
+  }));
+  assert.deepEqual(said(delegated).slice(0, 2), ["notice at the end", "notice at the start"]);
+});
+
 it("puts a person's requests before notices, answers before updates, and command output last", () => {
-  const at = (kind: string, text: string, runId: string) => ({
-    kind,
-    text,
-    runId,
-    status: "completed",
-  });
   const messages = [
     at("user_message", "first request", "1"),
     at("command_execution", "old output", "1"),
@@ -73,11 +101,11 @@ it("puts a person's requests before notices, answers before updates, and command
     at("assistant_message", "old answer", "1"),
     at("user_message", "second request", "2"),
     at("assistant_message", "answer", "2"),
-    at("user_message", "[Helmline: the agent in thread x sent this message, not the user.]", "3"),
+    at("user_message", "from another agent", "3", true),
     at("assistant_message", "done", "3"),
     at("command_execution", "new output", "3"),
   ];
-  const order = handoffOrder(messages, FULL, (message) => message.kind === "user_message");
+  const order = handoffOrder(messages, FULL, isMessage);
   assert.deepEqual(
     [...order].toSorted((a, b) => a - b),
     [...messages.keys()],

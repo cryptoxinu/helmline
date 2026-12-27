@@ -5,13 +5,14 @@ interface Message {
   readonly status: string;
   readonly text: string;
   readonly runId: string | null;
+  /** An agent or a scheduled task sent it. */
+  readonly automatedPrompt?: boolean | undefined;
 }
 
 /** IDs and labels printed with each message, in bytes. */
 const LABELS = 250;
 /** Largest part of the budget each group may take before the next one has its turn. */
 const SHARE = { children: 1 / 8, current: 1 / 8, requests: 2 / 5, answers: 1 / 4, reports: 1 / 10 };
-const NOTICE = /^\[[^\]\n]*\bnot (?:from )?the user\b/u;
 
 /** Indexes of `messages` (oldest first), most useful first. Groups that met their share come again. */
 export function handoffOrder<M extends Message>(
@@ -34,7 +35,7 @@ export function handoffOrder<M extends Message>(
   };
   const one = (index: number) => index >= 0 && order.add(index);
   const isSaid = (message: M) => message.kind === "assistant_message";
-  const isRequest = (message: M) => isInstruction(message) && !NOTICE.test(message.text);
+  const isRequest = (message: M) => isInstruction(message) && !message.automatedPrompt;
 
   const answers = new Set<number>();
   const answered = new Set<string | null>();
@@ -47,12 +48,13 @@ export function handoffOrder<M extends Message>(
   }
   const lastRequest = messages.findLastIndex(isRequest);
 
-  one(messages.findLastIndex(isInstruction));
   one(lastRequest);
+  one(messages.findIndex(isRequest));
+  one(messages.findLastIndex(isInstruction));
+  one(messages.findIndex(isInstruction));
   one(messages.findLastIndex(isSaid));
   // An interrupted run ends in an update; the outcome to build on is the answer before it.
   one(messages.findLastIndex((m, index) => index < lastRequest && isSaid(m)));
-  one(messages.findIndex(isInstruction));
   pick((m) => m.kind === "subagent" && m.status !== "completed", SHARE.children);
   pick(isRequest, SHARE.requests);
   pick((_, index) => answers.has(index), SHARE.answers);

@@ -47,7 +47,6 @@ It becomes a patch in `fork/taken/`, with T3's own tests. The patches go onto T3
 Read from T3's 460 changes after v0.1.18, on 27 December 2026. `./fk ahead` finds the misfits; these are the ones that fit and still would be wrong. Take a line out once it is done.
 
 - **Comments and excerpts in a handoff** (`f7cea306e02`): theirs, and we have nothing like it. Our `handoff-order` leaves no room for it (`remaining = 0` before `addAttached()`), so call it inside our order and count its text.
-- **Automated prompts** (`78d78dc924c`): keep our order, and use their `automatedPrompt` mark instead of our reading of the text.
 - **A Claude thread that ended on a blocked action** (`033208fda1d`, `2bcb86d7615`): theirs. Our Home would show the new status as "Working" and the push would say "Finished". Use `hasUnseenPermissionDenial` in `packages/fork-core/src/adapters/threads.ts` and `latestRunPermissionDenied` in `apps/server/src/fork/push/adapters/telling.ts`, with a test for each.
 - **Silent scheduled checks** (`d09f6fbf2c8`): `finishedAt` in the same adapter should use `lastResultAt` when the run was quiet.
 - **Sizes of what agents are told**: measure `agentContextBudget.json` again.

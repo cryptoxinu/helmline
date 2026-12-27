@@ -17,7 +17,7 @@ export { shortChild } from "../fork/handoff/adapters/order.ts";`,
   anchored(
     "handoff-order",
     budget,
-    "  tryAdd(messages.findLastIndex(isInstruction));",
+    "  tryAdd(latestUser);",
     `  const order = handoffOrder(messages, input.budget, isInstruction);
   for (const index of order) tryAdd(index);
   // Neighbours share labels, so the full labels reserved above leave room for more. A late pick
@@ -33,7 +33,7 @@ export { shortChild } from "../fork/handoff/adapters/order.ts";`,
   while (selected.size > reserved && spent() > input.budget)
     selected.delete([...selected].at(-1)!);
   remaining = 0;
-  tryAdd(messages.findLastIndex(isInstruction));`,
+  tryAdd(latestUser);`,
   ),
   anchored(
     "handoff-labels",
@@ -73,17 +73,12 @@ export { shortChild } from "../fork/handoff/adapters/order.ts";`,
     case "proposed_plan":
       text = item.markdown;`,
   ),
+  // Subagents are read with the history, and like tool rows only the newest of them.
   anchored(
     "handoff-child-read",
     server + "ProjectionStore.ts",
-    '  "proposed_plan",\n] as const satisfies ReadonlyArray<OrchestrationV2TurnItem["type"]>;',
-    '  "proposed_plan",\n  "subagent",\n] as const satisfies ReadonlyArray<OrchestrationV2TurnItem["type"]>;',
-  ),
-  anchored(
-    "handoff-child-limit",
-    server + "ProjectionStore.ts",
-    '  "file_change",\n] satisfies ReadonlyArray<(typeof HANDOFF_HISTORY_ITEM_TYPES)[number]>);',
-    '  "file_change",\n  "subagent",\n] satisfies ReadonlyArray<(typeof HANDOFF_HISTORY_ITEM_TYPES)[number]>);',
+    /("proposed_plan",\n)(\] as const satisfies ReadonlyArray<OrchestrationV2TurnItem\["type"\]>;\n[^;]*;\n\nconst HANDOFF_TOOL_ITEM_TYPES[^\]]*"file_change",\n)\]/,
+    '$1  "subagent",\n$2  "subagent",\n]',
   ),
   // Upstream blanks both texts, because it never handed subagents over.
   anchored(

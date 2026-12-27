@@ -1,0 +1,172 @@
+diff --git a/apps/server/src/orchestration-v2/ContextHandoffBudget.test.ts b/apps/server/src/orchestration-v2/ContextHandoffBudget.test.ts
+index d06ac7e3f20c39ceeb69f5d97abd024010568ecb..519c57c9f8ec7278b5b4ef8ab8807adf681b135b 100644
+--- a/apps/server/src/orchestration-v2/ContextHandoffBudget.test.ts
++++ b/apps/server/src/orchestration-v2/ContextHandoffBudget.test.ts
+@@ -5,6 +5,7 @@ import {
+   MessageId,
+   ProviderThreadId,
+   RunId,
++  ScheduledTaskId,
+   ThreadId,
+   TurnItemId,
+ } from "@t3tools/contracts/baseSchemas";
+@@ -333,6 +334,111 @@ describe("handoff budget", () => {
+       candidates
+         .filter((m) => m.kind === "user_message" || m.kind === "assistant_message")
+         .map((m) => m.itemId);
++
++    it("reserves the first and last user instructions across agent and scheduled messages", () => {
++      const prompt = {
++        type: "user_message" as const,
++        inputIntent: "turn_start" as const,
++        attachments: [],
++      };
++      const candidates = [
++        historicalMessage({
++          ...item("u1", 1),
++          ...prompt,
++          messageId: MessageId.make("m1"),
++          createdBy: "agent",
++          creationSource: "mcp",
++          text: "Starting the review.",
++        })!,
++        user(2, "Only edit the export."),
++        user(3, "Do not publish it."),
++        ...Array.from({ length: 200 }, (_, i) => assistant(i + 4, "x".repeat(400))),
++        historicalMessage({
++          ...item("u204", 204),
++          ...prompt,
++          messageId: MessageId.make("m204"),
++          scheduledTaskId: ScheduledTaskId.make("daily"),
++          createdBy: "user",
++          creationSource: "web",
++          text: "Summarize the changes.",
++        })!,
++      ];
++      const saved = decodeHandoff({
++        ...handoff,
++        history: { ...handoff.history, messages: candidates },
++      });
++      const selected = selectHistory({
++        messages: saved.history!.messages,
++        coverage: "runs 1-204",
++        budget,
++      });
++      assert.isAbove(selected.omittedItems, 0);
++      assert.includeMembers(conversationIds(selected.messages), [
++        TurnItemId.make("u2"),
++        TurnItemId.make("u3"),
++      ]);
++      assert.isAtMost(historyCost(selected.messages, selected.context), budget);
++    });
++
++    it("reserves the first and last prompts of a thread with only automated ones", () => {
++      const automated = (run: number, text: string) => ({
++        ...user(run, text),
++        automatedPrompt: true,
++      });
++      const first = automated(1, "Review the export.");
++      const last = automated(2, "Check the tests too.");
++      const candidates = [
++        first,
++        last,
++        ...Array.from({ length: 200 }, (_, i) => assistant(i + 3, "x".repeat(400))),
++      ];
++      const selected = selectHistory({ messages: candidates, coverage: "runs 1-202", budget });
++      assert.isAbove(selected.omittedItems, 0);
++      assert.includeMembers(selected.messages, [first, last]);
++    });
++
++    it("reserves an automated brief beside the only typed message", () => {
++      const brief = (run: number) => ({
++        ...user(run, "Migrate the export. Do not publish.\n" + "x".repeat(1_000)),
++        automatedPrompt: true,
++      });
++      for (const prompts of [
++        [brief(1), user(2, "continue")],
++        [user(1, "continue"), brief(2)],
++      ]) {
++        const selected = selectHistory({
++          messages: [
++            ...prompts,
++            ...Array.from({ length: 200 }, (_, i) => assistant(i + 3, "x".repeat(400))),
++          ],
++          coverage: "runs 1-202",
++          budget,
++        });
++        assert.isAbove(selected.omittedItems, 0);
++        assert.includeMembers(selected.messages, prompts);
++        assert.isAtMost(historyCost(selected.messages, selected.context), budget);
++      }
++    });
++
++    it("reserves an automated brief before a reply that would crowd it out", () => {
++      const brief = { ...user(1, "x".repeat(20_000)), automatedPrompt: true };
++      const reply = assistant(2, "x".repeat(48_000));
++      const selected = selectHistory({ messages: [brief, reply], coverage: "runs 1-2", budget });
++      assert.deepEqual(selected.messages, [brief]);
++    });
++
++    it("reserves the user's goal before a later automated prompt that would crowd it out", () => {
++      const goal = user(1, "x".repeat(10_000));
++      const correction = user(2, "Do not publish it.");
++      const automated = { ...user(3, "x".repeat(55_000)), automatedPrompt: true };
++      const selected = selectHistory({
++        messages: [goal, correction, automated],
++        coverage: "runs 1-3",
++        budget,
++      });
++      assert.deepEqual(selected.messages, [goal, correction]);
++    });
++
+     it("reserves the latest user slot for an instruction before a usage-limit resume", () => {
+       const instruction = user(2, "Keep the public API unchanged.\n" + "x".repeat(1_000));
+       const resume = { ...user(203, "Continue where you left off."), usageLimitResume: true };
+diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
+index 58bcb906f68969ebb67ec6d96ba9766b69c9fc38..6a8472fb3adafeee97be377335619f5ba60ff839 100644
+--- a/packages/contracts/src/orchestrationV2.ts
++++ b/packages/contracts/src/orchestrationV2.ts
+@@ -1504,6 +1504,8 @@ export const OrchestrationV2HistoricalMessage = Schema.Struct({
+   text: Schema.String,
+   runStatus: Schema.optional(Schema.String),
+   usageLimitResume: Schema.optional(Schema.Boolean),
++  /** An agent or scheduled task supplied this user-role prompt. */
++  automatedPrompt: Schema.optional(Schema.Boolean),
+   /** Set when the text is a compaction command: false when it was sent with attachments. */
+   compactionCommand: Schema.optional(Schema.Boolean),
+   threadId: ThreadId,
+diff --git a/packages/provider-core/src/server/handoffBudget.ts b/packages/provider-core/src/server/handoffBudget.ts
+index b175e01d3dce9f33424ebbcfab684421161ad5d3..cb123376fa7b21f784cfe83fb20f8468324448e4 100644
+--- a/packages/provider-core/src/server/handoffBudget.ts
++++ b/packages/provider-core/src/server/handoffBudget.ts
+@@ -212,6 +212,10 @@ export function historicalMessage(
+     providerThreadId: item.providerThreadId,
+     status: item.status,
+     kind: item.type,
++    ...(item.type === "user_message" &&
++    (item.createdBy !== "user" || item.scheduledTaskId !== undefined)
++      ? { automatedPrompt: true }
++      : {}),
+     // History drops attachments, so classify now; a /compact with files is an ordinary prompt.
+     ...(item.type === "user_message" &&
+     isCompactionCommandMessage({ role: "user", text: item.text })
+@@ -340,8 +344,18 @@ export function selectHistory(input: {
+   // A usage-limit resume or a bare /compact is still history, but it carries no new user instruction.
+   const isInstruction = (message: OrchestrationV2HistoricalMessage) =>
+     message.kind === "user_message" && !message.usageLimitResume && !isCompactionCommand(message);
+-  tryAdd(messages.findLastIndex(isInstruction));
++  const isUserInstruction = (message: OrchestrationV2HistoricalMessage) =>
++    !message.automatedPrompt && isInstruction(message);
++  const latestUser = messages.findLastIndex(isUserInstruction);
++  const latest = messages.findLastIndex(isInstruction);
++  tryAdd(latestUser);
++  // An automated prompt may be the thread's brief: it yields to typed instructions, not to a reply.
++  if (latest !== latestUser) {
++    tryAdd(messages.findIndex(isUserInstruction));
++    tryAdd(latest);
++  }
+   tryAdd(messages.findLastIndex((message) => message.kind === "assistant_message"));
++  tryAdd(messages.findIndex(isUserInstruction));
+   tryAdd(messages.findIndex(isInstruction));
+   tryAdd(
+     messages.findLastIndex((message) => !isTurn(message) && !REFERENCE_KINDS.has(message.kind)),

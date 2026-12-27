@@ -3,7 +3,8 @@
 A thread that goes on with another model hands over at most 64 KB, less when the target session is nearly full.
 Upstream fills that newest first, so a long thread arrives as a run of short progress updates. Here the order is:
 
-1. the newest request, the newest reply, the answer before it and the first request;
+1. the person's newest request and first request, the newest and first prompt of any kind, then the newest reply and the
+   answer before it;
 2. subagents that did not finish;
 3. a person's requests, then the answer that ended each run and the plans, then finished subagents' reports, newest first;
 4. updates since the last request, and the newest command and file change;
@@ -14,6 +15,7 @@ are named in one line, labels that repeat are left out, and the room this saves 
 
 - **Port:** `handoffOrder`, `childSummary` and `changedFiles`; plain values in and out.
 - **Hooks:** `fork/rules/handoff.mjs`. Upstream still does the budget, the delivery and the retries.
+  Who sent a prompt comes from upstream's `automatedPrompt`, taken early in `fork/taken/`.
 - **Not here:** open steps and delegated tasks at work, which `apps/server/src/fork/openWork` adds.
 - **How it fails:** a message is carried whole or not at all, so rules inside many very long requests are still lost.
   The omitted items stay readable with `t3_thread_read`.

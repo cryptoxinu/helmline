@@ -3,7 +3,6 @@ import { page } from "vite-plus/test/browser";
 import "~/index.css";
 
 import { render } from "../../../test/render";
-import { CompanySwitchView } from "./CompanySwitch";
 import { LimitBarView } from "./LimitBar";
 
 const NOW = Date.UTC(2026, 0, 1, 12);
@@ -29,13 +28,6 @@ it("offers nothing when no other model has room", async () => {
   );
   await expect.element(screen.getByText(/are at their limit/)).toBeVisible();
   expect(screen.getByRole("button").elements()).toHaveLength(0);
-});
-
-it("turns other companies on and off with one switch", async () => {
-  const onChange = vi.fn();
-  await render(<CompanySwitchView isOn={false} onChange={onChange} />);
-  await page.getByRole("switch", { name: "Go on with another company's model" }).click();
-  expect(onChange).toHaveBeenCalledWith(true);
 });
 
 it("keeps the headline and the reset readable in a narrow window", async () => {

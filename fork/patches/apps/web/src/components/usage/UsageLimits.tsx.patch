@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/usage/UsageLimits.tsx b/apps/web/src/components/usage/UsageLimits.tsx
-index f96f320cf53fa8b7899471bcae62577196ee06ac..192923d98fbac5008d9ae925e26c5e9d238d8bfe 100644
+index f96f320cf53fa8b7899471bcae62577196ee06ac..67072a8364e248435896108d8229c94d5040cf05 100644
 --- a/apps/web/src/components/usage/UsageLimits.tsx
 +++ b/apps/web/src/components/usage/UsageLimits.tsx
 @@ -41,6 +41,7 @@ import {
@@ -18,7 +18,7 @@ index f96f320cf53fa8b7899471bcae62577196ee06ac..192923d98fbac5008d9ae925e26c5e9d
 +  return (
 +    <>
 +      <UsageLimitsPooled presentations={selected} now={now} />
-+      <UsageLimitsExtras />
++      <UsageLimitsExtras presentations={selected} />
 +    </>
 +  );
  }

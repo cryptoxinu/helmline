@@ -1,11 +1,11 @@
-// What every connected Mac does when an account runs out: one answer for all of them.
-import { useAtomValue } from "@effect/atom-react";
+// What the Macs on the Usage page do when an account runs out, and a thread's way out of a limit.
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type LimitOffer, limitOffer } from "@t3tools/fork-core/adapters/limitOffer";
+import type * as Atom from "effect/reactivity/Atom";
 
 import { newMessageId } from "../../lib/utils";
 import { useQuietThreadShell } from "../../state/entities";
-import { environmentPresentations } from "../../state/presentation";
+import type { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -15,18 +15,27 @@ import { reason, tell, useServerConfig } from "./plan";
 
 export type { ScopedThreadRef };
 
-export function useCompanySwitch(): {
-  /** Null when no Mac is connected. */
-  readonly isOn: boolean | null;
+type Macs = Atom.Type<typeof environmentPresentations.presentationsWithProvidersAtom>;
+
+/** @param shown the Macs whose limits are on the screen; the others are left alone */
+export function useCompanySwitch(shown: Macs): {
+  readonly macs: ReadonlyArray<{ readonly name: string; readonly isOn: boolean }>;
   readonly change: (isOn: boolean) => void;
 } {
-  const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
   const update = useAtomCommand(serverEnvironment.updateSettings, "company switch");
-  const macs = [...presentations].flatMap(([environmentId, { serverConfig }]) =>
-    serverConfig === null ? [] : [{ environmentId, settings: serverConfig.settings }],
+  const macs = [...shown].flatMap(([environmentId, { entry, serverConfig }]) =>
+    serverConfig === null
+      ? []
+      : [
+          {
+            environmentId,
+            name: entry.target.label,
+            isOn: serverConfig.settings.switchProvidersAtLimit,
+          },
+        ],
   );
   return {
-    isOn: macs.length === 0 ? null : macs.every(({ settings }) => settings.switchProvidersAtLimit),
+    macs,
     change: (switchProvidersAtLimit) => {
       for (const { environmentId } of macs)
         void update({ environmentId, input: { patch: { switchProvidersAtLimit } } });

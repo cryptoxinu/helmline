@@ -454,7 +454,7 @@ export function UsageLimitsSection({
   return (
     <>
       <UsageLimitsPooled presentations={selected} now={now} />
-      <UsageLimitsExtras />
+      <UsageLimitsExtras presentations={selected} />
     </>
   );
 }

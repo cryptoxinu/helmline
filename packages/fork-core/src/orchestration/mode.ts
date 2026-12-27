@@ -1,11 +1,15 @@
 import { planSteps } from "../planSteps.ts";
-export const solo =
-  /\b(?:solo|build directly|(?:no|without|avoid|never|do not|don['’]t|not) (?:(?:any|use|using|launch|launching|spawn|spawning) )*(?:sub-?agents?|agents?|delegat(?:e|ion|ing)|orchestrat(?:e|ion|ing)))\b/i;
+const solo =
+  /\b(?:solo|build directly|(?:no|without|avoid|never|do not|don['’]t|not) (?:(?:any|a|the|parallel|other|additional|multiple|use|using|launch|launching|spawn|spawning) )*(?:crew|team|sub-?agents?|agents?|delegat(?:e|ion|ing)|orchestrat(?:e|ion|ing)))\b/i;
+export const wantsSolo = (text: string) => solo.test(text.replace(/\s+/g, " "));
 const team = /\b(?:orchestrate|parallel agents?|sub-?agents?|use a crew|independent audits?)\b/i;
 export function autoRequest(text: string): boolean {
-  const request = text.trim().replace(/\s+/g, " ");
+  const request = text
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^(?:(?:yeah|yes|ok(?:ay)?)[,.]? )?(?:let['’]s )?(?:go ahead and )?/i, "");
   if (
-    solo.test(text) ||
+    wantsSolo(request) ||
     request.includes("?") ||
     !/^(?:please )?(?:build|implement|fix|review|audit|orchestrate|use|run|refactor|migrate|create)\b/i.test(
       request,
@@ -20,7 +24,7 @@ export function autoRequest(text: string): boolean {
   );
 }
 export function autoPlan(markdown: string, note: string, selected: number | null): boolean {
-  if (solo.test(note)) return false;
+  if (wantsSolo(note)) return false;
   if (team.test(note)) return true;
   if (selected !== null) return selected >= 4;
   return (

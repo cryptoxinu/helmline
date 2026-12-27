@@ -115,3 +115,12 @@ it("keeps a stale completion from releasing work behind a missing prerequisite",
 it("does not reset the retry limit when an interrupted worker returns to the queue", () => {
   expect(plan([pending("again", { attempts: 2 })]).assignments).toEqual([]);
 });
+it("accounts for unlabelled workers before offering a single-slot model", () => {
+  expect(
+    schedule({
+      tasks: [pending("one", { status: "running" }), pending("next")],
+      concurrency: 3,
+      models: [{ id: "small", slots: 1, remaining: 100 }],
+    }).assignments,
+  ).toEqual([]);
+});

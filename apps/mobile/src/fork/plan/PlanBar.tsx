@@ -4,7 +4,7 @@ import {
   planBar,
   type PlanFacts,
   type PlanVersion,
-  progressWords,
+  buildingDetail,
   readyWords,
 } from "@t3tools/fork-core/plan";
 import {
@@ -137,14 +137,14 @@ function BuildingBar(props: {
   /** Null for a plan of another thread. */
   readonly onRead: (() => void) | null;
 }) {
-  const { number, progress } = props.bar;
+  const { number } = props.bar;
   const verb = props.bar.orchestrated ? "Orchestrating" : "Building";
   const title = number !== null && number > 1 ? `${verb} version ${number}` : `${verb} the plan`;
   return (
     <ComposerCard icon={PLAN_ICON}>
       <BarWords
         title={title}
-        detail={progressWords(progress) ?? "At work"}
+        detail={buildingDetail(props.bar) || "At work"}
         onPress={props.onRead}
       />
     </ComposerCard>

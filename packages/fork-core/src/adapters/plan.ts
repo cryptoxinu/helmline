@@ -135,6 +135,21 @@ function ordersIn(
 
 const STOPPED: ReadonlySet<string> = new Set(["interrupted", "failed", "cancelled"]);
 
+function workers(thread: ThreadStructure, run: Run) {
+  const counts = { active: 0, waiting: 0, stopped: 0, finished: 0 };
+  for (const child of thread.subagents) {
+    if (child.runId !== run.id) continue;
+    if (child.status === "running" || child.status === "pending") counts.active++;
+    else if (child.status === "waiting" || child.parked) counts.waiting++;
+    else if (STOPPED.has(child.status)) counts.stopped++;
+    else if (child.status === "completed") counts.finished++;
+  }
+  return Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .map(([label, n]) => n + " " + label)
+    .join(" · ");
+}
+
 /** What is being built, and how far the newest plan is. */
 export function workIn(thread: ThreadStructure, versions: ReadonlyArray<PlanVersion>): PlanWork {
   const orders = ordersIn(thread, versions);
@@ -153,7 +168,9 @@ export function workIn(thread: ThreadStructure, versions: ReadonlyArray<PlanVers
   return {
     building: atWork
       ? {
-          ...(atWork.orchestrated ? { orchestrated: true } : {}),
+          ...(atWork.orchestrated
+            ? { orchestrated: true, workers: workers(thread, atWork.run) }
+            : {}),
           number: atWork.plan?.number ?? null,
           progress: progressOf(thread, atWork.run),
         }

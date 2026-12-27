@@ -37,7 +37,8 @@ const plan = Schema.Struct({
   tasks: Schema.Array(task).check(Schema.isMaxLength(1000)),
 });
 const snapshot = Schema.Struct({
-  workspace: Schema.optionalKey(short),
+  thread: Schema.String,
+  workspace: Schema.optionalKey(Schema.String),
   revision: count,
   plan: Schema.NullOr(plan),
 });
@@ -45,6 +46,15 @@ type Snapshot = typeof snapshot.Type;
 export const request = Schema.Struct({
   revision: Schema.optionalKey(count),
   plan: Schema.optionalKey(plan),
+  offset: Schema.optionalKey(count),
+  patch: Schema.optionalKey(
+    Schema.Struct({
+      tasks: Schema.optionalKey(Schema.Array(task).check(Schema.isMaxLength(100))),
+      paused: Schema.optionalKey(Schema.Boolean),
+      next: Schema.optionalKey(detail),
+      decisions: Schema.optionalKey(detail),
+    }),
+  ),
   models: Schema.optionalKey(Schema.Array(model).check(Schema.isMaxLength(100))),
 });
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(snapshot));
@@ -53,7 +63,7 @@ function read(file: string): Snapshot {
     return decode(NodeFS.readFileSync(file, "utf8"));
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return { revision: 0, plan: null };
+      return { thread: "", revision: 0, plan: null };
     throw error;
   }
 }
@@ -92,14 +102,69 @@ export function hasPlan(root: string, thread: string) {
   );
 }
 
-function neighbours(folder: string, name: string, workspace: string): Task[] {
-  if (!NodeFS.existsSync(folder)) return [];
-  return NodeFS.readdirSync(folder)
-    .filter((n) => n !== name && /^[a-f0-9]{64}\.json$/.test(n))
-    .flatMap((n) => {
-      const state = read(NodePath.join(folder, n));
-      return live(state).map((t) => (state.workspace === workspace ? t : { ...t, paths: [] }));
+// Keep only live claim metadata hot in the single owning server. Rebuild on restart.
+type Claims = Pick<Snapshot, "thread" | "revision" | "workspace"> & {
+  readonly workers: readonly Task[];
+};
+let index: { folder: string; entries: Map<string, Claims> } | undefined;
+function remember(folder: string, name: string, state: Snapshot) {
+  if (index?.folder !== folder) return;
+  const workers = live(state).map(({ id, paths, status, model }) => ({
+    id,
+    status,
+    ...(paths ? { paths } : {}),
+    ...(model ? { model } : {}),
+  }));
+  if (!workers.length) index.entries.delete(name);
+  else
+    index.entries.set(name, {
+      thread: state.thread,
+      revision: state.revision,
+      ...(state.workspace ? { workspace: state.workspace } : {}),
+      workers,
     });
+}
+function activePlans(folder: string, name: string) {
+  if (index?.folder !== folder) {
+    const entries = new Map<string, Claims>();
+    index = { folder, entries };
+    try {
+      if (NodeFS.existsSync(folder))
+        for (const n of NodeFS.readdirSync(folder)) {
+          if (/^[a-f0-9]{64}\.json$/.test(n)) remember(folder, n, read(NodePath.join(folder, n)));
+        }
+    } catch (error) {
+      index = undefined;
+      throw error;
+    }
+  }
+  return [...index.entries].filter(([id]) => id !== name).map(([, record]) => record);
+}
+export function claimOwners(root: string, thread: string) {
+  return activePlans(NodePath.join(root, "orchestration"), nameOf(thread)).map((s) => ({
+    thread: s.thread,
+    revision: s.revision,
+  }));
+}
+function neighbours(
+  folder: string,
+  name: string,
+  workspace: string,
+  idle: ReadonlyMap<string, number>,
+): Task[] {
+  return activePlans(folder, name).flatMap((state) => {
+    if (idle.get(state.thread) === state.revision) return [];
+    return state.workers.map((t) => (state.workspace === workspace ? t : { ...t, paths: [] }));
+  });
+}
+function update(state: Snapshot, input: typeof request.Type) {
+  if (!input.patch) return input.plan;
+  if (input.plan || !state.plan) throw new Error("Patch requires an existing plan");
+  const { tasks = [], ...fields } = input.patch;
+  const byId = new Map(state.plan.tasks.map((t) => [t.id, t]));
+  for (const t of tasks) byId.set(t.id, t);
+  if (byId.size > 1000) throw new Error("Too many tasks");
+  return { ...state.plan, ...fields, tasks: [...byId.values()] };
 }
 
 function conflict(state: Snapshot, next: Snapshot, others: Task[], maximum: number) {
@@ -124,6 +189,7 @@ export function checkpoint(
   thread: string,
   input: typeof request.Type,
   workspace = "default",
+  idle: ReadonlyMap<string, number> = new Map(),
 ) {
   const folder = NodePath.join(root, "orchestration");
   const name = nameOf(thread);
@@ -135,15 +201,17 @@ export function checkpoint(
     NodeOS.freemem(),
     NodeOS.loadavg()[0] ?? 0,
   );
-  const others = neighbours(folder, name, workspace);
-  if (input.plan !== undefined) {
+  const others = neighbours(folder, name, workspace, idle);
+  const proposed = update(state, input);
+  if (proposed !== undefined) {
     if (input.revision !== state.revision) return { conflict: true, revision: state.revision };
-    const ids = input.plan.tasks.map((t) => t.id);
+    const ids = proposed.tasks.map((t) => t.id);
     if (new Set(ids).size !== ids.length) throw new Error("Duplicate task");
-    const next = { revision: state.revision + 1, plan: input.plan, workspace };
+    const next = { revision: state.revision + 1, thread, plan: proposed, workspace };
     if (conflict(state, next, others, limits.concurrency))
       return { conflict: true, revision: state.revision };
     save(folder, file, next);
+    remember(folder, name, next);
     state = next;
   }
   const batch =
@@ -155,5 +223,22 @@ export function checkpoint(
           ...limits,
         })
       : null;
-  return { revision: state.revision, plan: state.plan, limits, batch };
+  const offset = input.offset ?? 0;
+  const total = state.plan?.tasks.length ?? 0;
+  const page = state.plan?.tasks.slice(offset, offset + 20) ?? [];
+  const ids = new Set(page.map((t) => t.id));
+  return {
+    revision: state.revision,
+    total,
+    nextOffset: offset + 20 < total ? offset + 20 : null,
+    plan: state.plan ? { ...state.plan, tasks: page } : null,
+    limits,
+    batch: batch
+      ? {
+          assignments: batch.assignments,
+          blocked: batch.blocked.filter((t) => ids.has(t.id)),
+          verifiedCount: batch.verified.length,
+        }
+      : null,
+  };
 }

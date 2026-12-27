@@ -27,6 +27,7 @@ export interface PlanVersion extends Plan {
 /** The turn that builds a plan. */
 export interface Building {
   readonly orchestrated?: boolean;
+  readonly workers?: string;
   /** The version, or null when the plan is in another thread. */
   readonly number: number | null;
   /** The agent's own task list; null before it wrote one. */
@@ -210,6 +211,10 @@ export function progressWords(progress: Building["progress"]): string | null {
   if (progress === null) return null;
   const counted = `${progress.done} of ${progress.total} steps done`;
   return progress.step === null ? counted : `${counted} · Now: ${progress.step}`;
+}
+
+export function buildingDetail(bar: Building) {
+  return [bar.workers, progressWords(bar.progress)].filter(Boolean).join(" · ");
 }
 
 const HINTS = {

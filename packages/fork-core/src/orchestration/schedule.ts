@@ -128,6 +128,7 @@ export function schedule(input: ScheduleInput): Schedule {
     count(input.availableSlots ?? input.concurrency),
   );
   const models = rankedModels(input.models);
+  const unknown = running.filter((t) => !t.model).length;
   const occupied = new Map<string, number>();
   const reserve = (id: string) => occupied.set(id, (occupied.get(id) ?? 0) + 1);
   for (const task of running) if (task.model !== undefined) reserve(task.model);
@@ -143,7 +144,7 @@ export function schedule(input: ScheduleInput): Schedule {
     const model = models.find(
       (m) =>
         (task.model === undefined || task.model === m.id) &&
-        (occupied.get(m.id) ?? 0) < count(m.slots ?? input.concurrency),
+        unknown + (occupied.get(m.id) ?? 0) < count(m.slots ?? input.concurrency),
     );
     if (reason) blocked.push({ id, reason });
     else if (paths.some((a) => claimed.some((b) => a.startsWith(b) || b.startsWith(a))))

@@ -3,7 +3,7 @@ import {
   type Bar,
   planBar,
   type PlanVersion,
-  progressWords,
+  buildingDetail,
   readyWords,
 } from "@t3tools/fork-core/plan";
 import {
@@ -90,8 +90,8 @@ export function BuildingBar(props: {
   /** Null for a plan of another thread. */
   readonly onRead: (() => void) | null;
 }) {
-  const { number, progress } = props.bar;
-  const detail = progressWords(progress) ?? "";
+  const { number } = props.bar;
+  const detail = buildingDetail(props.bar);
   return (
     <ComposerBanner.Attachment>
       <BarRow

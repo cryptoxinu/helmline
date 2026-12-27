@@ -17,3 +17,14 @@ it("respects explicit refusals and multiline requests", () => {
   expect(autoRequest("Build this without using agents and audit it")).toBe(false);
   expect(autoRequest("Build this\nand do deep audits")).toBe(true);
 });
+it("declines parallel agents even on an otherwise large plan", () => {
+  expect(autoPlan("", "don't use parallel agents", 8)).toBe(false);
+  expect(autoRequest("Build this, don't use parallel agents")).toBe(false);
+});
+it("understands conversational implementation requests and avoids passing questions to agents", () => {
+  expect(autoRequest("Yeah, let's go ahead and build the export and do deep audits.")).toBe(true);
+  expect(autoRequest("Can you explain how to build a team of agents?")).toBe(false);
+  expect(autoRequest("Build this without a crew and audit it")).toBe(false);
+  expect(autoRequest("Build this without parallel agents")).toBe(false);
+  expect(autoRequest("Build this and do not\ndelegate, then audit it")).toBe(false);
+});

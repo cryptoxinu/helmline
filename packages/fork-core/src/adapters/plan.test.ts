@@ -255,3 +255,25 @@ it("lets a plan be built only in the thread that wrote it", () => {
   expect(planPlaceOf(row("local", "reasoning"))).toBeNull();
   expect(planPlaceOf(undefined)).toBeNull();
 });
+
+it("counts the orchestrated run's workers separately from plan completion", () => {
+  const { text } = buildOrder(PLAN, {
+    knowsTheTalk: true,
+    orchestrate: true,
+    note: "",
+    part: null,
+  });
+  const work = facts({
+    ...after({ text, status: "running" }),
+    subagents: [
+      { runId: "r0", status: "running" },
+      { runId: "r0", status: "idle", parked: true },
+      { runId: "r0", status: "failed" },
+      { runId: "other", status: "completed" },
+    ],
+  }).work;
+  expect(work.building).toMatchObject({
+    orchestrated: true,
+    workers: "1 active · 1 waiting · 1 stopped",
+  });
+});

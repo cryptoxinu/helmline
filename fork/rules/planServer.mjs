@@ -8,27 +8,34 @@ export const serverEdits = [
     "apps/server/src/orchestration-v2/Orchestrator.ts",
     /^ {4}const completeSourcePlan = [\s\S]*?^ {10}\}\);\n/m,
     `    const completeSourcePlan = (occurredAt: DateTime.Utc) =>
-      Effect.forEach(
-        sourcePlan === null ? [] : (sourcePlanProjection?.plans ?? []),
-        (plan) =>
-          plan.kind !== "proposed_plan" || plan.status !== "active"
-            ? Effect.void
-            : emit(
-                events,
-                command,
-              )({
-                type: "plan.updated",
-                threadId: plan.threadId,
-                ...(plan.runId === null ? {} : { runId: plan.runId }),
-                nodeId: plan.nodeId,
-                occurredAt,
-                payload: {
-                  ...plan,
-                  status: plan.id === sourcePlan?.id ? "completed" : "superseded",
-                },
-              }),
-        { discard: true },
-      );
+      sourcePlan === null
+        ? Effect.void
+        : projectionStore.getThreadRecords(sourcePlan.threadId, ["plans"]).pipe(
+            mapDispatchError(command),
+            Effect.flatMap(({ plans }) =>
+              Effect.forEach(
+                plans,
+                (plan) =>
+                  plan.kind !== "proposed_plan" || plan.status !== "active"
+                    ? Effect.void
+                    : emit(
+                        events,
+                        command,
+                      )({
+                        type: "plan.updated",
+                        threadId: plan.threadId,
+                        ...(plan.runId === null ? {} : { runId: plan.runId }),
+                        nodeId: plan.nodeId,
+                        occurredAt,
+                        payload: {
+                          ...plan,
+                          status: plan.id === sourcePlan.id ? "completed" : "superseded",
+                        },
+                      }),
+                { discard: true },
+              ),
+            ),
+          );
 `,
   ),
   // Codex called a plan ready from its first words on, also one that was cut off by a stop or a restart.
@@ -40,6 +47,17 @@ export const serverEdits = [
 `,
     `                // A finished proposal stays active until Implement consumes it.
                 status: update.completed && !interrupted ? "active" : "draft",
+`,
+  ),
+  anchored(
+    "plan-draft-until-whole-test",
+    "apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts",
+    `      assert.isNotNull(lastItem?.completedAt);
+      assert.equal(lastNode?.status, "interrupted");
+`,
+    `      assert.isNotNull(lastItem?.completedAt);
+      assert.equal(lastNode?.status, "interrupted");
+      assert.equal(harness.eventsOf("plan.updated").at(-1)?.plan.status, "draft");
 `,
   ),
   // Agents from the ACP registry say neither that they can plan nor when a plan is done.

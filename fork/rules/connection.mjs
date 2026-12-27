@@ -12,10 +12,10 @@ export const edits = [
     "connection-wait-import",
     ORCHESTRATOR,
     'import * as ServerSettings from "../serverSettings.ts";\n',
-    'import { stopTry, waitToContinue } from "../fork/connection/adapters/runs.ts";\n',
+    'import { lostConnection, stopTry, waitToContinue } from "../fork/connection/adapters/runs.ts";\n',
   ),
-  // Only a turn that lost its connection, or upstream's own, has a try; so being failed is enough
-  // when the wait is over, and again when the turn is sent.
+  // When the wait is over, being failed is enough: "connection-accept" has the last word when the
+  // turn is sent, and takes only one that lost its connection.
   anchored(
     "connection-source",
     CONTINUE,
@@ -42,13 +42,14 @@ export const edits = [
     ORCHESTRATOR,
     "          continuationFailedBeforePrompt(source, projection.providerTurns)\n",
     `          continuationFailedBeforePrompt(source, projection.providerTurns) ||
-          source.status === "failed"\n`,
+          lostConnection(source, projection.turnItems)\n`,
   ),
   anchored(
     "connection-accept-ended",
     ORCHESTRATOR,
     "          isRestartNoteSource(source, projection.providerTurns),\n",
-    '          isRestartNoteSource(source, projection.providerTurns) || source.status === "failed",\n',
+    `          isRestartNoteSource(source, projection.providerTurns) ||
+            lostConnection(source, projection.turnItems),\n`,
   ),
   // How long to wait, in place of upstream's answer that only a restart's own turn goes on.
   anchored(

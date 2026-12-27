@@ -23,6 +23,12 @@ type Thread = Pick<
 const isUnreadResult = (run: OrchestrationV2Run, runs: ReadonlyArray<OrchestrationV2Run>) =>
   runs.some((parent) => parent.delegatedCompletion?.delivery?.messageId === run.userMessageId);
 
+/** Whether the network cut this turn off, so that it may go on where it stopped. */
+export const lostConnection = (
+  run: OrchestrationV2Run,
+  turnItems: Parameters<typeof latestRootProviderFailure>[1],
+): boolean => isLostConnection(latestRootProviderFailure(run, turnItems));
+
 /** Whether this thread's turns go on by themselves, as the person set it. */
 const mayContinue = (settings: ServerSettings, { projectId }: Thread["thread"]): boolean =>
   resolveProjectSettings(settings, projectId).settings.continueThreadsAfterServerUpdate;
@@ -38,8 +44,7 @@ export function waitToContinue(
   upstreams: (run: OrchestrationV2Run, thread: Thread) => number | undefined,
 ): number | undefined {
   if (!mayContinue(settings, thread.thread)) return undefined;
-  if (!isLostConnection(latestRootProviderFailure(run, thread.turnItems)))
-    return upstreams(run, thread);
+  if (!lostConnection(run, thread.turnItems)) return upstreams(run, thread);
   const reachedAgent = thread.providerTurns.some(
     (turn) => turn.runAttemptId === run.activeAttemptId && isDeliveredProviderTurn(turn),
   );

@@ -9,7 +9,7 @@ export const edits = [
     start,
     'import * as ServerConfig from "../config.ts";',
     `import * as ServerConfig from "../config.ts";
-import { openWork } from "../fork/openWork/adapters/openWork.ts";`,
+import { openWork, turnsHandedOver } from "../fork/openWork/adapters/openWork.ts";`,
   ),
   anchored(
     "open-work-note",
@@ -17,7 +17,11 @@ import { openWork } from "../fork/openWork/adapters/openWork.ts";`,
     "          const context = [delivery.context, sideChatContext, turnContext]",
     `          const openWorkContext =
             effectiveHandoffs.length > 0 && !compact && !slashCommand
-              ? yield* openWork(projectionStore, projection.thread.id)
+              ? yield* openWork(
+                  projectionStore,
+                  projection.thread.id,
+                  turnsHandedOver(projection.runs, effectiveHandoffs),
+                )
               : "";
           const context = [delivery.context, sideChatContext, openWorkContext, turnContext]`,
   ),

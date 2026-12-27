@@ -5,6 +5,7 @@ import {
   PlanId,
   ProjectId,
   ProviderThreadId,
+  RunId,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
@@ -24,7 +25,7 @@ import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/C
 import * as EffectWorker from "../../../orchestration-v2/EffectWorker.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
-import { openWorkNote } from "./openWork.ts";
+import { openWorkNote, turnsHandedOver } from "./openWork.ts";
 
 const FIRST = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "first" };
 const SECOND = { instanceId: ProviderInstanceId.make("codex"), model: "second" };
@@ -235,16 +236,43 @@ it("says nothing when all is done, and cuts a long list after the step at work",
     providerTurns: [{ id: "turn", providerThreadId: "provider" }],
   } as unknown as Projection;
   const now = DateTime.makeUnsafe(0);
-  assert.equal(openWorkNote([], []), "");
-  assert.equal(openWorkNote([listOf(thread, [step(1, "completed")], now)], []), "");
+  const run = thread.runs[0]!.id;
+  const latest = new Map([[run, 0]]);
+  assert.equal(openWorkNote([], [], latest), "");
+  assert.equal(openWorkNote([listOf(thread, [step(1, "completed")], now)], [], latest), "");
   const steps = Array.from({ length: 234 }, (_, index) =>
     step(index + 1, index < 40 ? "completed" : index === 233 ? "running" : "pending"),
   );
-  const note = openWorkNote([listOf(thread, steps, now)], []);
+  const note = openWorkNote([listOf(thread, steps, now)], [], latest);
   assert.include(
     note,
     "40 of 234 done. Open:\n- [running] Move screen 234\n- [pending] Move screen 41\n",
   );
-  assert.include(note, '134 more: t3_thread_read({threadId:"thread:open-work"');
-  assert.isBelow(note.length, 3_000);
+  assert.include(note, '164 more: t3_thread_read({threadId:"thread:open-work"');
+  assert.isBelow(note.length, 1_500);
+});
+
+it("leaves out a list that the handoff does not cover or that was taken back, and says how old one is", () => {
+  const now = DateTime.makeUnsafe(0);
+  const run = (id: string, ordinal: number, status: "completed" | "rolled_back" = "completed") => ({
+    id: RunId.make(id),
+    ordinal,
+    status,
+  });
+  const listIn = (id: string) => {
+    const thread = {
+      runs: [{ id, rootNodeId: "node" }],
+      providerTurns: [{ id: "turn", providerThreadId: "provider" }],
+    } as unknown as Projection;
+    return listOf(thread, [step(1, "pending")], now);
+  };
+  const runs = [run("a", 1), run("b", 2), run("c", 3, "rolled_back"), run("d", 4), run("e", 5)];
+  const turns = turnsHandedOver(runs, [{ coveredRunOrdinals: { from: 2, to: 5 } }]);
+  assert.equal(openWorkNote([listIn("a")], [], turns), "");
+  assert.equal(openWorkNote([listIn("c")], [], turns), "");
+  assert.include(
+    openWorkNote([listIn("b")], [], turns),
+    "Last changed 2 turn(s) before the latest",
+  );
+  assert.notInclude(openWorkNote([listIn("e")], [], turns), "Last changed");
 });

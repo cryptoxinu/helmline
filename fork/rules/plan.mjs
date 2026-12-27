@@ -103,13 +103,6 @@ const mac = [
     "interactionMode: draftMode(draftId),",
     2,
   ),
-  // A new thread that is opened beside a planning one builds.
-  anchored(
-    "plan-not-inherited",
-    "apps/web/src/hooks/useHandleNewThread.ts",
-    "      carrySourceShell?.interactionMode ??\n",
-    "",
-  ),
   anchored(
     "plan-button-import",
     CONTROLS,
@@ -169,21 +162,18 @@ const phone = [
     "plan-phone-mode",
     PHONE_STATE,
     "  // Plan mode is not offered to users; every send runs in build mode.\n  const interactionMode = selectedThread ? DEFAULT_PROVIDER_INTERACTION_MODE : null;",
-    "  const interactionMode = selectedThread?.interactionMode ?? null;",
+    `  const interactionMode = selectedThread
+    ? (selectedThread.interactionMode ?? DEFAULT_PROVIDER_INTERACTION_MODE)
+    : null;`,
   ),
   // A message without a mode takes the mode its thread has when it is delivered; one that was written with Plan on
   // says so, since Plan may be off by then.
   anchored(
     "plan-phone-send",
     PHONE_STATE,
-    `      runtimeMode: draft.runtimeMode ?? thread.runtimeMode,\n      ${PINNED}`,
-    "      runtimeMode: draft.runtimeMode ?? thread.runtimeMode,\n      ...keepsPlanning(thread.interactionMode),\n",
-  ),
-  anchored(
-    "plan-phone-command",
-    PHONE_STATE,
-    `      runtimeMode: thread.runtimeMode,\n      ${PINNED}`,
-    "      runtimeMode: thread.runtimeMode,\n      ...keepsPlanning(thread.interactionMode),\n",
+    `thread.runtimeMode,\n      ${PINNED}`,
+    "thread.runtimeMode,\n      ...keepsPlanning(thread.interactionMode),\n",
+    2,
   ),
   anchored(
     "plan-phone-keeps-import",
@@ -198,7 +188,6 @@ const phone = [
     "  return provider?.showInteractionModeToggle === false\n",
     '  return provider?.showInteractionModeToggle === false && interactionMode !== "plan"\n',
   ),
-  anchored("plan-phone-mode-import", PHONE_STATE, "  DEFAULT_PROVIDER_INTERACTION_MODE,\n", ""),
   anchored(
     "plan-phone-new-task",
     PHONE_TASK,

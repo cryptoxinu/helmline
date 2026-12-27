@@ -35,6 +35,7 @@
 | `defaults.mjs`                      | Upstream's switches that are on here                                                 |
 | `crew.mjs`                          | What agents are told beyond upstream's words: the crew, and to wait without sleeping |
 | `backports.mjs`                     | Fixes upstream made after the release we build on                                    |
+| `connection.mjs`                    | Turns that the network cut off go on by themselves                                   |
 | `phone.mjs`                         | The phone's tab bar and settings rows                                                |
 | `artwork.mjs`, `mark.mjs`, `files/` | Pictures. `node fork/tool/artwork/draw.mjs <installed checkout>` draws them again    |
 

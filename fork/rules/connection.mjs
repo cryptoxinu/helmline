@@ -196,7 +196,8 @@ export const edits = [
     thread.runtime.lastErrorClass !== "usage_limit" &&
     thread.limitRecovery?.autoResume === true &&
     thread.limitRecovery.runId === thread.latestRun?.runId &&
-    Date.parse(thread.limitRecovery.resetAt ?? "") > Date.now()
+    // oxlint-disable-next-line effecttsgo/global-date -- a row is drawn outside any Effect.
+    Date.parse(thread.limitRecovery.resetAt) > Date.now()
   ) {
     return "waiting";
   }

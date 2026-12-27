@@ -233,6 +233,8 @@ export interface StartThreadTurnInput extends ThreadCommandInput {
   readonly bootstrap?: StartThreadBootstrap;
   readonly sourceProposedPlan?: { readonly threadId: ThreadId; readonly planId: PlanId };
   readonly dispatchMode?: "auto" | "queue" | "steer" | "restart" | "start";
+  /** The run a steer is for. Once that is over, the message waits for a run of its own. */
+  readonly steerRunId?: RunId;
   /** Start a new provider session; needs the server's `freshContext` capability. */
   readonly freshContext?: boolean;
   /** Defaults to true. Callers with their own retry queue opt out so a dead socket fails fast. */
@@ -1006,10 +1008,13 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
     );
   }
 
+  const targetRunId = requestedMode === "steer" ? input.steerRunId : undefined;
   const dispatchMode =
-    requestedMode === "queue"
-      ? ({ type: "queue_after_active" } as const)
-      : ({ type: "start_immediately" } as const);
+    targetRunId !== undefined
+      ? ({ type: "steer_active", targetRunId } as const)
+      : requestedMode === "queue"
+        ? ({ type: "queue_after_active" } as const)
+        : ({ type: "start_immediately" } as const);
   return yield* dispatchMessage(
     {
       type: "message.dispatch",
@@ -1030,7 +1035,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
         ? {}
         : { sourcePlanRef: input.sourceProposedPlan }),
       ...(input.freshContext ? { freshContext: true } : {}),
-      ...(requestedMode === "queue"
+      ...(requestedMode === "queue" || targetRunId !== undefined
         ? { explicitQueue: true as const }
         : { deliveryIntent: requestedMode }),
       dispatchMode,

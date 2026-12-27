@@ -122,14 +122,14 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     let pullRequestIcon = UIImage(named: "pull-request", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
     let issueIcon = UIImage(named: "issue", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
     let symbols = [
-      "threads": "house", "workflows": "point.3.connected.trianglepath.dotted",
-      "usage": "gauge.medium", "settings": "gearshape",
+      "threads": "text.bubble", "workflows": "point.3.connected.trianglepath.dotted",
+      "usage": "chart.bar.xaxis", "settings": "gearshape",
     ]
     for tab in ["threads", "pullRequests", "issues", "workflows", "usage", "settings"] {
       let icon = tab == "pullRequests" ? pullRequestIcon : tab == "issues" ? issueIcon : UIImage(systemName: symbols[tab] ?? "circle")
       let item = UITabBarItem(title: nil, image: tabIcon(icon), tag: 0)
       item.accessibilityIdentifier = "workspace-tab-\(tab)"
-      if tab == "threads" { item.selectedImage = tabIcon(UIImage(systemName: "house.fill")) }
+      if tab == "threads" { item.selectedImage = tabIcon(UIImage(systemName: "text.bubble.fill")) }
       itemsByTab[tab] = item
     }
   }

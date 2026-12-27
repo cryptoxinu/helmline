@@ -2324,11 +2324,11 @@ function ThreadDetailBody(
                         }
                         placeholder={
                           props.activePendingApproval
-                            ? props.activePendingApproval.supportsFeedback
-                              ? insteadOfApproval(gt`Send feedback to decline this request`)
-                              : insteadOfApproval(
-                                  gt`Send a message to decline and redirect the agent`,
-                                )
+                            ? insteadOfApproval(
+                                props.activePendingApproval.supportsFeedback
+                                  ? gt`Send feedback to decline this request`
+                                  : gt`Send a message to decline and redirect the agent`,
+                              )
                             : gt`Ask anything`
                         }
                         contentMaxWidth={contentMaxWidth}

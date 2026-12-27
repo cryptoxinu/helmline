@@ -162,23 +162,7 @@ export function ThreadHeader(props: {
     gitMenu && props.activityMenu
       ? { ...gitMenu, items: [...props.activityMenu.items, ...gitMenu.items] }
       : (gitMenu ?? props.activityMenu);
-  const menus: AppBarMenu[] =
-    threadMenu && terminalMenu
-      ? [
-          {
-            ...threadMenu,
-            items: [
-              ...threadMenu.items,
-              {
-                id: "terminal",
-                title: terminalMenu.title,
-                icon: "terminal",
-                items: terminalMenu.items,
-              },
-            ],
-          },
-        ]
-      : [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);
+  const menus = [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);
 
   const bar = (
     <AppBar

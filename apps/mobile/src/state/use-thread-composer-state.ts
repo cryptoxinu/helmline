@@ -12,7 +12,10 @@ import {
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { type RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import {
+  DEFAULT_PROVIDER_INTERACTION_MODE,
+  type RuntimeMode,
+} from "@t3tools/contracts/providerPolicy";
 import { readEnvironmentScope } from "./session";
 import { useAtomValue } from "@effect/atom-react";
 import { compactBeforeSendTokens } from "@t3tools/client-runtime/state/context-window";
@@ -53,6 +56,7 @@ import {
   type ThreadStructureVisibleTurnItem,
 } from "@t3tools/client-runtime/state/models";
 import { keepsPlanning } from "@t3tools/fork-core/plan";
+import { followUpMode, steerTarget, turnUnderWay } from "../fork/adapters/followUp";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import type { UpgradedLegacyContext } from "@t3tools/shared/composerContextLegacy";
 import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
@@ -401,7 +405,9 @@ export function useThreadComposerState(input: {
   );
   const pendingHandoff = useThreadStructureValue(selectedThreadDetailRef, selectPendingHandoff);
   const runtimeMode = threadDraftSettings.runtimeMode ?? selectedThread?.runtimeMode ?? null;
-  const interactionMode = selectedThread?.interactionMode ?? null;
+  const interactionMode = selectedThread
+    ? (selectedThread.interactionMode ?? DEFAULT_PROVIDER_INTERACTION_MODE)
+    : null;
   const canSwitchThreadProvider = threadAllowsProviderSwitch({
     thread: selectedThreadShell,
     projection: selectedThreadProjection?.projection,
@@ -960,19 +966,18 @@ export function useThreadComposerState(input: {
     // An approval redirect must steer the waiting turn instead of queueing behind it.
     const activeTurnDefault = beforeDispatch !== undefined ? "steer" : followUpBehavior;
     const followUpAction = resolveComposerDispatchMode({
-      running: activeThreadBusy && canSteerActiveTurn,
+      ...turnUnderWay({
+        isBusy: activeThreadBusy,
+        canSteer: canSteerActiveTurn,
+        isRedirect: beforeDispatch !== undefined,
+      }),
       alternateModifier: followUpOverride !== undefined && followUpOverride !== activeTurnDefault,
       activeTurnDefault,
     });
     const setupRunning = [selectedThreadActivityRun?.status, selectedThreadRuntime?.status].some(
       (status) => status === "preparing" || status === "starting",
     );
-    const followUpDispatchMode =
-      setupRunning && followUpAction !== "steer"
-        ? "queue"
-        : followUpAction === "auto"
-          ? null
-          : followUpAction;
+    const followUpDispatchMode = followUpMode(followUpAction, setupRunning);
 
     // A redirect belongs to the approval it answers; the armed session waits for the next message.
     const freshContext = beforeDispatch === undefined && isFreshSessionPending(threadKey);
@@ -1000,6 +1005,7 @@ export function useThreadComposerState(input: {
       modelSelection,
       runtimeMode: draft.runtimeMode ?? thread.runtimeMode,
       ...keepsPlanning(thread.interactionMode),
+      ...steerTarget(followUpDispatchMode, activeRunId),
       ...(compactBeforeSend
         ? { compactBeforeSend, dispatchMode: "queue" as const }
         : followUpDispatchMode === null

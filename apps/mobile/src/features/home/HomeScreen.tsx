@@ -78,11 +78,7 @@ import { useWorkspaceListEmptyTopInset } from "../layout/workspace/workspace-lis
 import { useNativeWorkspaceColumnsSupported } from "../../native/NativeWorkspaceColumns";
 import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
 import { useThreadListSearchMatches } from "../threads/useThreadListSearchMatches";
-import {
-  useThreadListProjectFolders,
-  useThreadList,
-  useThreadListSnoozePresets,
-} from "../threads/useThreadList";
+import { useThreadListProjectFolders, useThreadListSnoozePresets } from "../threads/useThreadList";
 import { useSidebarRowThreadKey } from "../threads/useSidebarRowThreadKey";
 import { useThreadListNow } from "../threads/use-thread-list-now";
 import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
@@ -137,10 +133,14 @@ import {
   useWorkspaceTabControls,
   useWorkspaceTabsSelector,
 } from "../layout/workspace/WorkspaceTabsContext";
-import { ThreadListFilters } from "./ThreadListFilters";
 import { deriveHomeEmptyState } from "./home-empty-state";
 import type { OpenThread } from "./HostPressurePill";
-import { ThreadUndoNotice } from "./ThreadUndoNotice";
+import {
+  needsYouTitle,
+  ThreadListFilters,
+  ThreadUndoNotice,
+  useThreadList,
+} from "../../fork/compose";
 import {
   useThreadListSelection,
   type BulkThreadListHandlers,
@@ -700,7 +700,7 @@ export function HomeScreen(props: HomeScreenProps) {
     // Always a fragment, so the hint coming and going never remounts the row under it.
     return (
       <>
-        {renderRow(item)}
+        {needsYouTitle(item) ?? renderRow(item)}
         {jumpHint ? <ThreadJumpHintBadge label={jumpHint} /> : null}
       </>
     );

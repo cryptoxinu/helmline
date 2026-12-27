@@ -4001,7 +4001,14 @@ export const OrchestrationV2Command = Schema.Union([
     attachments: Schema.Array(ChatAttachment),
     titleSeed: Schema.optional(TrimmedNonEmptyString),
     modelSelection: Schema.optional(ModelSelection),
-    sourcePlanRef: Schema.optional(Schema.Struct({ threadId: ThreadId, planId: PlanId })),
+    /** Builds this plan: Plan goes off and the access is saved together with the message, or nothing is. */
+    sourcePlanRef: Schema.optional(
+      Schema.Struct({
+        threadId: ThreadId,
+        planId: PlanId,
+        runtimeMode: Schema.optional(RuntimeMode),
+      }),
+    ),
     restartContinuationOfRunId: Schema.optional(RunId),
     usageLimitContinuationOfRunId: Schema.optional(RunId),
     manualContinuationOfRunId: Schema.optional(RunId),

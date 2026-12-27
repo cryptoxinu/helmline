@@ -645,7 +645,7 @@ const layerProjectFaviconResolver = ProjectFaviconResolver.layer.pipe(
   Layer.provide(T3ProjectFileLoader.layer),
 );
 
-const layerServerEnvironment = ServerEnvironment.layer.pipe(
+const layerServerEnvironment = ForkServer.buildsInOneStep(ServerEnvironment.layer).pipe(
   Layer.provide(ServerSecretStore.layer),
   Layer.provide(layerServerSettings),
 );

@@ -9744,6 +9744,35 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         cause: "This plan is out of date: it was built already, or a newer one took its place.",
       });
     }
+    if (command.sourcePlanRef !== undefined) {
+      // The access and the end of Plan are saved with the build, or not at all.
+      const { runtimeMode = projection.thread.runtimeMode } = command.sourcePlanRef;
+      const planned = (yield* Ref.get(events)).length;
+      if (runtimeMode !== projection.thread.runtimeMode) {
+        const { commandId, threadId } = command;
+        // Named, because a thread's change can itself send a message.
+        const saved: Effect.Effect<unknown, OrchestratorV2Error> = dispatchThreadMutation(
+          { type: "thread.runtime-mode.set", commandId, threadId, runtimeMode },
+          events,
+          effects,
+        );
+        yield* saved;
+      }
+      yield* emit(
+        events,
+        command,
+      )({
+        type: "thread.interaction-mode-updated",
+        threadId: command.threadId,
+        providerInstanceId: projection.thread.providerInstanceId,
+        occurredAt: yield* DateTime.now,
+        // The change of access knows only what was stored before this command.
+        payload: { ...projection.thread, runtimeMode, interactionMode: "default" },
+      });
+      for (const event of (yield* Ref.get(events)).slice(planned)) {
+        projection = applyToProjection(projection, event);
+      }
+    }
     const completeSourcePlan = (occurredAt: DateTime.Utc) =>
       Effect.forEach(
         openPlans,

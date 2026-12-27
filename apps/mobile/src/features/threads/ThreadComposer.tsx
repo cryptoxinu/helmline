@@ -90,7 +90,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
-import { ComposerLeadingExtras, ComposerTopExtras } from "../../fork/compose";
+import { ComposerLeadingExtras, ComposerTopExtras, steerInWords } from "../../fork/compose";
 import { ComposerAttachmentButton } from "./ComposerAttachmentButton";
 import { ComposerAddSecretSheet } from "./ComposerAddSecretSheet";
 import { useSecurePastedKeys } from "./useSecurePastedKeys";
@@ -160,7 +160,6 @@ import { hasEnvironmentVoiceCapture } from "../voice-input/voiceDestination";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
 import { perfProbe } from "../development/perf-probe-hooks";
-import { steerInWords } from "../../fork/adapters/steerHint";
 import {
   useThreadSettingsSheetPresentation,
   type NavigationWithFinishTransitioning,

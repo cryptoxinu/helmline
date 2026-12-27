@@ -13,6 +13,9 @@ const linesOf = (text, pattern) => {
 /** Below this many letters a name also turns up inside ordinary words of some language. */
 const SHORT = 5;
 
+/** The rule for the owner's own list. */
+const WORD = "private-word";
+
 function patternFor(word) {
   const escaped = word.normalize("NFC").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return word.length < SHORT ? `(?<!\\p{L})${escaped}(?!\\p{L})` : escaped;
@@ -28,23 +31,30 @@ export function privateWords(file) {
     .filter((line) => line && !line.startsWith("#"));
 }
 
-/** @param files `[{ path, data }]` @returns `[{ rule, where }]` */
-export function scanFiles(files, { rules, words, isOurs }) {
+/**
+ * @param files `[{ path, data }]`
+ * @param ordinary words that only look like a listed name, as patterns; keys and addresses are looked for in them all the same
+ * @returns `[{ rule, where }]`
+ */
+export function scanFiles(files, { rules, words, isOurs, ordinary = [] }) {
   const patterns = rules.map(({ id, pattern }) => ({ id, pattern: new RegExp(pattern) }));
   const listed = words.length > 0 && new RegExp(words.map(patternFor).join("|"), "iu");
+  const isOrdinary = ordinary.length > 0 && new RegExp(ordinary.map((o) => o.pattern).join("|"), "g");
   const hits = [];
   for (const { path, data } of files) {
     const name = path.normalize("NFC");
     const text = data.toString("utf8").normalize("NFC");
     const active = [
       ...(isOurs(path) ? patterns : []),
-      ...(listed ? [{ id: "private-word", pattern: listed }] : []),
+      ...(listed ? [{ id: WORD, pattern: listed }] : []),
     ];
     const named = active.filter(({ pattern }) => pattern.test(name));
     const place = named.length === 0 ? path : `a file in ${folderOf(name, named)}`;
     for (const { id } of named) hits.push({ rule: id, where: `the name of ${place}` });
+    const plain = isOrdinary ? text.replace(isOrdinary, "") : text;
     for (const { id, pattern } of active)
-      for (const line of linesOf(text, pattern)) hits.push({ rule: id, where: `${place}:${line}` });
+      for (const line of linesOf(id === WORD ? plain : text, pattern))
+        hits.push({ rule: id, where: `${place}:${line}` });
   }
   return hits;
 }

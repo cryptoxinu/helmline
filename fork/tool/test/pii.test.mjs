@@ -6,7 +6,7 @@ import { readHistory, readOldNames, scanCommits, scanFiles } from "../pii.mjs";
 import { Git } from "../git/git.mjs";
 import { FORK, scratch } from "./fixture.mjs";
 
-const { rules, authors } = JSON.parse(fs.readFileSync(path.join(FORK, "gates/pii.json"), "utf8"));
+const { rules, authors, ordinary } = JSON.parse(fs.readFileSync(path.join(FORK, "gates/pii.json"), "utf8"));
 const file = (text, name = "docs/a.md") => ({ path: name, data: Buffer.from(text) });
 const rulesHit = (text, options = {}) =>
   scanFiles([file(text)], { rules, words: [], isOurs: () => true, ...options }).map((h) => h.rule);
@@ -42,6 +42,16 @@ test("a short name counts on its own, a long one inside a word too", () => {
   assert.deepEqual(rulesHit("admirals", { words }), []);
   assert.deepEqual(rulesHit("mira_mac", { words }), ["private-word"]);
   assert.deepEqual(rulesHit("mirabelles", { words }), ["private-word"]);
+});
+
+test("a letter in the name of a keyboard key is no name; the same word beside it still is", () => {
+  const words = ["Beth"];
+  const keys = String.raw`hebrew_beth hebrew_finalbeth\nhebrew_gimel`;
+  assert.deepEqual(rulesHit(keys, { words }), ["private-word"]);
+  assert.deepEqual(rulesHit(keys, { words, ordinary }), []);
+  for (const text of [`${keys} beth`, "hebrew beth", "hebrew_x_beth", "Hebrew_beth", "beth_hebrew_x"])
+    assert.deepEqual(rulesHit(text, { words, ordinary }), ["private-word"], text);
+  assert.deepEqual(rulesHit(`hebrew_x ${samples.key}`, { ordinary }), ["key"]);
 });
 
 test("a commit by a real address, or with one in its message, is caught", () => {

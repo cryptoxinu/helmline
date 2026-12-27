@@ -18,5 +18,11 @@
       "pattern": "\\b(?:sk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\\w{30,}|xox[abprs]-[\\w-]{16,}|AKIA[0-9A-Z]{16}|AIza[\\w-]{30,}|tskey-[\\w-]{16,})|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----"
     }
   ],
+  "ordinary": [
+    {
+      "pattern": "\\bhebrew_[a-z]+\\b",
+      "why": "the names of keys on a Hebrew keyboard, in a list inside one of upstream's patches; some letters are also short first names"
+    }
+  ],
   "authors": ["@users.noreply.github.com", "@example.invalid"]
 }

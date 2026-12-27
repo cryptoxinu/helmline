@@ -1,6 +1,8 @@
 // Everything that turns upstream's tree into our base. The rule kinds are described in README.md.
 import * as accent from "./accent.mjs";
 import { edits as accountEdits } from "./accounts.mjs";
+import { edits as handoffEdits } from "./handoff.mjs";
+import { edits as orchestrationEdits } from "./orchestration.mjs";
 import * as artwork from "./artwork.mjs";
 import { edits as crewEdits } from "./crew.mjs";
 import { edits as defaultEdits } from "./defaults.mjs";
@@ -33,6 +35,8 @@ export default function rules(values) {
       ...defaultEdits,
       ...crewEdits,
       ...accountEdits,
+      ...handoffEdits,
+      ...orchestrationEdits,
       ...planEdits,
       ...accent.edits,
       ...identityEdits(names),

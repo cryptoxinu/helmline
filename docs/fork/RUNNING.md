@@ -62,12 +62,10 @@ Settings, Providers, Add provider: choose the kind and give it a name. For Claud
 
 What is left on each account is at the bottom of the sidebar and under Usage, Limits.
 
-When an account runs out in the middle of a thread, the thread goes on with another account by itself. Settings, Threads, Usage limits has two switches for it, both on:
+When an account runs out in the middle of a thread, two switches say what happens. On the Mac they are in Settings, Threads, Usage limits, on the phone on the Accounts tab.
 
-- **Switch to another account:** the same provider and the same model.
-- **Switch to another provider:** when no other account of the same provider can take over: none has room or offers the model, or the first switch is off. The other company's agent then gets the conversation so far. Turn this off before you work on something that only one company may see.
-
-On the phone the same two switches are on the Accounts tab.
+- **Switch to another account at a limit** (on the phone "Use another account") is **on**. The thread goes on by itself with another account of the same company and the same model, if one has room.
+- **Go on with another company's model** is **off**, because the other company then gets the conversation so far. While it is off, the thread waits for the refill, and a bar above the message box offers the other model: nothing goes there until you press the button. Switched on, this too happens by itself, once no account of the same company can take over. Leave it off for work that only one company may see.
 
 **Claude Auto.** Each account has its own place in the model list, under the name you gave it. With two or more Claude accounts there is one more, "Claude Auto". A new thread goes to the account whose limit refills soonest as long as something is left on it, then to the next. A thread stays on its account until that one is used up, because moving means reading the whole conversation again. How it chooses: [Autopilot](../../apps/server/src/fork/autopilot/README.md).
 
@@ -75,7 +73,7 @@ On the phone the same two switches are on the Accounts tab.
 
 Turn on **Plan** in the message box (on the Mac also Shift+Tab, on the phone the checklist after "+"). The agent then reads, asks and proposes, and is told to change nothing. Its questions appear in a card above the message box.
 
-When the plan is there, answer it to have it changed, or choose **Build**. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the whole plan. **Effort** in the same menu says how hard the builder thinks. Helmline remembers these choices, so one model can always plan and another always build. You can also build in a new thread, choose only some of the steps and the rest later, or add a note for the builder. **Open** shows the plan alone, with every version, what changed since the one before, and a field for what should change. While a plan is built the bar counts its steps.
+When the plan is there, a bar above the message box says so. Answer the plan to have it changed, or choose **Build**: the thread then builds the whole plan. The arrow beside Build chooses who builds: the planner, or another model, which starts clean and gets the plan. **Effort** in the same menu says how hard the builder thinks, and a note for the builder can go along. Helmline remembers who planned and who built, so one model can always plan and another always build. **Open** (on the phone a tap on the bar's words) shows the plan alone, and what changed since the one before. While it is built, the bar on the phone counts the steps; on the Mac they are under Tasks.
 
 Some agents cannot plan, Antigravity for one. While Plan is on they get no message, so nothing is built by surprise; they can build a plan that another one made. How it works: [Plan first](../../apps/web/src/fork/plan/README.md).
 

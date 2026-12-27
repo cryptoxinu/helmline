@@ -118,18 +118,16 @@ ${START_LAST}`,
     "children-stop",
     CODEX,
     CODEX_NEXT,
-    `          stopSubagent(stopInput) {
-            const interrupt = this.interruptTurn;
-            return Effect.all([Ref.get(subagentThreads), Ref.get(activeTurns)]).pipe(
+    `          stopSubagent: (stopInput) =>
+            Effect.all([Ref.get(subagentThreads), Ref.get(activeTurns)]).pipe(
               Effect.flatMap(([children, turns]) =>
                 stopChild(stopInput, {
                   children: children.values(),
                   turns: turns.values(),
-                  interrupt,
+                  interrupt: runtime.interruptTurn,
                 }),
               ),
-            );
-          },
+            ),
 ${CODEX_NEXT}`,
   ),
   anchored("children-stop-test", CODEX_TEST, TEST_NEXT, `${STOP_TEST}${TEST_NEXT}`),

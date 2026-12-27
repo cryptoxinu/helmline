@@ -1683,7 +1683,10 @@ export const ServerSettings = Schema.Struct({
   ),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
   snoozeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  snoozePresets: SnoozePresetSettings.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
+  ),
   switchAccountsAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   phonesToTell: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
@@ -1692,9 +1695,6 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   internetDoor: InternetDoor.pipe(Schema.withDecodingDefault(Effect.succeed("closed"))),
-  snoozePresets: SnoozePresetSettings.pipe(
-    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
-  ),
   /** Clients hide threads with these tags while `hideTaggedThreads` is on. Bad entries drop alone, so a hand edit cannot reset settings. */
   hiddenThreadTags: Schema.Array(Schema.Unknown).pipe(
     Schema.decodeTo(

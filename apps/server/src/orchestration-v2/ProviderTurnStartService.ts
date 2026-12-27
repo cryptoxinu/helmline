@@ -262,7 +262,7 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
 });
 
 const CUT_TURN_SETTLED = "cut-turn-settled" as const;
-const RETRY_ADMISSION = "retry-admission";
+const RETRY_ADMISSION = "retry-admission" as const;
 
 /**
  * The latest cancelled or interrupted turn when no adapter said whether it kept the request. Later

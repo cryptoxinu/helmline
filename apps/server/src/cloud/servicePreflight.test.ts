@@ -37,10 +37,8 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   const reason = result.status === "blocked" ? result.reason : "";
   expect(reason).toMatch(new RegExp(`\\b${launcherProtocol}\\b`));
   expect(reason).toMatch(new RegExp(`\\b${SERVICE_LAUNCHER_PROTOCOL}\\b`));
-  expect(reason).toContain(
-    "curl -fsSL https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.sh | HELMLINE_VERSION=9.8.7 sh",
-  );
-  expect(reason).toContain("~/.local/bin/helmline service install");
+  expect(reason).toContain("https://github.com/cryptoxinu/helmline/blob/main/docs/fork/RUNNING.md");
+  expect(reason).toContain("`helmline service install`");
   expect(reason).toContain("helmline --version");
   expect(reason).toContain("which -a helmline");
 });

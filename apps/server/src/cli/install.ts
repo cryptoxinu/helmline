@@ -59,11 +59,9 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   const runtime = yield* standaloneRuntime;
   const windows = platform === "win32";
   if (Option.isNone(runtime)) {
-    const script = windows
-      ? "irm https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.ps1 | iex"
-      : "curl -fsSL https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.sh | sh";
     return yield* new CliInstallError({
-      reason: `Only the standalone helmline can install itself. Use \`${script}\`, or Settings in the desktop app.`,
+      reason:
+        "This helmline cannot install itself. Set the command up in the desktop app: Settings, About.",
     });
   }
   const { executable, versionsDir, runtimeDir } = runtime.value;

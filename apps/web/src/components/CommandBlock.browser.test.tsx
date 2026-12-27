@@ -9,15 +9,13 @@ describe("CommandBlock", () => {
   it("names the button Copied while the checkmark shows", async () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     await using screen = await render(
-      <CommandBlock command="curl -fsSL https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.sh | sh" />,
+      <CommandBlock command="curl -fsSL https://helmline.invalid/install.sh | sh" />,
       { router: false },
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Copy command" }));
     await expect.element(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
-    expect(writeText).toHaveBeenCalledWith(
-      "curl -fsSL https://raw.githubusercontent.com/cryptoxinu/helmline/main/scripts/install.sh | sh",
-    );
+    expect(writeText).toHaveBeenCalledWith("curl -fsSL https://helmline.invalid/install.sh | sh");
     writeText.mockRestore();
   });
 });

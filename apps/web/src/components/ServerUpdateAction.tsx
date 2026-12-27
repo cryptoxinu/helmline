@@ -408,7 +408,10 @@ export function ServerUpdateAction({
     );
   }
 
-  if (selfUpdate === "desktop-managed" && !desktopAppUpdate) {
+  if (
+    (selfUpdate === "desktop-managed" && !desktopAppUpdate) ||
+    (selfUpdate === null && manualServerUpdateCommand(targetVersion, installation) === null)
+  ) {
     return (
       <span className="text-muted-foreground text-xs">
         <T>Update the desktop app on that machine to update this server.</T>

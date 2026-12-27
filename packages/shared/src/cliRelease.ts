@@ -105,8 +105,8 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
 
 export function desktopDownloadPage(channel: "latest" | "nightly"): string {
   return channel === "nightly"
-    ? "https://github.com/cryptoxinu/helmline/releases"
-    : "https://github.com/cryptoxinu/helmline/releases";
+    ? "https://github.com/cryptoxinu/helmline/blob/main/docs/fork/RUNNING.md#build-the-mac-app"
+    : "https://github.com/cryptoxinu/helmline/blob/main/docs/fork/RUNNING.md#build-the-mac-app";
 }
 
 /**

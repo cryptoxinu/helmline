@@ -22,7 +22,8 @@ import * as DesktopState from "./DesktopState.ts";
 import { escapeHtml, renderHtml } from "../DesktopHtml.ts";
 import recoveryTemplate from "./startupRecovery.html?raw";
 
-const RELEASES_URL = "https://github.com/cryptoxinu/helmline/releases";
+const RELEASES_URL =
+  "https://github.com/cryptoxinu/helmline/blob/main/docs/fork/RUNNING.md#build-the-mac-app";
 // Buttons are plain links to this host; will-navigate cancels them and runs the action.
 const ACTION_ORIGIN = "https://startup-recovery.invalid";
 

@@ -1,7 +1,8 @@
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 
 const FALLBACK_TRIAGE_COMMAND = "helmline triage";
-const DOWNLOAD_URL = "https://github.com/cryptoxinu/helmline/releases";
+const DOWNLOAD_URL =
+  "https://github.com/cryptoxinu/helmline/blob/main/docs/fork/RUNNING.md#build-the-mac-app";
 const ISSUE_URL = "https://github.com/cryptoxinu/helmline/issues/new";
 const LAST_FAILURE_KEY = "helmline:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;

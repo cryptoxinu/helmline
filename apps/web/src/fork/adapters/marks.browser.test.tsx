@@ -1,7 +1,7 @@
 // The black and white accent stays off what is drawn on somebody else's picture or page: ink is
 // lost on a dark one, paper on a white one.
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
-import { afterEach, expect, it } from "vite-plus/test";
+import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import "~/index.css";
 import { render } from "../../../test/render";
@@ -25,13 +25,15 @@ function spread(color: string): number {
   return Math.max(red!, green!, blue!) - Math.min(red!, green!, blue!);
 }
 
-const look = (theme: "light" | "dark") =>
-  document.documentElement.classList.toggle("dark", theme === "dark");
-
-afterEach(() => look("light"));
+/** Shows the page in one theme until the test ends. */
+function look(theme: "light" | "dark") {
+  const { classList } = document.documentElement;
+  classList.toggle("dark", theme === "dark");
+  return { [Symbol.dispose]: () => classList.remove("dark") };
+}
 
 it.each(["light", "dark"] as const)("the pen for pictures has a colour, %s", async (theme) => {
-  look(theme);
+  using _look = look(theme);
   await using _screen = await render(
     <ZoomableImageNaturalSize value={{ width: 200, height: 100 }}>
       <ImageAnnotationOverlay
@@ -50,7 +52,7 @@ it.each(["light", "dark"] as const)("the pen for pictures has a colour, %s", asy
 });
 
 it.each(["light", "dark"] as const)("the frame around a page's element too, %s", (theme) => {
-  look(theme);
+  using _look = look(theme);
   const { primary, ring } = readPreviewAnnotationTheme();
   expect(spread(primary)).toBeGreaterThan(MIN_SPREAD);
   expect(spread(ring)).toBeGreaterThan(MIN_SPREAD);

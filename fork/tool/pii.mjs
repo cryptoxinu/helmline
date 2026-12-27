@@ -39,7 +39,8 @@ export function privateWords(file) {
 export function scanFiles(files, { rules, words, isOurs, ordinary = [] }) {
   const patterns = rules.map(({ id, pattern }) => ({ id, pattern: new RegExp(pattern) }));
   const listed = words.length > 0 && new RegExp(words.map(patternFor).join("|"), "iu");
-  const isOrdinary = ordinary.length > 0 && new RegExp(ordinary.map((o) => o.pattern).join("|"), "g");
+  const isOrdinary =
+    ordinary.length > 0 && new RegExp(ordinary.map((o) => o.pattern).join("|"), "g");
   const hits = [];
   for (const { path, data } of files) {
     const name = path.normalize("NFC");

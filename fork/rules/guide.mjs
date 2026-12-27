@@ -70,7 +70,10 @@ export const literals = (n) => {
     },
     {
       id: "updating-page",
-      files: ["packages/contracts/src/server.ts", "packages/client-runtime/src/state/server.test.ts"],
+      files: [
+        "packages/contracts/src/server.ts",
+        "packages/client-runtime/src/state/server.test.ts",
+      ],
       find: /docs\/user\/updating\.md/g,
       to: "docs/fork/RUNNING.md",
       min: 3,

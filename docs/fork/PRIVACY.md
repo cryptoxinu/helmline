@@ -38,7 +38,7 @@ Helmline is made from T3 Code, which does more. The rules that change it are in 
 | Google is asked for the icon of every linked site                                 | The site itself is asked                                                        | `link-icon`                                               |
 | The phone asks Apple's store for a newer version every hour, and you for a rating | Neither; the app is in no store                                                 | `no-store-lookup`, `no-rating`                            |
 | New versions are looked up on npm                                                 | Not looked up; nobody of ours publishes there                                   | `no-npm-lookup`, `no-npm-advice`                          |
-| Agents can send upstream's team feedback, with the conversation if you allow it    | No tool and no setting for it                                                   | `no-feedback-tool`, `no-feedback-setting`                 |
+| Agents can send upstream's team feedback, with the conversation if you allow it   | No tool and no setting for it                                                   | `no-feedback-tool`, `no-feedback-setting`                 |
 | Pairing links over HTTPS and prompt links lead through upstream's website         | A pairing link leads to your computer; there are no prompt links                | `pair-without-website`, `no-prompt-link`                  |
 | Install, download and legal links lead to upstream                                | They lead to this project                                                       | `links.mjs`                                               |
 

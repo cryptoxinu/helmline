@@ -1008,7 +1008,13 @@ export function stableCommandId(input: {
     [
       "command",
       "mcp",
-      stablePart(input.scope.requestNamespace),
+      stablePart(
+        input.operation === "delegate-task" &&
+          input.scope.thread &&
+          input.requestKey.startsWith("coord:")
+          ? "coord:" + input.scope.thread.threadId
+          : input.scope.requestNamespace,
+      ),
       stablePart(input.operation),
       stablePart(input.requestKey),
       ...(input.index === undefined ? [] : [String(input.index)]),

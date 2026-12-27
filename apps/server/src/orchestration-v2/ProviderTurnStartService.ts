@@ -51,7 +51,7 @@ import * as Struct from "effect/Struct";
 import * as EffectAcpErrors from "effect-acp/errors";
 
 import * as ServerConfig from "../config.ts";
-import { brief as orchestrationBrief } from "../fork/orchestration/brief.ts";
+import { coordination } from "../fork/orchestration/adapters/resume.ts";
 import {
   CLAUDE_PROVIDER,
   CLAUDE_QUERY_ENDED_BEFORE_TURN_DETAIL,
@@ -489,6 +489,7 @@ export const layer: Layer.Layer<
 > = Layer.effect(
   ProviderTurnStartServiceV2,
   Effect.gen(function* () {
+    const { stateDir: planRoot } = yield* ServerConfig.ServerConfig;
     const launches = yield* DelegateLaunches.DelegateLaunches;
     const eventSink = yield* EventSink.EventSinkV2;
     const turnAnalytics = yield* ProviderUsageAnalytics.ProviderTurnAnalytics;
@@ -2119,6 +2120,23 @@ export const layer: Layer.Layer<
             compactionMessageIds: compactionMessageIds(),
           });
       const turnContext = [
+        providerMessage.createdBy === "user" &&
+        providerMessage.scheduledTaskId === undefined &&
+        !providerMessage.notification &&
+        !projection.thread.lineage.parentThreadId &&
+        !projection.thread.delegatedFrom &&
+        projection.thread.interactionMode !== "plan" &&
+        !slashCommand &&
+        !goalCommand &&
+        !compactionMessageIds().has(run.userMessageId) &&
+        run.outputSchema === undefined
+          ? coordination(
+              planRoot,
+              projection.thread.id,
+              providerMessage.text,
+              manualResume || resumeSource !== undefined,
+            )
+          : "",
         !compactionMessageIds().has(run.userMessageId) &&
         previousTurnInterruptedOnFailure({ run, runs: projection.runs, providerTurns })
           ? SERVER_FAILURE_INTERRUPT_NOTE
@@ -3466,20 +3484,7 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const coordination =
-            providerMessage.createdBy === "user" &&
-            providerMessage.scheduledTaskId === undefined &&
-            !providerMessage.notification &&
-            !projection.thread.lineage.parentThreadId &&
-            !projection.thread.delegatedFrom &&
-            projection.thread.interactionMode !== "plan" &&
-            !compact &&
-            !slashCommand &&
-            !goalCommand &&
-            run.outputSchema === undefined
-              ? orchestrationBrief(providerMessage.text)
-              : "";
-          const context = [delivery.context, sideChatContext, turnContext, coordination]
+          const context = [delivery.context, sideChatContext, turnContext]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;

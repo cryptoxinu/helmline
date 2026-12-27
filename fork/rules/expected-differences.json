@@ -147,6 +147,12 @@
       "file": "packages/shared/src/otelEnvironment.test.ts",
       "test": "resolveTelemetryStatus uses the saved choice, with Minimal as the default",
       "why": "usage data is off here; upstream has it on from the start"
+    },
+    {
+      "kind": "missing",
+      "file": "scripts/install.test.ts",
+      "count": 9,
+      "why": "the installer is left out: we publish no files that it could fetch"
     }
   ]
 }

@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { formatRecord } from "../tests/commands.mjs";
 import { compare, mergeRecords } from "../tests/compare.mjs";
-import { hiddenError, readReport } from "../tests/run.mjs";
+import { readReport, withHiddenError } from "../tests/run.mjs";
 import { commandOf, SUITES } from "../tests/suites.mjs";
 
 const ran = (count, ...failed) => ({ ran: count, failed });
@@ -42,10 +42,14 @@ test("an expected difference for a folder covers everything below it", () => {
   assert.deepEqual(unused, []);
 });
 
-test("an error outside every test is named; one that a failed test explains is not", () => {
-  assert.equal(hiddenError(1, { "a.test.ts": ran(3) }), "ended with 1 although no test failed");
-  assert.equal(hiddenError(1, { "a.test.ts": ran(3), "b.test.ts": ran(2, "one") }), undefined);
-  assert.equal(hiddenError(0, { "a.test.ts": ran(3) }), undefined);
+test("an error outside every test fails the suite; one that a failed test explains adds nothing", () => {
+  const fine = { "a.test.ts": ran(3) };
+  const found = compare(fine, withHiddenError("web-unit", 1, fine), []).unexplained;
+  const test = "ended with 1 although no test failed";
+  assert.deepEqual(found, [{ kind: "failed", file: "(suite web-unit)", test }]);
+  const failing = { "a.test.ts": ran(3), "b.test.ts": ran(2, "one") };
+  assert.equal(withHiddenError("web-unit", 1, failing), failing);
+  assert.equal(withHiddenError("web-unit", 0, fine), fine);
 });
 
 test("a report is read per file, and a file that cannot load counts as a failure", () => {
@@ -82,12 +86,19 @@ test("records of one run on several machines are joined, and others refused", ()
     platform,
     files: { [file]: ran(1) },
   });
-  const joined = mergeRecords([record("a.test.ts"), record("b.test.ts")]);
+  const joined = mergeRecords([record("a.test.ts"), record("b.test.ts")], []);
   assert.deepEqual(Object.keys(joined.files), ["a.test.ts", "b.test.ts"]);
   assert.equal(joined.platform, "linux");
-  assert.throws(() => mergeRecords([record("a"), record("b", "other")]), /different commits/);
-  assert.throws(() => mergeRecords([record("a"), record("b", "a", "darwin")]), /or systems/);
-  assert.throws(() => mergeRecords([record("a"), record("a")]), /two records hold a/);
+  assert.throws(() => mergeRecords([record("a"), record("b", "other")], []), /different commits/);
+  assert.throws(() => mergeRecords([record("a"), record("b", "a", "darwin")], []), /or systems/);
+  assert.throws(() => mergeRecords([record("a"), record("a")], []), /two records hold a/);
+});
+
+test("a suite that left no record is an error, not a suite without failures", () => {
+  const record = (suite) => ({ commit: "a", platform: "linux", suites: [suite], files: {} });
+  const all = ["web-unit", "root"];
+  assert.throws(() => mergeRecords([record("root")], all), /no record of these suites: web-unit/);
+  assert.ok(mergeRecords([record("root"), record("web-unit")], all));
 });
 
 test("a record that was read back is written as it was", () => {

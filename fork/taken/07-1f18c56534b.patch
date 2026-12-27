@@ -1,16 +1,18 @@
 diff --git a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
-index bb9cddc3df5cdc281c9db682148e62cef71e9fd0..fa50fcc47c92a20c3d8071e4d5510decb22b2dc5 100644
+index bb9cddc3df5cdc281c9db682148e62cef71e9fd0..d1c97e1a340be05c3f17b37b2df2365462217843 100644
 --- a/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
 +++ b/apps/server/src/orchestration-v2/ProviderTurnStartService.ts
-@@ -258,7 +258,7 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
+@@ -258,8 +258,8 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
    return undefined;
  });
  
 -const CUT_TURN_SETTLED = "cut-turn-settled";
+-const RETRY_ADMISSION = "retry-admission";
 +const CUT_TURN_SETTLED = "cut-turn-settled" as const;
- const RETRY_ADMISSION = "retry-admission";
++const RETRY_ADMISSION = "retry-admission" as const;
  
  /**
+  * The latest cancelled or interrupted turn when no adapter said whether it kept the request. Later
 @@ -3888,20 +3888,16 @@ export const layer: Layer.Layer<
                  : undefined;
              const cwd = thread.worktreePath ?? project?.workspaceRoot;

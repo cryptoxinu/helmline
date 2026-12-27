@@ -9,6 +9,7 @@ import { classifierOf, resolveBase } from "./verify.mjs";
 
 const MAIN = "refs/heads/main";
 const REGULAR = "100644";
+const BEFORE_CAPTURE = "refs/fork/before-capture/";
 
 const lines = (problems) => problems.map((problem) => problem.join(": "));
 
@@ -23,12 +24,25 @@ function freshPatches(git) {
   const base = git.entries(baseTree);
   const { edited, problems } = compareWithBase({ base, tree: entries, classify });
   if (problems.length > 0) throw new Error(lines(problems).join("\n"));
-  return { entries, patches: captureAll(git, { baseTree, tree, entries, edited }) };
+  return { tree, entries, patches: captureAll(git, { baseTree, tree, entries, edited }) };
+}
+
+/** Keeps a snapshot for good when it has one of `files` in a version that no commit of ours holds. */
+function keepUncommitted(git, { tree, entries }, files) {
+  const head = git.commitOf("HEAD");
+  const committed = head ? git.entries(head) : new Map();
+  const isOnlyHere = (file) =>
+    entries.has(file) && entries.get(file).id !== committed.get(file)?.id;
+  if (!files.some(isOnlyHere)) return;
+  const date = `${Math.floor(Date.now() / 1000)} +0000`;
+  const message = "The working files before ./fk capture replaced a patch\n";
+  const commit = git.commitTree(tree, { message, date, parents: head ? [head] : [] });
+  git.createRef(`${BEFORE_CAPTURE}${commit}`, commit);
 }
 
 /** Writes one patch per edited upstream file into the working folder; returns what changed. */
 export function capture(git) {
-  const { entries, patches } = freshPatches(git);
+  const { tree, entries, patches } = freshPatches(git);
   const folder = new DirTree(git.text(["rev-parse", "--show-toplevel"]));
   const isStale = ([file, bytes]) => {
     const stored = entries.get(file);
@@ -41,6 +55,8 @@ export function capture(git) {
     if (!file.endsWith(".patch")) throw new Error(`${file} is not a patch; move it elsewhere`);
   }
   for (const file of [...patches.keys(), ...removed]) folder.requireFile(file);
+  // Git throws away what no ref reaches, so a patch that was never committed gets one.
+  keepUncommitted(git, { tree, entries }, [...written.map(([file]) => file), ...removed]);
   for (const file of removed) folder.remove(file);
   for (const [file, bytes] of written) folder.replace(file, bytes);
   const after = freshPatches(git);
@@ -49,7 +65,6 @@ export function capture(git) {
     const cause = "Git does not store the patches as written; look for a rule about them in";
     throw new Error(`${cause} .gitattributes or .gitignore:\n${lines(problems).join("\n")}`);
   }
-  // The snapshot stored every old version, so nothing that lay here is lost.
   const old = (file) => entries.has(file) && `git show ${entries.get(file).id}`;
   return [
     ...written.map(([file]) => (old(file) ? `${file} (before: ${old(file)})` : file)),
@@ -119,6 +134,7 @@ function assemble(git, { source, base, edits, pin, classify }) {
 async function makeCandidate(git, { upstream, tag, commit, source, parent, name, replace }) {
   const ref = `refs/heads/candidate/${name}`;
   git.requireDirect(ref);
+  git.requireNotCheckedOut(ref);
   const existing = git.commitOf(ref);
   if (existing && !replace)
     throw new Error(`candidate/${name} exists; pass --replace to rebuild it`);
@@ -140,6 +156,7 @@ async function makeCandidate(git, { upstream, tag, commit, source, parent, name,
   const date = git.text(["show", "-s", "--format=%cd", "--date=raw", parent]);
   const candidate = git.commitTree(tree, { message, date, parents: [parent] });
   tagBase(git, built);
+  git.requireNotCheckedOut(ref);
   git.moveRef(ref, { from: existing, to: candidate });
   return { candidate, name: `candidate/${name}`, pin, report: built.report };
 }

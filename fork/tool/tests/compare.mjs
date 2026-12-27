@@ -35,8 +35,8 @@ export function compare(baseline, ours, expected) {
   return { unexplained, unused: expected.filter((entry) => !used.has(entry)) };
 }
 
-/** Joins the records of one run that was split over several machines. */
-export function mergeRecords(records) {
+/** Joins the records of one run that was split over several machines, which must cover all `suites`. */
+export function mergeRecords(records, suites) {
   const [{ commit, platform }] = records;
   const files = {};
   for (const record of records) {
@@ -47,5 +47,8 @@ export function mergeRecords(records) {
       files[file] = result;
     }
   }
+  const ran = new Set(records.flatMap((record) => record.suites ?? []));
+  const absent = suites.filter((name) => !ran.has(name));
+  if (absent.length > 0) throw new Error(`no record of these suites: ${absent.join(", ")}`);
   return { commit, platform, files };
 }

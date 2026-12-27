@@ -46,18 +46,16 @@ jobs:
             grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | sort -V | tail -1)}
           newest=$(printf '%s\n%s\n' "$pinned" "$tag" | sort -V | tail -1)
           if [ "$tag" = "$pinned" ] || [ "$newest" = "$pinned" ]; then echo "up to date: $pinned"; exit 0; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if git ls-remote --exit-code origin "refs/heads/candidate/$tag" >/dev/null; then
             echo "candidate/$tag is already there"; exit 0
           fi
           # With its history: the tool checks that the release descends from the one we are on.
           git clone -q --bare --single-branch --branch "$tag" "$UPSTREAM" "$RUNNER_TEMP/upstream"
-          {
-            echo "tag=$tag"
-            echo "commit=$(git -C "$RUNNER_TEMP/upstream" rev-parse "$tag^{commit}")"
-          } >> "$GITHUB_OUTPUT"
+          echo "commit=$(git -C "$RUNNER_TEMP/upstream" rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
       - name: Build the candidate
         id: sync
-        if: steps.release.outputs.tag
+        if: steps.release.outputs.commit
         env:
           TAG: ${{ steps.release.outputs.tag }}
           COMMIT: ${{ steps.release.outputs.commit }}
@@ -65,15 +63,24 @@ jobs:
           set -o pipefail
           ./fk setup
           ./fk sync "$TAG" "$COMMIT" --upstream "$RUNNER_TEMP/upstream" 2>&1 | tee "$RUNNER_TEMP/sync.log"
-      - name: Push it and open the pull request
+      # Each part only when it is missing, so that the next run finishes what this one could not.
+      - name: Push it, open the pull request and record upstream's tests
         if: steps.release.outputs.tag
         env:
           TAG: ${{ steps.release.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          git push origin "candidate/$TAG" --tags
-          gh pr create --head "candidate/$TAG" --base main --title "Upstream $TAG" --body-file "$RUNNER_TEMP/sync.log"
-          gh workflow run fork-baseline.yml --ref "candidate/$TAG"
+          log="$RUNNER_TEMP/sync.log"
+          if [ -f "$log" ]; then git push --atomic origin "candidate/$TAG" --tags
+          else echo "Built by an earlier run." > "$log"; fi
+          state=$(gh pr list --head "candidate/$TAG" --base main --state all --json state --jq '.[0].state // empty')
+          case "$state" in
+            CLOSED | MERGED) echo "its pull request is $state"; exit 0 ;;
+            OPEN) ;;
+            *) gh pr create --head "candidate/$TAG" --base main --title "Upstream $TAG" --body-file "$log" ;;
+          esac
+          git cat-file -e "origin/candidate/$TAG:fork/reports/baseline-$TAG.linux.json" 2>/dev/null ||
+            gh workflow run fork-baseline.yml --ref "candidate/$TAG"
       - name: Say which rules need repair
         if: failure() && steps.sync.outcome == 'failure'
         env:

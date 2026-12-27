@@ -153,6 +153,18 @@ export class Git {
     }
   }
 
+  /** Moving a branch that a folder has checked out would turn its files into a change that undoes the move. */
+  requireNotCheckedOut(ref) {
+    const blocks = this.text(["worktree", "list", "--porcelain"]).split("\n\n");
+    const found = blocks.find((block) => block.split("\n").includes(`branch ${ref}`));
+    if (!found) return;
+    const name = ref.replace("refs/heads/", "");
+    const folder = found.split("\n")[0].replace(/^worktree /, "");
+    throw new Error(
+      `${name} is checked out in ${folder}; first run: git -C ${folder} switch --detach`,
+    );
+  }
+
   /** Creates a ref; never moves one. */
   createRef(ref, commit) {
     this.requireDirect(ref);

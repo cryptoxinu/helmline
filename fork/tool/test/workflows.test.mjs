@@ -1,8 +1,10 @@
 // What every workflow must keep to: this is a public repository that builds upstream's code.
 import * as assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
+import { scratch } from "./fixture.mjs";
 
 const FOLDER = path.resolve(import.meta.dirname, "../../../.github/workflows");
 /** The jobs of these push a branch or a list, open a pull request or an issue; nothing else may write. */
@@ -37,9 +39,45 @@ for (const workflow of workflows) {
   });
 }
 
-test("upstream's record is not kept with a part missing", () => {
-  const { text } = workflows.find(({ name }) => name === "fork-baseline.yml");
-  assert.match(text, /path: record-\*\.json\n(?: +#.*\n)* +if-no-files-found: error\n/);
+for (const kept of ["fork-baseline.yml", "fork-check.yml"]) {
+  test(`${kept} fails when a part leaves no record`, () => {
+    const { text } = workflows.find(({ name }) => name === kept);
+    assert.match(text, /path: record-\*\.json\n(?: +#.*\n)* +if-no-files-found: error\n/);
+  });
+}
+
+/** Runs the step that publishes a candidate, with a `git` and a `gh` that only write down what they are told. */
+function publish(t, { isBuilt, pullRequest = "", isRecorded = false }) {
+  const { text } = workflows.find(({ name }) => name === "fork-sync.yml");
+  const [, step] = /Push it, open[^]*?run: \|\n((?: {10}.*\n)+)/.exec(text);
+  const folder = scratch(t);
+  const log = path.join(folder, "calls");
+  const fake = (name, body) =>
+    fs.writeFileSync(
+      path.join(folder, name),
+      `#!/bin/sh\necho "${name} $1 $2" >> "${log}"\n${body}\n`,
+      {
+        mode: 0o755,
+      },
+    );
+  fake("git", `[ "$1" != cat-file ] || exit ${isRecorded ? 0 : 1}`);
+  fake("gh", `[ "$1 $2" != "pr list" ] || echo "${pullRequest}"`);
+  if (isBuilt) fs.writeFileSync(path.join(folder, "sync.log"), "built\n");
+  const env = { PATH: `${folder}:/usr/bin:/bin`, RUNNER_TEMP: folder, TAG: "v1.2.3" };
+  const { status, stderr } = spawnSync("bash", ["-e", "-c", step], { env, encoding: "utf8" });
+  assert.equal(status, 0, stderr);
+  return fs.readFileSync(log, "utf8").trim().split("\n");
+}
+const PUSH = "git push --atomic";
+const LOOK = ["gh pr list", "git cat-file -e"];
+
+test("a new candidate is pushed, proposed and recorded; the next run adds only what is missing", (t) => {
+  const all = [PUSH, "gh pr list", "gh pr create", "git cat-file -e", "gh workflow run"];
+  assert.deepEqual(publish(t, { isBuilt: true }), all);
+  assert.deepEqual(publish(t, { isBuilt: false }), all.slice(1));
+  assert.deepEqual(publish(t, { pullRequest: "OPEN" }), [...LOOK, "gh workflow run"]);
+  assert.deepEqual(publish(t, { pullRequest: "OPEN", isRecorded: true }), LOOK);
+  assert.deepEqual(publish(t, { pullRequest: "CLOSED" }), ["gh pr list"]);
 });
 
 test("an unsafe workflow is caught", () => {

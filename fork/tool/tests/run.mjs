@@ -25,16 +25,18 @@ export function readReport(text, root) {
 }
 
 /**
- * Why a suite that ended with an error still looks fine, or undefined. An error outside every test, such as a
- * promise nobody waited for, is in the exit code alone.
+ * A suite's files, with an entry for the suite itself when it ended with an error that no test shows. An
+ * error outside every test, such as a promise nobody waited for, is in the exit code alone.
  */
-export const hiddenError = (code, files) =>
-  code !== 0 && Object.values(files).every(({ failed }) => failed.length === 0)
-    ? `ended with ${code} although no test failed`
-    : undefined;
+export function withHiddenError(name, code, files) {
+  if (code === 0 || Object.values(files).some(({ failed }) => failed.length > 0)) return files;
+  const failed = [`ended with ${code} although no test failed`];
+  return { ...files, [suiteEntry(name)]: { ran: 0, skipped: 0, failed } };
+}
 
-async function runSuite(suite, { root, port, cli, scratch, files, say }) {
-  const id = files ? `${suite.name}-again` : suite.name;
+const suiteEntry = (name) => `(suite ${name})`;
+
+async function runSuite(suite, { root, port, cli, scratch, id = suite.name, files, say }) {
   const output = path.join(scratch, `${id}.json`);
   const log = path.join(scratch, `${id}.log`);
   const vp = path.join(root, "node_modules/vite-plus/bin/vp");
@@ -49,9 +51,10 @@ async function runSuite(suite, { root, port, cli, scratch, files, say }) {
     const end = fs.readFileSync(log, "utf8").slice(-2000);
     throw new Error(`${suite.name} did not finish:\n${end}`);
   }
-  const result = readReport(fs.readFileSync(output, "utf8"), root);
-  const hidden = hiddenError(code, result);
-  if (hidden) say(`note: ${id} ${hidden}:\n${fs.readFileSync(log, "utf8").slice(-2000)}`);
+  const read = readReport(fs.readFileSync(output, "utf8"), root);
+  const result = withHiddenError(suite.name, code, read);
+  if (result !== read)
+    say(`${id} ended with ${code}:\n${fs.readFileSync(log, "utf8").slice(-2000)}`);
   return result;
 }
 
@@ -87,9 +90,17 @@ export async function runTests({ root, port, cli, only, say = () => {} }) {
       );
     });
     for (const [suite, failed] of again) {
-      const relative = failed.map((file) => path.relative(suite.cwd, file));
-      Object.assign(files, await runSuite(suite, { ...options, files: relative }));
-      const still = failed.filter((file) => files[file].failed.length > 0);
+      // Nothing says which file an error outside the tests came from, so the whole suite runs again.
+      const whole = failed.includes(suiteEntry(suite.name));
+      const relative = whole ? [] : failed.map((file) => path.relative(suite.cwd, file));
+      delete files[suiteEntry(suite.name)];
+      const second = await runSuite(suite, {
+        ...options,
+        id: `${suite.name}-again`,
+        files: relative,
+      });
+      Object.assign(files, second);
+      const still = failed.filter((file) => files[file]?.failed.length > 0);
       say(`${suite.name} again: ${still.length} of ${failed.length} files still fail`);
     }
   } finally {

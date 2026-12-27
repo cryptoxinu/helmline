@@ -121,6 +121,19 @@ test("whatever capture replaces or removes can be read back from Git", async (t)
   assert.deepEqual(shown, ["my notes\n", "my diff\n"]);
 });
 
+test("a patch that was never committed outlives Git's cleaning; a committed one needs no copy", async (t) => {
+  const { fork } = await captured(t);
+  const kept = () => fork.run("for-each-ref", "--format=%(refname)", "refs/fork/before-capture");
+  fork.commit("hook");
+  fork.write({ [X]: "ours\nthree\n" });
+  candidate.capture(fork.git);
+  assert.equal(kept(), "");
+  fork.write({ [PATCH]: "my notes\n" });
+  candidate.capture(fork.git);
+  fork.run("gc", "--quiet", "--prune=now");
+  assert.equal(fork.run("show", `${kept()}:${PATCH}`), "my notes");
+});
+
 test("a same-size edit in the second of the last commit is seen", async (t) => {
   const { fork, working } = await withX(t);
   const index = path.join(fork.folder, ".git/index");

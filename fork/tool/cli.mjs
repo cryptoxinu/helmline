@@ -1,12 +1,14 @@
 // The `./fk` command line. Each command prints what it did and exits non-zero when it failed.
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { install, regenerate } from "./derived.mjs";
 import { egress } from "./egress/index.mjs";
 import { checkHooks } from "./gate/hooks.mjs";
 import { formatHits, gate } from "./gate/index.mjs";
 import { readCommit, readWorktree } from "./gate/sources.mjs";
+import { withFork } from "./git/base.mjs";
 import * as candidate from "./git/candidate.mjs";
 import { Git } from "./git/git.mjs";
 import { promote } from "./git/promote.mjs";
@@ -48,19 +50,23 @@ function parse(args, names, flags = []) {
 const readFork = (file) => JSON.parse(fs.readFileSync(path.join(FORK, file), "utf8"));
 const readIdentity = () => readFork("identity.json");
 
-/** The rules of this folder, as the gate's other rules are, whatever commit is judged. */
-async function hooks() {
-  const { editsByFile } = await import("../rules/index.mjs");
-  const { namesFrom } = await import("../rules/names.mjs");
-  return checkHooks(editsByFile(namesFrom(readIdentity())), readFork("gates/budget.json").hooks);
-}
+/** @param tree the commit or tree that is judged, by its own rules and its own ceiling */
+const hooks = (tree) =>
+  withFork(git, tree, async (forkDir) => {
+    const load = (file) => import(pathToFileURL(path.join(forkDir, file)).href);
+    const read = (file) => JSON.parse(fs.readFileSync(path.join(forkDir, file), "utf8"));
+    const { editsByFile } = await load("rules/index.mjs");
+    const { namesFrom } = await load("rules/names.mjs");
+    const names = namesFrom(read("identity.json"));
+    return checkHooks(editsByFile(names), read("gates/budget.json").hooks);
+  });
 
 const gateHits = (files) => gate(files, { forkDir: FORK, linter: loadLinter(FORK) });
 
-/** @returns a check for commits: their gate hits, and ours for the rules */
-async function commitGate() {
-  const over = await hooks();
-  return (commit) => formatHits([...gateHits(readCommit(REPO, commit)).hits, ...over.hits]);
+/** The gate hits of a commit or tree, and those of its rules. */
+async function commitHits(tree) {
+  const over = await hooks(tree);
+  return formatHits([...gateHits(readCommit(REPO, tree)).hits, ...over.hits]);
 }
 
 function printCandidate({ name, candidate: commit, pin, report }) {
@@ -109,7 +115,7 @@ const COMMANDS = {
         : git.snapshot({ staged: Boolean(values.staged) });
       if (!tree) throw new Error(`no commit called ${values.commit}`);
       const { problems, pin, classes, patched } = verifyTree(git, tree);
-      const hits = (await commitGate())(tree);
+      const hits = await commitHits(tree);
       for (const line of [...problems.map((p) => p.join(": ")), ...hits]) console.error(line);
       console.log(
         pin ? `pin:     ${pin.tag} ${pin.commit}\nbase:    ${pin.base}` : "pin:     none yet",
@@ -176,8 +182,10 @@ const COMMANDS = {
       const { values, positionals } = parse(argv, ["expect"]);
       if (!positionals[0] || !values.expect)
         throw new Error("promote needs a candidate and --expect");
-      const check = await commitGate();
-      const options = { candidate: positionals[0], expect: values.expect, check };
+      const commit = git.commitOf(positionals[0]);
+      if (!commit) throw new Error(`no commit called ${positionals[0]}`);
+      const hits = await commitHits(commit);
+      const options = { candidate: commit, expect: values.expect, check: () => hits };
       console.log(`main is now ${promote(git, options)}`);
       return 0;
     },
@@ -189,7 +197,7 @@ const COMMANDS = {
       const { values } = parseArgs({ args: argv, options: { commit: { type: "string" } } });
       const files = values.commit ? readCommit(REPO, values.commit) : readWorktree(REPO);
       const { hits: found, unusedAllowances } = gateHits(files);
-      const ours = await hooks();
+      const ours = await hooks(values.commit ?? git.snapshot({ staged: false }));
       const hits = [...found, ...ours.hits];
       for (const line of ours.lines) console.log(line);
       for (const line of formatHits(hits)) console.error(line);

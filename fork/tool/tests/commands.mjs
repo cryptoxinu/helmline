@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { parsePin, PIN_FILE } from "../git/pin.mjs";
 import { compare, mergeRecords } from "./compare.mjs";
 import { runTests } from "./run.mjs";
+import { SUITES } from "./suites.mjs";
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const REPORTS = "fork/reports";
@@ -30,9 +31,10 @@ function formatFile(file, { ran, skipped = 0, failed = [] }) {
 }
 
 /** One line for most test files, so that a later change shows as one line. What is zero is left out. */
-export function formatRecord({ commit, platform, files }) {
+export function formatRecord({ commit, platform, suites, files }) {
   const lines = Object.entries(files).map(([file, result]) => formatFile(file, result));
-  return `{\n  "commit": ${JSON.stringify(commit)},\n  "platform": ${JSON.stringify(platform)},\n  "files": {\n${lines.join(",\n")}\n  }\n}\n`;
+  const ran = suites ? `  "suites": ${JSON.stringify(suites)},\n` : "";
+  return `{\n  "commit": ${JSON.stringify(commit)},\n  "platform": ${JSON.stringify(platform)},\n${ran}  "files": {\n${lines.join(",\n")}\n  }\n}\n`;
 }
 
 export const testsHelp =
@@ -54,7 +56,9 @@ export async function tests(argv, { repo, identity }) {
     encoding: "utf8",
   }).trim();
   const { platform } = process;
-  if (values.record) fs.writeFileSync(values.record, formatRecord({ commit, platform, files }));
+  const suites = values.suite ?? SUITES.map(({ name }) => name);
+  const record = { commit, platform, suites, files };
+  if (values.record) fs.writeFileSync(values.record, formatRecord(record));
   const failed = total(files, (file) => file.failed.length);
   for (const [file, { failed: names }] of Object.entries(files)) {
     for (const name of names) console.log(`FAIL ${file}  ${name}`);
@@ -71,7 +75,10 @@ const baselineFile = (repo, platform) => {
 
 function readRecords(records) {
   if (records.length === 0) throw new Error("name the records that `./fk tests` wrote");
-  return mergeRecords(records.map(readJson));
+  return mergeRecords(
+    records.map(readJson),
+    SUITES.map(({ name }) => name),
+  );
 }
 
 export const compareHelp = "<our record> [...]   our test records beside upstream's at the pin";

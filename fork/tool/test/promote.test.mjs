@@ -25,6 +25,19 @@ test("main moves to a candidate; the files follow when main is checked out again
   assert.ok(fs.existsSync(path.join(fork.folder, "apps/web/src/links.ts")));
 });
 
+test("a candidate that a folder has checked out is not rebuilt under it", async (t) => {
+  const { fork, upstream, one, start } = await twoCandidates(t);
+  const folder = path.join(fork.folder, "../on-candidate");
+  fork.run("worktree", "add", "-q", folder, one.name);
+  const commit = upstream.git.commitOf("v1.0.0");
+  const options = { upstream: upstream.git, tag: "v1.0.0", commit, onto: start, replace: true };
+  await assert.rejects(
+    candidate.sync(fork.git, options),
+    /v1\.0\.0 is checked out in .*on-candidate/,
+  );
+  assert.equal(fork.git.commitOf(one.name), one.candidate);
+});
+
 test("a stale expectation and a stale sibling are refused; both originals stay", async (t) => {
   const { fork, start, one, two } = await twoCandidates(t);
   fork.promote(one.name, { expect: start });

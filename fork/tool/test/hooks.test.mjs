@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { editsByFile } from "../../rules/index.mjs";
 import { namesFrom } from "../../rules/names.mjs";
 import { checkHooks, countHooks } from "../gate/hooks.mjs";
+import { withFork } from "../git/base.mjs";
 import { loadRules } from "../transform/index.mjs";
 import { FORK } from "./fixture.mjs";
+import { buildRepositories } from "./repositories.mjs";
 
 const edit = (file) => ({ kind: "anchored", id: "x", file, find: "a", to: "b" });
 const either = (...files) => ({ kind: "anyOf", id: "x", options: files.map(edit) });
@@ -44,6 +47,21 @@ test("one edit or one file above the ceiling fails; a missing ceiling does too",
 test("a new rule file is a feature until budget.json says otherwise; one that is gone is an error", () => {
   assert.equal(countHooks({ new: [edit("a.ts")] }, {})[0].kind, "features");
   assert.throws(() => countHooks(rules, { names: ["old"] }), /without edits: old/);
+});
+
+test("the rules of a commit are read from that commit, not from the folder", async (t) => {
+  const { fork } = buildRepositories(t);
+  const file = "fork/rules/probe.mjs";
+  const of = (tree) =>
+    withFork(fork.git, tree, async (forkDir) => {
+      const { edits } = await import(pathToFileURL(path.join(forkDir, "rules/probe.mjs")).href);
+      return edits;
+    });
+  fork.write({ [file]: "export const edits = 1;\n" });
+  const committed = fork.commit("one edit");
+  fork.write({ [file]: "export const edits = 2;\n" });
+  assert.equal(await of(committed), 1);
+  assert.equal(await of(fork.git.snapshot({ staged: false })), 2);
 });
 
 test("every edit that the tool applies is counted", async () => {

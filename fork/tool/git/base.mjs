@@ -59,6 +59,15 @@ export async function withTransformed({ git, upstream, commit, entries }, use) {
   });
 }
 
+/** Hands `use` a scratch copy of the `fork` folder that a commit or tree holds, and returns its result. */
+export function withFork(git, tree, use) {
+  return withScratchAsync((scratch) => {
+    const files = [...git.entries(tree)].filter(([file]) => file.startsWith("fork/"));
+    checkoutEntries(git, new Map(files), scratch);
+    return use(path.join(scratch, "fork"));
+  });
+}
+
 /** Builds the base in `git`. Moves no ref. @returns `{ base, digest, report }` */
 export async function buildBase({ git, upstream, commit, entries }) {
   const digest = inputDigest(entries, commit);

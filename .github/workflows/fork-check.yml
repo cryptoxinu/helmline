@@ -97,6 +97,8 @@ jobs:
         with:
           name: record-${{ strategy.job-index }}
           path: record-*.json
+          # A suite that crashed writes none, and must not pass for one that had nothing to say.
+          if-no-files-found: error
           retention-days: 7
 
   compare:

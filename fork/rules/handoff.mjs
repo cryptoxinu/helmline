@@ -49,12 +49,6 @@ export const edits = [
 import { handoffPreview, receiptFor } from "${receipt}";`,
   ),
   anchored(
-    "handoff-web-memo",
-    web,
-    'import { use, type ReactNode } from "react";',
-    'import { use, useMemo, type ReactNode } from "react";',
-  ),
-  anchored(
     "handoff-web-record",
     web,
     "        endpoints={resolveHandoffEndpoints(item, props.runs)}",
@@ -75,7 +69,7 @@ import { handoffPreview, receiptFor } from "${receipt}";`,
     "handoff-web-receipt",
     web,
     "  return <HandoffRow {...props} environmentId={environmentId} providers={providers} />;",
-    `  const select = useMemo(() => receiptFor(item.contextHandoffId), [item.contextHandoffId]);
+    `  const select = receiptFor(item.contextHandoffId);
   const receipt = useThreadStructureValue(scopeThreadRef(environmentId, item.threadId), select);
   return <HandoffRow {...props} receipt={receipt} environmentId={environmentId} providers={providers} />;`,
   ),

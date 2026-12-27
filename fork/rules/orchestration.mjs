@@ -7,6 +7,18 @@ const adapter = "../../../fork/orchestration/adapters/tool.ts";
 const context = "          const context = [delivery.context, sideChatContext, turnContext]";
 export const edits = [
   anchored(
+    "plan-roundtrip",
+    root + "mcp/OrchestratorMcpToolkit.integration.test.ts",
+    '        const delegatedCall = yield* invoke("delegate_task", {',
+    `        const saved = yield* invoke("orchestration_plan", {
+          revision: 0, plan: {goal: "Ship", decisions: "", next: "Test", paused: true, tasks: []},
+        });
+        expect(saved.isError).not.toBe(true);
+        const restored = yield* invoke("orchestration_plan", {});
+        expect(restored.structuredContent).toMatchObject({result: expect.stringContaining('"goal":"Ship"')});
+        const delegatedCall = yield* invoke("delegate_task", {`,
+  ),
+  anchored(
     "plan-tool-import",
     tools + "tools.ts",
     'import * as Tool from "effect/ai/Tool";',

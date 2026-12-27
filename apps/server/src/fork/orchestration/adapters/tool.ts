@@ -4,9 +4,10 @@ import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as McpSchema from "effect/ai/McpSchema";
 import { ServerConfig } from "../../../config.ts";
+import { ThreadManagementService } from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Invocation from "../../../mcp/McpInvocationContext.ts";
 import * as Access from "../../../mcp/McpToolAccess.ts";
-import { checkpoint, request } from "../journal.ts";
+import { checkpoint, request } from "./journal.ts";
 
 export const planTool = Tool.make("orchestration_plan", {
   description:
@@ -15,12 +16,13 @@ export const planTool = Tool.make("orchestration_plan", {
   success: Schema.Struct({ result: Schema.String }),
   failure: OrchestratorMcpFailure,
   failureMode: "return",
-  dependencies: [Invocation.McpInvocationContext, ServerConfig],
+  dependencies: [Invocation.McpInvocationContext, ThreadManagementService, ServerConfig],
 })
   .annotate(Tool.Title, "Update orchestration plan")
   .annotate(Tool.Destructive, true)
   .annotate(McpSchema.EnabledWhen, Invocation.hiddenFromOutsideClients);
 
+const encode = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 const failed = (message: string) =>
   new OrchestratorMcpFailure({ code: "orchestration_error", message });
 export const planHandler = Access.actsAsCaller((input: typeof request.Type) =>
@@ -31,9 +33,7 @@ export const planHandler = Access.actsAsCaller((input: typeof request.Type) =>
     const { stateDir } = yield* ServerConfig;
     return yield* Effect.try({
       try: () => ({
-        result: Schema.encodeSync(Schema.fromJsonString(Schema.Unknown))(
-          checkpoint(stateDir, thread.threadId, input),
-        ),
+        result: encode(checkpoint(stateDir, thread.threadId, input)),
       }),
       catch: () =>
         failed(

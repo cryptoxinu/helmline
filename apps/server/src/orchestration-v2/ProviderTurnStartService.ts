@@ -52,7 +52,7 @@ import * as EffectAcpErrors from "effect-acp/errors";
 
 import * as ServerConfig from "../config.ts";
 import { acquireInTime } from "../fork/starts/adapters/admission.ts";
-import { openWork, turnsHandedOver } from "../fork/openWork/adapters/openWork.ts";
+import { withOpenWork } from "../fork/openWork/adapters/openWork.ts";
 import { STOPPED, stoppedChildrenNote } from "../fork/children/adapters/lost.ts";
 import {
   CLAUDE_PROVIDER,
@@ -2321,9 +2321,24 @@ export const layer: Layer.Layer<
                   ? yield* nativeContextEstimate
                   : 0,
             });
-          }),
+          }).pipe(
+            Effect.flatMap((room) =>
+              withOpenWork({
+                store: projectionStore,
+                threadId: projection.thread.id,
+                runs: handoffRuns,
+                handoffs: slashCommand ? [] : effectiveHandoffs,
+                room,
+              }),
+            ),
+            Effect.map(({ note, room }) => {
+              openWorkNote = note;
+              return room;
+            }),
+          ),
         };
       };
+      let openWorkNote = "";
       const prepareRetryHandoff = Effect.fn("ProviderTurnStartService.prepareRetryHandoff")(
         function* (context: ReturnType<typeof handoffContextForThread>) {
           const { missedRunIds, isCovered, missedRuns, acceptedAttempts } = context;
@@ -3482,15 +3497,12 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const openWorkContext =
-            effectiveHandoffs.length > 0 && !compact && !slashCommand
-              ? yield* openWork(
-                  projectionStore,
-                  projection.thread.id,
-                  turnsHandedOver(projection.runs, effectiveHandoffs),
-                )
-              : "";
-          const context = [delivery.context, sideChatContext, openWorkContext, turnContext]
+          const context = [
+            delivery.context,
+            sideChatContext,
+            compact ? "" : openWorkNote,
+            turnContext,
+          ]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;

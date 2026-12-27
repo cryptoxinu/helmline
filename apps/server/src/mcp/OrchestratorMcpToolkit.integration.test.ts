@@ -41,6 +41,7 @@ import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import { checkpoint as reservePlan } from "../fork/orchestration/adapters/journal.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { CodexOrchestratorReplayHarness } from "../orchestration-v2/Adapters/CodexAdapter.testkit.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
@@ -330,6 +331,29 @@ describe("orchestrator MCP toolkit", () => {
           clientRequestId: "coord:missing",
         });
         expect(invalid.isError).toBe(true);
+        // Seed an already reserved claim so this replay does not depend on the test host's load.
+        const reserved = reservePlan(
+          (yield* ServerConfig.ServerConfig).stateDir,
+          parentThreadId,
+          {
+            revision: 1,
+            patch: {
+              paused: false,
+              tasks: [
+                {
+                  id: "test",
+                  title: "Inspect",
+                  status: "running",
+                  attempts: 1,
+                  model: codexInstanceId + "/" + codexModel,
+                },
+              ],
+            },
+          },
+          projectId,
+        );
+        const launch = reserved.launches?.[0];
+        if (!launch) throw new Error("Missing delegation key");
         const delegatedCall = yield* invoke("delegate_task", {
           task: delegatedPrompt,
           target: {
@@ -337,12 +361,31 @@ describe("orchestrator MCP toolkit", () => {
             model: codexModel,
           },
           mode: "async",
-          clientRequestId: "delegate-codex-replay-1",
+          clientRequestId: launch.clientRequestId,
         });
         const delegatedStart = yield* decodeDelegateTaskResult(
           delegatedCall.structuredContent,
         ).pipe(Effect.orDie);
         expect(delegatedStart.childRunId).not.toBeNull();
+        const paused = yield* invoke("orchestration_plan", {
+          revision: 2,
+          patch: { paused: true },
+        });
+        expect(paused.isError).not.toBe(true);
+        const repeated = yield* invoke(
+          "delegate_task",
+          {
+            task: delegatedPrompt,
+            target: launch.target,
+            clientRequestId: launch.clientRequestId,
+          },
+          { ...invocation, requestNamespace: "after-handoff" },
+        );
+        const replayed = yield* decodeDelegateTaskResult(repeated.structuredContent).pipe(
+          Effect.orDie,
+        );
+        expect(replayed.taskId).toBe(delegatedStart.taskId);
+        expect(replayed.childThreadId).toBe(delegatedStart.childThreadId);
         yield* orchestrator
           .streamStoredEventsFrom({
             threadId: parentThreadId,

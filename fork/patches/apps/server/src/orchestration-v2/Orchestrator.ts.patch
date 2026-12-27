@@ -1,10 +1,10 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 6b9522a6b8d015c34b7a33a947a9147a3bbd4911..279c94b0a17af8d7664cb22201857bcad7c0ace9 100644
+index 40ba38acfbde7408e65a1464a19b08e653703059..c05d5be59efe9acfda79d5909d961a45d4c4b1b4 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
 @@ -298,6 +298,7 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
  import * as ServerSettings from "../serverSettings.ts";
- import { lostConnection, stopTry, waitToContinue } from "../fork/connection/adapters/runs.ts";
+ import * as Tries from "../fork/connection/adapters/runs.ts";
  import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 +import * as AutopilotMove from "../fork/autopilot/adapters/move.ts";
  

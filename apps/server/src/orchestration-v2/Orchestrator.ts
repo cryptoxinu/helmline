@@ -296,7 +296,7 @@ import { canShareGroup, newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
-import { lostConnection, stopTry, waitToContinue } from "../fork/connection/adapters/runs.ts";
+import * as Tries from "../fork/connection/adapters/runs.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 import * as AutopilotMove from "../fork/autopilot/adapters/move.ts";
 
@@ -4110,8 +4110,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const run = projection.runs.find((candidate) => candidate.id === runId);
     if (run === undefined) return;
     const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
-    const delayMs = waitToContinue(run, projection, settings, continuationStartRetryDelayMs);
-    if (delayMs !== undefined) return { run, delayMs };
+    const delayMs = Tries.waitToContinue(run, projection, settings, continuationStartRetryDelayMs);
+    if (delayMs !== undefined) return { run, delayMs, thread: projection.thread };
   });
 
   // Under load a resumed provider can time out before taking the prompt; the restart still owes the turn.
@@ -4137,7 +4137,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const processLossCount =
       previous?.type === "provider-runtime.continue" ? previous.processLossCount : undefined;
     yield* writeSystemEvents(
-      [],
+      [Tries.goesOn(retry.thread, run.id, yield* DateTime.now, delayMs)],
       [
         {
           id: `effect:restart-continuation:${run.id}`,
@@ -9054,7 +9054,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         !(
           isRestartContinuationSource(source, projection.providerTurns) ||
           continuationFailedBeforePrompt(source, projection.providerTurns) ||
-          lostConnection(source, projection.turnItems)
+          Tries.lostConnection(source, projection.turnItems)
         ) ||
         projection.thread.providerInstanceId !== source.providerInstanceId ||
         projection.runs.some(
@@ -9078,7 +9078,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           source,
           now,
           isRestartNoteSource(source, projection.providerTurns) ||
-            lostConnection(source, projection.turnItems),
+            Tries.lostConnection(source, projection.turnItems),
         ) !== undefined ||
         (yield* stopReachedRun(command, command.threadId, source.id)) ||
         (yield* stopReachedRun(
@@ -20401,7 +20401,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ) {
           stoppedRun = true;
           yield* signalRunInterrupt(event.payload.runId);
-          yield* stopTry(effectOutbox, event.threadId, event.payload.runId);
+          yield* Tries.stopTry(effectOutbox, event.threadId, event.payload.runId);
           // The provider answers outside the thread lock.
           yield* threadReactions.run(
             event.threadId,
@@ -20732,6 +20732,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             const owesContinuation = Option.isSome(continuation)
               ? isPendingRestartContinuation(continuation.value)
               : run.status === "failed" &&
+                run.restartContinuationOfRunId !== undefined &&
                 (yield* readContinuationStartRetry(command.threadId, run.id).pipe(
                   mapDispatchError(command),
                 )) !== undefined;
@@ -21547,7 +21548,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }),
     restartContinuationPending: Effect.fn("OrchestratorV2.restartContinuationPending")(
       function (run) {
-        return awaitsRestartContinuation(run).pipe(Effect.orElseSucceed(() => false));
+        return Tries.hasTry({
+          isPending: restartBlocksAutoSettlement(run),
+          written: getRestartContinuation(run),
+          write: threadDispatch.withLock(
+            run.threadId,
+            retryContinuationStart(run.threadId, run.id),
+          ),
+        }).pipe(Effect.orElseSucceed(() => false));
       },
     ),
     awaitRestartContinuation: Effect.fn("OrchestratorV2.awaitRestartContinuation")(function (run) {

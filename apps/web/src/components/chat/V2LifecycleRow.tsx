@@ -5,8 +5,7 @@ import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
 import { projectedSubagentsToRuntime } from "@t3tools/client-runtime/state/subagentRuntime";
 import { use, type ReactNode } from "react";
-import { useThreadShell, useProject, useThreadStructureValue } from "../../state/entities";
-import { handoffPreview, receiptFor } from "@t3tools/fork-core/handoff/receipt";
+import { useThreadShell, useProject } from "../../state/entities";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
@@ -144,7 +143,6 @@ export function V2LifecycleRow(props: {
     return (
       <EnvironmentHandoffRow
         environmentId={props.environmentId}
-        item={item}
         endpoints={resolveHandoffEndpoints(item, props.runs)}
         failed={item.status === "failed"}
       />
@@ -798,20 +796,14 @@ function SubagentTimelineTooltip(
 
 function EnvironmentHandoffRow({
   environmentId,
-  item,
   ...props
 }: {
-  readonly item: Extract<OrchestrationV2TurnItem, { type: "handoff" }>;
   readonly environmentId: EnvironmentId;
   readonly endpoints: HandoffEndpoints;
   readonly failed: boolean;
 }) {
   const providers = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
-  const select = receiptFor(item.contextHandoffId);
-  const receipt = useThreadStructureValue(scopeThreadRef(environmentId, item.threadId), select);
-  return (
-    <HandoffRow {...props} receipt={receipt} environmentId={environmentId} providers={providers} />
-  );
+  return <HandoffRow {...props} environmentId={environmentId} providers={providers} />;
 }
 
 /** Marks where `/clear` or an automation started a new provider session in this thread. */
@@ -856,7 +848,6 @@ export function HandoffRow(props: {
   readonly endpoints: HandoffEndpoints;
   readonly providers: ReadonlyArray<ServerProvider>;
   readonly pending?: boolean;
-  readonly receipt?: string | undefined;
   readonly failed?: boolean;
 }) {
   const gt = useGT();
@@ -866,11 +857,7 @@ export function HandoffRow(props: {
   const entries = settings ? applyProviderInstanceSettings(derived, settings, null) : derived;
   return (
     <TimelineSystemDivider
-      label={
-        props.pending
-          ? handoffPreview(gt`Context handoff pending`)
-          : (props.receipt ?? gt`Context handoff`)
-      }
+      label={props.pending ? gt`Context handoff pending` : gt`Context handoff`}
       icon={ArrowRightLeftIcon}
       centerDetail
       tone={props.failed ? "danger" : "neutral"}

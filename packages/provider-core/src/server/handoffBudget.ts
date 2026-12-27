@@ -12,6 +12,13 @@ import {
 import type { ThreadTokenUsageSnapshot } from "@t3tools/contracts/providerRuntime";
 
 import * as Config from "effect/Config";
+import {
+  changedFiles,
+  childSummary,
+  handoffOrder,
+  isLiveDelegate,
+} from "../fork/handoff/adapters/order.ts";
+export { shortChild } from "../fork/handoff/adapters/order.ts";
 
 export const DEFAULT_HANDOFF_TOKEN_CAP = 16_000;
 const HANDOFF_BYTE_CAP = 64_000;
@@ -197,6 +204,10 @@ export function historicalMessage(
     case "file_change":
       text = `File change: ${item.changes?.length ? item.changes.map((change) => change.path).join(", ") : item.fileName}`;
       break;
+    case "subagent":
+      if (isLiveDelegate(item)) return null;
+      text = childSummary(item);
+      break;
     case "proposed_plan":
       text = item.markdown;
       break;
@@ -224,14 +235,15 @@ function renderHistoricalMessage(
   message: OrchestrationV2HistoricalMessage,
   previous?: OrchestrationV2HistoricalMessage,
 ): string {
-  const sameRun =
-    message.runId !== null &&
-    previous?.runId === message.runId &&
-    previous.threadId === message.threadId &&
+  const sameThread =
+    previous?.threadId === message.threadId &&
     previous.providerThreadId === message.providerThreadId;
+  const sameRun = sameThread && message.runId !== null && previous.runId === message.runId;
   const source = sameRun
     ? "same thread and run"
-    : `thread=${message.threadId}; run=${message.runId ?? "imported"}; provider-thread=${message.providerThreadId ?? "none"}`;
+    : sameThread
+      ? `same thread; run=${message.runId ?? "imported"}`
+      : `thread=${message.threadId}; run=${message.runId ?? "imported"}; provider-thread=${message.providerThreadId ?? "none"}`;
   return `[Historical ${message.role}; ${message.kind}; ${source}; item=${message.itemId}; status=${message.status}${message.runStatus === undefined ? "" : `; run-status=${message.runStatus}`}]\n${message.text}`;
 }
 
@@ -340,6 +352,20 @@ export function selectHistory(input: {
   // A usage-limit resume or a bare /compact is still history, but it carries no new user instruction.
   const isInstruction = (message: OrchestrationV2HistoricalMessage) =>
     message.kind === "user_message" && !message.usageLimitResume && !isCompactionCommand(message);
+  const order = handoffOrder(messages, input.budget, isInstruction);
+  for (const index of order) tryAdd(index);
+  // Neighbours share labels, so the full labels reserved above leave room for more. A late pick
+  // can come between two neighbours, so it goes again if that costs too much.
+  const reserved = selected.size;
+  const spent = () =>
+    historyCost(
+      messages.filter((_, index) => selected.has(index)),
+      contextFor(messages.length, maxOmitted, widestIds, true),
+    );
+  remaining = input.budget - spent();
+  for (const index of order) tryAdd(index);
+  while (selected.size > reserved && spent() > input.budget) selected.delete([...selected].at(-1)!);
+  remaining = 0;
   tryAdd(messages.findLastIndex(isInstruction));
   tryAdd(messages.findLastIndex((message) => message.kind === "assistant_message"));
   tryAdd(messages.findIndex(isInstruction));
@@ -372,5 +398,6 @@ export function handoffCoverage(input: {
     `Provider context handoff. Thread: ${input.threadId}. Covered app runs: ${input.coveredRunOrdinals.from}-${input.coveredRunOrdinals.to}.`,
     `Source item range: ${input.items.at(0)?.id ?? "none"} through ${input.items.at(-1)?.id ?? "none"}.`,
     `Recover an omitted item only when the request needs it, with t3_thread_read({threadId:"${input.threadId}",view:"activity",itemId:"<omitted item ID>",maxCharsPerItem:4000}); continue long text with textOffset=nextTextOffset until null. Items included below need no read. Run/item IDs identify historical activity; no foreign tool calls are replayed.`,
+    ...changedFiles(input.items),
   ].join("\n");
 }

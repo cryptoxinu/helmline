@@ -86,7 +86,10 @@ import { projectTurnItemForWire } from "./WireProjection.ts";
 import * as Digest from "effect/crypto/Digest";
 import * as Stream from "effect/Stream";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
-import { HANDOFF_COMMAND_OUTPUT_CHARS } from "@t3tools/provider-core/server/handoffBudget";
+import {
+  HANDOFF_COMMAND_OUTPUT_CHARS,
+  shortChild,
+} from "@t3tools/provider-core/server/handoffBudget";
 import { makeThreadFind } from "./ThreadFind.ts";
 import { isSlashCommandMessage } from "./ContextHandoffDelivery.ts";
 import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
@@ -456,6 +459,7 @@ const HANDOFF_HISTORY_ITEM_TYPES = [
   "run_interrupt_result",
   "file_change",
   "proposed_plan",
+  "subagent",
 ] as const satisfies ReadonlyArray<OrchestrationV2TurnItem["type"]>;
 
 const HANDOFF_HISTORY_ITEM_TYPES_LIST = `(${HANDOFF_HISTORY_ITEM_TYPES.map((type) => `'${type}'`).join(",")})`;
@@ -465,6 +469,7 @@ const HANDOFF_TOOL_ITEM_TYPES: ReadonlySet<string> = new Set([
   "dynamic_tool",
   "web_search",
   "file_change",
+  "subagent",
 ] satisfies ReadonlyArray<(typeof HANDOFF_HISTORY_ITEM_TYPES)[number]>);
 
 // A handoff holds at most 64 KB and a message's IDs and labels alone cost over 250 bytes, so the
@@ -534,7 +539,7 @@ function compactHandoffItem(item: OrchestrationV2TurnItem): OrchestrationV2TurnI
       return { ...item, text: "" };
     case "subagent": {
       const { progress: _progress, ...task } = item;
-      return { ...task, prompt: "", result: null };
+      return { ...task, ...shortChild(item) };
     }
     default:
       return item;

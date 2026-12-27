@@ -657,7 +657,6 @@ describe("handoff delivery", () => {
         );
         assert.deepEqual(durable.history?.omittedItemIds, [omittedBeforeDelivery]);
         assert.deepEqual(durable.delivery?.omittedItemIds, [oversized.itemId]);
-        assert.equal(projectContextHandoffForWire(durable).delivery?.omittedCount, 2);
         assert.deepEqual(decodeHandoff(durable).delivery, durable.delivery);
       }),
   );

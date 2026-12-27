@@ -51,7 +51,7 @@ import * as Struct from "effect/Struct";
 import * as EffectAcpErrors from "effect-acp/errors";
 
 import * as ServerConfig from "../config.ts";
-import { openWork } from "../fork/openWork/adapters/openWork.ts";
+import { openWork, turnsHandedOver } from "../fork/openWork/adapters/openWork.ts";
 import {
   CLAUDE_PROVIDER,
   CLAUDE_QUERY_ENDED_BEFORE_TURN_DETAIL,
@@ -3468,7 +3468,11 @@ export const layer: Layer.Layer<
           ];
           const openWorkContext =
             effectiveHandoffs.length > 0 && !compact && !slashCommand
-              ? yield* openWork(projectionStore, projection.thread.id)
+              ? yield* openWork(
+                  projectionStore,
+                  projection.thread.id,
+                  turnsHandedOver(projection.runs, effectiveHandoffs),
+                )
               : "";
           const context = [delivery.context, sideChatContext, openWorkContext, turnContext]
             .filter((part) => part !== "")

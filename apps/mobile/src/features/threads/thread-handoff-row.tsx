@@ -1,4 +1,3 @@
-import { receiptFor } from "@t3tools/fork-core/handoff/receipt";
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -42,15 +41,12 @@ function handoffEndpointsAtom(
   environmentId: EnvironmentId,
   { item, sourceThreadId }: OrchestrationV2ProjectedTurnItem,
 ) {
-  let previous: (HandoffEndpoints & { receipt: string | undefined }) | null = null;
+  let previous: ReturnType<typeof resolveHandoffEndpoints> | null = null;
   const ref = scopeThreadRef(environmentId, sourceThreadId);
   return Atom.make((get) => {
     if (item.type !== "handoff") return null;
     const projection = get(environmentThreadDetails.threadAtom(ref))?.projection;
-    const next = {
-      ...resolveHandoffEndpoints(item, projection?.runs ?? []),
-      receipt: receiptFor(item.contextHandoffId)(projection),
-    };
+    const next = resolveHandoffEndpoints(item, projection?.runs ?? []);
     // Run activity changes frequently; only endpoint changes affect this row.
     if (JSON.stringify(next) !== JSON.stringify(previous)) previous = next;
     return previous;
@@ -143,7 +139,7 @@ export function ThreadHandoffRow(props: {
       endpoints={endpoints}
       iconColor={color}
       surfaceColor={props.surfaceColor}
-      label={endpoints.receipt ?? gt`Context handoff`}
+      label={gt`Context handoff`}
       failed={item.status === "failed"}
     />
   );

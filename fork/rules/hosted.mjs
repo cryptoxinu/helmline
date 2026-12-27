@@ -304,6 +304,9 @@ export const LEGAL_URL = TERMS_OF_SERVICE_URL;
   ];
 };
 
+/** The translations of what the installer's steps said. */
+export const drops = [`"Then"`, "Skip the install if you already have "];
+
 export const edits = (n) => [
   ...pairing,
   ...promptLinks,

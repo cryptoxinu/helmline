@@ -11,7 +11,7 @@ import { edits as crewEdits } from "./crew.mjs";
 import { edits as defaultEdits } from "./defaults.mjs";
 import * as egress from "./egress.mjs";
 import * as guide from "./guide.mjs";
-import { edits as hostedEdits } from "./hosted.mjs";
+import { drops as installerDrops, edits as hostedEdits } from "./hosted.mjs";
 import { edits as identityEdits } from "./identity-edits.mjs";
 import { edits as testEdits } from "./identity-tests.mjs";
 import * as identity from "./identity.mjs";
@@ -19,7 +19,7 @@ import { namesFrom } from "./names.mjs";
 import { edits as internetEdits } from "./internet.mjs";
 import { edits as phoneEdits } from "./phone.mjs";
 import { edits as planEdits } from "./plan.mjs";
-import { drops, edits as privacyEdits } from "./privacy.mjs";
+import { drops as privacyDrops, edits as privacyEdits } from "./privacy.mjs";
 import { edits as serverEdits } from "./server.mjs";
 import * as structure from "./structure.mjs";
 
@@ -60,7 +60,7 @@ export default function rules(values) {
     scope: identity.scope,
     catalogs: CATALOGS,
     joins: ["Deregister it in"],
-    drops,
+    drops: [...privacyDrops, ...installerDrops],
     replace: artwork.replace,
     limits: [
       {

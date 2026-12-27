@@ -120,7 +120,11 @@ it.effect.each([
           commandId: CommandId.make("archive"),
           threadId: THREAD,
         })
-        .pipe(Effect.andThen(answerStop(turns[0]!)), Effect.orDie);
+        .pipe(
+          Effect.andThen(answerStop(turns[0]!)),
+          Effect.provideService(Orchestrator.OrchestratorV2, orchestrator),
+          Effect.orDie,
+        );
       if (row.parent === "is archived") yield* archive;
       if (row.parent === "is archived once an account is chosen") accounts.afterRead = archive;
       yield* work.get("autopilot")!;

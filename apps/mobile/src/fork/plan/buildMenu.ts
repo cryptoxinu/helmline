@@ -2,7 +2,7 @@
 import { effortWords } from "@t3tools/fork-core/adapters/builders";
 
 import type { Builders } from "../adapters/plan";
-import type { RowMenu } from "../kit/RowActions";
+import type { RowMenu } from "../kit/MenuIcon";
 
 type Builder = Builders["planner"];
 

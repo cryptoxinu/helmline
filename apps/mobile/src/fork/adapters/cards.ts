@@ -18,7 +18,7 @@ import { connectedEnvironmentIdsAtom } from "../../state/presentation";
 import type { AgentActivityProps } from "../../widgets/AgentActivity";
 import type { AgentActivityWidgetSource } from "../../widgets/agentActivityWidgetTimeline";
 import { publishAgentActivityWidget } from "../../widgets/publishAgentActivityWidget";
-import { factsOf } from "./threads";
+import { factsOf } from "@t3tools/fork-core/adapters/threads";
 
 type Shown = LiveActivity<AgentActivityProps>;
 type Snapshot = Extract<AgentActivityWidgetSource, { kind: "snapshot" }>;

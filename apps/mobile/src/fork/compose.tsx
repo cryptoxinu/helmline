@@ -2,18 +2,33 @@
 
 import type { ComponentProps, ReactNode } from "react";
 import { AccountsScreen as Accounts } from "./accounts/AccountsScreen";
-import type { HomeProps } from "./adapters/threads";
 import { LimitBar } from "./autopilot/LimitBar";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
-import { HomeScreen as Home } from "./home/HomeScreen";
+import { Outside } from "./home/Outside";
 import { InternetSection } from "./internet/InternetSection";
+import { ThreadListFilters as Filters, ThreadUndoNotice as UndoNotice } from "./kit/ThreadList";
 import { AskForNotifications } from "./notifications/AskForNotifications";
 import { PlanBar } from "./plan/PlanBar";
 
-/** The first tab: threads by what they need, in place of upstream's list. */
-export function HomeScreen(home: HomeProps) {
-  return <Home home={home} notice={<AskForNotifications />} />;
-}
+/** The first tab is T3's list. What needs the person comes first in it, under a title. */
+export { useThreadList } from "./adapters/useThreadList";
+export { needsYouTitle } from "./home/NeedsYouTitle";
+
+/** Above T3's threads, until the question is answered. */
+export const ThreadListFilters = (props: ComponentProps<typeof Filters>) => (
+  <>
+    <Filters {...props} />
+    <AskForNotifications />
+  </>
+);
+
+/** T3 always draws this one on Home, also without threads. The widget and the card go with it. */
+export const ThreadUndoNotice = (props: ComponentProps<typeof UndoNotice>) => (
+  <>
+    <Outside />
+    <UndoNotice {...props} />
+  </>
+);
 
 /** The usage tab: what is left on each account and what happens at a limit. */
 export function AccountsScreen(props: { readonly headerTrailing?: ReactNode }) {

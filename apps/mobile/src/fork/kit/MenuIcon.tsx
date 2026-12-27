@@ -2,7 +2,9 @@ import { Pressable } from "react-native";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
-import type { RowMenu } from "./RowActions";
+import type { MenuProps } from "../../components/ui/Menu.types";
+
+export type RowMenu = MenuProps["actions"];
 
 /** The arrow at the end of a filled button that opens its other choices. */
 export function MenuIcon(props: {

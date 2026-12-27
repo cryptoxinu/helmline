@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import type * as Scope from "effect/Scope";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { checkpoint } from "./journal.ts";
 import type { Turn } from "./reader.ts";
@@ -30,7 +31,7 @@ const savedPlan = Effect.gen(function* () {
   return (run: Turn, text = "Check step 231", runs: readonly Turn[] = [], pending = false) =>
     coordination(root, "thread", text, false, { run, runs, pending });
 });
-const live = <A, E>(body: Effect.Effect<A, E, FileSystem.FileSystem>) =>
+const live = <A, E>(body: Effect.Effect<A, E, FileSystem.FileSystem | Scope.Scope>) =>
   body.pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
 it.effect("tells each model once about off-page work, without plan content", () =>

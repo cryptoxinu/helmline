@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import -- called from the same synchronous step that reads the checkpoint in journal.ts.
 // Which model last received the saved plan. Turns that carry no plan note (Plan mode, commands, notices)
 // leave the record alone, so the note stays owed until a turn delivers it.
 import * as NodeFS from "node:fs";

@@ -157,9 +157,9 @@
     "name": "Phone screens",
     "folders": ["home", "kit", "phone"],
     "rules": ["phone"],
-    "does": "Home sorted by what needs you, a tab bar with settings, Steer said in plain words.",
-    "because": "T3's phone app opens on a flat list.",
-    "dropWhen": "T3's list sorts by what needs you.",
+    "does": "T3's Home with the threads that need you on top, tabs with their names, Steer said in plain words.",
+    "because": "T3's phone app leaves a thread that asks where it was in the list.",
+    "dropWhen": "T3's list puts what needs you first.",
     "watch": ["apps/mobile/src/features/home/*", "apps/mobile/src/features/layout/workspace/*"],
     "words": "mobile.*(home|tab bar|thread list)"
   },

@@ -4,11 +4,8 @@ import { anchored } from "./identity-edits.mjs";
 const CONFIG = "apps/mobile/app.config.ts";
 const TAB_BAR = "apps/mobile/modules/t3-native-controls/ios/T3SidebarTabBarView.swift";
 
-// The bar is drawn by iOS and holds its own names and pictures. Ours says what each tab is.
+// The bar is drawn by iOS and holds its own names. Ours says what each tab is.
 const tabBar = [
-  anchored("tab-home-icon", TAB_BAR, `"threads": "text.bubble"`, `"threads": "house"`),
-  anchored("tab-home-chosen", TAB_BAR, `"text.bubble.fill"`, `"house.fill"`),
-  anchored("tab-accounts-icon", TAB_BAR, `"chart.bar.xaxis"`, `"gauge.medium"`),
   anchored(
     "tab-titles",
     TAB_BAR,
@@ -54,14 +51,8 @@ const approvalCard = [
   anchored(
     "approval-instead",
     THREAD,
-    "gt`Send a message to decline and redirect the agent`",
-    "insteadOfApproval(gt`Send a message to decline and redirect the agent`)",
-  ),
-  anchored(
-    "approval-feedback",
-    THREAD,
-    "gt`Send feedback to decline this request`",
-    "insteadOfApproval(gt`Send feedback to decline this request`)",
+    /props\.activePendingApproval\.supportsFeedback\s*\?\s*(gt`[^`]*`)\s*:\s*(gt`[^`]*`)/,
+    "insteadOfApproval(props.activePendingApproval.supportsFeedback ? $1 : $2)",
   ),
   anchored(
     "approval-hint-import",
@@ -72,22 +63,12 @@ const approvalCard = [
 ];
 
 // Upstream says that Steer interrupts. It does not, and nobody would press it in the middle of good work.
-const COMPOSER = "apps/mobile/src/features/threads/ThreadComposer.tsx";
-const COMPOSER_IMPORT = 'import { perfProbe } from "../development/perf-probe-hooks";\n';
-const steer = [
-  anchored(
-    "steer-hint",
-    COMPOSER,
-    "subtitle: m(FOLLOW_UP_ACTION_SUBTITLE[action]),",
-    "subtitle: steerInWords(m(FOLLOW_UP_ACTION_SUBTITLE[action])),",
-  ),
-  anchored(
-    "steer-hint-import",
-    COMPOSER,
-    COMPOSER_IMPORT,
-    `${COMPOSER_IMPORT}import { steerInWords } from "../../fork/adapters/steerHint";\n`,
-  ),
-];
+const steer = anchored(
+  "steer-hint",
+  "apps/mobile/src/features/threads/ThreadComposer.tsx",
+  "subtitle: m(FOLLOW_UP_ACTION_SUBTITLE[action]),",
+  'subtitle: action === "steer" ? "Joins the work under way" : m(FOLLOW_UP_ACTION_SUBTITLE[action]),',
+);
 
 // The button says Steer while a turn starts, and upstream made it Queue without a word.
 const steerAtStart = anchored(
@@ -161,35 +142,35 @@ const alerts = anchored(
       "keychain-access-groups"`,
 );
 
-const home = anchored(
-  "home-is-ours",
-  "apps/mobile/src/features/home/HomeRouteScreen.tsx",
-  'import { HomeScreen } from "./HomeScreen";\n',
-  'import { HomeScreen } from "../../fork/compose";\n',
+// Home is T3's own: its rows, swipes, menus and list. We hand it the rows in another order, draw our
+// titles between them, and add what stands above and beside the threads.
+const HOME = "apps/mobile/src/features/home/HomeScreen.tsx";
+const home = [
+  anchored("home-order", HOME, "  useThreadList,\n", ""),
+  anchored(
+    "home-parts",
+    HOME,
+    /import \{ ThreadListFilters \} from "\.\/ThreadListFilters";\n([\s\S]*?)import \{ ThreadUndoNotice \} from "\.\/ThreadUndoNotice";\n/,
+    '$1import {\n  needsYouTitle,\n  ThreadListFilters,\n  ThreadUndoNotice,\n  useThreadList,\n} from "../../fork/compose";\n',
+  ),
+  anchored("home-titles", HOME, "{renderRow(item)}", "{needsYouTitle(item) ?? renderRow(item)}"),
+];
+
+// How many subagents a thread has at work. T3 can show it and leaves it off.
+const agentsInRow = anchored(
+  "row-subagents",
+  "packages/client-runtime/src/threadRowLayout.ts",
+  `  bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
+  hidden: ["projectName", "branch:wide", "terminals", "subagents", "issues"],`,
+  `  bottom: ["environment:wide", "subagents", "spacer", "pullRequest", "agents"],
+  hidden: ["projectName", "branch:wide", "terminals", "issues"],`,
 );
 
 export const edits = (n) => [
   macSettings,
   alerts,
-  home,
-  // Three buttons beside a thread's name leave room for one word of it.
-  anchored(
-    "thread-terminal-in-menu",
-    "apps/mobile/src/features/threads/ThreadHeader.tsx",
-    "const menus = [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);",
-    `const menus: AppBarMenu[] =
-    threadMenu && terminalMenu
-      ? [
-          {
-            ...threadMenu,
-            items: [
-              ...threadMenu.items,
-              { id: "terminal", title: terminalMenu.title, icon: "terminal", items: terminalMenu.items },
-            ],
-          },
-        ]
-      : [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);`,
-  ),
+  ...home,
+  agentsInRow,
   // Upstream lists notifications only for its own cloud. Ours come from the Mac itself.
   anchored(
     "settings-notifications",
@@ -215,7 +196,7 @@ export const edits = (n) => [
   ),
   ...tabBar,
   ...approvalCard,
-  ...steer,
+  steer,
   steerAtStart,
   ...pairing,
   // The team that signs is given at build time and never stored here.

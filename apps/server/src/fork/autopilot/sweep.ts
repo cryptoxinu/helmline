@@ -1,7 +1,13 @@
 // Looks for threads that stopped at a limit and carries each on with an account that has room.
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { chooseAccount, emptiedKey, emptyUntil, HOLD_MS, withHolds } from "./contract.ts";
+import {
+  chooseAccount,
+  emptiedKey,
+  emptyUntil,
+  HOLD_MS,
+  withHolds,
+} from "@t3tools/fork-core/accountChoice";
 import type { AutopilotPort, StoppedThread } from "./port.ts";
 
 /** A thread that could not be moved is left alone this long. */

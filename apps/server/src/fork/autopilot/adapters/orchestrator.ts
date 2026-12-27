@@ -9,9 +9,9 @@ import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementSer
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
-import type { Account } from "../contract.ts";
+import type { Account } from "@t3tools/fork-core/accountChoice";
 import { AutopilotError, type AutopilotPort, type StoppedThread } from "../port.ts";
-import { selectionOn, toAccounts } from "./accounts.ts";
+import { selectionOn, toAccounts } from "@t3tools/fork-core/adapters/accountChoice";
 import { EmptiedAccounts, layerEmptied } from "./emptied.ts";
 
 type Candidate = Effect.Success<

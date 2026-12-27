@@ -1,5 +1,5 @@
-import { assert, describe, it } from "@effect/vitest";
-import { type Account, chooseAccount, emptiedKey, leftPercent, standIn } from "./contract.ts";
+import { assert, describe, it } from "vite-plus/test";
+import { type Account, chooseAccount, emptiedKey, leftPercent, standIn } from "./accountChoice.ts";
 
 const NOW = Date.parse("2026-12-23T12:00:00Z");
 const HOUR = 60 * 60 * 1000;

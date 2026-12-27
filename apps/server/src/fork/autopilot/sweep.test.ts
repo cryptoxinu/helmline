@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
-import type { Account } from "./contract.ts";
+import type { Account } from "@t3tools/fork-core/accountChoice";
 import { AutopilotError, type AutopilotPort, type StoppedThread } from "./port.ts";
 import { makeSweep } from "./sweep.ts";
 

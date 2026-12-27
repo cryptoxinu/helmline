@@ -1,6 +1,9 @@
 // What upstream's orchestrator asks, under the lock of the thread, when autopilot moves one.
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { OrchestrationV2AppThread, OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import type {
+  OrchestrationV2AppThread,
+  OrchestrationV2Run,
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 /** A person settled, snoozed or moved the thread, or cancelled its resuming, since it was chosen. */

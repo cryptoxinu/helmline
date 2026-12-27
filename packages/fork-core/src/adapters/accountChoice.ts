@@ -1,4 +1,4 @@
-// Upstream's provider list as the accounts that autopilot chooses from.
+// Upstream's provider list as the accounts that a thread can go on with.
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
@@ -7,11 +7,10 @@ import {
   resolveProjectProviderInstanceEnabled,
   type ServerSettings,
 } from "@t3tools/contracts/settings";
-import { canRun, windowsFor } from "@t3tools/fork-core/adapters/modelAvailability";
-import { MOVES_BETWEEN_ACCOUNTS } from "../capabilities/vendors.ts";
-import type { Account } from "../contract.ts";
+import type { Account } from "../accountChoice.ts";
+import { canRun, windowsFor } from "./modelAvailability.ts";
+import { MOVES_BETWEEN_ACCOUNTS } from "./vendors.ts";
 
-export { canRun };
 export const offers = ({ models }: ServerProvider, model: string): boolean =>
   models.some(({ slug, aliases }) => [slug, ...(aliases ?? [])].includes(model));
 

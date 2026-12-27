@@ -10,8 +10,8 @@ import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts"
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
-import { standIn } from "../contract.ts";
-import { offers, toAccounts } from "./accounts.ts";
+import { standIn } from "@t3tools/fork-core/accountChoice";
+import { offers, toAccounts } from "@t3tools/fork-core/adapters/accountChoice";
 import { vendorOfAuto } from "./autoEntry.ts";
 import { EmptiedAccounts, layerEmptied } from "./emptied.ts";
 

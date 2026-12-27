@@ -1,9 +1,9 @@
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "vite-plus/test";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { ANY_ACCOUNT, DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
-import { offers, toAccounts } from "./accounts.ts";
+import { offers, toAccounts } from "./accountChoice.ts";
 
 const provider = (driver: string, windows: Record<string, number>): ServerProvider => ({
   instanceId: ProviderInstanceId.make(driver),

@@ -76,20 +76,21 @@ export function leftPercent(account: Account, now: number): number {
 
 /** When the longest window refills: what is left in it by then is lost. */
 function longestRefill(account: Account, now: number): number {
-  const longest = account.windows
+  const [longest] = account.windows
     .filter((window) => window.resetsAt !== null && window.resetsAt > now)
-    .toSorted((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0))[0];
+    .sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0));
   return longest?.resetsAt ?? Number.POSITIVE_INFINITY;
 }
 
-const hasRoom = (account: Account, now: number) => leftPercent(account, now) > RESERVE_PERCENT;
+export const hasRoom = (account: Account, now: number) =>
+  leftPercent(account, now) > RESERVE_PERCENT;
 
 /** Soonest refill first, then the most left. Two that never refill give NaN, which is a tie. */
 const useFirst = (now: number) => (a: Account, b: Account) =>
   longestRefill(a, now) - longestRefill(b, now) || leftPercent(b, now) - leftPercent(a, now);
 
 /** When every limit that is used up has refilled; one that names no time counts as never. */
-const backAt = (account: Account, now: number): number =>
+export const backAt = (account: Account, now: number): number =>
   Math.max(
     now,
     ...account.windows
@@ -118,8 +119,8 @@ export function standIn(input: {
     .filter((account) => account.ready)
     .map((account) => asEmptied(account, emptied, now));
   const metered = ready.filter(({ windows }) => windows.length > 0);
-  const roomy = metered.filter((account) => hasRoom(account, now)).toSorted(useFirst(now));
-  const back = metered.toSorted((a, b) => backAt(a, now) - backAt(b, now) || 0);
+  const roomy = metered.filter((account) => hasRoom(account, now)).sort(useFirst(now));
+  const back = [...metered].sort((a, b) => backAt(a, now) - backAt(b, now) || 0);
   const own = ready.find(({ id }) => id === current);
   if (own && (isWorking || roomy.includes(own))) return own;
   // An account without limits that the thread is on already goes before waiting for a refill.
@@ -153,6 +154,6 @@ export function chooseAccount(input: {
     .filter((account) => account.id !== current.id && account.ready && allowed(account))
     .filter((account) => account.windows.length > 0)
     .filter((account) => hasRoom(asEmptied(account, emptied, now), now))
-    .toSorted((a, b) => Number(isSame(b)) - Number(isSame(a)) || useFirst(now)(a, b));
+    .sort((a, b) => Number(isSame(b)) - Number(isSame(a)) || useFirst(now)(a, b));
   return best ?? null;
 }

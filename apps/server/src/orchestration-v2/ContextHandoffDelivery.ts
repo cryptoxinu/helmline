@@ -141,6 +141,15 @@ export const deliverContextHandoffs = Effect.fn("orchestrationV2.deliverContextH
                     nativeThreadId,
                     status,
                     ...(input.runId === undefined ? {} : { runId: input.runId }),
+                    ...(handoff.history === undefined
+                      ? {}
+                      : {
+                          omittedCount:
+                            handoff.history.omittedItems +
+                            handoff.history.messages.filter((message) =>
+                              omittedItemIds.has(message.itemId),
+                            ).length,
+                        }),
                     omittedItemIds: (handoff.history?.messages ?? [])
                       .filter((message) => omittedItemIds.has(message.itemId))
                       .map((message) => message.itemId),

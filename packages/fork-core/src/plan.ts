@@ -26,6 +26,7 @@ export interface PlanVersion extends Plan {
 
 /** The turn that builds a plan. */
 export interface Building {
+  readonly orchestrated?: boolean;
   /** The version, or null when the plan is in another thread. */
   readonly number: number | null;
   /** The agent's own task list; null before it wrote one. */

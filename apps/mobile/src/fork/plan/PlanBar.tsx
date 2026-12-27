@@ -68,6 +68,8 @@ function BuildButton(props: {
     const effort = pickedEffort(id);
     if (picked !== null) choose(picked);
     else if (effort !== null) chooseEffort(effort);
+    else if (id === "orchestrate" || id === "direct")
+      onBuild(usual, { orchestrate: id === "orchestrate" });
     else if (id === "newThread") onBuild(elsewhere);
     else if (id === "steps") onSteps();
     else if (id === "note")
@@ -136,7 +138,8 @@ function BuildingBar(props: {
   readonly onRead: (() => void) | null;
 }) {
   const { number, progress } = props.bar;
-  const title = number !== null && number > 1 ? `Building version ${number}` : "Building the plan";
+  const verb = props.bar.orchestrated ? "Orchestrating" : "Building";
+  const title = number !== null && number > 1 ? `${verb} version ${number}` : `${verb} the plan`;
   return (
     <ComposerCard icon={PLAN_ICON}>
       <BarWords

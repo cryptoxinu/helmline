@@ -79,6 +79,18 @@ it("builds with one tap and says who builds", async () => {
   );
 });
 
+it.each([
+  ["Orchestrate with agents", true],
+  ["Build directly", false],
+] as const)("starts %s with the chosen builder", async (name, orchestrate) => {
+  const onBuild = vi.fn(taken);
+  const builders = buildersWith(other);
+  await using _screen = await show(builders, onBuild);
+  await userEvent.click(page.getByRole("button", { name: "Choose who builds and where" }));
+  await userEvent.click(page.getByRole("menuitem", { name }));
+  expect(onBuild).toHaveBeenCalledExactlyOnceWith(builders.usual, { ...NO_EXTRAS, orchestrate });
+});
+
 it("lets you choose how hard the builder thinks, and says so on the button", async () => {
   const chooseEffort = vi.fn();
   const harder = { ...other, asked: "High", effort: { ...other.effort, chosen: "high" } };
@@ -270,8 +282,9 @@ it("shows what a version changed, and builds the version that is open", async ()
 
 it("counts the steps while it is built", async () => {
   const progress = { done: 3, total: 7, step: "Switch reads" };
-  const bar = { kind: "building", number: 2, progress } as const;
+  const bar = { kind: "building", number: 2, progress, orchestrated: true } as const;
   await using _screen = await render(<BuildingBar bar={bar} onRead={() => {}} />);
+  await expect.element(page.getByText("Orchestrating the plan")).toBeVisible();
   await expect.element(page.getByText("3 of 7 steps done · Now: Switch reads")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Open" })).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { handoffPreview } from "@t3tools/fork-core/handoff/receipt";
 import { htmlRenderCitation } from "@t3tools/client-runtime/html-render-citation";
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { useAtomValue } from "@effect/atom-react";
@@ -5685,7 +5686,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                       endpoints={props.pendingHandoff}
                       iconColor={iconSubtleColor}
                       surfaceColor={screenColor}
-                      label={gt`Context handoff pending`}
+                      label={handoffPreview(gt`Context handoff pending`)}
                     />
                   ) : null}
                   {props.mergeBackPending ? (

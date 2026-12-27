@@ -703,6 +703,7 @@ export function projectContextHandoffForWire(
           delivery: {
             nativeThreadId: delivery.nativeThreadId,
             status: delivery.status,
+            ...(delivery.omittedCount === undefined ? {} : { omittedCount: delivery.omittedCount }),
             itemIds: [],
           },
         }),

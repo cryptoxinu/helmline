@@ -89,7 +89,7 @@ function progressOf(thread: ThreadStructure, run: Run): Building["progress"] {
   return { done, total: steps.length, step };
 }
 
-interface Order extends Pick<ReadOrder, "steps"> {
+interface Order extends Pick<ReadOrder, "steps" | "orchestrated"> {
   /** The last turn for it; a turn that was stopped may have been resumed. */
   readonly run: Run;
   /** Null for a plan of another thread. */
@@ -123,7 +123,12 @@ function ordersIn(
     const plan = source
       ? versions.find(({ id }) => id === source.planId)
       : earlier.findLast((version) => order?.isFor(version, earlier.at(-1)));
-    orders.set(run.id, { run, steps: order?.steps ?? null, plan: plan ?? null });
+    orders.set(run.id, {
+      run,
+      orchestrated: order?.orchestrated ?? false,
+      steps: order?.steps ?? null,
+      plan: plan ?? null,
+    });
   });
   return [...orders.values()];
 }
@@ -147,7 +152,11 @@ export function workIn(thread: ThreadStructure, versions: ReadonlyArray<PlanVers
     steps.length > 0 && steps.every(({ id }) => built.has(id));
   return {
     building: atWork
-      ? { number: atWork.plan?.number ?? null, progress: progressOf(thread, atWork.run) }
+      ? {
+          ...(atWork.orchestrated ? { orchestrated: true } : {}),
+          number: atWork.plan?.number ?? null,
+          progress: progressOf(thread, atWork.run),
+        }
       : null,
     built: [...built],
     inParts:

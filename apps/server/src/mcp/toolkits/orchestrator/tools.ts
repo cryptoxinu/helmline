@@ -48,6 +48,7 @@ import {
 } from "@t3tools/contracts/threadMetadataMcp";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as Tool from "effect/ai/Tool";
+import { planTool } from "../../../fork/orchestration/adapters/tool.ts";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -404,6 +405,7 @@ const EnvironmentUnlinkTool = Tool.make("t3_environment_unlink", {
 
 export const OrchestratorToolkit = Toolkit.make(
   OrchestratorCapabilitiesTool,
+  planTool,
   DelegateTaskTool,
   TaskStatusTool,
   TaskCancelTool,

@@ -51,6 +51,7 @@ import * as Struct from "effect/Struct";
 import * as EffectAcpErrors from "effect-acp/errors";
 
 import * as ServerConfig from "../config.ts";
+import { brief as orchestrationBrief } from "../fork/orchestration/brief.ts";
 import {
   CLAUDE_PROVIDER,
   CLAUDE_QUERY_ENDED_BEFORE_TURN_DETAIL,
@@ -3465,7 +3466,20 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const context = [delivery.context, sideChatContext, turnContext]
+          const coordination =
+            providerMessage.createdBy === "user" &&
+            providerMessage.scheduledTaskId === undefined &&
+            !providerMessage.notification &&
+            !projection.thread.lineage.parentThreadId &&
+            !projection.thread.delegatedFrom &&
+            projection.thread.interactionMode !== "plan" &&
+            !compact &&
+            !slashCommand &&
+            !goalCommand &&
+            run.outputSchema === undefined
+              ? orchestrationBrief(providerMessage.text)
+              : "";
+          const context = [delivery.context, sideChatContext, turnContext, coordination]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;

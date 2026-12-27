@@ -1,5 +1,6 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import { OrchestratorToolkit } from "./tools.ts";
+import { planHandler } from "../../../fork/orchestration/adapters/tool.ts";
 import * as Effect from "effect/Effect";
 
 import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
@@ -24,6 +25,7 @@ const UNMATCHED_WAIT_CODES = {
 } as const;
 
 const handlers = {
+  orchestration_plan: planHandler,
   orchestrator_capabilities: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;

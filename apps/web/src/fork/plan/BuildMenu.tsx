@@ -82,6 +82,7 @@ function EffortChoice({ builders }: { readonly builders: Builders }) {
 export function BuildMenu(props: {
   readonly builders: Builders;
   readonly disabled: boolean;
+  readonly onStart: (orchestrate: boolean) => void;
   readonly onNewThread: () => void;
   readonly onNote: () => void;
   /** Null when the plan has no steps to choose from. */
@@ -143,6 +144,11 @@ export function BuildMenu(props: {
           ))}
         </MenuGroup>
         <MenuSeparator />
+        <MenuGroup>
+          <MenuGroupLabel>Start this build</MenuGroupLabel>
+          <MenuItem onClick={() => props.onStart(true)}>Orchestrate with agents</MenuItem>
+          <MenuItem onClick={() => props.onStart(false)}>Build directly</MenuItem>
+        </MenuGroup>
         <MenuItem onClick={onNewThread}>Build in a new thread</MenuItem>
         {onSteps === null ? null : <MenuItem onClick={onSteps}>Choose steps…</MenuItem>}
         <MenuItem onClick={onNote}>Add a note for the builder…</MenuItem>

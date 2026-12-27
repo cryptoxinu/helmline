@@ -110,6 +110,7 @@ import {
   dynamicToolTitle,
 } from "@t3tools/shared/toolActivity";
 import { getModelSelectionStringOptionValue, modelSelectionsEqual } from "@t3tools/shared/model";
+import { childTitle } from "../../fork/children/title.ts";
 import {
   appendGeneratedImageEmbeds,
   generatedMediaEmbed,
@@ -4918,7 +4919,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 nativeItemId: `${input.item.id}:${input.item.agentThreadId}`,
                 nativeToolCallId: input.item.id,
                 prompt: "",
-                title: input.item.agentPath,
+                title: childTitle(input.item.agentPath),
                 model: null,
                 ordinal,
                 emitInitialPrompt: false,

@@ -15,21 +15,28 @@ const WIDGET_ROUTING = `- A widget for the user's own phone Home Screen: \`t3_wi
 export interface HelmlineOrchestrationOptions {
   readonly themeRouting?: boolean;
   readonly widgetRouting?: boolean;
+  readonly durableChildren?: boolean;
 }
 
 // Codex truncates entries over 4,000 bytes; keep each section self-contained and below that limit.
 export const t3CodeOrchestrationSections = (
   nativeSubagents = true,
-  { themeRouting = false, widgetRouting = false }: HelmlineOrchestrationOptions = {},
+  {
+    themeRouting = false,
+    widgetRouting = false,
+    durableChildren = false,
+  }: HelmlineOrchestrationOptions = {},
 ): ReadonlyArray<string> => [
   `## Helmline orchestration
 
 Ordinary coding tasks need no Helmline tools.
 
 - ${
-    nativeSubagents
-      ? `Subagents: use your native tool for a child on your provider, a model it offers and no settings beyond yours (Claude \`Agent\`, \`run_in_background:false\`; Codex \`spawn_agent\`, then wait). Use \`delegate_task\` for another provider's model (native types too), user-asked settings, children past native slots, a separate checkout (\`isolation:"worktree"\`), or when named. Background agent: \`delegate_task\`, never a background \`Agent\`. Send async \`delegate_task\`s before any blocking \`Agent\`.`
-      : `Use \`delegate_task\` for subagents, including when the child uses your provider and model. Set \`isolation:"worktree"\` for a separate checkout.`
+    nativeSubagents && durableChildren
+      ? `Subagents: \`delegate_task\` with a short \`title\`, also for your own provider and model. The user sees its task, progress and result, and it outlives a model switch. It starts without your history: put the goal, files, limits and expected report in \`task\`. Start independent ones together. \`spawn_agent\` only for a quick read-only lookup you wait for, or when the user names it. Separate checkout: \`isolation:"worktree"\`.`
+      : nativeSubagents
+        ? `Subagents: use your native tool for a child on your provider, a model it offers and no settings beyond yours (Claude \`Agent\`, \`run_in_background:false\`; Codex \`spawn_agent\`, then wait). Use \`delegate_task\` for another provider's model (native types too), user-asked settings, children past native slots, a separate checkout (\`isolation:"worktree"\`), or when named. Background agent: \`delegate_task\`, never a background \`Agent\`. Send async \`delegate_task\`s before any blocking \`Agent\`.`
+        : `Use \`delegate_task\` for subagents, including when the child uses your provider and model. Set \`isolation:"worktree"\` for a separate checkout.`
   } Workflow only when asked.
 - Call \`orchestrator_capabilities\` once per thread, before the first \`delegate_task\`. Again only after an error or a user-named provider change. Settings go in \`target.options\`. Provider or model unavailable: say so. Never switch unasked or fall back to native tools, Workflow or CLIs. Never make a child's checkout in the shell or in \`task\`.
 - Reviews and re-checks: a new \`delegate_task\` by default, with original brief, prior findings and objections.

@@ -51,6 +51,7 @@ export function buildCodexAdditionalContext(
     ...Object.fromEntries(
       t3CodeOrchestrationSections(availability.nativeSubagents, {
         themeRouting: true,
+        durableChildren: true,
         widgetRouting: availability.homeWidgets === true,
       }).map((section, index) => [
         `helmline_orchestration_${String(index + 1).padStart(2, "0")}`,

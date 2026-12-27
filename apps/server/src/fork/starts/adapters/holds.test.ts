@@ -13,7 +13,6 @@ import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 import * as DelegateLaunches from "../../../orchestration-v2/DelegateLaunches.ts";
 import * as ProviderInstanceRegistry from "../../../provider/ProviderInstanceRegistry.ts";
-import { acquireInTime } from "./admission.ts";
 
 const ACCOUNT = ProviderInstanceId.make("codex");
 const PARENT = ThreadId.make("parent");
@@ -66,57 +65,60 @@ const refuse = (failure: { readonly resetInDays: number } | "busy") =>
 const slot = { capacity: 4, release: Effect.void };
 
 /** A helper that asks for its turn and, once let in, starts and is never heard of again. */
-const helper = (name: string, started: Array<string>, bounded = true) =>
+const helper = (name: string, started: Array<string>) =>
   Effect.gen(function* () {
     const launches = yield* DelegateLaunches.DelegateLaunches;
-    const request = [ACCOUNT, PARENT, RunAttemptId.make(name), slot] as const;
-    const admission = yield* bounded
-      ? acquireInTime(launches, ...request)
-      : launches.acquire(...request);
+    const admission = yield* launches.acquire(ACCOUNT, PARENT, RunAttemptId.make(name), slot);
     while (!(yield* admission.valid)) yield* admission.retry;
     started.push(name);
     return yield* Effect.never;
   }).pipe(Effect.scoped, Effect.forkScoped);
 
-it.effect("a helper on an account that is out for days asks the provider after a minute", () =>
+/** In steps, as the account's row looks again after each wait. */
+const minutes = (count: number) =>
+  Effect.forEach(Array.from({ length: count }), () => TestClock.adjust("1 minute"), {
+    discard: true,
+  });
+
+it.effect("one helper asks an account that is out for days after a minute, the others wait", () =>
   Effect.gen(function* () {
     const started: Array<string> = [];
     yield* refuse({ resetInDays: 3 });
-    yield* helper("upstream", started, false);
-    yield* helper("ours", started);
+    for (const name of ["first", "second", "third"]) yield* helper(name, started);
     yield* TestClock.adjust("59 seconds");
     assert.deepEqual(started, []);
     yield* TestClock.adjust("2 seconds");
-    assert.deepEqual(started, ["ours"]);
-    // Once this one starts too, upstream has a limit of its own and ours can go.
-    yield* TestClock.adjust("18 hours");
-    assert.deepEqual(started, ["ours"]);
+    assert.deepEqual(started, ["first"]);
+    // It never answers, so upstream's own limit for an account in trouble keeps the others back.
+    yield* minutes(10);
+    assert.deepEqual(started, ["first"]);
   }).pipe(Effect.provide(layer)),
 );
 
-it.effect("a helper that never answers does not keep the account's other helpers waiting", () =>
+it.effect("when the account refuses again, the next one asks, one at a time", () =>
+  Effect.gen(function* () {
+    const launches = yield* DelegateLaunches.DelegateLaunches;
+    const started: Array<string> = [];
+    yield* refuse({ resetInDays: 3 });
+    for (const name of ["first", "second", "third"]) yield* helper(name, started);
+    yield* TestClock.adjust("1 second");
+    yield* minutes(1);
+    for (const name of ["first", "second"]) {
+      assert.equal(started.at(-1), name);
+      yield* refuse({ resetInDays: 3 });
+      yield* launches.finish(RunAttemptId.make(name), false);
+      yield* TestClock.adjust("1 minute");
+    }
+    assert.deepEqual(started, ["first", "second", "third"]);
+  }).pipe(Effect.provide(layer)),
+);
+
+it.effect("an account that is only busy keeps upstream's spacing", () =>
   Effect.gen(function* () {
     const started: Array<string> = [];
     yield* refuse("busy");
-    yield* helper("silent", started);
-    yield* helper("next", started);
-    yield* TestClock.adjust("1 minute");
-    assert.deepEqual(started, ["silent"]);
-    yield* TestClock.adjust("5 minutes");
-    assert.deepEqual(started, ["silent", "next"]);
-  }).pipe(Effect.provide(layer)),
-);
-
-it.effect("a prompt sent again after a restart is counted once its wait is over", () =>
-  Effect.gen(function* () {
-    const launches = yield* DelegateLaunches.DelegateLaunches;
-    const marks: Array<boolean> = [];
-    yield* refuse({ resetInDays: 3 });
-    yield* acquireInTime(launches, ACCOUNT, PARENT, RunAttemptId.make("resend"), {
-      ...slot,
-      setResendWaiting: (waiting) => Effect.sync(() => void marks.push(waiting)),
-    }).pipe(Effect.scoped, Effect.forkScoped);
-    yield* TestClock.adjust("2 minutes");
-    assert.deepEqual(marks, [true, false]);
+    for (const name of ["first", "second"]) yield* helper(name, started);
+    yield* minutes(10);
+    assert.deepEqual(started, ["first"]);
   }).pipe(Effect.provide(layer)),
 );

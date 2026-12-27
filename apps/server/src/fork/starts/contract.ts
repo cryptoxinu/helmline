@@ -1,11 +1,9 @@
 // How long a turn may show "Starting", and what the thread says when it takes longer.
 const MINUTE_MS = 60 * 1000;
 
-/** A helper waits this long for an account that is out of allowance; then the provider itself answers. */
+/** A helper waits this long for an account that is out of allowance; then one asks the provider itself. */
 export const LIMITED_WAIT_MS = MINUTE_MS;
-/** The longest wait for a turn among other helpers of the same account. */
-export const LONGEST_WAIT_MS = 5 * MINUTE_MS;
-/** A start with work behind it, such as opening a long conversation or restoring a worktree. */
+/** A start with work behind it, such as opening a long conversation, or waiting among other helpers. */
 export const LONGEST_START_MS = 20 * MINUTE_MS;
 /** A start that nothing works on any more. */
 export const LOST_START_MS = 2 * MINUTE_MS;

@@ -75,3 +75,22 @@ it.effect("what could not be ended is tried again", () =>
     assert.deepEqual(ended, ["attempt"]);
   }),
 );
+
+it.effect("a turn that ended while its work could not be stopped is not forgotten", () =>
+  Effect.gen(function* () {
+    let isLocked = true;
+    // The turn itself is marked as failed first, and then no longer shows as starting.
+    const { ended, look, after } = watch(
+      () => (isLocked ? [start({ hasWork: false })] : []),
+      () => isLocked,
+    );
+    yield* look();
+    yield* after("2 minutes");
+    assert.deepEqual(ended, []);
+    isLocked = false;
+    yield* after("1 minute");
+    assert.deepEqual(ended, ["attempt"]);
+    yield* after("1 minute");
+    assert.deepEqual(ended, ["attempt"]);
+  }),
+);

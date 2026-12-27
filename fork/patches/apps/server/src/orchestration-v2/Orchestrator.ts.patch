@@ -1,8 +1,16 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index f7655ef445f8b838783c0910c0c157ad197d4712..12faa31aa0a6194fbb08d56a7f404bcbf7593a79 100644
+index f7655ef445f8b838783c0910c0c157ad197d4712..7bfde582ad54e4c15469ca75647abb3b8e03b87d 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -8889,7 +8889,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -296,6 +296,7 @@ import { planThreadDeletion } from "./ThreadDeletion.ts";
+ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+ import * as ServerSettings from "../serverSettings.ts";
+ import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
++import * as AutopilotMove from "../fork/autopilot/adapters/move.ts";
+ 
+ const isMessageQuestionAnswer = Schema.is(
+   Schema.Union([TrimmedNonEmptyString, Schema.NonEmptyArray(TrimmedNonEmptyString)]),
+@@ -8889,7 +8890,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          latestExecutedRun(projection.runs)?.id !== source.id ||
          projection.thread.archivedAt !== null ||
          projection.thread.deletedAt !== null ||
@@ -10,17 +18,30 @@ index f7655ef445f8b838783c0910c0c157ad197d4712..12faa31aa0a6194fbb08d56a7f404bcb
 +        projection.runtimeRequests.some((request) => request.status === "pending") ||
 +        // Autopilot, which brings its own notification, never overrides what a person just did.
 +        (command.notification !== undefined &&
-+          (projection.thread.settledOverride === "settled" ||
-+            projection.thread.providerInstanceId !== source.providerInstanceId ||
-+            DateTime.isGreaterThan(
-+              projection.thread.snoozedUntil ?? source.requestedAt,
-+              yield* DateTime.now,
-+            ) ||
++          (AutopilotMove.wasSetAside(projection.thread, source, yield* DateTime.now) ||
 +            (yield* stopReachedRun(command, command.threadId, source.id))))
        ) {
          return yield* new OrchestratorDispatchError({
            commandId: command.commandId,
-@@ -9392,8 +9401,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8897,6 +8902,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+           cause: "This thread can no longer be resumed from that run.",
+         });
+       }
++      if (destination.instanceId !== source.providerInstanceId) {
++        for (const run of AutopilotMove.queueAfterMove(projection.runs, source, destination)) {
++          const { threadId, id: runId, providerInstanceId } = run;
++          const occurredAt = yield* DateTime.now;
++          yield* emit(
++            events,
++            command,
++          )({ type: "run.updated", threadId, runId, providerInstanceId, occurredAt, payload: run });
++        }
++        projection = yield* getProjectionWithPendingEvents(command.threadId, events);
++      }
+     }
+     if (command.usageLimitContinuationOfRunId !== undefined) {
+       const run = usageLimitBlockedRun(projection.runs, projection.turnItems, null);
+@@ -9392,8 +9408,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          (command.creationSource !== "server" && command.creationSource !== "provider") ||
          (dispatchMode.type !== "queue_after_active" &&
            !(
@@ -31,7 +52,7 @@ index f7655ef445f8b838783c0910c0c157ad197d4712..12faa31aa0a6194fbb08d56a7f404bcb
            )))
      ) {
        return yield* new OrchestratorDispatchError({
-@@ -9559,11 +9568,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -9559,11 +9575,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      const notification =
        command.manualContinuationOfRunId === undefined
          ? command.notification

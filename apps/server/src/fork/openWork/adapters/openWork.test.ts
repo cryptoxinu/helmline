@@ -1,0 +1,250 @@
+import { assert, it } from "@effect/vitest";
+import {
+  CommandId,
+  MessageId,
+  PlanId,
+  ProjectId,
+  ProviderThreadId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2PlanStep,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderAdapter } from "@t3tools/provider-core/server/ProviderAdapter";
+import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
+import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
+import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/ClaudeAdapter.ts";
+import * as EffectWorker from "../../../orchestration-v2/EffectWorker.ts";
+import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
+import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
+import { openWorkNote } from "./openWork.ts";
+
+const FIRST = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "first" };
+const SECOND = { instanceId: ProviderInstanceId.make("codex"), model: "second" };
+const DRIVERS = {
+  [FIRST.instanceId]: ProviderDriverKind.make("claudeAgent"),
+  [SECOND.instanceId]: ProviderDriverKind.make("codex"),
+};
+const THREAD = ThreadId.make("thread:open-work");
+
+/** The real orchestrator with two scripted providers that keep what each turn was given. */
+const makeApp = Effect.gen(function* () {
+  const cwd = yield* checkpointWorkspace("open-work");
+  const turns: Array<McpToolkitSupport.ScriptedStartedTurn> = [];
+  const adapterFor = ({ instanceId, model }: typeof FIRST): ProviderAdapter["Service"] => {
+    const scripted = McpToolkitSupport.makeScriptedProviderAdapter({
+      instanceId,
+      driver: DRIVERS[instanceId]!,
+      model,
+      cwd,
+      capabilities: ClaudeProviderCapabilities,
+      turns,
+    });
+    return {
+      ...scripted,
+      openSession: (input) =>
+        Effect.map(scripted.openSession(input), (session) => ({
+          ...session,
+          ensureThread: (thread) =>
+            Effect.map(session.ensureThread(thread), (made) => ({
+              ...made,
+              id: ProviderThreadId.make(`${instanceId}:${made.id}`),
+            })),
+        })),
+    };
+  };
+  const layer = McpToolkitSupport.makeMcpTestBaseLayer({
+    prefix: "open-work-",
+    name: "open-work",
+    adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([
+      adapterFor(FIRST),
+      adapterFor(SECOND),
+    ]),
+  });
+  return { cwd, turns, layer };
+});
+
+type Projection = Effect.Success<
+  ReturnType<Orchestrator.OrchestratorV2["Service"]["getThreadProjection"]>
+>;
+const waitFor = Effect.fnUntraced(function* (isThere: (thread: Projection) => boolean) {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  const read = orchestrator.getThreadProjection(THREAD);
+  const now = yield* read;
+  if (isThere(now)) return now;
+  yield* orchestrator.streamDomainEventsFrom(0).pipe(
+    Stream.mapEffect(() => read),
+    Stream.takeUntil(isThere),
+    Stream.runDrain,
+  );
+  return yield* read;
+});
+
+const drain = EffectWorker.OrchestrationEffectWorkerV2.use((worker) => worker.drain());
+
+const send = Effect.fnUntraced(function* (text: string, modelSelection: typeof FIRST) {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  yield* orchestrator.dispatch({
+    type: "message.dispatch",
+    commandId: CommandId.make(`send:${text}`),
+    threadId: THREAD,
+    messageId: MessageId.make(`message:${text}`),
+    text,
+    attachments: [],
+    dispatchMode: { type: "start_immediately" },
+    modelSelection,
+    createdBy: "user",
+    creationSource: "web",
+  });
+  yield* drain;
+  return yield* waitFor(({ providerTurns }) =>
+    providerTurns.some(({ status }) => status === "running"),
+  );
+});
+
+const step = (id: number, status: OrchestrationV2PlanStep["status"]) => ({
+  id: String(id),
+  text: `Move screen ${id}`,
+  status,
+});
+
+const listOf = (
+  { runs, providerTurns }: Projection,
+  steps: ReadonlyArray<OrchestrationV2PlanStep>,
+  now: DateTime.Utc,
+): OrchestrationV2TurnItem => ({
+  id: TurnItemId.make("item:list"),
+  type: "todo_list",
+  planId: PlanId.make("plan:list"),
+  steps,
+  threadId: THREAD,
+  runId: runs.at(-1)!.id,
+  nodeId: runs.at(-1)!.rootNodeId,
+  providerThreadId: providerTurns.at(-1)!.providerThreadId,
+  providerTurnId: providerTurns.at(-1)!.id,
+  nativeItemRef: null,
+  parentItemId: null,
+  ordinal: 50,
+  status: "completed",
+  title: null,
+  startedAt: now,
+  completedAt: now,
+  updatedAt: now,
+});
+
+const finish = Effect.fnUntraced(function* (started: McpToolkitSupport.ScriptedStartedTurn) {
+  const thread = yield* waitFor(({ providerTurns }) =>
+    providerTurns.some(({ status }) => status === "running"),
+  );
+  const { id, providerThreadId } = thread.providerTurns.find(({ status }) => status === "running")!;
+  const run = thread.runs.at(-1)!;
+  yield* Queue.offer(started.events, {
+    type: "turn.terminal",
+    driver: DRIVERS[run.providerInstanceId]!,
+    providerThreadId,
+    providerTurnId: id,
+    runOrdinal: started.turn.runOrdinal,
+    status: "completed",
+    failure: null,
+    threadDisposition: "reusable",
+  });
+  yield* waitFor(({ runs }) => runs.find((one) => one.id === run.id)?.status === "completed");
+  yield* drain;
+});
+
+it.effect("another model hears once which tasks are open and which delegates still run", () =>
+  Effect.gen(function* () {
+    const { cwd, turns, layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make("create"),
+        threadId: THREAD,
+        projectId: ProjectId.make("project:open-work"),
+        title: "Thread",
+        modelSelection: FIRST,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: cwd,
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const begun = yield* send("Move all screens", FIRST);
+      const parentRun = begun.runs[0]!;
+      const list = listOf(
+        begun,
+        [step(1, "completed"), step(2, "pending"), step(3, "running")],
+        yield* DateTime.now,
+      );
+      yield* Queue.offer(turns[0]!.events, {
+        type: "turn_item.updated",
+        driver: DRIVERS[FIRST.instanceId]!,
+        turnItem: list,
+      });
+      yield* waitFor(({ turnItems }) => turnItems.some(({ type }) => type === "todo_list"));
+      yield* orchestrator.dispatch({
+        type: "delegated_task.request",
+        commandId: CommandId.make("delegate"),
+        parentThreadId: THREAD,
+        parentRunId: parentRun.id,
+        parentNodeId: parentRun.rootNodeId!,
+        task: "Do screen 3",
+        title: "Screen 3",
+        completionWake: "always",
+        modelSelection: FIRST,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        createdBy: "agent",
+        creationSource: "mcp",
+      });
+      const { subagents } = yield* orchestrator.getThreadProjection(THREAD);
+      yield* finish(turns[0]!);
+
+      const heardBy = (model: string) =>
+        turns
+          .filter(({ turn }) => turn.threadId === THREAD && turn.modelSelection.model === model)
+          .map(({ turn }) => turn.message.text);
+      yield* send("Go on", SECOND);
+      const [first] = heardBy(SECOND.model);
+      assert.include(
+        first,
+        "Task list: 1 of 3 done. Open:\n- [running] Move screen 3\n- [pending]",
+      );
+      assert.include(first, `- Screen 3 (taskId ${subagents[0]!.id})`);
+      assert.isTrue(first?.endsWith("Go on"));
+
+      yield* finish(turns.findLast(({ turn }) => turn.threadId === THREAD)!);
+      yield* send("And then", SECOND);
+      assert.deepEqual(heardBy(SECOND.model).slice(1), ["And then"]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it("says nothing when all is done, and cuts a long list after the step at work", () => {
+  const thread = {
+    runs: [{ id: "run", rootNodeId: "node" }],
+    providerTurns: [{ id: "turn", providerThreadId: "provider" }],
+  } as unknown as Projection;
+  const now = DateTime.makeUnsafe(0);
+  assert.equal(openWorkNote([], []), "");
+  assert.equal(openWorkNote([listOf(thread, [step(1, "completed")], now)], []), "");
+  const steps = Array.from({ length: 234 }, (_, index) =>
+    step(index + 1, index < 40 ? "completed" : index === 233 ? "running" : "pending"),
+  );
+  const note = openWorkNote([listOf(thread, steps, now)], []);
+  assert.include(
+    note,
+    "40 of 234 done. Open:\n- [running] Move screen 234\n- [pending] Move screen 41\n",
+  );
+  assert.include(note, '134 more: t3_thread_read({threadId:"thread:open-work"');
+  assert.isBelow(note.length, 3_000);
+});

@@ -78,7 +78,8 @@ async function drawIcons({ png, opaque }) {
     write(`${folder}/${plain}-ios-1024.png`, await opaque(icon(colors, 1024)));
     write(`${folder}/${plain}-macos-1024.png`, await png(icon(colors, 1024, MAC)));
     write(`${folder}/${plain}-universal-1024.png`, await rounded(1024));
-    write(`${folder}/${web}-web-apple-touch-180.png`, await opaque(icon(colors, 180)));
+    // The page shows this one while the app starts, so it has the rounded corners of the others.
+    write(`${folder}/${web}-web-apple-touch-180.png`, await rounded(180));
     for (const size of [16, 32]) {
       write(`${folder}/${web}-web-favicon-${size}x${size}.png`, await rounded(size));
     }

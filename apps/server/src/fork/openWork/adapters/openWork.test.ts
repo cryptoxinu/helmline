@@ -24,6 +24,7 @@ import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/ClaudeAdapter.ts";
 import * as EffectWorker from "../../../orchestration-v2/EffectWorker.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
+import * as ProjectionStore from "../../../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
 import { openWorkNote, turnsHandedOver, withOpenWork } from "./openWork.ts";
 
@@ -160,27 +161,55 @@ const finish = Effect.fnUntraced(function* (started: McpToolkitSupport.ScriptedS
   yield* drain;
 });
 
+const begin = Effect.fnUntraced(function* (cwd: string) {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  yield* orchestrator.dispatch({
+    type: "thread.create",
+    commandId: CommandId.make("create"),
+    threadId: THREAD,
+    projectId: ProjectId.make("project:open-work"),
+    title: "Thread",
+    modelSelection: FIRST,
+    runtimeMode: "full-access",
+    interactionMode: "default",
+    branch: null,
+    worktreePath: cwd,
+    createdBy: "user",
+    creationSource: "web",
+  });
+  return yield* send("Move all screens", FIRST);
+});
+
+const delegate = Effect.fnUntraced(function* (parentRun: Projection["runs"][number]) {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  yield* orchestrator.dispatch({
+    type: "delegated_task.request",
+    commandId: CommandId.make("delegate"),
+    parentThreadId: THREAD,
+    parentRunId: parentRun.id,
+    parentNodeId: parentRun.rootNodeId!,
+    task: "Do screen 3",
+    title: "Screen 3",
+    completionWake: "always",
+    modelSelection: FIRST,
+    runtimeMode: "full-access",
+    interactionMode: "default",
+    createdBy: "agent",
+    creationSource: "mcp",
+  });
+  return (yield* orchestrator.getThreadProjection(THREAD)).subagents[0]!;
+});
+
+const heardBy = (turns: ReadonlyArray<McpToolkitSupport.ScriptedStartedTurn>, model: string) =>
+  turns
+    .filter(({ turn }) => turn.threadId === THREAD && turn.modelSelection.model === model)
+    .map(({ turn }) => turn.message.text);
+
 it.effect("another model hears once which tasks are open and which delegates still run", () =>
   Effect.gen(function* () {
     const { cwd, turns, layer } = yield* makeApp;
     yield* Effect.gen(function* () {
-      const orchestrator = yield* Orchestrator.OrchestratorV2;
-      yield* orchestrator.dispatch({
-        type: "thread.create",
-        commandId: CommandId.make("create"),
-        threadId: THREAD,
-        projectId: ProjectId.make("project:open-work"),
-        title: "Thread",
-        modelSelection: FIRST,
-        runtimeMode: "full-access",
-        interactionMode: "default",
-        branch: null,
-        worktreePath: cwd,
-        createdBy: "user",
-        creationSource: "web",
-      });
-      const begun = yield* send("Move all screens", FIRST);
-      const parentRun = begun.runs[0]!;
+      const begun = yield* begin(cwd);
       const list = listOf(
         begun,
         [step(1, "completed"), step(2, "pending"), step(3, "running")],
@@ -192,40 +221,49 @@ it.effect("another model hears once which tasks are open and which delegates sti
         turnItem: list,
       });
       yield* waitFor(({ turnItems }) => turnItems.some(({ type }) => type === "todo_list"));
-      yield* orchestrator.dispatch({
-        type: "delegated_task.request",
-        commandId: CommandId.make("delegate"),
-        parentThreadId: THREAD,
-        parentRunId: parentRun.id,
-        parentNodeId: parentRun.rootNodeId!,
-        task: "Do screen 3",
-        title: "Screen 3",
-        completionWake: "always",
-        modelSelection: FIRST,
-        runtimeMode: "full-access",
-        interactionMode: "default",
-        createdBy: "agent",
-        creationSource: "mcp",
-      });
-      const { subagents } = yield* orchestrator.getThreadProjection(THREAD);
+      const helper = yield* delegate(begun.runs[0]!);
       yield* finish(turns[0]!);
 
-      const heardBy = (model: string) =>
-        turns
-          .filter(({ turn }) => turn.threadId === THREAD && turn.modelSelection.model === model)
-          .map(({ turn }) => turn.message.text);
       yield* send("Go on", SECOND);
-      const [first] = heardBy(SECOND.model);
+      const [first] = heardBy(turns, SECOND.model);
       assert.include(
         first,
         "Task list: 1 of 3 done. Open:\n- [running] Move screen 3\n- [pending]",
       );
-      assert.include(first, `- Screen 3 (taskId ${subagents[0]!.id})`);
+      assert.include(first, `- Screen 3 (taskId ${helper.id})`);
+      assert.equal(first?.split(helper.id).length, 2);
       assert.isTrue(first?.endsWith("Go on"));
 
       yield* finish(turns.findLast(({ turn }) => turn.threadId === THREAD)!);
       yield* send("And then", SECOND);
-      assert.deepEqual(heardBy(SECOND.model).slice(1), ["And then"]);
+      assert.deepEqual(heardBy(turns, SECOND.model).slice(1), ["And then"]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+// The room is 128 000 less a quarter for work and the message, so this leaves less than a note needs.
+const LONG = `Go on ${"x".repeat(92_400)}`;
+
+it.effect.each([
+  { why: "there is too little room for the note", text: LONG, lookup: "works" },
+  { why: "the note cannot be read", text: "Go on", lookup: "fails" },
+])("another model still hears which delegate runs when $why", ({ text, lookup }) =>
+  Effect.gen(function* () {
+    const { cwd, turns, layer } = yield* makeApp;
+    yield* Effect.gen(function* () {
+      const helper = yield* delegate((yield* begin(cwd)).runs[0]!);
+      yield* finish(turns[0]!);
+      const store = yield* ProjectionStore.ProjectionStoreV2;
+      const { getThreadRecords } = store;
+      const failing: typeof getThreadRecords = (threadId, records, options) =>
+        options?.turnItemTypes?.includes("todo_list")
+          ? Effect.fail(new ProjectionStore.ProjectionStoreReadError({ threadId, cause: "test" }))
+          : getThreadRecords(threadId, records, options);
+      if (lookup === "fails") Object.assign(store, { getThreadRecords: failing });
+      yield* send(text, SECOND);
+      const [first] = heardBy(turns, SECOND.model);
+      assert.notInclude(first, "Open work in this thread");
+      assert.include(first, `Subagent: Screen 3 (taskId ${helper.id})\nAt work`);
     }).pipe(Effect.provide(layer));
   }),
 );
@@ -314,7 +352,7 @@ it.effect("takes the note out of the room for the handoff, and shortens or drops
     assert.include(narrow.note, "[running] Move screen 60");
     assert.isAtMost(size(narrow.note), 1_250);
     assert.isAtMost(narrow.room + size(narrow.note), 5_000);
-    assert.deepEqual(yield* within(3_000), { note: "", room: 3_000 });
-    assert.deepEqual(yield* within(64_000, false), { note: "", room: 64_000 });
+    assert.deepEqual(yield* within(3_000), { note: "", room: 3_000, named: [] });
+    assert.deepEqual(yield* within(64_000, false), { note: "", room: 64_000, named: [] });
   }),
 );

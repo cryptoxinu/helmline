@@ -11,8 +11,8 @@ export const edits = [
     budget,
     'import * as Config from "effect/Config";',
     `import * as Config from "effect/Config";
-import { changedFiles, childSummary, handoffOrder, isLiveDelegate } from "../fork/handoff/adapters/order.ts";
-export { shortChild } from "../fork/handoff/adapters/order.ts";`,
+import { changedFiles, childSummary, handoffOrder } from "../fork/handoff/adapters/order.ts";
+export { shortChild, taskLabel } from "../fork/handoff/adapters/order.ts";`,
   ),
   anchored(
     "handoff-order",
@@ -67,7 +67,6 @@ export { shortChild } from "../fork/handoff/adapters/order.ts";`,
     budget,
     '    case "proposed_plan":\n      text = item.markdown;',
     `    case "subagent":
-      if (isLiveDelegate(item)) return null;
       text = childSummary(item);
       break;
     case "proposed_plan":

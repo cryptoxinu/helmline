@@ -73,8 +73,10 @@ export function handoffOrder<M extends Message>(
 
 const CHILD_CHARS = 1_000;
 
-/** Delegated tasks at work go with the open work note. A provider's own go here, also Codex's that still run. */
-export const isLiveDelegate = (child: { readonly origin: string; readonly status: string }) =>
+/** How a delegated task is named here and in the open work note, so that only one of them carries it. */
+export const taskLabel = (id: string) => `(taskId ${id})`;
+/** A delegated task is a thread of its own and goes on. A provider's own ended with its session. */
+const isLiveDelegate = (child: { readonly origin: string; readonly status: string }) =>
   child.origin === "app_owned" && ["pending", "running", "waiting"].includes(child.status);
 
 interface Child {
@@ -96,11 +98,21 @@ export function shortChild({ prompt, result }: Child): Child {
   };
 }
 
-/** A subagent's task and how it ended. */
+/** A subagent's task and how it ended, or that it is still at work. */
 export function childSummary(
-  child: Child & { readonly title: string | null; readonly childThreadId: string | null },
+  child: Child & {
+    readonly title: string | null;
+    readonly childThreadId: string | null;
+    readonly subagentId: string;
+    readonly origin: string;
+    readonly status: string;
+  },
 ): string {
   const { prompt, result } = shortChild(child);
+  if (isLiveDelegate(child)) {
+    const task = (child.title?.trim() || prompt).replace(/\s+/gu, " ").slice(0, 120).toWellFormed();
+    return `Subagent: ${task} ${taskLabel(child.subagentId)}\nAt work when this was recorded. Its result comes to the thread that started it; do not start it again.`;
+  }
   const thread = child.childThreadId === null ? "" : ` (thread ${child.childThreadId})`;
   const report = result?.trim() ? `Result: ${result.trim()}` : "No result yet.";
   return `Subagent: ${child.title?.trim() || prompt}${thread}\n${report}`;

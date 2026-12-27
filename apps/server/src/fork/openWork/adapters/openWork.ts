@@ -6,6 +6,7 @@ import type {
 } from "@t3tools/contracts/orchestrationV2";
 import type { RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
+import { taskLabel } from "@t3tools/provider-core/server/handoffBudget";
 import type { ProjectionStoreV2Shape } from "../../../orchestration-v2/ProjectionStore.ts";
 
 type TodoList = Extract<OrchestrationV2TurnItem, { readonly type: "todo_list" }>;
@@ -24,7 +25,10 @@ const oneLine = (text: string) => {
 };
 
 type Run = Pick<OrchestrationV2Run, "id" | "ordinal" | "status" | "providerThreadId">;
-type Handoff = Pick<OrchestrationV2ContextHandoff, "coveredRunOrdinals" | "fromProviderThreadIds">;
+type Handoff = Pick<
+  OrchestrationV2ContextHandoff,
+  "coveredRunOrdinals" | "fromProviderThreadIds" | "history"
+>;
 
 /** How many turns ago each turn was that the handoff hands over; one that was taken back is not there. */
 export function turnsHandedOver(
@@ -80,10 +84,20 @@ function delegates(subagents: ReadonlyArray<OrchestrationV2Subagent>, most: numb
     "Delegated tasks still at work. Their results come to this thread; do not start them again:",
     ...live
       .slice(0, most)
-      .map(({ id, title, prompt }) => `- ${oneLine(title ?? prompt)} (taskId ${id})`),
+      .map(({ id, title, prompt }) => `- ${oneLine(title ?? prompt)} ${taskLabel(id)}`),
     ...(left > 0 ? [`${left} more.`] : []),
   ];
 }
+
+/** The items of the history whose task the note names as well. */
+const namedIn = (note: string, handoffs: ReadonlyArray<Handoff>) =>
+  handoffs
+    .flatMap(({ history }) => history?.messages ?? [])
+    .filter(({ kind, text }) => {
+      const label = kind === "subagent" ? /\(taskId [^)\s]+\)(?=\n)/u.exec(text)?.[0] : undefined;
+      return label !== undefined && note.includes(label);
+    })
+    .map(({ itemId }) => itemId);
 
 /** What the thread was in the middle of; empty when nothing is open. */
 export function openWorkNote(
@@ -115,7 +129,7 @@ export function openWorkNote(
 const sizeOf = (note: string) => (note === "" ? 0 : Buffer.byteLength(JSON.stringify(note)) + 4);
 
 /**
- * The note and the room it leaves for the history. A long note gets shorter before it takes more than its share.
+ * The note, the room it leaves for the history, and the items it says in the history's place. A long note gets shorter before it takes more than its share.
  * Read only for a turn that hands history over, never for an ordinary one.
  */
 export const withOpenWork = Effect.fn("fork.withOpenWork")(function* <E>(input: {
@@ -126,7 +140,7 @@ export const withOpenWork = Effect.fn("fork.withOpenWork")(function* <E>(input: 
   readonly room: number;
 }) {
   const { store, threadId, runs, handoffs, room } = input;
-  if (handoffs.length === 0 || room < LEAST_ROOM) return { note: "", room };
+  if (handoffs.length === 0 || room < LEAST_ROOM) return { note: "", room, named: [] };
   const note = yield* Effect.all([
     runs,
     store.getThreadRecords(threadId, ["turnItems", "subagents"], {
@@ -149,5 +163,5 @@ export const withOpenWork = Effect.fn("fork.withOpenWork")(function* <E>(input: 
       ),
     ),
   );
-  return { note, room: room - sizeOf(note) };
+  return { note, room: room - sizeOf(note), named: namedIn(note, handoffs) };
 });

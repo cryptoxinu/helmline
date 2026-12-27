@@ -15,16 +15,14 @@ import { withOpenWork } from "../fork/openWork/adapters/openWork.ts";`,
   anchored(
     "open-work-room",
     start,
-    `                  ? yield* nativeContextEstimate
-                  : 0,
-            });
-          }),
-        };
-      };`,
-    `                  ? yield* nativeContextEstimate
-                  : 0,
-            });
-          }).pipe(
+    /        return \{\n          sameNativeThread,\n          handoffUsage,\n          deliveredItemIds,\n([^;]*;\n          \}\)),\n        \};\n      \};/,
+    `        // What the history leaves out: delivered items, and the tasks that the note names.
+        const leftOut = new Set(deliveredItemIds);
+        return {
+          sameNativeThread,
+          handoffUsage,
+          deliveredItemIds: leftOut,
+$1.pipe(
             Effect.flatMap((room) =>
               withOpenWork({
                 store: projectionStore,
@@ -34,8 +32,10 @@ import { withOpenWork } from "../fork/openWork/adapters/openWork.ts";`,
                 room,
               }),
             ),
-            Effect.map(({ note, room }) => {
+            Effect.map(({ note, room, named }) => {
               openWorkNote = note;
+              leftOut.clear();
+              for (const id of [...deliveredItemIds, ...named]) leftOut.add(id);
               return room;
             }),
           ),
@@ -47,11 +47,6 @@ import { withOpenWork } from "../fork/openWork/adapters/openWork.ts";`,
     "open-work-note",
     start,
     "          const context = [delivery.context, sideChatContext, turnContext]",
-    `          const context = [
-            delivery.context,
-            sideChatContext,
-            compact ? "" : openWorkNote,
-            turnContext,
-          ]`,
+    "          const context = [delivery.context, sideChatContext, openWorkNote, turnContext]",
   ),
 ];

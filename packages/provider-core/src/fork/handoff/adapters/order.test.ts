@@ -118,7 +118,14 @@ it("puts a person's requests before notices, answers before updates, and command
 });
 
 it("keeps both ends of a long report", () => {
-  const child = { title: "Review", prompt: "", childThreadId: "thread:child" };
+  const child = {
+    title: "Review",
+    prompt: "",
+    childThreadId: "thread:child",
+    subagentId: "node:child",
+    origin: "app_owned",
+    status: "completed",
+  };
   const text = childSummary({ ...child, result: `Start ${"x".repeat(5_000)} NO-GO` });
   assert.match(text, /^Subagent: Review \(thread thread:child\)\nResult: Start /u);
   assert.match(text, /NO-GO$/u);
@@ -126,11 +133,19 @@ it("keeps both ends of a long report", () => {
   assert.include(childSummary({ ...child, result: null }), "No result yet.");
 });
 
-it("leaves delegated tasks at work to the open work note", () => {
+it("names each delegated task at work, also with little room", () => {
   const { items } = longThread({ ...longAnswers, runs: 1 });
-  const child = items.find((item) => item.type === "subagent")!;
-  assert.isNotNull(historicalMessage(child));
-  assert.isNull(historicalMessage({ ...child, status: "running" }));
+  const live = items.flatMap((item) =>
+    item.type === "subagent" && item.origin === "app_owned"
+      ? [historicalMessage({ ...item, status: "running" })!]
+      : [],
+  );
+  assert.lengthOf(live, 2);
+  for (const { text } of live)
+    assert.match(text, /^Subagent: Migrate store \w+ \(taskId node:\d+\)\nAt work when/u);
+  const messages = [...items.flatMap((item) => historicalMessage(item) ?? []), ...live];
+  const selected = selectHistory({ messages, coverage: "", budget: 3_900 });
+  assert.includeMembers(selected.messages, live);
 });
 
 it("names changed files once, newest first, below their common folder", () => {

@@ -16,7 +16,8 @@ are named in one line, labels that repeat are left out, and the room this saves 
 - **Port:** `handoffOrder`, `childSummary` and `changedFiles`; plain values in and out.
 - **Hooks:** `fork/rules/handoff.mjs`. Upstream still does the budget, the delivery and the retries.
   Who sent a prompt comes from upstream's `automatedPrompt`, taken early in `fork/taken/`.
-- **Not here:** open steps and delegated tasks at work, which `apps/server/src/fork/openWork` adds.
+- **Delegated tasks at work** have one short line each, left out only when the note of `apps/server/src/fork/openWork`
+  names the same task. Open steps are only in that note.
 - **How it fails:** a message is carried whole or not at all, so rules inside many very long requests are still lost.
   The omitted items stay readable with `t3_thread_read`.
 

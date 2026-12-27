@@ -15,7 +15,7 @@ import { checkpoint, request } from "./journal.ts";
 
 export const planTool = Tool.make("orchestration_plan", {
   description:
-    "Read this thread's private plan with {}. Read 20 tasks at a time with offset=nextOffset. Create a plan with revision 0. Use patch with the current revision to replace only changed tasks by ID, pause, or update next and decisions. Use providerInstanceId/model as model id. Supply candidates with remaining null for automatic quota lookup, or omit for the current model. Paths omitted means all writes, [] read only. Claim with the assigned model, candidates and incremented attempts before launching. Use the matching launches entry for local delegate_task and save its returned taskId as owner. Keep attempted tasks. On conflict reread. Never store secrets.",
+    "Read this thread's private plan with {}. Read 20 tasks at a time with offset=nextOffset. Create a plan with revision 0. Use patch with the current revision to replace only changed tasks by ID, pause, or update next and decisions. Use providerInstanceId/model as model id. Supply candidates with remaining null for automatic quota lookup, or omit for the current model. Paths omitted means all writes, [] read only. Claim with the assigned model, candidates and incremented attempts before launching. Use the matching launches entry’s clientRequestId and target for local delegate_task and save its returned taskId as owner. Keep attempted tasks. On conflict reread. Never store secrets.",
   parameters: request,
   success: Schema.Struct({ result: Schema.String }),
   failure: OrchestratorMcpFailure,

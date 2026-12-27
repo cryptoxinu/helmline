@@ -28,7 +28,13 @@ export const checkLaunch = Effect.fn("plan.checkLaunch")(function* (
     try: () => currentLaunches(root, thread, project, idle),
     catch: denied,
   });
-  const target = model.instanceId + "/" + model.model;
-  if (!candidates.some((c) => c.clientRequestId === key && c.model === target))
+  if (
+    !candidates.some(
+      (c) =>
+        c.clientRequestId === key &&
+        c.target.providerInstanceId === model.instanceId &&
+        c.target.model === model.model,
+    )
+  )
     return yield* denied();
 });

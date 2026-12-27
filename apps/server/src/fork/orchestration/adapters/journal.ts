@@ -293,7 +293,10 @@ function launches(state: Snapshot, workspace: string, others: Worker[]) {
     const identity = JSON.stringify([state.thread, id, attempts]);
     const clientRequestId =
       "coord:" + NodeCrypto.createHash("sha256").update(identity).digest("hex");
-    return [{ id, model, clientRequestId }];
+    const slash = model.indexOf("/");
+    if (slash < 1 || slash === model.length - 1) return [];
+    const target = { providerInstanceId: model.slice(0, slash), model: model.slice(slash + 1) };
+    return [{ id, target, clientRequestId }];
   });
 }
 

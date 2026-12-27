@@ -70,6 +70,35 @@ ${ENABLED}`,
     "    : isUnconfiguredDefaultInstanceEnabled(instanceId);",
     "    : instanceId.endsWith(ANY_ACCOUNT) || isUnconfiguredDefaultInstanceEnabled(instanceId);",
   ),
+  // A late history page can put a previous provider after the live run.
+  anchored(
+    "handoff-live-run",
+    HANDOFF,
+    "  const from = projection.runs.findLast(\n",
+    `  const live = projection.runs.findLast((run) => run.status === "running");
+  const from = live?.modelSelection ?? projection.runs.findLast(
+`,
+  ),
+  anchored(
+    "handoff-live-run-test",
+    "packages/client-runtime/src/handoff.test.ts",
+    'describe("pending context handoff", () => {\n',
+    `describe("pending context handoff", () => {
+  it("uses the running provider even when older history follows it", () => {
+    const active = {
+      ...projection.runs[0]!,
+      ...run("active", 2, to, "current"),
+      status: "running" as const,
+    };
+    const loaded = { ...projection, runs: [active, ...projection.runs] };
+    expect(resolvePendingHandoff(loaded, active.modelSelection, [])).toBeNull();
+    expect(resolvePendingHandoff(loaded, { instanceId: from, model: "next" }, [])?.from).toEqual([
+      active.modelSelection,
+    ]);
+  });
+
+`,
+  ),
   // A thread with this entry chosen stays on its account, so no "Context handoff pending" under it.
   anchored(
     "auto-is-no-move-import",

@@ -5,6 +5,12 @@ import * as FileSystem from "effect/FileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { checkpoint, capacity } from "./journal.ts";
 import { coordination } from "./resume.ts";
+
+const session = {
+  run: { id: "run", providerThreadId: "a", modelSelection: { model: "opus" } },
+  runs: [],
+  pending: false,
+};
 import { brief } from "./brief.ts";
 const plan = {
   goal: "Ship",
@@ -22,8 +28,8 @@ it.effect("isolates plans, reserves writes across threads and rejects stale revi
     expect(checkpoint(root, "a", save)).toMatchObject({ conflict: true });
     expect(checkpoint(root, "b", {})).toMatchObject({ plan: null });
     expect(checkpoint(root, "b", save)).toMatchObject({ conflict: true });
-    expect(coordination(root, "a", "continue", false)).toContain("orchestration_plan");
-    expect(coordination(root, "a", "continue without agents", true)).toBe("");
+    expect(coordination(root, "a", "continue", false, session)).toContain("orchestration_plan");
+    expect(coordination(root, "a", "continue without agents", true, session)).toBe("");
   }).pipe(Effect.provide(NodeServices.layer)),
 );
 it("backs off on a busy Mac", () => {
@@ -168,7 +174,7 @@ it.effect("rejects a readable snapshot filed under the wrong thread", () =>
       JSON.stringify({ thread: "b", revision: 1, plan }),
     );
     expect(() => checkpoint(root, "a", {})).toThrow();
-    expect(coordination(root, "a", "continue", false)).toContain("unreadable");
+    expect(coordination(root, "a", "continue", false, session)).toContain("unreadable");
   }).pipe(Effect.provide(NodeServices.layer)),
 );
 
@@ -242,9 +248,9 @@ it.effect(
         revision: 0,
         plan: { ...plan, tasks: [{ ...done, dependsOn: ["one"] }] },
       });
-      expect(coordination(root, "a", "continue", false)).toContain("orchestration_plan");
+      expect(coordination(root, "a", "continue", false, session)).toContain("orchestration_plan");
       checkpoint(root, "a", { revision: 1, patch: { tasks: [done] } });
-      expect(coordination(root, "a", "continue", false)).toBe("");
+      expect(coordination(root, "a", "continue", false, session)).toBe("");
     }).pipe(Effect.provide(NodeServices.layer)),
 );
 

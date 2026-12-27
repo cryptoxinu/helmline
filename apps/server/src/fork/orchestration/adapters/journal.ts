@@ -104,7 +104,7 @@ export function capacity(cores: number, ram: number, free: number, load: number)
   return { concurrency, availableSlots };
 }
 
-const nameOf = (thread: string) =>
+export const nameOf = (thread: string) =>
   NodeCrypto.createHash("sha256").update(thread).digest("hex") + ".json";
 const live = (state: Snapshot) => state.plan?.tasks.filter((t) => t.status === "running") ?? [];
 const pageSize = 20;

@@ -197,7 +197,7 @@ import { coordination } from "../fork/orchestration/adapters/resume.ts";`,
         !projection.thread.delegatedFrom && projection.thread.interactionMode !== "plan" &&
         !slashCommand && !goalCommand && !compactionMessageIds().has(run.userMessageId) &&
         run.outputSchema === undefined
-          ? coordination(planRoot, projection.thread.id, providerMessage.text, manualResume || resumeSource !== undefined, { previous, run, pending: handoffs.length > 0 })
+          ? coordination(planRoot, projection.thread.id, providerMessage.text, manualResume || resumeSource !== undefined, { run, runs: projection.runs, pending: handoffs.length > 0 })
           : "",`,
   ),
 ];

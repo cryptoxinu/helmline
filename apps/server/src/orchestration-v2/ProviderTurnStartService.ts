@@ -261,6 +261,7 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
 });
 
 const CUT_TURN_SETTLED = "cut-turn-settled" as const;
+const EARLIER_TURN_ENDED = "earlier-turn-ended" as const;
 const RETRY_ADMISSION = "retry-admission" as const;
 
 /**
@@ -1842,6 +1843,7 @@ export const layer: Layer.Layer<
           runId: run.id,
           activeAttemptId: attempt.id,
           expectedStatus: "starting",
+          whileProviderTurnsStopped: droppedCutTurns.map((dropped) => dropped.turn.id),
           events: [
             ...(yield* Effect.forEach(droppedCutTurns, (dropped) =>
               Effect.map(allocateEventId(), (id) => ({
@@ -1881,9 +1883,12 @@ export const layer: Layer.Layer<
             )),
           ],
         });
-        if (!settled.committed) return;
+        if (!settled.committed && !(yield* isCurrentAttemptInStatus("starting"))) return;
         // The restarted start captures the same baseline; never let the two write at once.
         yield* baseline;
+        // Refused for a current run: the provider reported how a turn ended during the check, so
+        // read the stored outcome.
+        if (!settled.committed) return EARLIER_TURN_ENDED;
         return CUT_TURN_SETTLED;
       }
       const preparedCompaction =
@@ -3924,7 +3929,7 @@ export const layer: Layer.Layer<
             // stopped turn or uses up a prepared compaction, so the thread's turns bound it.
             const startSettled = Effect.gen(function* () {
               let started = yield* startAttempt;
-              while (started === CUT_TURN_SETTLED) {
+              while (started === CUT_TURN_SETTLED || started === EARLIER_TURN_ENDED) {
                 started = yield* startAttempt;
               }
               return started;

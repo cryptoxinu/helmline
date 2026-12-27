@@ -23,7 +23,11 @@ const written = (id: string, status: string, runId = `r-${id}`) => ({
   markdown: `# ${id}`,
   runId,
 });
-const item = (planId: string) => ({ type: "proposed_plan", planId, markdown: `# ${planId}, whole` });
+const item = (planId: string) => ({
+  type: "proposed_plan",
+  planId,
+  markdown: `# ${planId}, whole`,
+});
 const list = (runId: string, reportedByRunId: string, ...statuses: ReadonlyArray<string>) => ({
   id: runId,
   kind: "todo_list",

@@ -1,9 +1,9 @@
 import { expect, it } from "vite-plus/test";
 
-import { buildLabel, buildOrder, usualBuilder } from "./planBuild.ts";
+import { type Builder, buildLabel, buildOrder, usualBuilder } from "./planBuild.ts";
 
-const planner = { key: "work big", label: "Big 5", ready: true, asked: null };
-const other = { key: "home other", label: "Other 5", ready: true, asked: null };
+const planner: Builder = { key: "work big", label: "Big 5", ready: true, asked: null };
+const other: Builder = { key: "home other", label: "Other 5", ready: true, asked: null };
 
 it("sends the whole plan, and the note last", () => {
   const text = buildOrder("# Door\n\n1. Frame\n", " only the frame ");

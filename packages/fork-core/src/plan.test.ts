@@ -1,6 +1,13 @@
 import { expect, it } from "vite-plus/test";
 
-import { keepsPlanning, type Plan, planBar, planButton, type PlanFacts, readyWords } from "./plan.ts";
+import {
+  keepsPlanning,
+  type Plan,
+  planBar,
+  planButton,
+  type PlanFacts,
+  readyWords,
+} from "./plan.ts";
 
 const PLAN: Plan = { id: "b", markdown: "# b", turn: null, isSent: false, before: "# a" };
 const facts = (some: Partial<PlanFacts> = {}): PlanFacts => ({

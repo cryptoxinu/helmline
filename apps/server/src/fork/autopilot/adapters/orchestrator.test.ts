@@ -204,6 +204,31 @@ const hitLimit = Effect.fnUntraced(function* (started: McpToolkitSupport.Scripte
   yield* waitFor(threadId, ({ runs }) => runs[0]?.status === "failed");
 });
 
+const finish = Effect.fnUntraced(function* (started: McpToolkitSupport.ScriptedStartedTurn) {
+  const { threadId } = started.turn;
+  yield* waitFor(threadId, isRunning);
+  const { providerTurns } = yield* (yield* Orchestrator.OrchestratorV2).getThreadProjection(
+    threadId,
+  );
+  const providerTurn = providerTurns.find(({ status }) => status === "running");
+  assert.isDefined(providerTurn);
+  yield* Queue.offer(started.events, {
+    type: "provider_turn.updated",
+    driver: DRIVER,
+    providerTurn: { ...providerTurn, status: "completed", completedAt: yield* DateTime.now },
+  });
+  yield* Queue.offer(started.events, {
+    type: "turn.terminal",
+    driver: DRIVER,
+    providerThreadId: providerTurn.providerThreadId,
+    providerTurnId: providerTurn.id,
+    runOrdinal: started.turn.runOrdinal,
+    status: "completed",
+    threadDisposition: "reusable",
+  });
+  yield* waitFor(threadId, ({ runs }) => runs.some(({ status }) => status === "completed"));
+});
+
 const drain = EffectWorker.OrchestrationEffectWorkerV2.use((worker) => worker.drain());
 
 const accountsUsed = Effect.fnUntraced(function* (threadId: ThreadId) {
@@ -317,6 +342,67 @@ it.effect.each([
       assert.deepEqual(yield* accountsUsed(child.turn.threadId), [...row.accounts]);
       const [task] = (yield* orchestrator.getThreadProjection(THREAD)).subagents;
       if (row.parent === "waits") assert.equal(task?.status, "running");
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a thread stays when its resuming is cancelled just after an account was chosen", () =>
+  Effect.gen(function* () {
+    const { cwd, turns, work, accounts, layer } = yield* makeApp(true);
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      yield* startThread(cwd);
+      yield* drain;
+      yield* hitLimit(turns[0]!);
+      yield* drain;
+      const { runs } = yield* orchestrator.getThreadProjection(THREAD);
+      const { usageLimitResetAt } = (yield* orchestrator.getThreadShell(THREAD))!;
+      accounts.afterRead = orchestrator
+        .dispatch({
+          type: "thread.metadata.update",
+          commandId: CommandId.make("cancel"),
+          threadId: THREAD,
+          limitRecovery: { runId: runs[0]!.id, resetAt: usageLimitResetAt!, autoResume: false },
+        })
+        .pipe(Effect.asVoid, Effect.orDie);
+      yield* work.get("autopilot")!;
+      yield* drain;
+      assert.deepEqual(yield* accountsUsed(THREAD), [FIRST]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("a message that waits goes along to the new account, with its own settings", () =>
+  Effect.gen(function* () {
+    const { cwd, turns, work, layer } = yield* makeApp(true);
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      yield* startThread(cwd);
+      yield* drain;
+      yield* waitFor(THREAD, isRunning);
+      const options = [{ id: "effort", value: "high" }];
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("later"),
+        threadId: THREAD,
+        messageId: MessageId.make("message:later"),
+        text: "Then the docs",
+        attachments: [],
+        modelSelection: { instanceId: FIRST, model: MODEL, options },
+        dispatchMode: { type: "queue_after_active" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* hitLimit(turns[0]!);
+      yield* drain;
+      yield* work.get("autopilot")!;
+      yield* drain;
+      yield* finish(turns[1]!);
+      yield* drain;
+      yield* waitFor(THREAD, ({ runs }) => runs.every(({ status }) => status !== "queued"));
+      yield* drain;
+      assert.lengthOf(turns, 3);
+      assert.deepEqual(turns[2]!.turn.modelSelection, { instanceId: SECOND, model: MODEL, options });
     }).pipe(Effect.provide(layer));
   }),
 );

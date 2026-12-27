@@ -21,10 +21,13 @@ import { ClaudeProviderCapabilities } from "../../../orchestration-v2/Adapters/C
 import * as EffectWorker from "../../../orchestration-v2/EffectWorker.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../../../orchestration-v2/ProviderAdapterRegistry.ts";
+import { userFacingDispatchErrorMessage } from "../../../orchestration-v2/UserFacingErrors.ts";
 
 const THREAD = ThreadId.make("thread:whole-plan");
 const driver = ProviderDriverKind.make("claudeAgent");
 const modelSelection = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "one" };
+const OUT_OF_DATE =
+  "This plan is out of date: it was built already, or a newer one took its place.";
 const markdown = "# Door\n\n1. Frame\n2. Door\n";
 
 type Started = McpToolkitSupport.ScriptedStartedTurn;
@@ -56,7 +59,7 @@ const say = Effect.fnUntraced(function* (
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   yield* orchestrator.dispatch({
     type: "message.dispatch",
-    commandId: CommandId.make(`say ${count}`),
+    commandId: CommandId.make(`say ${count} ${planId}`),
     threadId: THREAD,
     messageId: MessageId.make(`message:${count}`),
     text,
@@ -142,7 +145,7 @@ const plans = Effect.map(read, (thread) =>
   ),
 );
 
-it.effect("a plan that is built leaves no older one open", () =>
+it.effect("only the newest plan is built, and it leaves no older one open", () =>
   Effect.gen(function* () {
     const cwd = yield* checkpointWorkspace("whole-plan");
     const turns: Array<Started> = [];
@@ -188,8 +191,14 @@ it.effect("a plan that is built leaves no older one open", () =>
         yield* endTurn(turn, end);
       }
       assert.deepEqual(yield* plans, ["a active", "b active", "c draft"]);
+      // A phone that has not heard of the newer plan yet still offers the one before.
+      const refused = yield* Effect.flip(say(turns, buildOrder(markdown, ""), "a"));
+      assert.equal(userFacingDispatchErrorMessage(refused), OUT_OF_DATE);
+      assert.deepEqual(yield* plans, ["a active", "b active", "c draft"]);
       yield* endTurn(yield* say(turns, buildOrder(markdown, ""), "b"), "completed");
       assert.deepEqual(yield* plans, ["a superseded", "b completed", "c draft"]);
+      const again = yield* Effect.flip(say(turns, buildOrder(markdown, ""), "b"));
+      assert.equal(userFacingDispatchErrorMessage(again), OUT_OF_DATE);
     }).pipe(Effect.provide(layer));
   }),
 );

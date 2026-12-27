@@ -1,5 +1,5 @@
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index ef5a100c92145676c41fdc574b7ea68d03780886..44fb06fd9fa3c99817bdc0bac5f599dfbff4b3db 100644
+index ef5a100c92145676c41fdc574b7ea68d03780886..1c9a131a0a8a0e5331473be9ccd0bd1b740cd667 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
 @@ -1540,6 +1540,33 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
@@ -43,7 +43,7 @@ index ef5a100c92145676c41fdc574b7ea68d03780886..44fb06fd9fa3c99817bdc0bac5f599df
 -  autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
 +  autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
 +  switchAccountsAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-+  switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
++  switchProvidersAtLimit: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
 +  phonesToTell: PhonesToTell.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
 +  canTellPhones: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
 +  openToInternetUntil: Schema.NullOr(Schema.Finite).pipe(

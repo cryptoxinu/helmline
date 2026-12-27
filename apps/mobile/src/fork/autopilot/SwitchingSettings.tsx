@@ -1,3 +1,5 @@
+import { COMPANY_SWITCH } from "@t3tools/fork-core/limits";
+
 import { type SwitchKey, useSwitching } from "../adapters/switching";
 import { SettingSection } from "../kit/SettingsPage";
 import { SettingSwitch } from "../kit/SettingSwitch";
@@ -12,8 +14,8 @@ const SWITCHES = [
   {
     key: "switchProvidersAtLimit",
     icon: "arrow.triangle.branch",
-    label: "Use another provider",
-    subtitle: "Only when no account of the same provider has room.",
+    label: COMPANY_SWITCH.title,
+    subtitle: COMPANY_SWITCH.detail,
   },
 ] as const satisfies ReadonlyArray<{ readonly key: SwitchKey; readonly [name: string]: string }>;
 

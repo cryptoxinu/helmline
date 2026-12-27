@@ -1,4 +1,5 @@
 // What is left on each account. The sidebar on the Mac and the Accounts tab on the phone say the same.
+import { clockTime } from "./threads.ts";
 
 export interface AccountWindow {
   readonly label: string;
@@ -126,3 +127,39 @@ export function until(time: number, now: number): string {
   const days = Math.round(rest / DAY);
   return days === 1 ? "1 day" : `${days} days`;
 }
+
+/** Every account of a company is at its limit. */
+export interface LimitNotice {
+  readonly company: string;
+  readonly accounts: number;
+  /** When the first of them refills; null when none says. */
+  readonly firstBackAt: number | null;
+  /** The model of another company that has room. */
+  readonly model: string | null;
+}
+
+/** The same words on the Mac and the phone. */
+export function noticeWords(notice: LimitNotice, now: number) {
+  const { company, accounts, firstBackAt, model } = notice;
+  const isOne = accounts === 1;
+  const when = firstBackAt === null ? null : clockTime(firstBackAt, now);
+  return {
+    title: isOne
+      ? `${company} is at its limit`
+      : `All ${accounts} ${company} accounts are at their limit`,
+    detail:
+      when === null
+        ? "It did not say when it resets"
+        : isOne
+          ? `Resets ${when}`
+          : `The first one resets ${when}`,
+    action: model === null ? null : `Continue with ${model}`,
+  };
+}
+
+/** The switch for it, wherever it stands. */
+export const COMPANY_SWITCH = {
+  title: "Go on with another company's model",
+  detail:
+    "When all your accounts of one company are at their limit. Off, the thread waits and offers it.",
+};

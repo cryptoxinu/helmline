@@ -3,6 +3,9 @@
 
 import { FindAccounts } from "./accounts/FindAccounts";
 import type { EnvironmentId } from "./adapters/furtherAccounts";
+import type { ComponentProps } from "react";
+import { LimitBar } from "./autopilot/LimitBar";
+import { CompanySwitch } from "./autopilot/CompanySwitch";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
 import { InternetSwitch } from "./internet/InternetSwitch";
 import { LimitsStrip } from "./limits/LimitsStrip";
@@ -15,7 +18,12 @@ import { PlanFootnote } from "./plan/PlanFootnote";
 export { PlanButton as ComposerControlExtras };
 
 /** On top of the message box of a thread that has started. */
-export { PlanBar as ComposerTopExtras };
+export const ComposerTopExtras = (props: ComponentProps<typeof PlanBar>) => (
+  <>
+    <LimitBar threadRef={props.threadRef} />
+    <PlanBar {...props} />
+  </>
+);
 
 /** What the empty message box says while Plan is on, and the mode of a thread not sent yet. */
 export { draftMode, useComposerHint } from "./adapters/plan";
@@ -34,6 +42,9 @@ export { LimitsStrip as SidebarFooterExtras };
 
 /** The first thing in Settings, General. */
 export { ConnectPhone as GeneralSettingsExtras };
+
+/** On the Usage page, below what is left on each account. */
+export { CompanySwitch as UsageLimitsExtras };
 
 /** At the top of Settings, Threads, Usage limits. */
 export { SwitchingSettings as UsageLimitSettingsExtras };

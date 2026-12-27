@@ -1,3 +1,5 @@
+import { COMPANY_SWITCH } from "@t3tools/fork-core/limits";
+
 import { SettingSwitch } from "../kit/SettingSwitch";
 
 export function SwitchingSettings() {
@@ -10,8 +12,8 @@ export function SwitchingSettings() {
       />
       <SettingSwitch
         settingKey="switchProvidersAtLimit"
-        title="Switch to another provider at a limit"
-        description="Used when no account of the same provider has room. The thread continues with that provider's model."
+        title={COMPANY_SWITCH.title}
+        description={COMPANY_SWITCH.detail}
       />
     </>
   );

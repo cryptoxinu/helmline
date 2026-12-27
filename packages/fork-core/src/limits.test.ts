@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { accountRows, accountTable, type AccountWindow, until } from "./limits.ts";
+import { accountRows, accountTable, type AccountWindow, noticeWords, until } from "./limits.ts";
 
 const NOW = Date.parse("2026-12-23T12:00:00Z");
 const HOUR = 3_600_000;
@@ -77,6 +77,19 @@ describe("accountTable", () => {
     );
     expect(table.map(({ key }) => key)).toEqual(["room", "out"]);
     expect(table[0]).toMatchObject({ week: null, session: { leftPercent: 100, refillsAt: null } });
+  });
+});
+
+it("says that every account is at its limit, when the first is back, and what goes on", () => {
+  const notice = { company: "Alpha", accounts: 3, firstBackAt: NOW + HOUR, model: "Beta 5" };
+  const all = noticeWords(notice, NOW);
+  expect(all.title).toBe("All 3 Alpha accounts are at their limit");
+  expect(all.detail).toMatch(/^The first one resets .*\d/);
+  expect(all.action).toBe("Continue with Beta 5");
+  expect(noticeWords({ ...notice, accounts: 1, firstBackAt: null, model: null }, NOW)).toEqual({
+    title: "Alpha is at its limit",
+    detail: "It did not say when it resets",
+    action: null,
   });
 });
 

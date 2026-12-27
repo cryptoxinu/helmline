@@ -1,12 +1,14 @@
 // Everything we add to the phone app, by the place it shows up. Upstream's files only name the place.
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { AccountsScreen as Accounts } from "./accounts/AccountsScreen";
 import type { HomeProps } from "./adapters/threads";
+import { LimitBar } from "./autopilot/LimitBar";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
 import { HomeScreen as Home } from "./home/HomeScreen";
 import { InternetSection } from "./internet/InternetSection";
 import { AskForNotifications } from "./notifications/AskForNotifications";
+import { PlanBar } from "./plan/PlanBar";
 
 /** The first tab: threads by what they need, in place of upstream's list. */
 export function HomeScreen(home: HomeProps) {
@@ -28,9 +30,14 @@ export { NotificationsScreen } from "./notifications/NotificationsScreen";
 /** Settings, Environments, below the list of Macs. */
 export { InternetSection as EnvironmentsExtras };
 
-/** The message box: Plan after the attachment button, and the bar of a ready plan on top. */
+/** The message box: Plan after the attachment button; a limit and a ready plan on top. */
 export { PlanButton as ComposerLeadingExtras } from "./plan/PlanButton";
-export { PlanBar as ComposerTopExtras } from "./plan/PlanBar";
+export const ComposerTopExtras = (props: ComponentProps<typeof PlanBar>) => (
+  <>
+    <LimitBar {...props} />
+    <PlanBar {...props} />
+  </>
+);
 export { useComposerHint } from "./adapters/plan";
 
 /** Below a plan in the conversation. */

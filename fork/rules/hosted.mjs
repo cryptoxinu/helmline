@@ -79,6 +79,13 @@ const feedback = [
     `      expect((yield* settings.getSettings).agentFeedback.mode).toBe("off");
       yield* settings.updateSettings({ agentFeedback: { mode: "on-request" } });\n`,
   ),
+  // The same test the other way round: a choice that differs from what is built in, now "off".
+  anchored(
+    "test-feedback-choice",
+    "apps/web/src/components/settings/SettingInheritance.test.ts",
+    /agentFeedback: \{ mode: "off" as const \}([^]*?)"Off", true\]([^]*?)"When I ask", false\]/,
+    `agentFeedback: { mode: "on-request" as const }$1"When I ask", true]$2"Off", false]`,
+  ),
 ];
 
 const pages = (n) => {

@@ -40,6 +40,7 @@
       "name": "contract",
       "paths": [
         "packages/fork-core/src/**",
+        "packages/contracts/src/fork/**",
         "**/contract/**",
         "**/contract.ts",
         "**/capabilities/**",

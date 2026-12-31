@@ -61,6 +61,11 @@
   "allow": [
     {
       "rule": "brand-name",
+      "path": "fork/taken/21-5d38c82fa5a.patch",
+      "why": "upstream's own words in its patch; the rules rename them in the tree"
+    },
+    {
+      "rule": "brand-name",
       "path": "README.md",
       "why": "attribution"
     },

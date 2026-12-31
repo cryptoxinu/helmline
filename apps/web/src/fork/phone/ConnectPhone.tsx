@@ -1,8 +1,11 @@
 // Settings: the code that connects a phone, one click away, with the way to its scanner beside it.
 import { useRef, useState } from "react";
 
+import { pastTime } from "@t3tools/fork-core/threads";
+import { useMinute } from "../adapters/accounts";
 import { useOpenSharing } from "../adapters/navigation";
 import {
+  type PairedPhone,
   type PairingCode,
   type PhonePairing,
   useHasPassed,
@@ -82,22 +85,59 @@ function useCode({ phones, openCodes, makeCode }: PhonePairing) {
   return { state, joined, show, close };
 }
 
+/** One entry per phone, the connected and the latest first. */
+function byDevice(phones: ReadonlyArray<PairedPhone>): ReadonlyArray<PairedPhone> {
+  const sorted = [...phones].sort(
+    (a, b) =>
+      Number(b.isConnected) - Number(a.isConnected) || (b.lastSeen ?? 0) - (a.lastSeen ?? 0),
+  );
+  return [
+    ...new Map(sorted.toReversed().map((phone) => [phone.device, phone])).values(),
+  ].toReversed();
+}
+
+function PhoneLine(props: { readonly phone: PairedPhone; readonly now: number }) {
+  const { name, isConnected, lastSeen } = props.phone;
+  const seen =
+    lastSeen === null ? "Not connected yet" : `Last connected ${pastTime(lastSeen, props.now)}`;
+  return (
+    <li className="flex items-center gap-2">
+      <span
+        aria-hidden
+        className={`size-1.5 rounded-full ${isConnected ? "bg-success" : "bg-foreground/25"}`}
+      />
+      <span className="text-foreground">{name}</span>
+      <span>{isConnected ? "Connected now" : seen}</span>
+    </li>
+  );
+}
+
 export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
   const { wayIn, isLooking, phones } = props.pairing;
   const { state, joined, show, close } = useCode(props.pairing);
   const openSharing = useOpenSharing();
-  const names = [...new Set(phones.map(({ name }) => name))];
+  const now = useMinute();
+  const paired = byDevice(phones);
+  const isFirst = paired.length === 0;
   return (
     <SettingsRow
       // Where the search of the settings leads for "iPhone".
       id="mobile-app"
-      title="Connect your iPhone"
-      description="Shows a code for the iPhone app to scan."
-      status={names.length > 0 ? `Connected before: ${names.join(", ")}` : null}
+      title={isFirst ? "Connect your iPhone" : "Your phones"}
+      description={isFirst ? "Shows a code for the iPhone app to scan." : null}
+      status={
+        isFirst ? null : (
+          <ul className="space-y-1">
+            {paired.map((phone) => (
+              <PhoneLine key={phone.device} phone={phone} now={now} />
+            ))}
+          </ul>
+        )
+      }
       control={
         isLooking || wayIn !== null ? (
           <Button size="sm" disabled={isLooking} onClick={() => void show()}>
-            Connect iPhone
+            {isFirst ? "Connect iPhone" : "Connect another phone"}
           </Button>
         ) : (
           <Button size="sm" variant="outline" onClick={openSharing}>
@@ -110,7 +150,11 @@ export function ConnectPhoneRow(props: { readonly pairing: PhonePairing }) {
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {joined === undefined ? "Connect your iPhone" : `${joined.name} is connected`}
+              {joined === undefined
+                ? isFirst
+                  ? "Connect your iPhone"
+                  : "Connect another phone"
+                : `${joined.name} is connected`}
             </DialogTitle>
           </DialogHeader>
           <DialogPanel>

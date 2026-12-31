@@ -7,7 +7,7 @@ import { ConnectPhoneRow } from "./ConnectPhone";
 
 /** Far from now in either direction, so that no run of these tests is near it. */
 const ENDS = Date.parse("2096-01-01T00:00:00Z");
-const PHONE = { id: "new", name: "My phone" };
+const PHONE = { id: "new", device: "key", name: "My phone", isConnected: true, lastSeen: 0 };
 
 const row = (changes: Partial<PhonePairing>) => (
   <div style={{ width: 640 }}>
@@ -23,7 +23,8 @@ const row = (changes: Partial<PhonePairing>) => (
     />
   </div>
 );
-const connect = () => userEvent.click(page.getByRole("button", { name: "Connect iPhone" }));
+const connect = () =>
+  userEvent.click(page.getByRole("button", { name: /^Connect (iPhone|another phone)$/ }));
 
 it("shows a code with the way to its scanner, and says when the phone is in", async () => {
   const makeCode = async () => ({ id: "code", link: "helmline://pair", endsAt: ENDS });
@@ -39,7 +40,7 @@ it("shows a code with the way to its scanner, and says when the phone is in", as
 
 it("does not take a phone that was there before for the new one", async () => {
   await using _screen = await render(row({ phones: [PHONE] }));
-  await expect.element(page.getByText("Connected before: My phone")).toBeVisible();
+  await expect.element(page.getByText("Connected now")).toBeVisible();
   await connect();
   await expect.element(page.getByRole("img", { name: "Pairing code" })).toBeInTheDocument();
   await expect.element(page.getByText("My phone is connected")).not.toBeInTheDocument();
@@ -74,4 +75,20 @@ it("shows the code that was asked for last when an earlier one arrives late", as
 it("waits until it knows which phones are in already", async () => {
   await using _screen = await render(row({ isLooking: true }));
   await expect.element(page.getByRole("button", { name: "Connect iPhone" })).toBeDisabled();
+});
+
+it("shows each phone once, and offers another one", async () => {
+  const phones = [
+    { ...PHONE, id: "before", isConnected: false },
+    PHONE,
+    { ...PHONE, id: "old", device: "other", name: "Old phone", isConnected: false },
+  ];
+  await using _screen = await render(row({ phones }));
+  await expect.element(page.getByRole("button", { name: "Connect another phone" })).toBeVisible();
+  expect(
+    page
+      .getByRole("listitem")
+      .elements()
+      .map((line) => line.textContent),
+  ).toEqual(["My phoneConnected now", expect.stringMatching(/^Old phoneLast connected /)]);
 });

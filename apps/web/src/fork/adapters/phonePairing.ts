@@ -4,6 +4,7 @@ import {
   resolveDirectPairingUrl,
 } from "@t3tools/client-runtime/environment-access";
 import {
+  type AuthClientSession,
   AuthAccessReadScope,
   AuthAccessWriteScope,
   AuthStandardClientScopes,
@@ -29,12 +30,22 @@ export interface PairingCode {
 
 export type WayIn = "tailscale" | "sameNetwork" | "vpn";
 
+export interface PairedPhone {
+  readonly id: string;
+  /** The phone itself, which has a new `id` each time it is paired again. */
+  readonly device: string;
+  readonly name: string;
+  readonly isConnected: boolean;
+  /** Epoch milliseconds; null when it was paired and never came. */
+  readonly lastSeen: number | null;
+}
+
 export interface PhonePairing {
   /** How a phone reaches this Mac; null when it cannot. */
   readonly wayIn: WayIn | null;
   /** The ways in, or the phones that are in already, are not known yet. */
   readonly isLooking: boolean;
-  readonly phones: ReadonlyArray<{ readonly id: string; readonly name: string }>;
+  readonly phones: ReadonlyArray<PairedPhone>;
   /** The codes that were made and that nobody has used yet, by id. */
   readonly openCodes: ReadonlySet<string>;
   /** @returns null when it could not be made */
@@ -43,6 +54,27 @@ export interface PhonePairing {
 
 const wayOf = ({ provider }: AdvertisedEndpoint): WayIn =>
   provider.id === "tailscale" ? "tailscale" : provider.id === "vpn" ? "vpn" : "sameNetwork";
+
+/** What the app and the command call every phone, which tells nobody which one it is. */
+const NO_NAMES = ["Helmline Mobile", "helmline pair"];
+
+function pairedPhone({
+  sessionId,
+  client,
+  connected,
+  lastConnectedAt,
+  proofKeyThumbprint,
+}: AuthClientSession): PairedPhone {
+  const kind = client.deviceType === "tablet" ? "iPad" : "iPhone";
+  const hasName = client.label !== undefined && !NO_NAMES.includes(client.label);
+  return {
+    id: sessionId,
+    device: proofKeyThumbprint ?? sessionId,
+    name: hasName ? client.label : kind,
+    isConnected: connected,
+    lastSeen: lastConnectedAt === null ? null : DateTime.toEpochMillis(lastConnectedAt),
+  };
+}
 
 /** The way that works from most places first; then the one that needs nothing on the phone. */
 const RANKS: ReadonlyArray<(endpoint: AdvertisedEndpoint) => boolean> = [
@@ -78,7 +110,7 @@ export function usePhonePairing(): PhonePairing | null {
       (network.isPending && network.data === null) || (access.isPending && access.data === null),
     phones: sessions
       .filter(({ client }) => client.deviceType === "mobile" || client.deviceType === "tablet")
-      .map(({ sessionId, client }) => ({ id: sessionId, name: client.label ?? "iPhone" })),
+      .map(pairedPhone),
     openCodes: new Set(pairingLinks.map(({ id }) => id)),
     makeCode: async () => {
       if (way === undefined) return null;

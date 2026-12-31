@@ -41,6 +41,11 @@ export function clockTime(at: number, now: number): string {
   return isToday ? time : `${inWords(at, { weekday: "short" })} ${time}`;
 }
 
+/** "2:00 PM" today, "Fri 2:00 PM" in the last days, "Jan 2" before that. */
+export function pastTime(at: number, now: number): string {
+  return now - at < 6 * DAY ? clockTime(at, now) : inWords(at, { month: "short", day: "numeric" });
+}
+
 export function bucketOf(facts: ThreadFacts): Bucket {
   if (facts.snoozedUntil !== null) return "waiting";
   if (facts.ask !== null && facts.ask !== "plan") return "needsYou";

@@ -1,3 +1,4 @@
+import { InternetDoor, PhonesToTell } from "./fork/settings.ts";
 import { ReadAloudPreference } from "./readAloud.ts";
 import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from "./device.ts";
 import {
@@ -1540,34 +1541,6 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
-/**
- * The phones that a Mac tells when a thread needs its person, by their id; see `fork/push` in the
- * server. A patch names only the phones it changes, and null is one that left.
- */
-export const PhonesToTell = Schema.Record(
-  Schema.String,
-  Schema.NullOr(
-    Schema.Struct({
-      name: Schema.String,
-      token: Schema.String,
-      app: Schema.String,
-      sandbox: Schema.Boolean,
-      results: Schema.Boolean,
-      card: Schema.NullOr(Schema.String),
-      session: Schema.optionalKey(Schema.String),
-    }),
-  ),
-);
-/** Whether the internet reaches this Mac; see `fork/internet` in the server, which alone writes it. */
-const InternetDoor = Schema.Literals([
-  "closed",
-  "open",
-  "noTailscale",
-  "notAllowed",
-  "otherPort",
-  "shared",
-  "failed",
-]);
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),

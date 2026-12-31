@@ -4,47 +4,65 @@ import { useOpenUsage } from "../adapters/navigation";
 import { Hint } from "../kit/Hint";
 import { ProviderIcon } from "../kit/ProviderIcon";
 import {
-  type AccountRow,
-  accountRows,
+  type AccountCells,
+  accountCells,
+  isLow,
   type LimitedAccount,
+  type Share,
   until,
 } from "@t3tools/fork-core/limits";
 
-function describe(row: AccountRow, now: number): string {
-  if (row.state === "usedUp")
-    return row.backAt === null ? "Used up" : `Back in ${until(row.backAt, now)}`;
-  return `${row.leftPercent}% left`;
+const CELL = "w-9 shrink-0 text-right tabular-nums";
+
+function Cell({ share }: { readonly share: Share | null }) {
+  if (share === null) return <span className={`${CELL} opacity-50`}>–</span>;
+  return (
+    <span className={`${CELL} ${isLow(share) ? "font-medium text-foreground" : ""}`}>
+      {share.leftPercent}%
+    </span>
+  );
 }
 
-function Account({ row, now }: { readonly row: AccountRow; readonly now: number }) {
-  const { tightest } = row;
-  const refill = tightest.resetsAt === null ? "" : `, refills in ${until(tightest.resetsAt, now)}`;
-  const isUsedUp = row.state === "usedUp";
-  // The narrow strip has no room for both; the icon says whose models they are.
-  const name = row.part ?? row.name;
-  const whose = row.part == null ? "" : `${row.name}, `;
+function Left({ account, now }: { readonly account: AccountCells; readonly now: number }) {
+  const { state, backAt, session, week, leftPercent } = account;
+  if (state === "usedUp")
+    return (
+      <span className="shrink-0 text-destructive-foreground tabular-nums">
+        {backAt === null ? "Used up" : `Back in ${until(backAt, now)}`}
+      </span>
+    );
+  // A limit of another length, such as a month, belongs under neither heading.
+  if (session === null && week === null)
+    return <span className="shrink-0 tabular-nums">{leftPercent}% left</span>;
   return (
-    <Hint text={`${whose}${tightest.label}${refill}`}>
+    <>
+      <Cell share={session} />
+      <Cell share={week} />
+    </>
+  );
+}
+
+function refills({ session, week, others }: AccountCells, now: number): string {
+  const limits = [
+    { label: "5 hours", share: session },
+    { label: "Week", share: week },
+    ...others.map((share) => ({ label: share.label, share })),
+  ];
+  return limits
+    .flatMap(({ label, share }) =>
+      share?.refillsAt == null ? [] : `${label}: refills in ${until(share.refillsAt, now)}`,
+    )
+    .join(" · ");
+}
+
+function Account({ account, now }: { readonly account: AccountCells; readonly now: number }) {
+  const { driver, name, iconUrl } = account;
+  return (
+    <Hint text={refills(account, now) || name}>
       <span className="flex h-6 items-center gap-2">
-        <ProviderIcon driver={row.driver} name={row.name} />
+        <ProviderIcon driver={driver} name={name} iconUrl={iconUrl} />
         <span className="min-w-0 flex-1 truncate">{name}</span>
-        {/* An empty bar says nothing that "Back in 2 days" does not, and the name needs the room. */}
-        {isUsedUp ? null : (
-          <span
-            aria-hidden
-            className="h-1 w-8 shrink-0 overflow-hidden rounded-full bg-foreground/10"
-          >
-            <span
-              className="block h-full rounded-full bg-foreground/50"
-              style={{ width: `${row.leftPercent}%` }}
-            />
-          </span>
-        )}
-        <span
-          className={`min-w-13 shrink-0 text-right tabular-nums ${isUsedUp ? "text-destructive-foreground" : row.state === "low" ? "text-foreground" : ""}`}
-        >
-          {describe(row, now)}
-        </span>
+        <Left account={account} now={now} />
       </span>
     </Hint>
   );
@@ -60,7 +78,7 @@ export function AccountList(props: {
   readonly onOpen: () => void;
 }) {
   const { accounts, now, onOpen } = props;
-  const rows = accountRows(accounts, now);
+  const rows = accountCells(accounts, now);
   if (rows.length === 0) return null;
   return (
     <div className="max-h-48 overflow-y-auto">
@@ -70,8 +88,13 @@ export function AccountList(props: {
         onClick={onOpen}
         className="flex w-full flex-col rounded-md px-2 py-1 text-left text-xs text-muted-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        {rows.map((row) => (
-          <Account key={row.key} row={row} now={now} />
+        <span className="flex h-5 items-center gap-2 text-2xs opacity-70">
+          <span className="flex-1">Left</span>
+          <span className={CELL}>5 h</span>
+          <span className={CELL}>Week</span>
+        </span>
+        {rows.map((account) => (
+          <Account key={account.key} account={account} now={now} />
         ))}
       </button>
     </div>

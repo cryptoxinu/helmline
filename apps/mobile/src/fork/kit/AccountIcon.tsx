@@ -1,5 +1,8 @@
 import { ProviderIcon } from "../../components/ProviderIcon";
 
-export function AccountIcon(props: { readonly driver: string }) {
-  return <ProviderIcon provider={props.driver} size={20} />;
+export function AccountIcon(props: {
+  readonly driver: string;
+  readonly iconUrl?: string | null | undefined;
+}) {
+  return <ProviderIcon provider={props.driver} iconUrl={props.iconUrl} size={20} />;
 }

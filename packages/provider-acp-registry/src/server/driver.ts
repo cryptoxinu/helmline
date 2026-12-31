@@ -370,6 +370,7 @@ function baseSnapshot(
         }),
     slashCommands: input.probe?.slashCommands ?? [],
     skills: input.probe?.skills ?? [],
+    ...input.probe?.details,
   };
 }
 

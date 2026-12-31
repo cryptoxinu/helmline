@@ -28,6 +28,7 @@ import type * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
 
 import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
+import { type GrokDetails, grokDetails } from "../fork/limits/adapters/grok.ts";
 import * as AcpRegistrySupport from "./AcpRegistrySupport.ts";
 import {
   findModelConfigOption,
@@ -412,6 +413,7 @@ export interface AcpRegistryConfigurationProbeResult {
   readonly slashCommands: ReadonlyArray<ServerProviderSlashCommand>;
   readonly skills: ReadonlyArray<ServerProviderSkill>;
   readonly modelsFromModelSelect?: boolean;
+  readonly details?: GrokDetails | undefined;
 }
 
 export type AcpRegistryConfigurationProbe<Requirements = never> = (
@@ -708,6 +710,7 @@ export const probeAcpRegistryConfiguration = Effect.fn("AcpRegistryProbe.probeCo
         supportsAudioInput:
           session.started.initializeResult.agentCapabilities?.promptCapabilities?.audio === true,
         modelsFromModelSelect: session.liveConfiguration.modelsFromModelSelect === true,
+        details: yield* grokDetails(session.runtime, session.started.initializeResult),
       };
       const readResult = Ref.get(session.commandsRef).pipe(
         Effect.map((commands) => ({ ...result, ...commands })),

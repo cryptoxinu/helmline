@@ -41,32 +41,34 @@ function antigravity(...limits: ReadonlyArray<Limit | null>) {
     serverConfig: { providers: [provider] },
   };
   const rows = accountTable(limitedAccounts(new Map([[EnvironmentId.make("mac"), mac]])), NOW);
-  return rows.map(({ name, part, session, week, state, backAt }) => ({
-    name: `${name} ${part}`,
+  return rows.map(({ name, session, week, state, backAt }) => ({
+    name,
     left: [session?.leftPercent, week?.leftPercent],
     state,
     backIn: backAt === null ? null : (backAt - NOW) / HOUR,
   }));
 }
 
-it("shows each group of models as an allowance of its own, used up or not", () => {
+it("shows Antigravity's own models, not the other companies' it offers", () => {
   // Gemini is out for the week, and its short limit does not count until then.
   expect(antigravity(null, [0, 5], [100, 70], [0, 168])).toEqual([
-    { name: "Antigravity Claude, GPT", left: [100, 100], state: "fine", backIn: null },
-    { name: "Antigravity Gemini", left: [undefined, 0], state: "usedUp", backIn: 70 },
+    { name: "Antigravity", left: [undefined, 0], state: "usedUp", backIn: 70 },
+  ]);
+  expect(antigravity([1, 3], [100, 5], [40, 70], [100, 168])).toEqual([
+    { name: "Antigravity", left: [99, 60], state: "fine", backIn: null },
   ]);
 });
 
-it("is back when every limit of that group has refilled", () => {
+it("is back when every limit of its own models has refilled", () => {
   const backIn = (...limits: ReadonlyArray<Limit | null>) =>
     antigravity(...limits).map((row) => row.backIn);
-  expect(backIn([100, 3], [100, 2], [100, 60], [10, 50])).toEqual([60, 2]);
+  expect(backIn([100, 3], [100, 2], [100, 60], [100, 90])).toEqual([60]);
   // This limit has refilled since the account was read.
-  expect(backIn([100, 3], [100, -1], [10, 60], [10, 50])).toEqual([null, 3]);
+  expect(backIn([100, -1], [100, 3], [10, 60], [10, 50])).toEqual([null]);
 });
 
-it("keeps one row for an account with one group of models", () => {
-  expect(antigravity([20, 3], null, [10, 60], null)).toEqual([
-    { name: "Antigravity null", left: [80, 90], state: "fine", backIn: null },
+it("shows the other models when an account has nothing else", () => {
+  expect(antigravity(null, [20, 3], null, [10, 60])).toEqual([
+    { name: "Antigravity", left: [80, 90], state: "fine", backIn: null },
   ]);
 });

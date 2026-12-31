@@ -12,6 +12,7 @@ const account = (name: string, usedPercent: number): LimitedAccount => ({
   name,
   windows: [{ label: "Weekly", kind: "weekly", usedPercent, resetsAt: NOW + 3 * 3_600_000 }],
 });
+const session = { label: "Session", kind: "session", usedPercent: 1, resetsAt: null } as const;
 
 const show = (accounts: ReadonlyArray<LimitedAccount>, onOpen = () => {}) =>
   render(
@@ -23,7 +24,7 @@ const show = (accounts: ReadonlyArray<LimitedAccount>, onOpen = () => {}) =>
 it("shows what is left on each account and opens the usage page", async () => {
   const onOpen = vi.fn();
   await using _screen = await show([account("Work", 38), account("Home", 100)], onOpen);
-  await expect.element(page.getByText("62% left")).toBeVisible();
+  await expect.element(page.getByText("62%")).toBeVisible();
   await expect.element(page.getByText("Back in 3 h")).toBeVisible();
   await userEvent.click(page.getByRole("button"));
   expect(onOpen).toHaveBeenCalledOnce();
@@ -32,7 +33,7 @@ it("shows what is left on each account and opens the usage page", async () => {
 it("keeps its size with a long name and many accounts", async () => {
   const names = ["A very long account name that does not fit", "B", "C", "D", "E", "F", "G"];
   await using _screen = await show(names.map((name) => account(name, 10)));
-  await expect.element(page.getByText("90% left").nth(6)).toBeInTheDocument();
+  await expect.element(page.getByText("90%").nth(6)).toBeInTheDocument();
   const strip = page.getByRole("button").element();
   expect(strip.scrollWidth).toBeLessThanOrEqual(strip.clientWidth);
 });
@@ -48,14 +49,19 @@ it("leaves room to tell accounts of one vendor apart", async () => {
   }
 });
 
-it("names the models when one account has several allowances", async () => {
-  await using _screen = await show([
-    { ...account("Antigravity", 100), key: "a", part: "Gemini" },
-    { ...account("Antigravity", 0), key: "b", part: "Claude, GPT" },
-  ]);
-  await expect.element(page.getByText("Gemini")).toBeVisible();
-  const label = page.getByText("Claude, GPT").element();
-  expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+it("shows the short limit and the week side by side", async () => {
+  const work = account("Work", 60);
+  await using _screen = await show([{ ...work, windows: [session, ...work.windows] }]);
+  await expect.element(page.getByText("5 h")).toBeVisible();
+  const [short, week] = ["99%", "40%"].map((text) => page.getByText(text).element());
+  expect(short!.getBoundingClientRect().right).toBeLessThan(week!.getBoundingClientRect().right);
+});
+
+it("names a limit of another length instead of calling it a week", async () => {
+  const work = account("Work", 60);
+  const month = { ...work.windows[0]!, label: "Monthly", kind: "other" } as const;
+  await using _screen = await show([{ ...work, windows: [month] }]);
+  await expect.element(page.getByText("40% left")).toBeVisible();
 });
 
 it("takes no space without accounts that have limits", async () => {

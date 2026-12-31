@@ -1,0 +1,12 @@
+diff --git a/packages/provider-acp-registry/src/server/driver.ts b/packages/provider-acp-registry/src/server/driver.ts
+index 33e1fcc96e55cd3f98adbcb97238a99950534259..fa0fd3ed69f5c3612a94307b32f2811ab8eae867 100644
+--- a/packages/provider-acp-registry/src/server/driver.ts
++++ b/packages/provider-acp-registry/src/server/driver.ts
+@@ -370,6 +370,7 @@ function baseSnapshot(
+         }),
+     slashCommands: input.probe?.slashCommands ?? [],
+     skills: input.probe?.skills ?? [],
++    ...input.probe?.details,
+   };
+ }
+ 

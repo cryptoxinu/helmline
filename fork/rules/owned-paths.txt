@@ -11,7 +11,9 @@ fork/
 docs/README.md
 docs/fork/
 packages/fork-*/**
+packages/contracts/src/fork/
 packages/provider-core/src/fork/
+packages/provider-acp-registry/src/fork/
 apps/server/src/fork/
 apps/web/src/fork/
 apps/web/src/routes/_chat.fork.tsx

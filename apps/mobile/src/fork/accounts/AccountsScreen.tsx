@@ -70,19 +70,14 @@ function AccountRow(props: { readonly account: AccountCells; readonly now: numbe
   return (
     <View
       accessible
-      accessibilityLabel={[account.name, account.part, words, ...cells].filter(Boolean).join(", ")}
+      accessibilityLabel={[account.name, words, ...cells].join(", ")}
       className={`flex-row gap-3 px-4 py-3 ${isLarge ? "items-start" : "items-center"}`}
     >
-      <AccountIcon driver={account.driver} />
+      <AccountIcon driver={account.driver} iconUrl={account.iconUrl} />
       <View className="flex-1">
         <Text className="text-base font-t3-semibold" numberOfLines={1}>
           {account.name}
         </Text>
-        {account.part == null ? null : (
-          <Text className="text-xs" numberOfLines={1}>
-            {account.part}
-          </Text>
-        )}
         <Text
           className={`text-xs ${account.state === "usedUp" ? "text-danger-foreground" : "text-foreground-muted"}`}
           numberOfLines={isLarge ? 3 : 1}

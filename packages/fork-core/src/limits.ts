@@ -13,8 +13,8 @@ export interface LimitedAccount {
   readonly key: string;
   readonly driver: string;
   readonly name: string;
-  /** The models this allowance is for, when the account has several allowances. */
-  readonly part?: string | null;
+  /** The agent's own mark, when its kind does not tell. */
+  readonly iconUrl?: string | null;
   readonly windows: ReadonlyArray<AccountWindow>;
 }
 
@@ -22,7 +22,7 @@ export interface AccountRow {
   readonly key: string;
   readonly driver: string;
   readonly name: string;
-  readonly part?: string | null;
+  readonly iconUrl?: string | null;
   readonly leftPercent: number;
   readonly state: "usedUp" | "low" | "fine";
   /** The limit that leaves the least, which is the one to watch. */
@@ -91,29 +91,36 @@ function cell(windows: ReadonlyArray<AccountWindow>, kind: AccountWindow["kind"]
   return tightest ? share(tightest, now) : null;
 }
 
-/** The table of accounts: those with room first, used-up ones last. */
-export function accountTable(
+/** What is left of each account's short limit and its week, in the order given. */
+export function accountCells(
   accounts: ReadonlyArray<LimitedAccount>,
   now: number,
 ): ReadonlyArray<AccountCells> {
   const windowsOf = new Map(accounts.map(({ key, windows }) => [key, windows]));
-  return accountRows(accounts, now)
-    .map((row) => {
-      const windows = windowsOf.get(row.key) ?? [];
-      const session = cell(windows, "session", now);
-      return {
-        ...row,
-        // A used-up week stops the account, whatever its short limit has left.
-        session:
-          session && row.state === "usedUp" ? { leftPercent: 0, refillsAt: row.backAt } : session,
-        week: cell(windows, "weekly", now),
-        others: windows
-          .filter(({ kind }) => kind === "other")
-          .map((window) => ({ label: window.label, ...share(window, now) })),
-      };
-    })
-    .sort((a, b) => Number(a.state === "usedUp") - Number(b.state === "usedUp"));
+  return accountRows(accounts, now).map((row) => {
+    const windows = windowsOf.get(row.key) ?? [];
+    const session = cell(windows, "session", now);
+    return {
+      ...row,
+      // A used-up week stops the account, whatever its short limit has left.
+      session:
+        session && row.state === "usedUp" ? { leftPercent: 0, refillsAt: row.backAt } : session,
+      week: cell(windows, "weekly", now),
+      others: windows
+        .filter(({ kind }) => kind === "other")
+        .map((window) => ({ label: window.label, ...share(window, now) })),
+    };
+  });
 }
+
+/** The table of accounts: those with room first, used-up ones last. */
+export const accountTable = (accounts: ReadonlyArray<LimitedAccount>, now: number) =>
+  [...accountCells(accounts, now)].sort(
+    (a, b) => Number(a.state === "usedUp") - Number(b.state === "usedUp"),
+  );
+
+/** Little enough is left to point it out. */
+export const isLow = ({ leftPercent }: Share) => leftPercent <= LOW_PERCENT;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

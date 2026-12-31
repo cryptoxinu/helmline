@@ -1,43 +1,13 @@
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index c0cbd9fde1d205084add33dfc2325efee40833f2..0649ff7ecfebdcdf5ba4415334cea59b165712c6 100644
+index c0cbd9fde1d205084add33dfc2325efee40833f2..d55102531a1e167c57a11aac7438ce376a5f557d 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
-@@ -1540,6 +1540,34 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string
-   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
- }
- 
-+/**
-+ * The phones that a Mac tells when a thread needs its person, by their id; see `fork/push` in the
-+ * server. A patch names only the phones it changes, and null is one that left.
-+ */
-+export const PhonesToTell = Schema.Record(
-+  Schema.String,
-+  Schema.NullOr(
-+    Schema.Struct({
-+      name: Schema.String,
-+      token: Schema.String,
-+      app: Schema.String,
-+      sandbox: Schema.Boolean,
-+      results: Schema.Boolean,
-+      card: Schema.NullOr(Schema.String),
-+      session: Schema.optionalKey(Schema.String),
-+    }),
-+  ),
-+);
-+/** Whether the internet reaches this Mac; see `fork/internet` in the server, which alone writes it. */
-+const InternetDoor = Schema.Literals([
-+  "closed",
-+  "open",
-+  "noTailscale",
-+  "notAllowed",
-+  "otherPort",
-+  "shared",
-+  "failed",
-+]);
- export const ServerSettings = Schema.Struct({
-   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
-   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
-@@ -1658,6 +1686,14 @@ export const ServerSettings = Schema.Struct({
+@@ -1,3 +1,4 @@
++import { InternetDoor, PhonesToTell } from "./fork/settings.ts";
+ import { ReadAloudPreference } from "./readAloud.ts";
+ import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from "./device.ts";
+ import {
+@@ -1658,6 +1659,14 @@ export const ServerSettings = Schema.Struct({
    snoozePresets: SnoozePresetSettings.pipe(
      Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
    ),
@@ -52,7 +22,7 @@ index c0cbd9fde1d205084add33dfc2325efee40833f2..0649ff7ecfebdcdf5ba4415334cea59b
    /** Clients hide threads with these tags while `hideTaggedThreads` is on. Bad entries drop alone, so a hand edit cannot reset settings. */
    hiddenThreadTags: Schema.Array(Schema.Unknown).pipe(
      Schema.decodeTo(
-@@ -2457,6 +2493,12 @@ export const ServerSettingsPatch = Schema.Struct({
+@@ -2457,6 +2466,12 @@ export const ServerSettingsPatch = Schema.Struct({
    sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
    sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
    autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
@@ -65,7 +35,7 @@ index c0cbd9fde1d205084add33dfc2325efee40833f2..0649ff7ecfebdcdf5ba4415334cea59b
    snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
    snoozePresets: Schema.optionalKey(SnoozePresetSettings),
    hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
-@@ -2611,7 +2653,11 @@ export function requiredScopesForServerSettingsPatch(
+@@ -2611,7 +2626,11 @@ export function requiredScopesForServerSettingsPatch(
    let changesAccess = false;
    for (const [key, value] of Object.entries(patch)) {
      if (value === undefined) continue;

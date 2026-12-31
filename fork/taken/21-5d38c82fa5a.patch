@@ -1,0 +1,241 @@
+diff --git a/apps/mobile-nitro/Modules/T3Platform/ios/HybridT3WebSocket.swift b/apps/mobile-nitro/Modules/T3Platform/ios/HybridT3WebSocket.swift
+index ac14bd9234a6cf9ef67fd5a70498df5fea4c2d62..56f02c75368cdb615212f6ad1f5fdf17df6eacf5 100644
+--- a/apps/mobile-nitro/Modules/T3Platform/ios/HybridT3WebSocket.swift
++++ b/apps/mobile-nitro/Modules/T3Platform/ios/HybridT3WebSocket.swift
+@@ -36,15 +36,8 @@ final class HybridT3WebSocket: HybridT3WebSocketSpec, @unchecked Sendable {
+         if state.completed {
+           let message = state.error?.localizedDescription
+           queue.async { self.finish(errorMessage: message) }
+-        } else {
+-          if state.opened {
+-            queue.async {
+-              guard !self.isClosed, !self.isOpened else { return }
+-              self.isOpened = true
+-              self.onOpened?.callAndForget(())
+-            }
+-          }
+-          queue.async { self.startReceiving() }
++        } else if state.opened {
++          didOpen()
+         }
+       } else {
+         queue.async { self.finish(errorMessage: "Preconnected WebSocket expired") }
+@@ -56,15 +49,13 @@ final class HybridT3WebSocket: HybridT3WebSocketSpec, @unchecked Sendable {
+       request.setValue(value, forHTTPHeaderField: name)
+     }
+     let freshDelegate = T3WebSocketDelegate()
+-    self.task = T3StartupNetwork.session.webSocketTask(with: request)
+-    self.task.maximumMessageSize = 16 * 1024 * 1024
++    self.task = T3StartupNetwork.webSocketTask(with: request)
+     self.delegate = freshDelegate
+     self.preconnected = nil
+     try super.init()
+     freshDelegate.socket = self
+     task.delegate = freshDelegate
+     task.resume()
+-    queue.async { self.startReceiving() }
+   }
+ 
+   deinit {
+@@ -130,9 +121,8 @@ final class HybridT3WebSocket: HybridT3WebSocketSpec, @unchecked Sendable {
+       guard !self.isClosed, !self.isOpened else { return }
+       self.isOpened = true
+       self.onOpened?.callAndForget(())
+-      if self.onMessage != nil {
+-        self.flushPendingMessages()
+-      }
++      // Not before the upgrade: a receive that fails while connecting would end the socket.
++      self.startReceiving()
+     }
+   }
+ 
+@@ -164,7 +154,7 @@ final class HybridT3WebSocket: HybridT3WebSocketSpec, @unchecked Sendable {
+   private func didReceive(_ message: URLSessionWebSocketTask.Message) {
+     queue.async {
+       guard !self.isClosed else { return }
+-      if !self.isOpened || self.onMessage == nil {
++      if self.onMessage == nil {
+         let byteCount: Int
+         switch message {
+         case .string(let text): byteCount = text.utf8.count
+diff --git a/apps/mobile-nitro/Modules/T3Platform/ios/T3StartupPrefetch.swift b/apps/mobile-nitro/Modules/T3Platform/ios/T3StartupPrefetch.swift
+index cb7de8cbb76c3331e1cd6b7dcf704597a16c6dfa..95e1dc16d9c476006bfbf67038d08d0b868173a1 100644
+--- a/apps/mobile-nitro/Modules/T3Platform/ios/T3StartupPrefetch.swift
++++ b/apps/mobile-nitro/Modules/T3Platform/ios/T3StartupPrefetch.swift
+@@ -2,8 +2,7 @@ public import Foundation
+ internal import Security
+ internal import os
+ 
+-/// Shared URLSession for cold-start descriptor prefetch and direct-header WebSockets so they
+-/// reuse the same TCP/TLS connection pool on local LAN hosts.
++/// Shared URLSession for the cold-start descriptor prefetch.
+ enum T3StartupNetwork {
+   static let session: URLSession = {
+     let config = URLSessionConfiguration.default
+@@ -12,6 +11,16 @@ enum T3StartupNetwork {
+     config.requestCachePolicy = .reloadIgnoringLocalCacheData
+     return URLSession(configuration: config)
+   }()
++
++  /// A session per socket, invalid as soon as its one task ends: a socket opened after a network
++  /// change must not inherit connection state from the network before it.
++  static func webSocketTask(with request: URLRequest) -> URLSessionWebSocketTask {
++    let session = URLSession(configuration: .ephemeral)
++    let task = session.webSocketTask(with: request)
++    session.finishTasksAndInvalidate()
++    task.maximumMessageSize = 16 * 1024 * 1024
++    return task
++  }
+ }
+ 
+ /// Holds a pre-connected direct bearer WebSocket started immediately after descriptor verification
+@@ -30,8 +39,7 @@ final class T3PreconnectedWebSocket: @unchecked Sendable {
+ 
+   init(request: URLRequest, authorization: String, ttl: TimeInterval) {
+     self.authorization = authorization
+-    self.task = T3StartupNetwork.session.webSocketTask(with: request)
+-    self.task.maximumMessageSize = 16 * 1024 * 1024
++    self.task = T3StartupNetwork.webSocketTask(with: request)
+     self.delegate = T3PreconnectDelegate()
+     self.delegate.owner = self
+     self.task.delegate = self.delegate
+diff --git a/apps/mobile-nitro/src/platform/webSocket.ts b/apps/mobile-nitro/src/platform/webSocket.ts
+index 38d305f1cc6c982e78acd23f3192c160d1f14a22..a44cb4a4554f463b4ead231b94d586b874e326f2 100644
+--- a/apps/mobile-nitro/src/platform/webSocket.ts
++++ b/apps/mobile-nitro/src/platform/webSocket.ts
+@@ -3,11 +3,12 @@ import * as Layer from "effect/Layer";
+ import * as Socket from "effect/socket/Socket";
+ import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
+ import { WebSocket as NitroWebSocket } from "nitro-networking";
++import { Platform } from "nitro-ui-core";
+ import { markStartupPhase, startupTraceIsActive } from "./startupTrace.ts";
+ 
+-import { makeConstructor, type NativeSocket } from "./webSocketConnection.ts";
++import { makeConstructor, usesNitroNetworking, type NativeSocket } from "./webSocketConnection.ts";
+ 
+-function openHeaderSocket(url: string, headers: Readonly<Record<string, string>>): NativeSocket {
++function openPlatformSocket(url: string, headers: Readonly<Record<string, string>>): NativeSocket {
+   const socket = new T3WebSocket(url, { ...headers });
+   return {
+     send: (data) => socket.send(data),
+@@ -31,10 +32,10 @@ function openHeaderSocket(url: string, headers: Readonly<Record<string, string>>
+   };
+ }
+ 
+-const openSocket = makeConstructor((url, headers) =>
+-  headers !== undefined && Object.keys(headers).length > 0
+-    ? openHeaderSocket(url, headers)
+-    : new NitroWebSocket(url),
++const openSocket = makeConstructor((url, headers = {}) =>
++  usesNitroNetworking(Platform.OS, headers)
++    ? new NitroWebSocket(url)
++    : openPlatformSocket(url, headers),
+ );
+ let tracedSocketCount = 0;
+ const shellRequestTag = JSON.stringify(ORCHESTRATION_V2_WS_METHODS.subscribeShell);
+diff --git a/apps/mobile-nitro/src/platform/webSocketConnection.test.ts b/apps/mobile-nitro/src/platform/webSocketConnection.test.ts
+index eab649c9021414ade5732e9d298f9f0cf1dae0c4..1979c335d835cd476a660eb9617701da9c041770 100644
+--- a/apps/mobile-nitro/src/platform/webSocketConnection.test.ts
++++ b/apps/mobile-nitro/src/platform/webSocketConnection.test.ts
+@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
+ import * as Fiber from "effect/Fiber";
+ import * as Socket from "effect/socket/Socket";
+ 
+-import { makeConstructor, type NativeSocket } from "./webSocketConnection.ts";
++import { makeConstructor, usesNitroNetworking, type NativeSocket } from "./webSocketConnection.ts";
+ 
+ class FakeNativeSocket implements NativeSocket {
+   readonly sent: Array<string | ArrayBuffer> = [];
+@@ -217,3 +217,10 @@ it("still closes cleanly when native close throws", () => {
+   assert.strictEqual(socket.readyState, 3);
+   assert.strictEqual(closedCode, 1000);
+ });
++
++// Ticket-authorized sockets (DPoP, T3 Connect) carry no headers.
++it("keeps iOS sockets without headers off nitro-networking", () => {
++  assert.isFalse(usesNitroNetworking("ios", {}));
++  assert.isTrue(usesNitroNetworking("android", {}));
++  assert.isFalse(usesNitroNetworking("android", { authorization: "Bearer token" }));
++});
+diff --git a/apps/mobile-nitro/src/platform/webSocketConnection.ts b/apps/mobile-nitro/src/platform/webSocketConnection.ts
+index 9607663e6a0ce787999b6bec397c859b85533559..9236ddf75eeb733d13de21a5d88b5f9a50776f45 100644
+--- a/apps/mobile-nitro/src/platform/webSocketConnection.ts
++++ b/apps/mobile-nitro/src/platform/webSocketConnection.ts
+@@ -238,6 +238,16 @@ export class Connection implements Socket.WebSocketLike {
+   }
+ }
+ 
++/**
++ * On iOS nitro-networking opens every socket on one shared URLSession and receives before the
++ * upgrade, so reconnects after a network change kept failing. Only Android keeps it, for sockets
++ * that need no handshake headers.
++ */
++export const usesNitroNetworking = (
++  os: "ios" | "android",
++  headers: Readonly<Record<string, string>>,
++): boolean => os === "android" && Object.keys(headers).length === 0;
++
+ export const makeConstructor =
+   (
+     open: (url: string, headers?: Readonly<Record<string, string>>) => NativeSocket,
+diff --git a/apps/mobile/modules/t3-web-socket/ios/T3WebSocketModule.swift b/apps/mobile/modules/t3-web-socket/ios/T3WebSocketModule.swift
+index dbef837723dcd64f8aafc760e84162290a62e489..5e4b40b7b3ff40883162985d408ad6b54f6d8013 100644
+--- a/apps/mobile/modules/t3-web-socket/ios/T3WebSocketModule.swift
++++ b/apps/mobile/modules/t3-web-socket/ios/T3WebSocketModule.swift
+@@ -20,7 +20,6 @@ public final class T3WebSocketModule: Module {
+   private var connections: [Int: Connection] = [:]
+   private var nextId = 1
+   private let lock = NSLock()
+-  private var session: URLSession?
+   private let delegateQueue: OperationQueue = {
+     let queue = OperationQueue()
+     queue.maxConcurrentOperationCount = 1
+@@ -38,17 +37,18 @@ public final class T3WebSocketModule: Module {
+         self.connections[connection.id] = connection
+         return connection
+       }
+-      let session = self.session ?? self.makeSession()
+-      self.session = session
++      // A session per socket, invalid as soon as its one task ends: a socket opened after a
++      // network change must not inherit connection state from the network before it.
++      let session = self.makeSession()
+       let task = protocols.isEmpty
+         ? session.webSocketTask(with: url)
+         : session.webSocketTask(with: url, protocols: protocols)
++      session.finishTasksAndInvalidate()
+       // The app splits frames at 48 KiB, but older servers and the outdated-host probe send whole
+       // messages, so stay well above URLSession's 1 MiB default.
+       task.maximumMessageSize = 128 * 1024 * 1024
+       self.withLock { connection.task = task }
+       task.resume()
+-      self.receive(on: connection, task: task)
+       return connection.id
+     }
+ 
+@@ -79,12 +79,14 @@ public final class T3WebSocketModule: Module {
+     }
+ 
+     OnDestroy {
+-      self.session?.invalidateAndCancel()
++      for task in self.withLock({ self.connections.values.compactMap(\.task) }) {
++        task.cancel()
++      }
+     }
+   }
+ 
+   private func makeSession() -> URLSession {
+-    let configuration = URLSessionConfiguration.default
++    let configuration = URLSessionConfiguration.ephemeral
+     // Dev clients register URLProtocol classes that intercept the upgrade and drop the socket.
+     configuration.protocolClasses = []
+     return URLSession(configuration: configuration, delegate: SessionDelegate(module: self), delegateQueue: delegateQueue)
+@@ -137,6 +139,9 @@ public final class T3WebSocketModule: Module {
+   fileprivate func didOpen(task: URLSessionWebSocketTask) {
+     guard let connection = connection(for: task) else { return }
+     sendEvent("open", ["id": connection.id])
++    // Not before the upgrade: a receive that fails while connecting would cancel the task, and
++    // JavaScript drops a message that reaches it ahead of "open".
++    receive(on: connection, task: task)
+   }
+ 
+   fileprivate func didClose(task: URLSessionWebSocketTask, code: URLSessionWebSocketTask.CloseCode, reason: Data?) {

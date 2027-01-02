@@ -164,6 +164,32 @@ it.effect("a thread stays when its resuming is cancelled just after an account w
   }),
 );
 
+it.effect("a thread moves although it was already set to resume at the refill", () =>
+  Effect.gen(function* () {
+    const { cwd, turns, work, layer } = yield* makeApp(layerWorkers, true);
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      yield* startThread(cwd);
+      yield* drain;
+      yield* hitLimit(turns[0]!);
+      yield* drain;
+      const { runs } = yield* orchestrator.getThreadProjection(THREAD);
+      const { usageLimitResetAt } = (yield* orchestrator.getThreadShell(THREAD))!;
+      // As upstream's recovery does it when it looks before autopilot.
+      yield* orchestrator.autoArmLimitRecovery({
+        commandId: CommandId.make("arm"),
+        threadId: THREAD,
+        limitRecovery: { runId: runs[0]!.id, resetAt: usageLimitResetAt!, autoResume: true },
+      });
+      const { limitRecovery } = (yield* orchestrator.getThreadProjection(THREAD)).thread;
+      assert.isTrue(limitRecovery?.autoResume);
+      yield* work.get("autopilot")!;
+      yield* drain;
+      assert.deepEqual(yield* accountsUsed(THREAD), [FIRST, SECOND]);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
 it.effect("a message that waits goes along to the new account, with its own settings", () =>
   Effect.gen(function* () {
     const { cwd, turns, work, layer } = yield* makeApp(layerWorkers, true);

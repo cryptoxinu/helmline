@@ -1,8 +1,16 @@
 diff --git a/packages/provider-acp-registry/src/server/driver.ts b/packages/provider-acp-registry/src/server/driver.ts
-index 33e1fcc96e55cd3f98adbcb97238a99950534259..fa0fd3ed69f5c3612a94307b32f2811ab8eae867 100644
+index 33e1fcc96e55cd3f98adbcb97238a99950534259..5db35d74a54e7472ffb5d1ad3e7ae26fdf5e8e0a 100644
 --- a/packages/provider-acp-registry/src/server/driver.ts
 +++ b/packages/provider-acp-registry/src/server/driver.ts
-@@ -370,6 +370,7 @@ function baseSnapshot(
+@@ -34,6 +34,7 @@ import { acpSelectionTransition } from "@t3tools/provider-core/server/selectionT
+ import type { AcpRegistryAdapterDriverEnv } from "./adapter.ts";
+ import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
+ import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
++import * as GrokUsage from "../fork/limits/adapters/snapshot.ts";
+ import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
+ import {
+   defaultProviderContinuationIdentity,
+@@ -370,6 +371,7 @@ function baseSnapshot(
          }),
      slashCommands: input.probe?.slashCommands ?? [],
      skills: input.probe?.skills ?? [],
@@ -10,3 +18,27 @@ index 33e1fcc96e55cd3f98adbcb97238a99950534259..fa0fd3ed69f5c3612a94307b32f2811a
    };
  }
  
+@@ -859,6 +861,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
+           : provider,
+       ),
+       Effect.flatMap(withLiveRuntimeState),
++      Effect.zipWith(Ref.get(enrichmentCache), GrokUsage.keep),
+     );
+     const modelsToDiscover = Effect.fn("AcpRegistryDriver.modelsToDiscover")(function* (
+       provider: ServerProvider,
+@@ -1058,6 +1061,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
+       };
+     });
+     const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
++    const tellUsage = GrokUsage.teller(() => snapshot);
+     const snapshot = yield* makeManagedServerProvider<
+       ProviderSnapshotSettings<AcpRegistrySettings>
+     >({
+@@ -1147,6 +1151,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
+                 }
+               }
+               yield* publishSnapshot(yield* withLiveRuntimeState(provider));
++              if (fresh) yield* tellUsage(provider);
+             }),
+           );
+         const enrichment = enrichProviderCached(targetSnapshot, publishEnriched);

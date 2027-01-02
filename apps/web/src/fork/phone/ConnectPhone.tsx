@@ -91,9 +91,9 @@ function byDevice(phones: ReadonlyArray<PairedPhone>): ReadonlyArray<PairedPhone
     (a, b) =>
       Number(b.isConnected) - Number(a.isConnected) || (b.lastSeen ?? 0) - (a.lastSeen ?? 0),
   );
-  return [
-    ...new Map(sorted.toReversed().map((phone) => [phone.device, phone])).values(),
-  ].toReversed();
+  const first = new Map<string, PairedPhone>();
+  for (const phone of sorted) if (!first.has(phone.device)) first.set(phone.device, phone);
+  return [...first.values()];
 }
 
 function PhoneLine(props: { readonly phone: PairedPhone; readonly now: number }) {

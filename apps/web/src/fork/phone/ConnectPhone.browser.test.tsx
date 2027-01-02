@@ -92,3 +92,19 @@ it("shows each phone once, and offers another one", async () => {
       .map((line) => line.textContent),
   ).toEqual(["My phoneConnected now", expect.stringMatching(/^Old phoneLast connected /)]);
 });
+
+it("keeps a phone that is connected above the others when it was paired before", async () => {
+  const phones = [
+    { ...PHONE, isConnected: true, lastSeen: 1 },
+    { ...PHONE, id: "other", device: "other", name: "Old phone", isConnected: false, lastSeen: 3 },
+    { ...PHONE, id: "before", isConnected: false, lastSeen: 2 },
+  ];
+  await using _screen = await render(row({ phones }));
+  await expect.element(page.getByText("Connected now")).toBeVisible();
+  expect(
+    page
+      .getByRole("listitem")
+      .elements()
+      .map((line) => line.textContent),
+  ).toEqual(["My phoneConnected now", expect.stringMatching(/^Old phoneLast connected /)]);
+});

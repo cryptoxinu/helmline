@@ -34,6 +34,7 @@ import { acpSelectionTransition } from "@t3tools/provider-core/server/selectionT
 import type { AcpRegistryAdapterDriverEnv } from "./adapter.ts";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
+import * as GrokUsage from "../fork/limits/adapters/snapshot.ts";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import {
   defaultProviderContinuationIdentity,
@@ -860,6 +861,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
           : provider,
       ),
       Effect.flatMap(withLiveRuntimeState),
+      Effect.zipWith(Ref.get(enrichmentCache), GrokUsage.keep),
     );
     const modelsToDiscover = Effect.fn("AcpRegistryDriver.modelsToDiscover")(function* (
       provider: ServerProvider,
@@ -1059,6 +1061,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
       };
     });
     const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
+    const tellUsage = GrokUsage.teller(() => snapshot);
     const snapshot = yield* makeManagedServerProvider<
       ProviderSnapshotSettings<AcpRegistrySettings>
     >({
@@ -1148,6 +1151,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
                 }
               }
               yield* publishSnapshot(yield* withLiveRuntimeState(provider));
+              if (fresh) yield* tellUsage(provider);
             }),
           );
         const enrichment = enrichProviderCached(targetSnapshot, publishEnriched);

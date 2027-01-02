@@ -4,6 +4,8 @@
 import { FindAccounts } from "./accounts/FindAccounts";
 import type { EnvironmentId } from "./adapters/furtherAccounts";
 import type { ComponentProps } from "react";
+import { ShowOpened } from "./agents/ShowOpened";
+import { WorkingRow } from "./agents/AgentsAtWork";
 import { LimitBar } from "./autopilot/LimitBar";
 import { CompanySwitch } from "./autopilot/CompanySwitch";
 import { SwitchingSettings } from "./autopilot/SwitchingSettings";
@@ -55,3 +57,6 @@ export function ProviderSettingsExtras(props: {
 
 /** In Settings, Sharing & access, among the ways to reach this Mac. */
 export { InternetSwitch as ConnectionExtras };
+
+/** In the chat: the line "Working for", and the lines at its end. */
+export { ShowOpened, WorkingRow };

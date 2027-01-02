@@ -154,6 +154,20 @@
     "words": "mcp server|on demand"
   },
   {
+    "name": "Agents at work in the chat",
+    "folders": ["agents"],
+    "rules": [],
+    "does": "The number of active agents opens a list of them on the spot, and Details scrolls what it opens into view.",
+    "because": "T3 opens the agents' rows where they were started, far above after a steer, and Details behind the message box when the chat does not follow.",
+    "dropWhen": "T3 lists the agents beside the number and shows what Details opens.",
+    "watch": [
+      "apps/web/src/components/chat/MessagesTimeline.tsx",
+      "apps/web/src/components/chat/TimelineWorkGroupRows.tsx",
+      "apps/web/src/components/chat/ThreadNow.tsx"
+    ],
+    "words": "active agent|background work|timeline"
+  },
+  {
     "name": "Phone screens",
     "folders": ["home", "kit", "phone"],
     "rules": ["phone"],

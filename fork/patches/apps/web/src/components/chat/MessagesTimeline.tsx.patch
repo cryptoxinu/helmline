@@ -1,0 +1,38 @@
+diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
+index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..90ac80c819cb2190e2af864fd9be871569c43126 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.tsx
+@@ -21,6 +21,7 @@ import { threadEnvironment } from "../../state/threads";
+ import { useAtomCommand } from "../../state/use-atom-command";
+ import type { ToolCallDiffTarget } from "../../diffPanelStore";
+ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
++import { ShowOpened, WorkingRow } from "../../fork/compose";
+ import { ThreadFindTimelineContext } from "./ThreadFindProvider";
+ import { MarkdownFindContext } from "./markdownFindContext";
+ import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
+@@ -148,7 +149,6 @@ import { McpServerIconsProvider } from "./McpServerIconsContext";
+ import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
+ import {
+   WorkGroupSection,
+-  WorkingTimelineRow,
+   WorkDisclosure,
+   ThinkingTimelineRow,
+   LiveWorkEntryTimelineRow,
+@@ -1835,7 +1835,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+       status={footerStatus}
+     >
+       {gapControls(null)}
+-      {footer}
++      <ShowOpened covered={contentInsetEndAdjustment}>{footer}</ShowOpened>
+       {unmatchedPendingApprovals.length > 0 ? (
+         <TimelineRowCtx value={sharedState}>
+           <div className="messages-timeline-row-frame">
+@@ -2221,7 +2221,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+       {row.kind === "home-widget" ? <HomeWidgetTimelineRow /> : null}
+       {row.kind === "viewed-images" ? <ViewedImagesTimelineRow row={row} /> : null}
+       {row.kind === "mcp-app" ? <McpAppTimelineRow row={row} /> : null}
+-      {row.kind === "working" ? <WorkingTimelineRow row={row} /> : null}
++      {row.kind === "working" ? <WorkingRow row={row} /> : null}
+       {row.kind === "worktree-setup" ? <WorktreeSetupTimelineRow row={row} /> : null}
+       {row.kind === "event" ? <V2EventTimelineRow row={row} /> : null}
+     </div>

@@ -9,12 +9,15 @@ Only when the user asks for a crew, or to plan, build and audit. Show a short pl
 
 export const DURABLE = `Subagents: \\\`delegate_task\\\` with a short \\\`title\\\`, also for your own provider and model. The user sees its task, progress and result, and it outlives a model switch. It starts without your history: put the goal, files, limits and expected report in \\\`task\\\`. Start independent ones together. \\\`spawn_agent\\\` only for a quick read-only lookup you wait for, or when the user names it. Separate checkout: \\\`isolation:"worktree"\\\`.`;
 
+// An agent told its user to do a job on a signed-in site by hand, twice, while this browser could do it.
+export const SITES = `- A job on a website, signed-in sites and "my browser" included: if you have \\\`preview_*\\\`, do it there. Never say you can't or list the clicks for the user. Open the page, have the user sign in once in that tab if it asks (the login stays), then click and type it through yourself and check the result. Ask first before paying, deleting or sending to others, unless they asked for exactly that.`;
+
 export const edits = [
   anchored(
     "crew-instructions",
     "packages/provider-core/src/server/orchestrationInstructions.ts",
     "  `### Visuals and preview\n",
-    `  \`${CREW}\`,\n  \`### Visuals and preview\n`,
+    `  \`${CREW}\`,\n  \`### Visuals and preview\n\n${SITES}`,
   ),
   // Codex encrypts what it tells its own children, so nobody can see their task.
   // A delegate is a thread of its own that shows its task, progress and result, and survives a change of account.

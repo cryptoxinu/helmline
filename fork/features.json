@@ -167,7 +167,7 @@
     "name": "What agents are told",
     "folders": [],
     "rules": ["crew"],
-    "does": "The crew: plan, build, audit by another company's model; wait without sleeping.",
+    "does": "The crew: plan, build, audit by another company's model; wait without sleeping; do jobs on websites in the built-in browser.",
     "because": "T3's instructions name neither.",
     "dropWhen": "The instructions take more tokens than they save, or T3 describes the same.",
     "watch": [

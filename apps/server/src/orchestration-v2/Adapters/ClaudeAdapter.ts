@@ -379,7 +379,7 @@ function claudePromptCacheTtlMs(
 // getContextUsage reports a 150,000 window as a 117,000 threshold, for every catalog model.
 const CLAUDE_AUTO_COMPACT_RESERVE_TOKENS = 33_000;
 
-// A /compact of a large session takes minutes; one still running after this is stuck.
+// Copying or compacting a large session can take minutes; either one still running after this is stuck.
 const CLAUDE_BACKGROUND_COMPACTION_TIMEOUT = "20 minutes";
 
 // Claude Code's isEnvTruthy.
@@ -1685,6 +1685,7 @@ const runClaudeWorker = Effect.fn("runClaudeWorker")(function* (input: {
     | ForkSessionOptions
     | (GetSubagentMessagesOptions & { readonly agentId: string });
   readonly environment: NodeJS.ProcessEnv;
+  readonly timeout?: Duration.Input;
 }) {
   const path = yield* Path.Path;
   const fromSource = import.meta.url.endsWith(".ts");
@@ -1715,7 +1716,7 @@ const runClaudeWorker = Effect.fn("runClaudeWorker")(function* (input: {
     ),
     // Complete session histories have no status-probe size limit; stderr stays bounded.
     input.method === "forkSession" ? undefined : { maxStdoutBytes: Number.POSITIVE_INFINITY },
-  ).pipe(Effect.timeout("30 seconds"));
+  ).pipe(Effect.timeout(input.timeout ?? "30 seconds"));
   if (result.code !== 0) {
     return yield* new ClaudeAgentSdkQueryRunnerError({
       method: input.method,
@@ -7468,7 +7469,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           >(),
         );
         const interruptedTurns = yield* Ref.make(new Set<OrchestrationV2ProviderTurn["id"]>());
-        const steeredTurns = yield* Ref.make(new Set<OrchestrationV2ProviderTurn["id"]>());
         const queryContext = yield* Ref.make<ClaudeLiveQueryContext | null>(null);
         // Wake buffers replay result frames, so ledger growth is measured once on arrival.
         const resultLedgerUsage = new WeakMap<SDKMessage, ClaudeLedgerUsage>();
@@ -12434,12 +12434,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           } else {
             settledTurnByNativeThread.delete(input.context.nativeThreadId);
           }
-          // A held result keeps the turn open, and Claude can still abort it for the next steer.
-          yield* Ref.update(steeredTurns, (current) => {
-            const next = new Set(current);
-            next.delete(input.context.providerTurnId);
-            return next;
-          });
           yield* Ref.update(interruptedTurns, (current) => {
             const next = new Set(current);
             next.delete(input.context.providerTurnId);
@@ -15286,9 +15280,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             }
             const completedAt = yield* DateTime.now;
             const interrupted = (yield* Ref.get(interruptedTurns)).has(context.providerTurnId);
-            const wasSteered = (yield* Ref.get(steeredTurns)).has(context.providerTurnId);
+            // After an aborted result Claude only goes on with this turn for a steer
+            // it has not read yet.
+            const steerUnread = context.pendingSteers.size > 0;
             absorbHeldResult(context);
-            if (!interrupted && wasSteered && isClaudeActiveSteeringAbortResult(message)) {
+            if (!interrupted && steerUnread && isClaudeActiveSteeringAbortResult(message)) {
               const cutOffReply = context.assistant.lastReply;
               context.assistant.lastReply = null;
               if (message.terminal_reason === "aborted_streaming") {
@@ -16771,11 +16767,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             !(yield* existing.query.hasListeningServer);
           const canReuse =
             !startsUpdatedProgram &&
-            !turnInput.resume &&
             existing !== null &&
             existing.nativeThreadId === nativeThreadId &&
             existing.queryPolicyKey === queryPolicyKey &&
             !hasClaudeQueryEnded(existing) &&
+            // A resume opens a new process, unless that would end background work.
+            (!turnInput.resume || (yield* liveProcessRunsBackgroundWork(existing))) &&
             !replaceIdleProcess &&
             (existing.selection.queryIdentity === compiledSelection.queryIdentity ||
               (canApplyClaudeSelectionLive(existing.selection, compiledSelection) &&
@@ -17507,6 +17504,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ],
               { concurrency: "unbounded" },
             );
+            // A process kept for its background work takes the resume prompt like any other message.
+            const opensResume = turnInput.resume && querySession !== previousQuery;
             yield* applySessionTitle(
               querySession.query,
               querySession.nativeThreadId,
@@ -17584,7 +17583,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               subagentsByToolUseId: new Map(),
               promptUuid,
               promptEcho:
-                isClaudeProviderContinuationTurn(turnInput) || turnInput.resume
+                isClaudeProviderContinuationTurn(turnInput) || opensResume
                   ? "confirmed"
                   : "pending",
               promptStarted: false,
@@ -17732,7 +17731,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                       ),
                     ),
                   );
-            if (userMessage !== null && !turnInput.resume) {
+            if (userMessage !== null && !opensResume) {
               yield* turnInput.onPromptOffer ?? Effect.void;
               yield* attachTurn;
               yield* offerUserMessage;
@@ -17851,10 +17850,19 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 const wakeStart = drained.findLast((entry) => isClaudeRootTurnFrame(entry));
                 const wakeSource =
                   wakeStart === undefined ? undefined : bufferedWakeSources.get(wakeStart);
+                // Claude starts no turn for a workflow the user stopped, unlike for a stopped agent.
+                const onlyStoppedWorkflows = drained.every(
+                  (entry) =>
+                    entry.type === "system" &&
+                    entry.subtype === "task_notification" &&
+                    entry.status === "stopped" &&
+                    workflowStops.has(entry.task_id),
+                );
                 if (
                   wakeAbsorbed ||
                   (!context.nativeWakeStarted &&
-                    (hasOpaqueTaskNotification || (querySession.streamEnded && !turnInput.resume)))
+                    (hasOpaqueTaskNotification ||
+                      ((onlyStoppedWorkflows || querySession.streamEnded) && !turnInput.resume)))
                 ) {
                   const completedAt = yield* DateTime.now;
                   yield* finalizeActiveTurn({ context, status: "completed", completedAt });
@@ -18203,11 +18211,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 pdfReservation,
                 appContextOffered,
                 appContextBefore,
-              });
-              yield* Ref.update(steeredTurns, (current) => {
-                const next = new Set(current);
-                next.add(turnInput.providerTurnId);
-                return next;
               });
               yield* emitSteerStatus(currentTurn, messageId, "pending");
               yield* existing.query.offer(userMessage, commitOffer);
@@ -18660,6 +18663,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   sessionId: sourceNativeThreadId,
                   options: { upToMessageId: cutPoint, title: CLAUDE_COMPACTION_TITLE },
                   environment: adapterOptions.environment,
+                  timeout: CLAUDE_BACKGROUND_COMPACTION_TIMEOUT,
                   threadId,
                   providerSessionId: input.providerSessionId,
                 })

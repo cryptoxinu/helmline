@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..90ac80c819cb2190e2af864fd9be871569c43126 100644
+index 79080ef5dd4d139fd7cdc153eff3fab47397032b..84cf3f3823f2f11b03a1d6372c2061e09af9bd07 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -21,6 +21,7 @@ import { threadEnvironment } from "../../state/threads";
@@ -18,7 +18,7 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..90ac80c819cb2190e2af864fd9be8715
    WorkDisclosure,
    ThinkingTimelineRow,
    LiveWorkEntryTimelineRow,
-@@ -1835,7 +1835,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1844,7 +1844,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
        status={footerStatus}
      >
        {gapControls(null)}
@@ -27,7 +27,7 @@ index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..90ac80c819cb2190e2af864fd9be8715
        {unmatchedPendingApprovals.length > 0 ? (
          <TimelineRowCtx value={sharedState}>
            <div className="messages-timeline-row-frame">
-@@ -2221,7 +2221,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
+@@ -2230,7 +2230,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
        {row.kind === "home-widget" ? <HomeWidgetTimelineRow /> : null}
        {row.kind === "viewed-images" ? <ViewedImagesTimelineRow row={row} /> : null}
        {row.kind === "mcp-app" ? <McpAppTimelineRow row={row} /> : null}

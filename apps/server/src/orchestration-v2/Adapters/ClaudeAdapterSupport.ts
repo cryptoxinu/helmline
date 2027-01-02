@@ -275,6 +275,7 @@ export interface ClaudeAgentSdkSessionForkInput {
   readonly sessionId: string;
   readonly options: ForkSessionOptions;
   readonly environment: NodeJS.ProcessEnv;
+  readonly timeout?: Duration.Input;
   readonly threadId: ThreadId;
   readonly providerSessionId: OrchestrationV2ProviderSession["id"];
 }

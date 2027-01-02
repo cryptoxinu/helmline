@@ -1,0 +1,78 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+index bd88f9b73d88e26d411a35f94111f40a7eb5628b..ecee5a05f11156277fa7953f99d15a4a7c4878c0 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+@@ -8769,6 +8769,28 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
+       }).pipe(Effect.provide(layerAdapterTest)),
+   );
+ 
++  it.effect("resumes in the running process while background work is pending", () =>
++    Effect.gen(function* () {
++      const h = yield* makeClaudeHarness();
++      const { message, ...turn } = yield* h.startTurn("Start the build in the background.");
++      yield* h.claude.emitAndWait(wakeTaskStarted);
++      yield* h.finishTurn();
++
++      yield* h.runtime.resumeTurn!({
++        ...turn,
++        providerTurnOrdinal: 2,
++        messageId: message.messageId,
++      });
++      yield* h.finishTurn("Carrying on.");
++      assert.equal(h.claude.processCount(), 1);
++      assert.deepStrictEqual(h.claude.offers().at(-1)?.message.content, [
++        { type: "text", text: "Continue from where you left off." },
++      ]);
++      assert.lengthOf(h.claude.offers(), 2);
++      assert.isTrue(yield* h.hasPendingBackgroundWork);
++    }).pipe(Effect.provide(layerAdapterTest)),
++  );
++
+   it.effect("resumes the session a /clear selected after the Claude process is replaced", () =>
+     Effect.gen(function* () {
+       const h = yield* makeClaudeHarness();
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+index 898e53e56351c49908ac9bdeeeac8fc583a72fe4..56b1f79d2b358cc3c8a38118e61f7b096c2612b4 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+@@ -16767,11 +16767,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+             !(yield* existing.query.hasListeningServer);
+           const canReuse =
+             !startsUpdatedProgram &&
+-            !turnInput.resume &&
+             existing !== null &&
+             existing.nativeThreadId === nativeThreadId &&
+             existing.queryPolicyKey === queryPolicyKey &&
+             !hasClaudeQueryEnded(existing) &&
++            // A resume opens a new process, unless that would end background work.
++            (!turnInput.resume || (yield* liveProcessRunsBackgroundWork(existing))) &&
+             !replaceIdleProcess &&
+             (existing.selection.queryIdentity === compiledSelection.queryIdentity ||
+               (canApplyClaudeSelectionLive(existing.selection, compiledSelection) &&
+@@ -17503,6 +17504,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+               ],
+               { concurrency: "unbounded" },
+             );
++            // A process kept for its background work takes the resume prompt like any other message.
++            const opensResume = turnInput.resume && querySession !== previousQuery;
+             yield* applySessionTitle(
+               querySession.query,
+               querySession.nativeThreadId,
+@@ -17580,7 +17583,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+               subagentsByToolUseId: new Map(),
+               promptUuid,
+               promptEcho:
+-                isClaudeProviderContinuationTurn(turnInput) || turnInput.resume
++                isClaudeProviderContinuationTurn(turnInput) || opensResume
+                   ? "confirmed"
+                   : "pending",
+               promptStarted: false,
+@@ -17728,7 +17731,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+                       ),
+                     ),
+                   );
+-            if (userMessage !== null && !turnInput.resume) {
++            if (userMessage !== null && !opensResume) {
+               yield* turnInput.onPromptOffer ?? Effect.void;
+               yield* attachTurn;
+               yield* offerUserMessage;

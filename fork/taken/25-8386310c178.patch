@@ -1,0 +1,98 @@
+diff --git a/apps/desktop/src/settings/DesktopClientSettings.test.ts b/apps/desktop/src/settings/DesktopClientSettings.test.ts
+index b9a4fef9e1e0071ee46b73c4b3d350c84d6c636b..ca249efb9b533b36ea66e4cc1fb3577ebdeac7f2 100644
+--- a/apps/desktop/src/settings/DesktopClientSettings.test.ts
++++ b/apps/desktop/src/settings/DesktopClientSettings.test.ts
+@@ -209,6 +209,26 @@ describe("DesktopClientSettings", () => {
+       ),
+   );
+ 
++  it.effect("keeps every other setting when one value in the file is unreadable", () =>
++    withClientSettings(
++      Effect.gen(function* () {
++        const environment = yield* DesktopEnvironment.DesktopEnvironment;
++        const fileSystem = yield* FileSystem.FileSystem;
++        const settings = yield* DesktopClientSettings.DesktopClientSettings;
++        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
++        yield* fileSystem.writeFileString(
++          environment.clientSettingsPath,
++          `{ "fontSizeCode": 19, "fontSizeInterface": 17 }\n`,
++        );
++
++        assert.deepEqual(
++          yield* settings.get,
++          Option.some({ ...DEFAULT_CLIENT_SETTINGS, fontSizeInterface: 17 }),
++        );
++      }),
++    ),
++  );
++
+   it.effect("starts from defaults and saves again after power loss zero-fills the file", () =>
+     withClientSettings(
+       Effect.gen(function* () {
+diff --git a/apps/web/src/clientPersistenceStorage.test.ts b/apps/web/src/clientPersistenceStorage.test.ts
+index 91026d768d357bafc58534723b1284c006969c8a..0765a4784b32dff4fbc1934ca92734f36f40530f 100644
+--- a/apps/web/src/clientPersistenceStorage.test.ts
++++ b/apps/web/src/clientPersistenceStorage.test.ts
+@@ -37,8 +37,8 @@ afterEach(() => {
+ });
+ 
+ describe("clientPersistenceStorage", () => {
+-  it.each(['{"wordWrap":"invalid"}'])(
+-    "does not treat invalid saved settings as absent: %s",
++  it.each(['{"wordWrap":'])(
++    "does not treat malformed saved settings as absent: %s",
+     async (value) => {
+       const testWindow = getTestWindow();
+       testWindow.localStorage.setItem("t3code:client-settings:v1", value);
+diff --git a/apps/web/src/clientPersistenceStorage.ts b/apps/web/src/clientPersistenceStorage.ts
+index 6c9ed9c27ca49e5ccbbe5fb3704fe67ffb356d99..89a0929cd345128811e48d10292249164d7175c3 100644
+--- a/apps/web/src/clientPersistenceStorage.ts
++++ b/apps/web/src/clientPersistenceStorage.ts
+@@ -1,4 +1,5 @@
+ import { ClientSettingsSchema, type ClientSettings } from "@t3tools/contracts/settings";
++import { SavedClientSettings } from "@t3tools/shared/clientSettingsFile";
+ 
+ import { getLocalStorageItem, setLocalStorageItem } from "./hooks/useLocalStorage";
+ 
+@@ -13,7 +14,7 @@ export function readBrowserClientSettings(): ClientSettings | null {
+     return null;
+   }
+ 
+-  return getLocalStorageItem(CLIENT_SETTINGS_STORAGE_KEY, ClientSettingsSchema);
++  return getLocalStorageItem(CLIENT_SETTINGS_STORAGE_KEY, SavedClientSettings);
+ }
+ 
+ export function writeBrowserClientSettings(settings: ClientSettings): void {
+diff --git a/packages/shared/src/clientSettingsFile.ts b/packages/shared/src/clientSettingsFile.ts
+index 14951d50dccf87c228c5bd6ba7f3098dda1ed7de..c94b63d9dd982af7929b3ee9ad7d5c2f9d75eddc 100644
+--- a/packages/shared/src/clientSettingsFile.ts
++++ b/packages/shared/src/clientSettingsFile.ts
+@@ -1,5 +1,7 @@
+-import { ClientSettingsSchema } from "@t3tools/contracts/settings";
++import { ClientSettingsSchema, DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+ import * as Effect from "effect/Effect";
++import * as Option from "effect/Option";
++import * as Record from "effect/Record";
+ import * as Schema from "effect/Schema";
+ 
+ import { fromLenientJson } from "./schemaJson.ts";
+@@ -10,7 +12,18 @@ export const CLIENT_SETTINGS_FILE_NAME = "client-settings.json";
+ const decodeClientSettingsDocument = Schema.decodeEffect(
+   fromLenientJson(Schema.Record(Schema.String, Schema.Unknown)),
+ );
+-const decodeClientSettingsValue = Schema.decodeUnknownEffect(ClientSettingsSchema);
++/** Reads saved client settings. A value this build cannot read uses its default; the rest load. */
++export const SavedClientSettings = ClientSettingsSchema.mapFields(
++  (fields) =>
++    Record.map(fields, (field: Schema.Top, key) =>
++      field.pipe(
++        Schema.catchDecoding(() =>
++          Effect.succeed(Option.fromUndefinedOr(DEFAULT_CLIENT_SETTINGS[key])),
++        ),
++      ),
++    ) as unknown as typeof fields,
++);
++const decodeClientSettingsValue = Schema.decodeUnknownEffect(SavedClientSettings);
+ 
+ /** Decodes the file's `{ settings: {...} }` document or its flat legacy shape. */
+ export const decodeClientSettingsJson = Effect.fnUntraced(function* (raw: string) {

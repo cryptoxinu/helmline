@@ -1,0 +1,328 @@
+diff --git a/apps/server/src/orchestration-v2/ProviderSessionManager.ts b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
+index 4bba602eb750281eb4f436802ef3cba48dac75b6..da73f8c6a4a67d6032e0d094c1aa5eb5337da18a 100644
+--- a/apps/server/src/orchestration-v2/ProviderSessionManager.ts
++++ b/apps/server/src/orchestration-v2/ProviderSessionManager.ts
+@@ -111,6 +111,8 @@ const DEFAULT_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
+ const NO_RESUME_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+ const DEFAULT_MAX_IDLE_PIN_MS = 4 * 60 * 60 * 1000;
+ const RELEASE_SCOPE_CLOSE_TIMEOUT_MS = 30 * 1000;
++/** Leaves restart recovery room to write within the launcher's 5 s stop deadline. */
++const SHUTDOWN_DRAIN_TIMEOUT_MS = 3 * 1000;
+ /** Past adapters' own 10 s stop fallbacks, so they settle first when the provider answers at all. */
+ const PROVIDER_INTERRUPT_TIMEOUT_MS = 15 * 1000;
+ 
+@@ -438,6 +440,9 @@ interface IdleThreadUnload {
+ interface SessionSubscriber {
+   readonly queue: Queue.Queue<ProviderSessionEventSignal, Cause.Done>;
+   readonly accept: ((event: ProviderAdapter.ProviderAdapterEvent) => boolean) | undefined;
++  /** Resolves when the consumer closes its subscription, after storing what it took. */
++  readonly closed: Deferred.Deferred<void>;
++  consuming: boolean;
+ }
+ 
+ type ProviderSessionEventSignal =
+@@ -1138,20 +1143,39 @@ export const layerWithOptions = (
+ 
+       // Server shutdown interrupts subscribers rather than ending them: a
+       // cleanly ended stream without a terminal fails its run, while an
+-      // interrupted one leaves run settlement to restart recovery.
++      // interrupted one leaves run settlement to restart recovery. Consumers
++      // store what was already queued first, since it can hold the finished answer.
+       const interruptSubscribers = Effect.fn("ProviderSessionManager.interruptSubscribers")(
+         function* (entry: LiveSessionEntry) {
+           const subscribers = yield* Ref.getAndSet(entry.eventSubscribers, new Map());
+-          yield* Effect.forEach(
+-            subscribers.values(),
+-            ({ queue }) => Queue.clear(queue).pipe(Effect.andThen(Queue.interrupt(queue))),
+-            { discard: true },
++          return yield* Effect.forEach(subscribers.values(), (subscriber) =>
++            (subscriber.consuming ? Effect.void : Queue.clear(subscriber.queue)).pipe(
++              Effect.andThen(Queue.interrupt(subscriber.queue)),
++              Effect.as(subscriber),
++            ),
+           );
+         },
+       );
+ 
+-      // Server shutdown intentionally clears them; a provider-announced Stop
+-      // must let consumers drain them before the stream completes.
++      const awaitInterruptedSubscribers = Effect.fn(
++        "ProviderSessionManager.awaitInterruptedSubscribers",
++      )(function* (entry: LiveSessionEntry, subscribers: ReadonlyArray<SessionSubscriber>) {
++        const consuming = subscribers.filter((subscriber) => subscriber.consuming);
++        const drained = yield* Effect.forEach(consuming, ({ closed }) => Deferred.await(closed), {
++          discard: true,
++        }).pipe(Effect.timeoutOption(SHUTDOWN_DRAIN_TIMEOUT_MS));
++        if (Option.isSome(drained)) return;
++        yield* Effect.logWarning("orchestration-v2.provider-session-shutdown-drain-timeout", {
++          providerSessionId: entry.runtime.providerSessionId,
++          timeoutMs: SHUTDOWN_DRAIN_TIMEOUT_MS,
++        });
++        // Restart recovery settles the run from what was stored so far.
++        yield* Effect.forEach(consuming, ({ queue }) => Effect.exit(Queue.clear(queue)), {
++          discard: true,
++        });
++      });
++
++      // A provider-announced Stop lets consumers drain queued events before the stream completes.
+       const endSubscribers = Effect.fn("ProviderSessionManager.endSubscribers")(function* (
+         entry: LiveSessionEntry,
+         afterDrain: Effect.Effect<void>,
+@@ -2020,10 +2044,11 @@ export const layerWithOptions = (
+                       ),
+                     { discard: true },
+                   ).pipe(logReleaseFailure(input.providerSessionId));
++                  let interrupted: ReadonlyArray<SessionSubscriber> = [];
+                   if (input.gracefulSubscribers === true) {
+                     yield* endSubscribers(entry, afterDrain);
+                   } else if (input.reason === "server_shutdown") {
+-                    yield* interruptSubscribers(entry);
++                    interrupted = yield* interruptSubscribers(entry);
+                   } else {
+                     yield* failSubscribers(
+                       entry,
+@@ -2033,10 +2058,16 @@ export const layerWithOptions = (
+                       input.detachedThreadId,
+                     );
+                   }
+-                  const closeExit = yield* closeScopeWithin(entry.scope, {
+-                    providerSessionId: input.providerSessionId,
+-                    reason: input.reason,
+-                  });
++                  const [closeExit] = yield* Effect.all(
++                    [
++                      closeScopeWithin(entry.scope, {
++                        providerSessionId: input.providerSessionId,
++                        reason: input.reason,
++                      }),
++                      awaitInterruptedSubscribers(entry, interrupted),
++                    ],
++                    { concurrency: 2 },
++                  );
+                   const records = {
+                     entry,
+                     reason: input.reason,
+@@ -2982,12 +3013,18 @@ export const layerWithOptions = (
+         ): Effect.fn.Return<ProviderAdapter.ProviderAdapterEventSubscription> {
+           const queue = yield* Queue.unbounded<ProviderSessionEventSignal, Cause.Done>();
+           const subscriberId = yield* Ref.getAndUpdate(nextSubscriberId, (value) => value + 1);
++          const subscriber: SessionSubscriber = {
++            queue,
++            accept,
++            closed: yield* Deferred.make<void>(),
++            consuming: false,
++          };
+           yield* Ref.update(subscribers, (current) => {
+             const updated = new Map(current);
+-            updated.set(subscriberId, { queue, accept });
++            updated.set(subscriberId, subscriber);
+             return updated;
+           });
+-          const close = Ref.modify(subscribers, (current) => {
++          const unsubscribe = Ref.modify(subscribers, (current) => {
+             if (!current.has(subscriberId)) {
+               return [false, current] as const;
+             }
+@@ -3010,12 +3047,22 @@ export const layerWithOptions = (
+             ),
+           );
+           const events = Stream.fromQueue(queue).pipe(
++            Stream.onStart(
++              Effect.sync(() => {
++                subscriber.consuming = true;
++              }),
++            ),
+             Stream.mapEffect((signal) =>
+               signal.type === "event"
+                 ? Effect.succeed(signal.event)
+                 : Effect.failCause(signal.cause),
+             ),
+-            Stream.ensuring(close),
++            Stream.ensuring(unsubscribe),
++          );
++          // The stream ends before its last events are stored, so only the consumer's own close counts.
++          const close = unsubscribe.pipe(
++            Effect.andThen(Deferred.succeed(subscriber.closed, undefined)),
++            Effect.asVoid,
+           );
+           return { events, close } satisfies ProviderAdapter.ProviderAdapterEventSubscription;
+         },
+@@ -3138,7 +3185,9 @@ export const layerWithOptions = (
+           },
+           subscribeEvents,
+           events: Stream.unwrap(
+-            subscribeEvents().pipe(Effect.map((subscription) => subscription.events)),
++            subscribeEvents().pipe(
++              Effect.map(({ events, close }) => events.pipe(Stream.ensuring(close))),
++            ),
+           ),
+           ensureThread: (input) =>
+             observeActivity(
+diff --git a/apps/server/stories/RestartAndRecovery.story.ts b/apps/server/stories/RestartAndRecovery.story.ts
+index 7045d80dfe6b99e40697e936b2c66d5741a3dbbc..4b393bbf81fa838192ab9782d90d6a9dfe10942e 100644
+--- a/apps/server/stories/RestartAndRecovery.story.ts
++++ b/apps/server/stories/RestartAndRecovery.story.ts
+@@ -65,6 +65,32 @@ describe("Spec: Server Restart Continuation & Recovery", () => {
+     );
+   });
+ 
++  // regression: #70646 a shutdown dropped events the provider had already sent
++  it.effect("keeps an answer that waited behind other events when the server shut down", () => {
++    const t1 = Thread.ref("restart-queued-answer");
++    return noContinueStory(
++      Story.runningTurn(t1, "refactor parser"),
++      Story.restartWhileLocked(
++        ...Array.from({ length: 200 }, (_, index) =>
++          Provider.commandItem(t1, {
++            id: `command-${index}`,
++            command: `echo ${index}`,
++            status: "completed",
++          }),
++        ),
++        Provider.assistantMessage(t1, "The parser is refactored."),
++        Provider.turnCompleted(t1),
++      ),
++      Story.projection(t1, ({ messages }) =>
++        assert.include(
++          messages.map(({ text }) => text),
++          "The parser is refactored.",
++        ),
++      ),
++      Story.runs(t1, ["completed"]),
++    );
++  });
++
+   it.effect(
+     "upgrades a cut blocking delegate_task to completionWake=always so it wakes its parent",
+     () => {
+diff --git a/apps/server/testkit/story/Report.ts b/apps/server/testkit/story/Report.ts
+index 6904b8d57a8788cb50d8a37188c5366711dace39..6d813583fdb26a6e05413f3a4fb223ba6311c13f 100644
+--- a/apps/server/testkit/story/Report.ts
++++ b/apps/server/testkit/story/Report.ts
+@@ -64,6 +64,8 @@ export const describeStep = (step: Step): string => {
+       return `+${typeof step.by === "string" ? step.by : String(step.by)}`;
+     case "Reconcile":
+       return step.abortInFlightCalls ? `${step.trigger} (abort in-flight calls)` : step.trigger;
++    case "RestartWhileLocked":
++      return `restart with ${step.events.length} provider events waiting for the database`;
+   }
+ };
+ 
+diff --git a/apps/server/testkit/story/Runner.ts b/apps/server/testkit/story/Runner.ts
+index f853ca75bd800e757e2079cf794c42acbd42dce8..161e88a2b6877707599ea4be82805c96b0aefd86 100644
+--- a/apps/server/testkit/story/Runner.ts
++++ b/apps/server/testkit/story/Runner.ts
+@@ -12,6 +12,7 @@ import * as DateTime from "effect/DateTime";
+ import * as Deferred from "effect/Deferred";
+ import * as Effect from "effect/Effect";
+ import * as Exit from "effect/Exit";
++import * as Fiber from "effect/Fiber";
+ import * as FiberSet from "effect/FiberSet";
+ import * as Layer from "effect/Layer";
+ import * as Option from "effect/Option";
+@@ -26,13 +27,14 @@ import * as EffectWorker from "../../src/orchestration-v2/EffectWorker.ts";
+ import * as EventSink from "../../src/orchestration-v2/EventSink.ts";
+ import * as Orchestrator from "../../src/orchestration-v2/Orchestrator.ts";
+ import * as ProviderAdapterRegistry from "../../src/orchestration-v2/ProviderAdapterRegistry.ts";
++import * as ProviderSessionManager from "../../src/orchestration-v2/ProviderSessionManager.ts";
+ import * as ProviderRuntimeRecoveryService from "../../src/orchestration-v2/ProviderRuntimeRecoveryService.ts";
+ import * as ProviderReplayHarness from "../ProviderReplayHarness.ts";
+ import * as Calls from "./Calls.ts";
+ import { isRecord } from "./Match.ts";
+ import { makeProviderOps, type ProviderOps } from "./ProviderOps.ts";
+ import { describeStep, renderReport, StepFailed, type StepReport, StoryFailure } from "./Report.ts";
+-import type { ProviderEventBuilder } from "./ProviderEvents.ts";
++import type { BuiltProviderEvents, ProviderEventBuilder } from "./ProviderEvents.ts";
+ import type { Step, Steps } from "./Step.ts";
+ import * as StubAdapter from "./StubAdapter.ts";
+ import { type CommandContext, projectionOf } from "./ThreadCommands.ts";
+@@ -135,6 +137,7 @@ const run = Effect.fn("Story.run")(function* (
+     runtime,
+     ProviderRuntimeRecoveryService.ProviderRuntimeRecoveryService,
+   );
++  const sessions = Context.get(runtime, ProviderSessionManager.ProviderSessionManagerV2);
+   const sql = Context.get(runtime, SqlClient.SqlClient);
+   const previewActivity = Context.get(runtime, PreviewAgentActivity.PreviewAgentActivity);
+ 
+@@ -466,6 +469,42 @@ const run = Effect.fn("Story.run")(function* (
+         if (step.trigger === "startup") yield* orchestrator.recoverDelegatedTasks;
+         return yield* settle;
+       }
++      case "RestartWhileLocked": {
++        const queued: Array<readonly [StubAdapter.StubTurn, BuiltProviderEvents]> = [];
++        for (const event of step.events) {
++          const turn = turns.get(resolve(event.threadId));
++          if (turn === undefined) {
++            return yield* new StepFailed({ message: `no turn has started on ${event.threadId}` });
++          }
++          touched.add(resolve(event.threadId));
++          queued.push([
++            turn,
++            yield* event.build(turn, { orchestrator, nextMessageId: commandContext.nextMessageId }),
++          ]);
++        }
++        const locked = yield* Deferred.make<void>();
++        const unlock = yield* Deferred.make<void>();
++        const lock = yield* sql
++          .withTransaction(
++            Deferred.succeed(locked, undefined).pipe(Effect.andThen(Deferred.await(unlock))),
++          )
++          .pipe(Effect.orDie, Effect.forkScoped);
++        yield* Deferred.await(locked);
++        const passTurns = Effect.repeat(Effect.yieldNow, { times: 1_000 });
++        for (const [turn, { events }] of queued) yield* Queue.offerAll(turn.session, events);
++        yield* passTurns;
++        const shutdown = yield* sessions.shutdown.pipe(Effect.forkScoped);
++        yield* passTurns;
++        yield* Deferred.succeed(unlock, undefined);
++        yield* Fiber.join(lock);
++        yield* Fiber.join(shutdown);
++        for (const trigger of ["shutdown", "startup"] as const) {
++          yield* recovery
++            .reconcile(trigger)
++            .pipe(Effect.mapError((cause) => new StepFailed({ message: cause.message })));
++        }
++        return yield* settle;
++      }
+     }
+   });
+ 
+diff --git a/apps/server/testkit/story/Step.ts b/apps/server/testkit/story/Step.ts
+index 99bee48edd64f42d357dcd6461d95297e647fbed..6d2ce53f4f5c39e7f3d7786373cb1ff4dadf8649 100644
+--- a/apps/server/testkit/story/Step.ts
++++ b/apps/server/testkit/story/Step.ts
+@@ -77,7 +77,8 @@ export type Step =
+       readonly _tag: "Reconcile";
+       readonly trigger: "startup" | "shutdown";
+       readonly abortInFlightCalls: boolean;
+-    };
++    }
++  | { readonly _tag: "RestartWhileLocked"; readonly events: ReadonlyArray<ProviderEventBuilder> };
+ 
+ /** Story steps may be grouped; the runner flattens groups so reports point at the inner step. */
+ export type Steps = Step | ReadonlyArray<Step>;
+@@ -190,6 +191,12 @@ export const reconcile = (
+   abortInFlightCalls: options.abortInFlightCalls === true,
+ });
+ 
++/** Another transaction holds the database while `events` arrive and the server shuts down; then it starts again. */
++export const restartWhileLocked = (...events: ReadonlyArray<ProviderEventBuilder>): Step => ({
++  _tag: "RestartWhileLocked",
++  events,
++});
++
+ /** The provider receives a turn on `threadId`, accepts it, and reports it running. */
+ export const turnStarts = (
+   threadId: ThreadId,
+diff --git a/apps/server/testkit/story/Story.ts b/apps/server/testkit/story/Story.ts
+index d4845fabd85b1e1be5ea56d57e8c2936867950f5..a39fbd7bbfb715da782c06ddf9ad362517685939 100644
+--- a/apps/server/testkit/story/Story.ts
++++ b/apps/server/testkit/story/Story.ts
+@@ -28,6 +28,7 @@ export const Story = {
+   failWrites: Step.failWrites,
+   advance: Step.advance,
+   reconcile: Step.reconcile,
++  restartWhileLocked: Step.restartWhileLocked,
+   runningTurn: Step.runningTurn,
+   turnStarts: Step.turnStarts,
+   turnInterrupts: Step.turnInterrupts,

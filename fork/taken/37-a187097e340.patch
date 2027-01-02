@@ -1,0 +1,256 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
+index 6361104a54be760efe8ac2f0c11b6313305acdee..6ac56741e53372a1c35e0233d96f43ed2695942c 100644
+--- a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
+@@ -2779,6 +2779,103 @@ describe("CodexAdapter compaction, hooks, audio, effort & thread resume", () =>
+     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+   );
+ 
++  it.effect("keeps a compaction Codex starts after Stop from ending the next message", () =>
++    Effect.gen(function* () {
++      const asked = yield* Deferred.make<void>();
++      const answer = yield* Deferred.make<void>();
++      const compactionEnded = yield* Deferred.make<void>();
++      const { harness, thread } = yield* openCodexHarness({
++        scenario: "late-compaction-after-stop",
++        client: {
++          onRequest: (method, params, ctrl, fallback) => {
++            // Codex handles one thread's requests in order.
++            if (method === "turn/start")
++              return Deferred.await(compactionEnded).pipe(Effect.andThen(fallback()));
++            if (method !== "thread/compact/start") return fallback();
++            const threadId = (params as { readonly threadId: string }).threadId;
++            const turnId = "late-compact-turn";
++            // Codex keeps going when nobody waits for its answer anymore.
++            return ctrl
++              .schedule(
++                Deferred.await(answer).pipe(
++                  Effect.andThen(ctrl.emitTurnStarted({ threadId, turnId })),
++                  Effect.andThen(ctrl.completeTurn({ threadId, turnId, status: "completed" })),
++                  Effect.andThen(Deferred.succeed(compactionEnded, undefined)),
++                ),
++              )
++              .pipe(
++                Effect.andThen(Deferred.succeed(asked, undefined)),
++                Effect.andThen(Deferred.await(compactionEnded)),
++                Effect.as({}),
++              );
++          },
++        },
++      });
++      const compaction = yield* thread.compact().pipe(Effect.forkChild({ startImmediately: true }));
++      yield* Deferred.await(asked);
++      yield* Fiber.interrupt(compaction);
++      const next = yield* thread
++        .turn("Next question.")
++        .pipe(Effect.forkChild({ startImmediately: true }));
++      yield* Deferred.succeed(answer, undefined);
++      assert.equal((yield* Fiber.join(next)).terminal.status, "completed");
++      assert.notInclude(
++        harness
++          .eventsOf("provider_turn.updated")
++          .map((event) => event.providerTurn.nativeTurnRef?.nativeId),
++        "late-compact-turn",
++      );
++    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
++  );
++
++  it.effect.each(["Next question.", "/compact"])(
++    "fails only the start that waits when Codex never starts a stopped compaction (%s)",
++    (text) =>
++      Effect.gen(function* () {
++        const asked = yield* Deferred.make<void>();
++        const { harness, thread, controller, nativeThreadId } = yield* openCodexHarness({
++          scenario: "stopped-compaction-never-starts",
++          client: {
++            onRequest: (method, _params, _ctrl, fallback) =>
++              method === "thread/compact/start"
++                ? Deferred.succeed(asked, undefined).pipe(Effect.andThen(Effect.never))
++                : fallback(),
++          },
++        });
++        const compaction = yield* thread
++          .compact()
++          .pipe(Effect.forkChild({ startImmediately: true }));
++        yield* Deferred.await(asked);
++        yield* Fiber.interrupt(compaction);
++        const sent = controller.requests().length;
++        const next = yield* (text === "/compact" ? thread.compact() : thread.startTurn(text)).pipe(
++          Effect.exit,
++          Effect.forkChild({ startImmediately: true }),
++        );
++        yield* TestClock.adjust("5 minutes");
++        assert.isEmpty(
++          controller
++            .requests()
++            .slice(sent)
++            .filter(({ method }) => method === "turn/start" || method === "thread/compact/start"),
++        );
++        assert.isTrue(Exit.isFailure(yield* Fiber.join(next)));
++        const other = yield* harness.ensureThread({ threadId: ThreadId.make("thread-healthy") });
++        assert.equal((yield* other.turn("Still there?")).terminal.status, "completed");
++        // A start after the limit is still the stopped compaction, and the thread works again.
++        const late = { threadId: nativeThreadId(), turnId: "late-compact-turn" };
++        yield* controller.emitTurnStarted(late);
++        yield* controller.completeTurn({ ...late, status: "interrupted" });
++        assert.equal((yield* thread.turn("And now?")).terminal.status, "completed");
++        assert.notInclude(
++          harness
++            .eventsOf("provider_turn.updated")
++            .map((event) => event.providerTurn.nativeTurnRef?.nativeId),
++          late.turnId,
++        );
++      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
++  );
++
+   it.effect.each([
+     { itemType: "contextCompaction" as const, outcome: "failed" as const },
+     { itemType: "webSearch" as const, outcome: "completed" as const },
+diff --git a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
+index d26dcbad04cab83330cfed5cce45a067213b39b3..f4153b76bd4bd0b4641e54378604b74cee69d7f4 100644
+--- a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
+@@ -655,6 +655,18 @@ class CodexAppServerRetiredError extends Schema.TaggedError<CodexAppServerRetire
+   }
+ }
+ 
++// Codex reports a compaction's turn within milliseconds, also with hanging MCP servers or a loaded CPU.
++const CODEX_STOPPED_COMPACTION_DEADLINE = "30 seconds";
++
++class CodexStoppedCompactionError extends Schema.TaggedError<CodexStoppedCompactionError>()(
++  "CodexStoppedCompactionError",
++  {},
++) {
++  override get message() {
++    return `Codex app-server did not answer the stopped /compact within ${CODEX_STOPPED_COMPACTION_DEADLINE}.`;
++  }
++}
++
+ function codexMcpAppResourceUri(item: CodexDynamicToolItem): string | undefined {
+   if (item.type !== "mcpToolCall") return undefined;
+   const uri = item.mcpAppUi?.resourceUri ?? item.mcpAppResourceUri ?? item.appContext?.resourceUri;
+@@ -3246,7 +3258,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+         const orphanTurns = new Map<
+           string,
+           {
+-            readonly nativeTurnId: string;
++            /** Unset for a stopped compaction until Codex starts it. */
++            nativeTurnId?: string;
+             readonly ended: Deferred.Deferred<void>;
+             onStart?: Effect.Effect<void>;
+           }
+@@ -3261,6 +3274,25 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+             orphanTurns.delete(nativeThreadId);
+             return Effect.asVoid(Deferred.succeed(orphan.ended, undefined));
+           });
++        // A turn that never ends fails the start that waits: its prompt would join that turn. Only
++        // that start fails, since the app-server still serves its other threads.
++        const awaitOrphanTurn = Effect.fnUntraced(function* (nativeThreadId: string) {
++          let orphan;
++          while ((orphan = orphanTurns.get(nativeThreadId)) !== undefined) {
++            const started = orphan.nativeTurnId !== undefined;
++            const ended = yield* Deferred.await(orphan.ended).pipe(
++              Effect.timeoutOption(
++                started ? CODEX_APP_SERVER_REQUEST_DEADLINE : CODEX_STOPPED_COMPACTION_DEADLINE,
++              ),
++            );
++            if (Option.isSome(ended) || started !== (orphan.nativeTurnId !== undefined)) continue;
++            return yield* started
++              ? toProtocolError(
++                  `Codex did not report the end of the previous turn within ${CODEX_APP_SERVER_REQUEST_DEADLINE}; the new turn was not started.`,
++                )
++              : new CodexStoppedCompactionError();
++          }
++        });
+         const recordNativeGoal = (
+           nativeThreadId: string,
+           goal: OrchestrationV2ProviderGoal | null,
+@@ -6653,6 +6685,13 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+               return;
+             }
+             const orphan = orphanTurns.get(payload.threadId);
++            if (orphan !== undefined && orphan.nativeTurnId === undefined) {
++              orphan.nativeTurnId = payload.turn.id;
++              yield* interruptStalledRetry(payload.threadId, payload.turn.id).pipe(
++                Effect.forkIn(scope),
++              );
++              return;
++            }
+             if (orphan?.nativeTurnId === payload.turn.id && orphan.onStart !== undefined) {
+               const interrupt = orphan.onStart;
+               delete orphan.onStart;
+@@ -9631,19 +9670,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+                   return yield* retryExpired();
+                 if (Deferred.isDoneUnsafe(continuation.stop)) return yield* retryStopped;
+               }
+-              const orphan = orphanTurns.get(threadId);
+-              if (orphan !== undefined) {
+-                // A turn that never ends fails this start: its prompt would join that turn. Only
+-                // this start fails, since the app-server still serves its other threads.
+-                const ended = yield* Deferred.await(orphan.ended).pipe(
+-                  Effect.timeoutOption(CODEX_APP_SERVER_REQUEST_DEADLINE),
+-                  (effect) => withRetryDeadline(effect, threadId),
+-                );
+-                if (Option.isNone(ended)) {
+-                  return yield* toProtocolError(
+-                    `Codex did not report the end of the previous turn within ${CODEX_APP_SERVER_REQUEST_DEADLINE}; the new turn was not started.`,
+-                  );
+-                }
++              if (orphanTurns.has(threadId)) {
++                yield* withRetryDeadline(awaitOrphanTurn(threadId), threadId);
+                 continue;
+               }
+               const goal = continuesRestartGoal ? goalsByNativeThread.get(threadId) : undefined;
+@@ -10412,14 +10440,32 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
+               yield* Ref.update(pendingRootTurns, (current) =>
+                 new Map(current).set(threadId, { turnInput }),
+               );
+-              // Clear on interruption; a late turn/started must not be adopted after an interrupted start.
+-              yield* client.request("thread/compact/start", { threadId }).pipe(
+-                Effect.onError(() =>
+-                  Ref.update(pendingRootTurns, (current) => {
+-                    const next = new Map(current);
+-                    next.delete(threadId);
+-                    return next;
+-                  }),
++              const compact = client.request("thread/compact/start", { threadId });
++              let request: Fiber.Fiber<unknown, unknown> | undefined;
++              // Codex still runs a compaction stopped before its answer. Until that turn ends it is
++              // an orphan, so the next message neither adopts it nor starts beside it.
++              yield* awaitOrphanTurn(threadId).pipe(
++                Effect.andThen(compact.pipe(Effect.forkIn(scope, { startImmediately: true }))),
++                Effect.tap((fiber) => Effect.sync(() => (request = fiber))),
++                Effect.flatMap(Fiber.join),
++                Effect.onError((cause) =>
++                  Effect.gen(function* () {
++                    const pending = yield* Ref.get(pendingRootTurns);
++                    if (pending.get(threadId)?.turnInput !== turnInput) return;
++                    yield* Ref.update(pendingRootTurns, (current) => {
++                      const next = new Map(current);
++                      next.delete(threadId);
++                      return next;
++                    });
++                    if (request === undefined || !Cause.hasInterruptsOnly(cause)) return;
++                    orphanTurns.set(threadId, { ended: yield* Deferred.make<void>() });
++                    yield* Fiber.await(request).pipe(
++                      Effect.flatMap((exit) =>
++                        Exit.isFailure(exit) ? endOrphanTurn(threadId) : Effect.void,
++                      ),
++                      Effect.forkIn(scope),
++                    );
++                  }).pipe(turnTerminalizationPermit.withPermits(1)),
+                 ),
+               );
+             },
+diff --git a/packages/provider-core/src/server/failure.ts b/packages/provider-core/src/server/failure.ts
+index e9f4f185f7e8577a3d36df79b97303a017e89c5e..44908dc40ec43a295767b277cb5a194461b5bec1 100644
+--- a/packages/provider-core/src/server/failure.ts
++++ b/packages/provider-core/src/server/failure.ts
+@@ -177,6 +177,7 @@ function curatedCauseMessages(cause: unknown): {
+         case "CodexGoalObjectiveTooLongError":
+         case "CodexAppServerUnresponsiveError":
+         case "CodexAppServerRetiredError":
++        case "CodexStoppedCompactionError":
+         case "ProviderSetupError":
+         case "ProviderAdapterThreadInUseError":
+         case "ProviderCompactionUnsupportedError":

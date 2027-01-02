@@ -1,0 +1,81 @@
+diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+index 47b39895750784e812c32f5bc770e91ba2f12bca..77eb5566eb78b5b13ff5f8d8d26cf6e1efbc8f43 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+@@ -1547,6 +1547,52 @@ describe("MessagesTimeline messages", () => {
+     expect(Math.abs(viewport.scrollTop - scrollTop)).toBeLessThanOrEqual(1);
+     expect(Math.abs(header().getBoundingClientRect().top - headerTop)).toBeLessThanOrEqual(1);
+   });
++
++  // regression: a message sent in a thread opened at its tail was pinned to the top over blank space
++  it("keeps a sent message at the end while earlier history is not loaded", async () => {
++    setup();
++    const tail = Array.from({ length: 12 }, (_, index) =>
++      message(
++        `Finding ${index}\n\n${"detail line\n\n".repeat(4)}`,
++        { role: "assistant" },
++        `tail-${index}`,
++      ),
++    );
++    const sent = message("Can you also check the mobile build?", {}, "sent");
++    const props = {
++      ...baseProps(),
++      historyControls: {
++        hasMoreHistory: true,
++        loading: false,
++        error: null,
++        onLoadEarlier: () => {},
++      },
++    };
++    const timeline = (sending: Partial<TimelineProps>, entries: Entry[]) => (
++      <div style={{ height: 480, width: 720 }}>
++        <MessagesTimeline {...props} {...sending} timelineEntries={entries} />
++      </div>
++    );
++    await using screen = await renderElement(timeline({}, tail));
++    const viewport = screen.container.querySelector<HTMLElement>(".messages-timeline-scroll")!;
++    const distanceFromEnd = () =>
++      viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
++    await vi.waitFor(() => {
++      expect(viewport.scrollTop).toBeGreaterThan(200);
++      expect(distanceFromEnd()).toBeLessThan(2);
++    });
++    await screen.rerender(
++      timeline({ isWorking: true, anchorMessageId: MessageId.make("sent") }, [...tail, sent]),
++    );
++    await vi.waitFor(() => {
++      const row = screen.container.querySelector('[data-timeline-row-id="entry-sent"]');
++      expect(row).not.toBeNull();
++      const spaceUnderSent =
++        viewport.getBoundingClientRect().bottom - row!.getBoundingClientRect().bottom;
++      expect(spaceUnderSent + distanceFromEnd()).toBeLessThan(viewport.clientHeight / 2);
++      expect(distanceFromEnd()).toBeLessThan(2);
++    });
++  });
+ });
+ 
+ const CITATION_REQUEST = {
+diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
+index 8d2ee4c0899d013ae45ede4f886073b02813e5f3..79080ef5dd4d139fd7cdc153eff3fab47397032b 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.tsx
+@@ -1027,9 +1027,18 @@ const ConversationTimeline = memo(function ConversationTimeline({
+       onAnchorSizeChanged(anchorMessageId, size);
+     }
+   };
++  // Rows that are not loaded may hold the thread's first message, so a message sent below them is
++  // a follow-up. Remembered per message: loading that history later must not pin it after all.
++  const [followUpAnchorId, setFollowUpAnchorId] = useState<MessageId | null>(null);
++  const anchorIsFollowUp =
++    anchorMessageId !== null &&
++    (followUpAnchorId === anchorMessageId || historyControls?.hasMoreHistory === true);
++  if (anchorIsFollowUp && followUpAnchorId !== anchorMessageId) {
++    setFollowUpAnchorId(anchorMessageId);
++  }
+   const anchoredEndSpaceConfig = resolveChatListAnchoredEndSpace(
+     rows,
+-    anchorMessageId,
++    anchorIsFollowUp ? null : anchorMessageId,
+     (row) => (row.kind === "message" && row.message.role === "user" ? row.message.id : null),
+     { anchorOffset: CHAT_TIMELINE_ANCHOR_OFFSET },
+   );

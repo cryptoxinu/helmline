@@ -1,0 +1,50 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+index 6871cbce6eb3d2ae1305d414eaf439a5c51f2337..5fbfb00900c6f330b3172849a6ba074c958d5d90 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+@@ -379,7 +379,7 @@ function claudePromptCacheTtlMs(
+ // getContextUsage reports a 150,000 window as a 117,000 threshold, for every catalog model.
+ const CLAUDE_AUTO_COMPACT_RESERVE_TOKENS = 33_000;
+ 
+-// A /compact of a large session takes minutes; one still running after this is stuck.
++// Copying or compacting a large session can take minutes; either one still running after this is stuck.
+ const CLAUDE_BACKGROUND_COMPACTION_TIMEOUT = "20 minutes";
+ 
+ // Claude Code's isEnvTruthy.
+@@ -1685,6 +1685,7 @@ const runClaudeWorker = Effect.fn("runClaudeWorker")(function* (input: {
+     | ForkSessionOptions
+     | (GetSubagentMessagesOptions & { readonly agentId: string });
+   readonly environment: NodeJS.ProcessEnv;
++  readonly timeout?: Duration.Input;
+ }) {
+   const path = yield* Path.Path;
+   const fromSource = import.meta.url.endsWith(".ts");
+@@ -1715,7 +1716,7 @@ const runClaudeWorker = Effect.fn("runClaudeWorker")(function* (input: {
+     ),
+     // Complete session histories have no status-probe size limit; stderr stays bounded.
+     input.method === "forkSession" ? undefined : { maxStdoutBytes: Number.POSITIVE_INFINITY },
+-  ).pipe(Effect.timeout("30 seconds"));
++  ).pipe(Effect.timeout(input.timeout ?? "30 seconds"));
+   if (result.code !== 0) {
+     return yield* new ClaudeAgentSdkQueryRunnerError({
+       method: input.method,
+@@ -18660,6 +18661,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+                   sessionId: sourceNativeThreadId,
+                   options: { upToMessageId: cutPoint, title: CLAUDE_COMPACTION_TITLE },
+                   environment: adapterOptions.environment,
++                  timeout: CLAUDE_BACKGROUND_COMPACTION_TIMEOUT,
+                   threadId,
+                   providerSessionId: input.providerSessionId,
+                 })
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts
+index b4aecf7c05856410f1c490d40a145b8ee99feea0..70d286f16875b71673ba70ebbd1ba3ec8b72b28f 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts
+@@ -275,6 +275,7 @@ export interface ClaudeAgentSdkSessionForkInput {
+   readonly sessionId: string;
+   readonly options: ForkSessionOptions;
+   readonly environment: NodeJS.ProcessEnv;
++  readonly timeout?: Duration.Input;
+   readonly threadId: ThreadId;
+   readonly providerSessionId: OrchestrationV2ProviderSession["id"];
+ }

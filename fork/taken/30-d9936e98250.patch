@@ -1,0 +1,261 @@
+diff --git a/apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx b/apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx
+index 80fe7998ad741f77eaa03862a5507476434b9f94..edb57458a01222cf4e74196e868597105d39528f 100644
+--- a/apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx
++++ b/apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx
+@@ -1,7 +1,8 @@
+ import "~/index.css";
+ 
+-import { createRef, type ComponentProps } from "react";
++import { createRef, useState, type ComponentProps } from "react";
+ import { expect, it, vi } from "vite-plus/test";
++import { userEvent } from "vite-plus/test/browser";
+ import { act, fakeTimers, render } from "../../../test/render";
+ 
+ vi.mock("~/hooks/useSettings", () => ({
+@@ -231,3 +232,86 @@ it("previews the action the held modifier selects after paste resets shortcut st
+   await act(() => window.dispatchEvent(new KeyboardEvent("keyup", { key })));
+   expect(send()).toHaveAccessibleName("Steer message");
+ });
++
++it.each(["footer", "collapsed"] as const)(
++  "a double click on Steer keeps the turn running and a separate click on Stop ends it (%s)",
++  async (layout) => {
++    const props = setup();
++    function FollowUp() {
++      const [draft, setDraft] = useState(true);
++      return (
++        <div className="flex justify-end">
++          {layout === "footer" ? (
++            <ComposerPrimaryActions
++              {...props}
++              hasSendableContent={draft}
++              onSubmitMessage={() => setDraft(false)}
++            />
++          ) : (
++            <CollapsedComposerStopAction
++              canOperateThread
++              canInterrupt
++              runId="run"
++              hasSendableContent={draft}
++              isEditingQueuedMessage={false}
++              onInterrupt={props.onInterrupt}
++            >
++              <button type="button" className="size-8" onClick={() => setDraft(false)}>
++                Steer message
++              </button>
++            </CollapsedComposerStopAction>
++          )}
++        </div>
++      );
++    }
++    await using screen = await render(<FollowUp />);
++    await userEvent.dblClick(screen.getByRole("button", { name: "Steer message" }));
++    const stop = screen.getByRole("button", { name: "Stop generation" });
++    await expect.element(stop).toBeVisible();
++    expect(props.onInterrupt).not.toHaveBeenCalled();
++    // Still inside the guard's time limit, but aimed at Stop from elsewhere on the button.
++    await userEvent.click(stop, { position: { x: 3, y: 16 } });
++    expect(props.onInterrupt).toHaveBeenCalledTimes(1);
++  },
++);
++
++it("a pen or touch tap aimed at Stop right after a send stops the turn", async () => {
++  const props = setup();
++  function FollowUp() {
++    const [draft, setDraft] = useState(true);
++    return (
++      <ComposerPrimaryActions
++        {...props}
++        hasSendableContent={draft}
++        onSubmitMessage={() => setDraft(false)}
++      />
++    );
++  }
++  await using screen = await render(<FollowUp />);
++  // A thread pop-out's clicks come from its own window, whose PointerEvent is another constructor.
++  const frame = document.body.appendChild(document.createElement("iframe"));
++  const { PointerEvent } = frame.contentWindow as Window & typeof globalThis;
++  const tap = (name: string, pointerType: string, edge: "left" | "right") => {
++    const button = screen.getByRole("button", { name }).element();
++    const { left, right, top, height } = button.getBoundingClientRect();
++    const init = {
++      bubbles: true,
++      cancelable: true,
++      detail: 1,
++      pointerType,
++      clientX: edge === "left" ? left + 4 : right - 4,
++      clientY: top + height / 2,
++    };
++    return act(() => button.dispatchEvent(new PointerEvent("click", init)));
++  };
++  await tap("Steer message", "pen", "left");
++  await tap("Stop generation", "pen", "left");
++  expect(props.onInterrupt).not.toHaveBeenCalled();
++  await tap("Stop generation", "touch", "left");
++  expect(props.onInterrupt).toHaveBeenCalledTimes(1);
++  await screen.rerender(<FollowUp key="again" />);
++  await tap("Steer message", "pen", "left");
++  await tap("Stop generation", "pen", "right");
++  expect(props.onInterrupt).toHaveBeenCalledTimes(2);
++  frame.remove();
++});
+diff --git a/apps/web/src/components/chat/ComposerPrimaryActions.tsx b/apps/web/src/components/chat/ComposerPrimaryActions.tsx
+index 59efaba6c3e1852f061eb53485de650791329d3b..4b15f7dd1d601838629a2aa24f50c49a7dc4b88c 100644
+--- a/apps/web/src/components/chat/ComposerPrimaryActions.tsx
++++ b/apps/web/src/components/chat/ComposerPrimaryActions.tsx
+@@ -2,7 +2,9 @@ import {
+   memo,
+   useEffect,
+   useImperativeHandle,
++  useRef,
+   useState,
++  type MouseEvent as ReactMouseEvent,
+   type MouseEventHandler,
+   type PointerEventHandler,
+   type ReactNode,
+@@ -32,6 +34,8 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ import {
+   alternateComposerDispatchAction,
+   resolveComposerDispatchMode,
++  stopPressRepeatsSend,
++  type ComposerPress,
+ } from "@t3tools/client-runtime/state/composer-dispatch";
+ 
+ interface PendingActionState {
+@@ -114,6 +118,21 @@ const preventPointerFocus: PointerEventHandler<HTMLElement> = (event) => {
+ 
+ type StopPhase = "pending" | "timedOut" | "landed" | null;
+ 
++/** Where and with what a click was made. Null for the keyboard, which cannot repeat a click. */
++function pointerPress(event: ReactMouseEvent): ComposerPress | null {
++  if (event.detail === 0) return null;
++  const native = event.nativeEvent;
++  return {
++    at: performance.now(),
++    x: event.clientX,
++    y: event.clientY,
++    // Read by shape: a pop-out's events come from another window's PointerEvent, and some
++    // browsers still send a plain MouseEvent for click, which names no input.
++    source:
++      "pointerType" in native && typeof native.pointerType === "string" ? native.pointerType : null,
++  };
++}
++
+ /** Lets the stop shortcut go through the same pending Stop state as a click. */
+ export interface ComposerStopHandle {
+   requestStop: () => void;
+@@ -158,7 +177,17 @@ function useStopPhase(input: {
+     onInterrupt();
+   };
+   useImperativeHandle(stopRef, () => ({ requestStop: () => requestStop(false) }));
+-  return [stopPhase, requestStop] as const;
++  const sendPress = useRef<ComposerPress | null>(null);
++  // Stop takes the clicked action's place, so the second half of a double click would land on it.
++  const noteSendClick = (event: ReactMouseEvent) => {
++    sendPress.current = pointerPress(event);
++  };
++  const clickStop = (event: ReactMouseEvent) => {
++    const press = pointerPress(event);
++    if (press && sendPress.current && stopPressRepeatsSend(sendPress.current, press)) return;
++    requestStop(true);
++  };
++  return [stopPhase, clickStop, noteSendClick] as const;
+ }
+ 
+ function StopGenerationButton({
+@@ -174,7 +203,7 @@ function StopGenerationButton({
+   insidePendingAction: boolean;
+   stopShortcutLabel: string | null;
+   preserveComposerFocusOnPointerDown: boolean;
+-  onStop: () => void;
++  onStop: MouseEventHandler;
+ }) {
+   const gt = useGT();
+   const isStopDisabled = stopPhase === "pending";
+@@ -230,7 +259,7 @@ export function CollapsedComposerStopAction({
+   onInterrupt: () => void;
+   stopRef?: Ref<ComposerStopHandle | null>;
+ }) {
+-  const [stopPhase, requestStop] = useStopPhase({
++  const [stopPhase, clickStop, noteSendClick] = useStopPhase({
+     runId,
+     canInterrupt,
+     canOperateThread,
+@@ -239,6 +268,7 @@ export function CollapsedComposerStopAction({
+   });
+   const guardLandedClick: MouseEventHandler = (event) => {
+     if (stopPhase === "landed") event.stopPropagation();
++    else noteSendClick(event);
+   };
+   if (
+     !(canInterrupt || stopPhase === "pending" || stopPhase === "timedOut") ||
+@@ -263,7 +293,7 @@ export function CollapsedComposerStopAction({
+         insidePendingAction={false}
+         stopShortcutLabel={stopShortcutLabel}
+         preserveComposerFocusOnPointerDown
+-        onStop={() => requestStop(true)}
++        onStop={clickStop}
+       />
+     </span>
+   );
+@@ -304,7 +334,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
+   const gt = useGT();
+   const m = useMessages();
+   const formattingLocale = useFormattingLocale();
+-  const [stopPhase, requestStop] = useStopPhase({
++  const [stopPhase, clickStop, noteSendClick] = useStopPhase({
+     runId,
+     canInterrupt,
+     canOperateThread,
+@@ -365,7 +395,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
+       insidePendingAction={insidePendingAction}
+       stopShortcutLabel={stopShortcutLabel}
+       preserveComposerFocusOnPointerDown={preserveComposerFocusOnPointerDown}
+-      onStop={() => requestStop(true)}
++      onStop={clickStop}
+     />
+   );
+ 
+@@ -525,6 +555,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
+           event.preventDefault();
+           return;
+         }
++        noteSendClick(event);
+         if (showResume) onResume?.();
+         else onSubmitMessage?.(event);
+       }}
+diff --git a/packages/client-runtime/src/state/composerDispatch.ts b/packages/client-runtime/src/state/composerDispatch.ts
+index 33fdeb705d9c29b8d7f3633236f1bf05367bb04c..6587835f25e3df6ede795091268aa402d1128bfc 100644
+--- a/packages/client-runtime/src/state/composerDispatch.ts
++++ b/packages/client-runtime/src/state/composerDispatch.ts
+@@ -65,6 +65,30 @@ export function alternateComposerDispatchAction(
+   }) as ActiveTurnComposerAction;
+ }
+ 
++const SEND_REPEAT_STOP_GUARD_MS = 500;
++// Wider than the jitter of a double click or double tap, narrower than the button Stop appears in.
++const SEND_REPEAT_STOP_GUARD_DISTANCE = 10;
++
++export interface ComposerPress {
++  readonly at: number;
++  readonly x: number;
++  readonly y: number;
++  /** The input that pressed, such as mouse, pen or touch. */
++  readonly source: string | null;
++}
++
++/**
++ * Stop takes Send's place once the draft is sent. A press on it repeats the send when the same
++ * input lands in the same spot this soon after; any other press was aimed at Stop.
++ */
++export function stopPressRepeatsSend(send: ComposerPress, stop: ComposerPress): boolean {
++  return (
++    stop.at - send.at < SEND_REPEAT_STOP_GUARD_MS &&
++    stop.source === send.source &&
++    Math.hypot(stop.x - send.x, stop.y - send.y) <= SEND_REPEAT_STOP_GUARD_DISTANCE
++  );
++}
++
+ /** The composer runs these drafts itself, so they never queue for or steer a running turn. */
+ export function composerRunsDraftLocally(input: {
+   readonly text: string;

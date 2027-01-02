@@ -1,0 +1,80 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+index 2b30a7545dc1513b2c5b13f3394590ab39d7d550..bd88f9b73d88e26d411a35f94111f40a7eb5628b 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+@@ -4702,7 +4702,11 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
+     }).pipe(Effect.provide(layerAdapterTest)),
+   );
+ 
+-  it.effect("continues when Claude aborts for a steer that waited behind a held result", () =>
++  it.effect.each([
++    { reason: "completed", status: "completed" },
++    // A cancelled approval, once Claude has read both steers.
++    { reason: "aborted_tools", status: "interrupted" },
++  ] as const)("continues past an abort for an unread steer, ends $status", ({ reason, status }) =>
+     Effect.gen(function* () {
+       const h = yield* makeClaudeHarness();
+       const turn = yield* h.startTurn("Run the slow build.");
+@@ -4717,9 +4721,9 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
+         F.result({ result: "", terminalReason: "aborted_streaming", userMessageUuid: first }),
+         F.commandLifecycle(second, "started"),
+         F.assistantText("Second steer reply."),
+-        F.result({ result: "Second steer reply.", userMessageUuid: second }),
++        F.result({ result: "", terminalReason: reason, userMessageUuid: second }),
+       ]);
+-      assert.equal((yield* h.awaitTerminal(1)).status, "completed");
++      assert.equal((yield* h.awaitTerminal(1)).status, status);
+       assert.include(h.harness.assistantText(), "Second steer reply.");
+       assert.deepEqual(
+         h.harness.eventsOf("steer.updated").map((e) => [e.messageId, e.status]),
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+index 5fbfb00900c6f330b3172849a6ba074c958d5d90..a04c55231c176231084718ec3971f1c65a05e33d 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+@@ -7469,7 +7469,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+           >(),
+         );
+         const interruptedTurns = yield* Ref.make(new Set<OrchestrationV2ProviderTurn["id"]>());
+-        const steeredTurns = yield* Ref.make(new Set<OrchestrationV2ProviderTurn["id"]>());
+         const queryContext = yield* Ref.make<ClaudeLiveQueryContext | null>(null);
+         // Wake buffers replay result frames, so ledger growth is measured once on arrival.
+         const resultLedgerUsage = new WeakMap<SDKMessage, ClaudeLedgerUsage>();
+@@ -12435,12 +12434,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+           } else {
+             settledTurnByNativeThread.delete(input.context.nativeThreadId);
+           }
+-          // A held result keeps the turn open, and Claude can still abort it for the next steer.
+-          yield* Ref.update(steeredTurns, (current) => {
+-            const next = new Set(current);
+-            next.delete(input.context.providerTurnId);
+-            return next;
+-          });
+           yield* Ref.update(interruptedTurns, (current) => {
+             const next = new Set(current);
+             next.delete(input.context.providerTurnId);
+@@ -15287,9 +15280,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+             }
+             const completedAt = yield* DateTime.now;
+             const interrupted = (yield* Ref.get(interruptedTurns)).has(context.providerTurnId);
+-            const wasSteered = (yield* Ref.get(steeredTurns)).has(context.providerTurnId);
++            // After an aborted result Claude only goes on with this turn for a steer
++            // it has not read yet.
++            const steerUnread = context.pendingSteers.size > 0;
+             absorbHeldResult(context);
+-            if (!interrupted && wasSteered && isClaudeActiveSteeringAbortResult(message)) {
++            if (!interrupted && steerUnread && isClaudeActiveSteeringAbortResult(message)) {
+               const cutOffReply = context.assistant.lastReply;
+               context.assistant.lastReply = null;
+               if (message.terminal_reason === "aborted_streaming") {
+@@ -18205,11 +18200,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+                 appContextOffered,
+                 appContextBefore,
+               });
+-              yield* Ref.update(steeredTurns, (current) => {
+-                const next = new Set(current);
+-                next.add(turnInput.providerTurnId);
+-                return next;
+-              });
+               yield* emitSteerStatus(currentTurn, messageId, "pending");
+               yield* existing.query.offer(userMessage, commitOffer);
+             }).pipe(Effect.provideService(Scheduler.MaxOpsBeforeYield, Number.POSITIVE_INFINITY));

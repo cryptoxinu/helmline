@@ -1,0 +1,139 @@
+diff --git a/apps/server/src/orchestration-v2/ProjectionRecovery.test.ts b/apps/server/src/orchestration-v2/ProjectionRecovery.test.ts
+index 5ef19efaf209f91ef93f733ef7788ccfe8654ee3..9211fc6f26f9a5d80c8e56804dc13eba1d295b8e 100644
+--- a/apps/server/src/orchestration-v2/ProjectionRecovery.test.ts
++++ b/apps/server/src/orchestration-v2/ProjectionRecovery.test.ts
+@@ -1012,6 +1012,56 @@ it.effect("includes shared sessions and provider-owned background rosters in rec
+   }).pipe(Effect.provide(layerTest)),
+ );
+ 
++it.effect.each(["startup", "shutdown"] as const)(
++  "%s settles a stale provider thread without making it active again",
++  (trigger) =>
++    Effect.gen(function* () {
++      const projections = yield* ProjectionStore.ProjectionStoreV2;
++      const recovery = yield* ProviderRuntimeRecovery.ProviderRuntimeRecoveryService;
++      const now = yield* DateTime.now;
++      const threadId = yield* createThread(`stale-provider:${trigger}`);
++      const previousId = ProviderThreadId.make(`provider-thread:${trigger}:previous`);
++      const currentId = ProviderThreadId.make(`provider-thread:${trigger}:current`);
++      for (const [id, name, status] of [
++        [previousId, "antigravity", "active"],
++        [currentId, "codex", "idle"],
++      ] as const) {
++        yield* projections.apply({
++          id: EventId.make(`event:${id}`),
++          type: "provider-thread.updated",
++          threadId,
++          driver: ProviderDriverKind.make(name),
++          providerInstanceId: ProviderInstanceId.make(name),
++          occurredAt: now,
++          payload: {
++            id,
++            appThreadId: threadId,
++            ownerNodeId: null,
++            driver: ProviderDriverKind.make(name),
++            providerInstanceId: ProviderInstanceId.make(name),
++            providerSessionId: null,
++            nativeThreadRef: null,
++            nativeConversationHeadRef: null,
++            status,
++            firstRunOrdinal: null,
++            lastRunOrdinal: null,
++            handoffIds: [],
++            forkedFrom: null,
++            createdAt: now,
++            updatedAt: now,
++            pendingBackgroundTasks: [],
++          },
++        });
++      }
++
++      yield* recovery.reconcile(trigger);
++
++      const recovered = yield* projections.getThreadProjection(threadId);
++      assert.equal(recovered.providerThreads.find(({ id }) => id === previousId)?.status, "idle");
++      assert.equal(recovered.thread.activeProviderThreadId, currentId);
++    }).pipe(Effect.provide(layerRecoveryTest)),
++);
++
+ it.effect("bounds streaming recovery reads by candidate runs and preserves message ordering", () =>
+   Effect.gen(function* () {
+     const projections = yield* ProjectionStore.ProjectionStoreV2;
+diff --git a/apps/server/src/orchestration-v2/ProjectionStore.ts b/apps/server/src/orchestration-v2/ProjectionStore.ts
+index 0eac0fe78ac319ba51547e6ea04abecc153ab184..48f9e34891ae9545fb938636b14232df00007fdb 100644
+--- a/apps/server/src/orchestration-v2/ProjectionStore.ts
++++ b/apps/server/src/orchestration-v2/ProjectionStore.ts
+@@ -1755,6 +1755,7 @@ export function applyToProjection(
+       return {
+         ...base,
+         thread:
++          event.cleanup !== true &&
+           event.payload.appThreadId === base.thread.id &&
+           !isQueuedProviderThreadPlaceholder(event.payload)
+             ? {
+@@ -4033,6 +4034,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
+                 payload_json = excluded.payload_json
+             `);
+               if (
++                event.cleanup !== true &&
+                 event.payload.appThreadId !== null &&
+                 !isQueuedProviderThreadPlaceholder(event.payload)
+               ) {
+@@ -4051,7 +4053,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
+                   const updatedThread = {
+                     ...thread,
+                     activeProviderThreadId: event.payload.id,
+-                    updatedAt: event.cleanup === true ? thread.updatedAt : event.payload.updatedAt,
++                    updatedAt: event.payload.updatedAt,
+                   };
+                   const updatedThreadPayloadJson = yield* encodeThreadPayload(updatedThread);
+                   writes.push(sql`
+diff --git a/packages/client-runtime/src/state/orchestrationV2Projection.test.ts b/packages/client-runtime/src/state/orchestrationV2Projection.test.ts
+index e0a479ef00faaa73bf8bd2ceed3866f15318994a..fadcbe34041b00734a1d4df98ab8e30f274f7975 100644
+--- a/packages/client-runtime/src/state/orchestrationV2Projection.test.ts
++++ b/packages/client-runtime/src/state/orchestrationV2Projection.test.ts
+@@ -980,6 +980,19 @@ describe("provider-thread.updated", () => {
+       payload: providerThread("provider-thread-next"),
+     } as OrchestrationV2DomainEvent);
+     expect(next?.thread.activeProviderThreadId).toBe(ProviderThreadId.make("provider-thread-next"));
++
++    const recovered = applyOrchestrationV2ProjectionEvent(next, {
++      id: "event-previous-thread-cleanup",
++      type: "provider-thread.updated",
++      threadId,
++      occurredAt: now,
++      cleanup: true,
++      payload: providerThread("provider-thread-previous", { status: "idle" }),
++    } as OrchestrationV2DomainEvent);
++    expect(recovered?.providerThreads.map((thread) => thread.status)).toEqual(["idle", "active"]);
++    expect(recovered?.thread.activeProviderThreadId).toBe(
++      ProviderThreadId.make("provider-thread-next"),
++    );
+   });
+ 
+   it("keeps the active provider thread for queued placeholders and other threads", () => {
+diff --git a/packages/client-runtime/src/state/orchestrationV2Projection.ts b/packages/client-runtime/src/state/orchestrationV2Projection.ts
+index 5593f05bc576355f5beaf403c487323527ed2036..4698bacd70e920559430bcea65471552f054c7c7 100644
+--- a/packages/client-runtime/src/state/orchestrationV2Projection.ts
++++ b/packages/client-runtime/src/state/orchestrationV2Projection.ts
+@@ -543,6 +543,7 @@ export function applyOrchestrationV2ProjectionEvent(
+       return {
+         ...base,
+         thread:
++          event.cleanup !== true &&
+           event.payload.appThreadId === base.thread.id &&
+           !isQueuedProviderThreadPlaceholder(event.payload)
+             ? { ...base.thread, activeProviderThreadId: event.payload.id }
+diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
+index 6a8472fb3adafeee97be377335619f5ba60ff839..021f94744c3046245db8d2f029f0f774fd49c516 100644
+--- a/packages/contracts/src/orchestrationV2.ts
++++ b/packages/contracts/src/orchestrationV2.ts
+@@ -2585,7 +2585,7 @@ const OrchestrationV2EventBase = Schema.Struct({
+   providerInstanceId: Schema.optional(ProviderInstanceId),
+   rawEventId: Schema.optional(RawEventId),
+   // Ends runtime state no work is driving (restart recovery, Stop on something stale): the
+-  // records change, the thread's activity time does not.
++  // records change, the thread's activity time and active provider thread do not.
+   cleanup: Schema.optional(Schema.Literal(true)),
+   occurredAt: Schema.DateTimeUtc,
+ });

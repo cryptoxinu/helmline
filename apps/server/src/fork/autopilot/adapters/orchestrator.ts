@@ -13,6 +13,7 @@ import type { Account } from "@t3tools/fork-core/accountChoice";
 import { AutopilotError, type AutopilotPort, type StoppedThread } from "../port.ts";
 import { selectionOn, toAccounts } from "@t3tools/fork-core/adapters/accountChoice";
 import { EmptiedAccounts, layerEmptied } from "./emptied.ts";
+import { layerLine, ThreadsInLine } from "./line.ts";
 
 type Candidate = Effect.Success<
   ReturnType<ProjectionStore.ProjectionStoreV2["Service"]["getLimitRecoveryCandidates"]>
@@ -115,6 +116,7 @@ const makePort = Effect.gen(function* () {
 
   return {
     emptied: yield* EmptiedAccounts,
+    inLine: yield* ThreadsInLine,
     preferences: settings.getSettings.pipe(
       Effect.map(({ switchAccountsAtLimit, switchProvidersAtLimit }) => ({
         sameVendor: switchAccountsAtLimit,
@@ -152,4 +154,4 @@ export const layer = <E>(start: (port: AutopilotPort) => () => Effect.Effect<voi
       const look = start(yield* makePort);
       yield* scheduler.register("autopilot", look());
     }),
-  ).pipe(Layer.provide(layerEmptied));
+  ).pipe(Layer.provide([layerEmptied, layerLine]));

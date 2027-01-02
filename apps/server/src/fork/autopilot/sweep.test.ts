@@ -45,6 +45,7 @@ const makeApp = (options: {
   const isOn = !options.isOff;
   const port: AutopilotPort = {
     emptied: new Map(),
+    inLine: new Set(),
     preferences: Effect.succeed(options.preferences ?? { sameVendor: isOn, otherVendors: isOn }),
     stoppedThreads: Effect.sync(() => threads),
     accountsFor: () => Effect.succeed(options.accounts ?? [account("one"), account("two")]),
@@ -58,7 +59,7 @@ const makeApp = (options: {
         return Effect.void;
       }),
   };
-  return { moves, emptied: port.emptied, look: makeSweep(port) };
+  return { moves, emptied: port.emptied, inLine: port.inLine, look: makeSweep(port) };
 };
 
 it.effect("a thread that stopped goes on with the other account, once", () =>
@@ -106,17 +107,41 @@ it.effect("turned off, it moves nothing but still notes which account is used up
   }),
 );
 
+it.effect("no thread is in line once there is no account to go to, or nothing may move", () =>
+  Effect.gen(function* () {
+    const options = {
+      threads: many(5),
+      accounts: [account("one"), account("two")],
+      preferences: { sameVendor: true, otherVendors: false },
+    };
+    const { inLine, look } = makeApp(options);
+    yield* look();
+    assert.strictEqual(inLine.size, 2);
+    options.accounts = [account("one")];
+    yield* look();
+    assert.strictEqual(inLine.size, 0);
+    options.accounts = [account("one"), account("two")];
+    yield* look();
+    assert.strictEqual(inLine.size, 2);
+    options.preferences.sameVendor = false;
+    yield* look();
+    assert.strictEqual(inLine.size, 0);
+  }),
+);
+
 const many = (count: number) => Array.from({ length: count }, (_, i) => stopped(`t${i}`, "one"));
 
 it.effect("threads that stop together arrive on the next account a few at a time", () =>
   Effect.gen(function* () {
-    const { moves, look } = makeApp({ threads: many(8) });
+    const { moves, inLine, look } = makeApp({ threads: many(8) });
     yield* look();
     yield* look();
     assert.strictEqual(moves.length, 3);
+    assert.deepEqual([...inLine], ["t3", "t4", "t5", "t6", "t7"]);
     yield* TestClock.adjust("1 minute");
     yield* look();
     assert.strictEqual(moves.length, 6);
+    assert.deepEqual([...inLine], ["t6", "t7"]);
   }),
 );
 

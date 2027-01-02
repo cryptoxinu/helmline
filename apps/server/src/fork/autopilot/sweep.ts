@@ -25,7 +25,7 @@ const ARRIVALS_MS = 60 * 1000;
 export function makeSweep(port: AutopilotPort) {
   // A reading can be older than the limit that stopped a thread. Without this, a thread would go
   // back and forth between two accounts that both still look usable.
-  const { emptied } = port;
+  const { emptied, inLine } = port;
   const retryAt = new Map<string, number>();
   /** The runs whose limit is in `emptied`, so that one without a refill time counts only once. */
   const noted = new Set<string>();
@@ -33,6 +33,7 @@ export function makeSweep(port: AutopilotPort) {
   const arrivedSince = (account: string, since: number) =>
     (arrivals.get(account) ?? []).filter((at) => at > since);
 
+  /** @returns whether the thread has an account to go to and only waits for its turn */
   const move = Effect.fnUntraced(function* (thread: StoppedThread, now: number) {
     const accounts = yield* port.accountsFor(thread);
     const held = accounts.map((account) =>
@@ -42,20 +43,21 @@ export function makeSweep(port: AutopilotPort) {
     const current = thread.accountId;
     const next = chooseAccount({ current, accounts: held, emptied, now });
     const from = accounts.find((account) => account.id === current);
-    if (next === null || from === undefined) return;
+    if (next === null || from === undefined) return false;
     if (next.vendor === from.vendor) {
-      if (!preferences.sameVendor || !from.movesByItself) return;
+      if (!preferences.sameVendor || !from.movesByItself) return false;
     } else {
-      if (!preferences.otherVendors) return;
+      if (!preferences.otherVendors) return false;
       // An own account whose room is only set aside for arrivals still comes first.
       const own = chooseAccount({ current, accounts, emptied, now });
-      if (own?.vendor === from.vendor) return;
+      if (own?.vendor === from.vendor) return false;
     }
-    if (arrivedSince(next.id, now - ARRIVALS_MS).length >= MOST_ARRIVALS) return;
+    if (arrivedSince(next.id, now - ARRIVALS_MS).length >= MOST_ARRIVALS) return true;
     yield* port.carryOn(thread, next, from);
     arrivals.set(next.id, [...arrivedSince(next.id, now - HOLD_MS), now]);
     const { threadId } = thread;
     yield* Effect.logInfo("autopilot moved a thread", { threadId, from: from.id, to: next.id });
+    return false;
   });
 
   return Effect.fnUntraced(function* () {
@@ -68,16 +70,22 @@ export function makeSweep(port: AutopilotPort) {
       emptied.set(key, Math.max(emptied.get(key) ?? 0, emptyUntil(resetsAt, now)));
     }
     const preferences = yield* port.preferences;
-    if (!preferences.sameVendor && !preferences.otherVendors) return;
-    for (const thread of threads) {
+    const waiting: Array<string> = [];
+    const isOn = preferences.sameVendor || preferences.otherVendors;
+    for (const thread of isOn ? threads : []) {
       const { threadId, runId } = thread;
       if ((retryAt.get(runId) ?? 0) > now) continue;
-      yield* move(thread, now).pipe(
+      const waits = yield* move(thread, now).pipe(
         Effect.catchCause((cause) => {
           retryAt.set(runId, now + RETRY_MS);
-          return Effect.logWarning("autopilot could not move a thread", { threadId, cause });
+          return Effect.logWarning("autopilot could not move a thread", { threadId, cause }).pipe(
+            Effect.as(false),
+          );
         }),
       );
+      if (waits) waiting.push(threadId);
     }
+    inLine.clear();
+    for (const threadId of waiting) inLine.add(threadId);
   });
 }

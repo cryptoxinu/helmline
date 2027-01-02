@@ -133,6 +133,13 @@ const setOutbox = (runId: RunId, status: string) =>
       WHERE effect_type = 'provider-turn.start' AND json_extract(payload_json, '$.runId') = ${runId}`,
   );
 
+/** The app looks all the time while the Mac is awake. */
+const awake = <E, R>(look: Effect.Effect<void, E, R>, minutes: number) =>
+  TestClock.adjust("30 seconds").pipe(
+    Effect.andThen(look),
+    Effect.repeat({ times: minutes * 2 - 1 }),
+  );
+
 const reasonIn = ({ turnItems }: Effect.Success<ReturnType<typeof projection>>) =>
   turnItems.flatMap((item) => (item.type === "error" ? [item.failure.message] : [])).join("\n");
 
@@ -146,14 +153,12 @@ it.effect("an agent that never opens ends with a reason, and the next message is
       const worker = yield* Effect.forkScoped(runOnce);
       yield* send("Second", "queue_after_active");
       yield* look;
-      yield* TestClock.adjust("19 minutes");
-      yield* look;
+      yield* awake(look, 19);
       assert.deepEqual(
         (yield* projection()).runs.map(({ status }) => status),
         ["starting", "queued"],
       );
-      yield* TestClock.adjust("1 minute");
-      yield* look;
+      yield* awake(look, 1);
       const ended = yield* projection();
       assert.equal(ended.runs[0]?.status, "failed");
       assert.equal(ended.runs[1]?.status, "queued");
@@ -178,8 +183,7 @@ it.effect("a start whose work got lost ends after two minutes", () =>
       const [run] = (yield* projection()).runs;
       yield* setOutbox(run!.id, "failed");
       yield* look;
-      yield* TestClock.adjust("2 minutes");
-      yield* look;
+      yield* awake(look, 2);
       const ended = yield* projection();
       assert.equal(ended.runs[0]?.status, "failed");
       assert.include(reasonIn(ended), "lost this turn before it started");
@@ -202,8 +206,7 @@ it.effect("a start behind a stuck step names that step", () =>
         FROM orchestration_v2_effect_outbox WHERE effect_type = 'provider-turn.start'`;
       assert.isFalse(yield* runOnce);
       yield* look;
-      yield* TestClock.adjust("20 minutes");
-      yield* look;
+      yield* awake(look, 20);
       assert.include(reasonIn(yield* projection()), "(checkpoint.capture)");
     }).pipe(Effect.provide(layer));
   }).pipe(Effect.scoped),
@@ -236,8 +239,7 @@ it.effect("a parent reads why its helper did not start", () =>
       });
       yield* Effect.forkScoped(runOnce);
       yield* look;
-      yield* TestClock.adjust("20 minutes");
-      yield* look;
+      yield* awake(look, 20);
       yield* until(({ subagents }) => subagents.some(({ status }) => status === "failed"));
       const [task] = (yield* projection()).subagents;
       assert.include(task?.result ?? "", "did not start within 20 minutes");

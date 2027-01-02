@@ -1,8 +1,17 @@
 diff --git a/apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts b/apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts
-index 2741dbd5c12da336921bda882d9327dd18137ceb..c800e5462d6faa3266a67a8ddb814c00dd365ab6 100644
+index 2741dbd5c12da336921bda882d9327dd18137ceb..87a6275937b2b5a96814f363002d30176cf09c81 100644
 --- a/apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts
 +++ b/apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts
-@@ -190,6 +190,7 @@ import { dispatchingQueuedMessageIdsAtom, editingQueuedMessageIdsAtom } from "./
+@@ -186,10 +186,15 @@ import { appAtomRegistry } from "./atom-registry";
+ import { buildPendingNewTasks } from "./pending-new-tasks-model";
+ import { pendingThreadCreationOutcomesAtom } from "./pending-thread-creation";
+ import { environmentSession } from "./session";
+-import { dispatchingQueuedMessageIdsAtom, editingQueuedMessageIdsAtom } from "./use-thread-outbox";
++import {
++  dispatchingQueuedMessageIdsAtom,
++  editingQueuedMessageIdsAtom,
++  retryingQueuedMessageIdsAtom,
++} from "./use-thread-outbox";
  
  const sendingMessageIds = () => Object.keys(appAtomRegistry.get(dispatchingQueuedMessageIdsAtom));
  import { createThreadOutboxDelivery } from "./threadOutboxDelivery";
@@ -10,7 +19,7 @@ index 2741dbd5c12da336921bda882d9327dd18137ceb..c800e5462d6faa3266a67a8ddb814c00
  import { workspaceConnections } from "./workspace";
  
  const message = (overrides: Partial<QueuedThreadMessage> = {}): QueuedThreadMessage => ({
-@@ -626,6 +627,28 @@ describe("queued delivery timing", () => {
+@@ -626,6 +631,28 @@ describe("queued delivery timing", () => {
      expect(state.start).toHaveBeenCalledTimes(2);
    });
  

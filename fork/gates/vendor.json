@@ -65,6 +65,11 @@
       "why": "upstream's own words in its patch; the rules rename them in the tree"
     },
     {
+      "rule": "vendor-name",
+      "path": "fork/taken/25-8386310c178.patch",
+      "why": "upstream's own words in its patch; the rules rename them in the tree"
+    },
+    {
       "rule": "brand-name",
       "path": "README.md",
       "why": "attribution"

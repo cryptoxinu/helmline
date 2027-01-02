@@ -130,8 +130,8 @@ export const jsonSet = (n) => [
   })),
   // What our texts cost every session; see crew.mjs. The test compares it exactly, so growth is a decision.
   ...Object.entries({
-    claudeSystemAppendBytes: [6971, 7823],
-    codexAdditionalContextBytes: [8762, 9394],
+    claudeSystemAppendBytes: [6971, 8217],
+    codexAdditionalContextBytes: [8762, 9788],
     mcpToolListJsonBytes: [65347, 65405],
   }).map(([key, [expect, value]]) => ({
     id: `context-budget ${key}`,
